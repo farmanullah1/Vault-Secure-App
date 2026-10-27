@@ -13,11 +13,15 @@ import com.example.security.DisguiseMode
 import com.example.security.PinSecurityManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.data.model.IntruderEventEntity
+import com.example.data.model.DurationBucket
+import com.example.data.model.PlaybackMemoryEntity
+import com.example.data.model.ResumePolicy
 import com.example.security.IntruderCaptureManager
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -51,14 +55,26 @@ enum class SortOption {
     DATE_DESC,
     DATE_ASC,
     NAME_ASC,
-    SIZE_DESC
+    SIZE_DESC,
+    DURATION_DESC,
+    DURATION_ASC
 }
 
 class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     val securityManager = PinSecurityManager(application)
+    val messenger = com.example.ui.components.TransientMessenger()
+    val thumbnailGenerator = com.example.ui.thumbs.ThumbnailGenerator(application)
+    val scrollStore = com.example.ui.components.ScrollStore()
     private val database = VaultDatabase.getInstance(application)
-    val repository = VaultRepository(application, database.mediaDao(), database.operationJournalDao(), securityManager)
+    val repository = VaultRepository(
+        application,
+        database.mediaDao(),
+        database.operationJournalDao(),
+        database.sourceDao(),
+        securityManager,
+        thumbnailGenerator
+    )
     val intruderCaptureManager = IntruderCaptureManager(application, securityManager)
 
     val unseenIntruderCount: StateFlow<Int> = database.intruderEventDao().getUnseenCount()
@@ -127,6 +143,39 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val _activeFilterChip = MutableStateFlow("ALL")
     val activeFilterChip: StateFlow<String> = _activeFilterChip.asStateFlow()
 
+    // Sources new / new2 per Spec Section 44 and Requirement R-05
+    val allSources: StateFlow<List<com.example.data.model.SourceEntity>> = repository.allSources
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val enabledSources: StateFlow<List<com.example.data.model.SourceEntity>> = repository.enabledSources
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _selectedSourceId = MutableStateFlow<String?>(null) // null = ALL sources, "new", "new2"
+    val selectedSourceId: StateFlow<String?> = _selectedSourceId.asStateFlow()
+
+    fun selectSource(sourceId: String?) {
+        _selectedSourceId.value = sourceId
+        scrollStore.reset("photos")
+        scrollStore.reset("videos")
+        scrollStore.reset("audio")
+    }
+
+    // Video duration bucket & grouping per Code Pack E (R-18)
+    private val _selectedDurationBucket = MutableStateFlow(DurationBucket.ALL)
+    val selectedDurationBucket: StateFlow<DurationBucket> = _selectedDurationBucket.asStateFlow()
+
+    fun selectDurationBucket(bucket: DurationBucket) {
+        _selectedDurationBucket.value = bucket
+        scrollStore.reset("videos")
+    }
+
+    private val _isGroupByLength = MutableStateFlow(false)
+    val isGroupByLength: StateFlow<Boolean> = _isGroupByLength.asStateFlow()
+
+    fun toggleGroupByLength() {
+        _isGroupByLength.value = !_isGroupByLength.value
+    }
+
     val allFolders: StateFlow<List<String>> = repository.allFolders
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -139,13 +188,60 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val trashCount: StateFlow<Int> = repository.trashCount
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
+    val durationBucketCounts: StateFlow<Map<DurationBucket, Int>> = combine(allMedia, _selectedSourceId) { media, sourceId ->
+        val videos = media.filter { it.mediaType == MediaType.VIDEO.name && (sourceId == null || it.sourceId.equals(sourceId, ignoreCase = true)) }
+        val counts = mutableMapOf<DurationBucket, Int>()
+        counts[DurationBucket.ALL] = videos.size
+        counts[DurationBucket.UNDER_1M] = videos.count { it.durationMs in 1 until 60_000 }
+        counts[DurationBucket.M1_5] = videos.count { it.durationMs in 60_000 until 300_000 }
+        counts[DurationBucket.M5_20] = videos.count { it.durationMs in 300_000 until 1_200_000 }
+        counts[DurationBucket.M20_60] = videos.count { it.durationMs in 1_200_000 until 3_600_000 }
+        counts[DurationBucket.OVER_60] = videos.count { it.durationMs >= 3_600_000 }
+        counts[DurationBucket.UNKNOWN] = videos.count { it.durationMs <= 0 }
+        counts
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    val playbackMemory: StateFlow<Map<Long, PlaybackMemoryEntity>> = database.playbackMemoryDao().getAllFlow()
+        .map { list -> list.associateBy { it.mediaId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    fun savePlaybackPosition(mediaId: Long, positionMs: Long, durationMs: Long) {
+        if (durationMs <= 0) return
+        viewModelScope.launch {
+            val finished = ResumePolicy.shouldMarkFinished(positionMs, durationMs)
+            val entity = PlaybackMemoryEntity(
+                mediaId = mediaId,
+                positionMs = if (finished) 0L else positionMs,
+                durationMs = durationMs,
+                finished = finished,
+                updatedAt = System.currentTimeMillis()
+            )
+            database.playbackMemoryDao().upsert(entity)
+        }
+    }
+
+    fun clearPlaybackPosition(mediaId: Long) {
+        viewModelScope.launch {
+            database.playbackMemoryDao().delete(mediaId)
+        }
+    }
+
+    private data class FilterExtra(
+        val folder: String?,
+        val filterChip: String,
+        val sourceId: String?,
+        val durationBucket: DurationBucket
+    )
+
     private data class FilterCriteria(
         val tab: VaultTab,
         val query: String,
         val sort: SortOption,
         val favsOnly: Boolean,
         val folder: String?,
-        val filterChip: String
+        val filterChip: String,
+        val sourceId: String?,
+        val durationBucket: DurationBucket
     )
 
     private val _filterCriteria = combine(
@@ -153,9 +249,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         _searchQuery,
         _sortOption,
         _showFavoritesOnly,
-        combine(_selectedFolder, _activeFilterChip) { folder, chip -> Pair(folder, chip) }
-    ) { tab, query, sort, favs, (folder, chip) ->
-        FilterCriteria(tab, query, sort, favs, folder, chip)
+        combine(_selectedFolder, _activeFilterChip, _selectedSourceId, _selectedDurationBucket) { folder, chip, source, bucket ->
+            FilterExtra(folder, chip, source, bucket)
+        }
+    ) { tab, query, sort, favs, extra ->
+        FilterCriteria(tab, query, sort, favs, extra.folder, extra.filterChip, extra.sourceId, extra.durationBucket)
     }
 
     val filteredMedia: StateFlow<List<VaultMediaItem>> = combine(
@@ -169,24 +267,44 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         val favsOnly = criteria.favsOnly
         val folder = criteria.folder
         val filterChip = criteria.filterChip
+        val sourceId = criteria.sourceId
+        val durationBucket = criteria.durationBucket
 
         val sourceList = if (tab == VaultTab.TRASH) trashList else allList
 
+        val baseFiltered = if (sourceId != null && tab != VaultTab.TRASH) {
+            sourceList.filter { it.sourceId.equals(sourceId, ignoreCase = true) }
+        } else {
+            sourceList
+        }
+
         val typeFiltered = when (tab) {
-            VaultTab.ALL -> sourceList
-            VaultTab.PHOTOS -> sourceList.filter { it.mediaType == MediaType.PHOTO.name }
-            VaultTab.VIDEOS -> sourceList.filter { it.mediaType == MediaType.VIDEO.name }
-            VaultTab.AUDIO -> sourceList.filter { it.mediaType == MediaType.AUDIO.name }
-            VaultTab.DOCS_NOTES -> sourceList.filter { it.mediaType == MediaType.DOCUMENT.name || it.mediaType == MediaType.NOTE.name }
-            VaultTab.ALBUMS -> if (folder != null) sourceList.filter { it.folderName.equals(folder, ignoreCase = true) } else sourceList
+            VaultTab.ALL -> baseFiltered
+            VaultTab.PHOTOS -> baseFiltered.filter { it.mediaType == MediaType.PHOTO.name }
+            VaultTab.VIDEOS -> baseFiltered.filter { it.mediaType == MediaType.VIDEO.name }
+            VaultTab.AUDIO -> baseFiltered.filter { it.mediaType == MediaType.AUDIO.name }
+            VaultTab.DOCS_NOTES -> baseFiltered.filter { it.mediaType == MediaType.DOCUMENT.name || it.mediaType == MediaType.NOTE.name }
+            VaultTab.ALBUMS -> if (folder != null) baseFiltered.filter { it.folderName.equals(folder, ignoreCase = true) } else baseFiltered
             VaultTab.TRASH -> trashList
             else -> emptyList()
         }
 
-        val folderFiltered = if (folder != null && tab != VaultTab.ALBUMS && tab != VaultTab.TRASH) {
-            typeFiltered.filter { it.folderName.equals(folder, ignoreCase = true) }
+        val bucketFiltered = if (tab == VaultTab.VIDEOS && durationBucket != DurationBucket.ALL) {
+            typeFiltered.filter { item ->
+                if (durationBucket == DurationBucket.UNKNOWN) {
+                    item.durationMs <= 0
+                } else {
+                    item.durationMs >= durationBucket.minMs && item.durationMs < durationBucket.maxMs
+                }
+            }
         } else {
             typeFiltered
+        }
+
+        val folderFiltered = if (folder != null && tab != VaultTab.ALBUMS && tab != VaultTab.TRASH) {
+            bucketFiltered.filter { it.folderName.equals(folder, ignoreCase = true) }
+        } else {
+            bucketFiltered
         }
 
         val favFiltered = if (favsOnly) {
@@ -216,6 +334,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             SortOption.DATE_ASC -> searched.sortedBy { it.dateAdded }
             SortOption.NAME_ASC -> searched.sortedBy { it.fileName.lowercase() }
             SortOption.SIZE_DESC -> searched.sortedByDescending { it.fileSizeBytes }
+            SortOption.DURATION_DESC -> searched.sortedByDescending { it.durationMs }
+            SortOption.DURATION_ASC -> searched.sortedBy { it.durationMs }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
@@ -227,8 +347,22 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun navigateTo(screen: Screen) {
+    private val screenBackStack = mutableListOf<Screen>()
+
+    fun navigateTo(screen: Screen, addToBackStack: Boolean = true) {
+        if (addToBackStack && _currentScreen.value != screen) {
+            screenBackStack.add(_currentScreen.value)
+        }
         _currentScreen.value = screen
+    }
+
+    fun popBackStack(): Boolean {
+        if (screenBackStack.isNotEmpty()) {
+            val prev = screenBackStack.removeAt(screenBackStack.size - 1)
+            _currentScreen.value = prev
+            return true
+        }
+        return false
     }
 
     fun selectTab(tab: VaultTab) {
@@ -385,6 +519,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun lockVault() {
+        screenBackStack.clear()
+        scrollStore.clearAll()
         _isUnlocked.value = false
         _activeAudioItem.value = null
         _isAudioPlaying.value = false

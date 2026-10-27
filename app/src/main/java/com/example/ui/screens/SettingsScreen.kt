@@ -8,7 +8,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import android.widget.Toast
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -66,7 +67,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
@@ -121,6 +125,7 @@ fun SettingsScreen(
     var showAutoLockDialog by remember { mutableStateOf(false) }
     var showPinChangeDialog by remember { mutableStateOf(false) }
     var showDecoyPinDialog by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
     var biometricEnabled by remember { mutableStateOf(securityManager.isBiometricEnabled) }
     var flagSecureEnabled by remember { mutableStateOf(securityManager.isFlagSecureEnabled) }
@@ -129,6 +134,7 @@ fun SettingsScreen(
     var shuffleKeypadEnabled by remember { mutableStateOf(securityManager.isShuffleKeypadEnabled) }
     var currentAutoLock by remember { mutableIntStateOf(securityManager.autoLockSeconds) }
     var showDisguiseDialog by remember { mutableStateOf(false) }
+    var experimentalCoversEnabled by remember { mutableStateOf(securityManager.isExperimentalCoversEnabled) }
     var currentDisguise by remember { mutableStateOf(securityManager.disguiseMode) }
     var flipToLockEnabled by remember { mutableStateOf(securityManager.isFlipToLockEnabled) }
     var lockOnScreenOff by remember { mutableStateOf(securityManager.isLockOnScreenOffEnabled) }
@@ -154,11 +160,11 @@ fun SettingsScreen(
         if (isGranted) {
             intruderPhotoEnabled = true
             securityManager.isIntruderPhotoEnabled = true
-            Toast.makeText(context, "Intruder photo enabled", Toast.LENGTH_SHORT).show()
+            viewModel.messenger.show("Intruder photo enabled")
         } else {
             intruderPhotoEnabled = false
             securityManager.isIntruderPhotoEnabled = false
-            Toast.makeText(context, "Camera permission denied; attempts logged without photo", Toast.LENGTH_LONG).show()
+            viewModel.messenger.show("Camera permission denied; attempts logged without photo", isError = true)
         }
     }
 
@@ -188,26 +194,26 @@ fun SettingsScreen(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         hasNotificationPermission = isGranted
-        Toast.makeText(context, if (isGranted) "Notification permission granted" else "Permission denied", Toast.LENGTH_SHORT).show()
+        viewModel.messenger.show(if (isGranted) "Notification permission granted" else "Permission denied", isError = !isGranted)
     }
 
     val autoLockOptions = listOf(
-        Pair(PinSecurityManager.AUTO_LOCK_IMMEDIATE, "Immediate (on background or screen-off)"),
-        Pair(PinSecurityManager.AUTO_LOCK_1_MIN, "1 minute in background"),
-        Pair(PinSecurityManager.AUTO_LOCK_2_MIN, "2 minutes in background"),
-        Pair(PinSecurityManager.AUTO_LOCK_5_MIN, "5 minutes in background"),
-        Pair(PinSecurityManager.AUTO_LOCK_30_MIN, "30 minutes in background"),
-        Pair(PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE, "Until app is closed (re-requires PIN on reopen)")
+        Pair(PinSecurityManager.AUTO_LOCK_IMMEDIATE, stringResource(R.string.auto_lock_immediate)),
+        Pair(PinSecurityManager.AUTO_LOCK_1_MIN, stringResource(R.string.auto_lock_1_min)),
+        Pair(PinSecurityManager.AUTO_LOCK_2_MIN, stringResource(R.string.auto_lock_2_min)),
+        Pair(PinSecurityManager.AUTO_LOCK_5_MIN, stringResource(R.string.auto_lock_5_min)),
+        Pair(PinSecurityManager.AUTO_LOCK_30_MIN, stringResource(R.string.auto_lock_30_min)),
+        Pair(PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE, stringResource(R.string.auto_lock_until_closed))
     )
 
     fun getAutoLockLabel(seconds: Int): String {
         return when (seconds) {
-            PinSecurityManager.AUTO_LOCK_IMMEDIATE -> "Immediate"
-            PinSecurityManager.AUTO_LOCK_1_MIN -> "1 minute"
-            PinSecurityManager.AUTO_LOCK_2_MIN -> "2 minutes"
-            PinSecurityManager.AUTO_LOCK_5_MIN -> "5 minutes"
-            PinSecurityManager.AUTO_LOCK_30_MIN -> "30 minutes"
-            PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE -> "Until app is closed"
+            PinSecurityManager.AUTO_LOCK_IMMEDIATE -> context.getString(R.string.auto_lock_immediate)
+            PinSecurityManager.AUTO_LOCK_1_MIN -> context.getString(R.string.auto_lock_1_min)
+            PinSecurityManager.AUTO_LOCK_2_MIN -> context.getString(R.string.auto_lock_2_min)
+            PinSecurityManager.AUTO_LOCK_5_MIN -> context.getString(R.string.auto_lock_5_min)
+            PinSecurityManager.AUTO_LOCK_30_MIN -> context.getString(R.string.auto_lock_30_min)
+            PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE -> context.getString(R.string.auto_lock_until_closed)
             else -> "$seconds seconds"
         }
     }
@@ -217,7 +223,7 @@ fun SettingsScreen(
     ) { uri: Uri? ->
         if (uri != null) {
             viewModel.setVaultFolder(uri)
-            Toast.makeText(context, "Vault folder configured", Toast.LENGTH_SHORT).show()
+            viewModel.messenger.show("Vault folder configured")
         }
     }
 
@@ -227,6 +233,35 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Search Header (Spec v6 §5.7)
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("settings_search_input"),
+                placeholder = { Text("Search settings (PIN, auto-lock, volume...)", color = TextMuted) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextMuted) },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear", tint = TextMuted)
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = VaultEmerald,
+                    unfocusedBorderColor = SurfaceBorder,
+                    focusedTextColor = TextWhite,
+                    unfocusedTextColor = TextWhite,
+                    cursorColor = VaultEmerald
+                )
+            )
+        }
+
         // Vault Storage Configuration
         item {
             Text(
@@ -325,7 +360,7 @@ fun SettingsScreen(
                     Button(
                         onClick = {
                             viewModel.syncFolder()
-                            Toast.makeText(context, "Vault synced with storage", Toast.LENGTH_SHORT).show()
+                            viewModel.messenger.show("Vault synced with storage")
                         },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -904,6 +939,28 @@ fun SettingsScreen(
                             Text("View", color = TextWhite, fontSize = 12.sp)
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    TextButton(
+                        onClick = {
+                            securityManager.autoLockSeconds = PinSecurityManager.AUTO_LOCK_1_MIN
+                            currentAutoLock = PinSecurityManager.AUTO_LOCK_1_MIN
+                            securityManager.isShuffleKeypadEnabled = true
+                            shuffleKeypadEnabled = true
+                            securityManager.isBiometricEnabled = true
+                            biometricEnabled = true
+                            securityManager.isFlipToLockEnabled = true
+                            flipToLockEnabled = true
+                            securityManager.isShakeToLockEnabled = true
+                            shakeToLock = true
+                            viewModel.messenger.show("Security settings reset to defaults")
+                        },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Icon(Icons.Default.RestartAlt, contentDescription = null, tint = VaultEmerald, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Reset this section", color = VaultEmerald, fontSize = 12.sp)
+                    }
                 }
             }
         }
@@ -1059,11 +1116,10 @@ fun SettingsScreen(
                                 isTestingCapture = true
                                 viewModel.intruderCaptureManager.testCapture(lifecycleOwner) { success, msg ->
                                     isTestingCapture = false
-                                    Toast.makeText(
-                                        context,
+                                    viewModel.messenger.show(
                                         if (success) "Sample photo captured successfully!" else "Capture failed: $msg",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                        isError = !success
+                                    )
                                 }
                             },
                             enabled = !isTestingCapture,
@@ -1286,6 +1342,26 @@ fun SettingsScreen(
                             fontWeight = FontWeight.Bold
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                    TextButton(
+                        onClick = {
+                            securityManager.isStopOnHeadphoneDisconnectEnabled = true
+                            stopOnHeadphoneDisconnect = true
+                            securityManager.isSetVolumeZeroOnDisconnectEnabled = true
+                            setVolumeZeroOnDisconnect = true
+                            securityManager.isPauseAudioOnLockEnabled = true
+                            pauseAudioOnLock = true
+                            securityManager.isShowResumeBannerEnabled = true
+                            showResumeBanner = true
+                            viewModel.messenger.show("Playback settings reset to defaults")
+                        },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Icon(Icons.Default.RestartAlt, contentDescription = null, tint = VaultEmerald, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Reset this section", color = VaultEmerald, fontSize = 12.sp)
+                    }
                 }
             }
         }
@@ -1429,7 +1505,7 @@ fun SettingsScreen(
                                     currentAutoLock = seconds
                                     securityManager.autoLockSeconds = seconds
                                     showAutoLockDialog = false
-                                    Toast.makeText(context, "Auto-lock updated: ${getAutoLockLabel(seconds)}", Toast.LENGTH_SHORT).show()
+                                    viewModel.messenger.show("Auto-lock updated: ${getAutoLockLabel(seconds)}")
                                 }
                                 .padding(vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -1440,7 +1516,7 @@ fun SettingsScreen(
                                     currentAutoLock = seconds
                                     securityManager.autoLockSeconds = seconds
                                     showAutoLockDialog = false
-                                    Toast.makeText(context, "Auto-lock updated: ${getAutoLockLabel(seconds)}", Toast.LENGTH_SHORT).show()
+                                    viewModel.messenger.show("Auto-lock updated: ${getAutoLockLabel(seconds)}")
                                 },
                                 colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
                             )
@@ -1453,7 +1529,7 @@ fun SettingsScreen(
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showAutoLockDialog = false }) {
-                    Text("Cancel", color = TextMuted)
+                    Text(stringResource(R.string.cancel), color = TextMuted)
                 }
             },
             containerColor = SurfaceElevated
@@ -1467,7 +1543,7 @@ fun SettingsScreen(
             isDecoyMode = false,
             onSuccess = {
                 showPinChangeDialog = false
-                Toast.makeText(context, "Master PIN updated successfully", Toast.LENGTH_SHORT).show()
+                viewModel.messenger.show("Master PIN updated successfully")
             },
             onDismiss = { showPinChangeDialog = false }
         )
@@ -1480,7 +1556,7 @@ fun SettingsScreen(
             isDecoyMode = true,
             onSuccess = {
                 showDecoyPinDialog = false
-                Toast.makeText(context, "Decoy PIN configured successfully", Toast.LENGTH_SHORT).show()
+                viewModel.messenger.show("Decoy PIN configured successfully")
             },
             onDismiss = { showDecoyPinDialog = false }
         )
@@ -1541,7 +1617,7 @@ fun SettingsScreen(
                     onClick = {
                         showSafeResetDialog = false
                         viewModel.safeResetApp()
-                        Toast.makeText(context, "App reset completed. Files intact on storage.", Toast.LENGTH_LONG).show()
+                        viewModel.messenger.show("App reset completed. Files intact on storage.")
                     }
                 ) {
                     Text("Confirm Reset", color = DangerRed, fontWeight = FontWeight.Bold)
@@ -1601,7 +1677,7 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showHelplineDialog = false }) {
-                    Text("Cancel", color = TextMuted)
+                    Text(stringResource(R.string.cancel), color = TextMuted)
                 }
             },
             containerColor = SurfaceCard
@@ -1622,7 +1698,7 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    // SIM Service Option
+                    // SIM Service Option (Sole Active Production Cover per R-07)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1631,7 +1707,7 @@ fun SettingsScreen(
                                 currentDisguise = DisguiseMode.SIM_SERVICE
                                 securityManager.disguiseMode = DisguiseMode.SIM_SERVICE
                                 showDisguiseDialog = false
-                                Toast.makeText(context, "Cover disguise set to SIM Service", Toast.LENGTH_SHORT).show()
+                                viewModel.messenger.show("Cover disguise set to SIM Service")
                             }
                             .padding(8.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -1642,76 +1718,112 @@ fun SettingsScreen(
                                 currentDisguise = DisguiseMode.SIM_SERVICE
                                 securityManager.disguiseMode = DisguiseMode.SIM_SERVICE
                                 showDisguiseDialog = false
-                                Toast.makeText(context, "Cover disguise set to SIM Service", Toast.LENGTH_SHORT).show()
+                                viewModel.messenger.show("Cover disguise set to SIM Service")
                             },
                             colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
-                            Text("SIM Service (Default)", color = TextWhite, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text("SIM Service (Active Cover)", color = TextWhite, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             Text("Carrier utility with Jazz & Zong rows", color = TextMuted, fontSize = 12.sp)
                         }
                     }
 
-                    // Calculator Option
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                currentDisguise = DisguiseMode.CALCULATOR
-                                securityManager.disguiseMode = DisguiseMode.CALCULATOR
-                                showDisguiseDialog = false
-                                Toast.makeText(context, "Cover disguise set to Calculator", Toast.LENGTH_SHORT).show()
-                            }
-                            .padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    // Experimental Covers Toggle (R-07)
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = CardDefaults.cardColors(containerColor = DarkCarbon)
                     ) {
-                        RadioButton(
-                            selected = currentDisguise == DisguiseMode.CALCULATOR,
-                            onClick = {
-                                currentDisguise = DisguiseMode.CALCULATOR
-                                securityManager.disguiseMode = DisguiseMode.CALCULATOR
-                                showDisguiseDialog = false
-                                Toast.makeText(context, "Cover disguise set to Calculator", Toast.LENGTH_SHORT).show()
-                            },
-                            colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text("Calculator", color = TextWhite, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text("Working calculator; enter PIN followed by '='", color = TextMuted, fontSize = 12.sp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Experimental Covers", color = TextWhite, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text("Show Calculator & Notes covers", color = TextMuted, fontSize = 11.sp)
+                            }
+                            Switch(
+                                checked = experimentalCoversEnabled,
+                                onCheckedChange = {
+                                    experimentalCoversEnabled = it
+                                    securityManager.isExperimentalCoversEnabled = it
+                                    if (!it) {
+                                        currentDisguise = DisguiseMode.SIM_SERVICE
+                                        securityManager.disguiseMode = DisguiseMode.SIM_SERVICE
+                                    }
+                                },
+                                colors = SwitchDefaults.colors(checkedThumbColor = VaultEmerald, checkedTrackColor = VaultEmerald.copy(alpha = 0.5f))
+                            )
                         }
                     }
 
-                    // Notes Disguise Option
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                currentDisguise = DisguiseMode.NOTES
-                                securityManager.disguiseMode = DisguiseMode.NOTES
-                                showDisguiseDialog = false
-                                Toast.makeText(context, "Cover disguise set to My Notes", Toast.LENGTH_SHORT).show()
+                    if (experimentalCoversEnabled) {
+                        // Calculator Option
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    currentDisguise = DisguiseMode.CALCULATOR
+                                    securityManager.disguiseMode = DisguiseMode.CALCULATOR
+                                    showDisguiseDialog = false
+                                    viewModel.messenger.show("Cover disguise set to Calculator")
+                                }
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = currentDisguise == DisguiseMode.CALCULATOR,
+                                onClick = {
+                                    currentDisguise = DisguiseMode.CALCULATOR
+                                    securityManager.disguiseMode = DisguiseMode.CALCULATOR
+                                    showDisguiseDialog = false
+                                    viewModel.messenger.show("Cover disguise set to Calculator")
+                                },
+                                colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text("Calculator (Experimental)", color = TextWhite, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text("Working calculator; enter PIN followed by '='", color = TextMuted, fontSize = 12.sp)
                             }
-                            .padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = currentDisguise == DisguiseMode.NOTES,
-                            onClick = {
-                                currentDisguise = DisguiseMode.NOTES
-                                securityManager.disguiseMode = DisguiseMode.NOTES
-                                showDisguiseDialog = false
-                                Toast.makeText(context, "Cover disguise set to My Notes", Toast.LENGTH_SHORT).show()
-                            },
-                            colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text("My Notes", color = TextWhite, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text("Everyday note list; long-press title to unlock", color = TextMuted, fontSize = 12.sp)
+                        }
+
+                        // Notes Disguise Option
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    currentDisguise = DisguiseMode.NOTES
+                                    securityManager.disguiseMode = DisguiseMode.NOTES
+                                    showDisguiseDialog = false
+                                    viewModel.messenger.show("Cover disguise set to My Notes")
+                                }
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = currentDisguise == DisguiseMode.NOTES,
+                                onClick = {
+                                    currentDisguise = DisguiseMode.NOTES
+                                    securityManager.disguiseMode = DisguiseMode.NOTES
+                                    showDisguiseDialog = false
+                                    viewModel.messenger.show("Cover disguise set to My Notes")
+                                },
+                                colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text("My Notes (Experimental)", color = TextWhite, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text("Everyday note list; long-press title to unlock", color = TextMuted, fontSize = 12.sp)
+                            }
                         }
                     }
                 }

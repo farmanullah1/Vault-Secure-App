@@ -1,9 +1,26 @@
 package com.example.data.model
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "vault_media")
+/**
+ * VaultMediaItem represents an indexed media item in the private vault.
+ * Indexed in place from sources `new` / `new2` or imported into vault folders.
+ * Features Room indices on durationMs, mediaType, isTrash, folderName, and sourceId
+ * per Spec Section 44 and Spec Section 53.
+ */
+@Entity(
+    tableName = "vault_media",
+    indices = [
+        Index(value = ["durationMs"]),
+        Index(value = ["mediaType"]),
+        Index(value = ["isTrash"]),
+        Index(value = ["folderName"]),
+        Index(value = ["sourceId"]),
+        Index(value = ["uriString"], unique = true)
+    ]
+)
 data class VaultMediaItem(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
@@ -12,9 +29,9 @@ data class VaultMediaItem(
     val originalDirectory: String = "", // Original directory name (e.g. Camera, WhatsApp, Downloads)
     val fileName: String,
     val mimeType: String,
-    val mediaType: String,              // "PHOTO", "VIDEO", "AUDIO", "OTHER"
+    val mediaType: String,              // "PHOTO", "VIDEO", "AUDIO", "OTHER", "DOCUMENT", "NOTE"
     val fileSizeBytes: Long,
-    val durationMs: Long = 0L,
+    val durationMs: Long = 0L,          // Indexed for fast video-by-length queries
     val dateAdded: Long = System.currentTimeMillis(),
     val width: Int = 0,
     val height: Int = 0,
@@ -24,5 +41,6 @@ data class VaultMediaItem(
     val noteContent: String = "",
     val isTrash: Boolean = false,
     val trashTimestamp: Long = 0L,
-    val lastPlayedPositionMs: Long = 0L
+    val lastPlayedPositionMs: Long = 0L,
+    val sourceId: String = "new"        // Links item to source "new", "new2", etc.
 )

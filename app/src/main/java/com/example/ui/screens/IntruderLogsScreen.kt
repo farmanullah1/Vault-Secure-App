@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -90,6 +91,14 @@ fun IntruderLogsScreen(
     val db = remember { VaultDatabase.getInstance(context) }
 
     var selectedPhotoForEnlarge by remember { mutableStateOf<String?>(null) }
+
+    BackHandler {
+        if (selectedPhotoForEnlarge != null) {
+            selectedPhotoForEnlarge = null
+        } else {
+            onBack()
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),

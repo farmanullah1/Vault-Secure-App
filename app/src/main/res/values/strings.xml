@@ -22,7 +22,7 @@
 
     <!-- Security & Auto-Lock -->
     <string name="security_verification">Security Verification</string>
-    <string name="enter_pin">Enter 4-6 digit master PIN</string>
+    <string name="enter_pin">Enter 4&#8211;6 digit master PIN</string>
     <string name="auth_confirm_title">Confirm it\'s you</string>
     <string name="auth_confirm_subtitle">Required to continue</string>
 

@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.HapticFeedbackConstants
-import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -125,7 +124,7 @@ fun SimCoverScreen(
         try {
             context.startActivity(dialIntent)
         } catch (e: Exception) {
-            Toast.makeText(context, "No dialer application found", Toast.LENGTH_SHORT).show()
+            viewModel.messenger.show("No dialer application found", isError = true)
         }
     }
 
@@ -336,7 +335,7 @@ fun SimCoverScreen(
             securityManager = securityManager,
             onPinCreated = {
                 showPinSetupDialog = false
-                Toast.makeText(context, "PIN Created", Toast.LENGTH_SHORT).show()
+                viewModel.messenger.show("PIN Created")
                 if (securityManager.goStraightToVault) {
                     viewModel.unlockVault()
                 } else {

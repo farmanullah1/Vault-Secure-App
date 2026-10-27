@@ -22,6 +22,13 @@
     <string name="auth_confirm_title">تصدیق کریں کہ یہ آپ ہیں</string>
     <string name="auth_confirm_subtitle">جاری رکھنے کے لیے تصدیق درکار ہے</string>
 
+    <string name="auto_lock_immediate">فوری طور پر</string>
+    <string name="auto_lock_1_min">1 منٹ بعد</string>
+    <string name="auto_lock_2_min">2 منٹ بعد</string>
+    <string name="auto_lock_5_min">5 منٹ بعد</string>
+    <string name="auto_lock_30_min">30 منٹ بعد</string>
+    <string name="auto_lock_until_closed">جب تک ایپ بند نہ ہو جائے</string>
+
     <string name="ok">ٹھیک ہے</string>
     <string name="cancel">منسوخ کریں</string>
     <string name="close">بند کریں</string>

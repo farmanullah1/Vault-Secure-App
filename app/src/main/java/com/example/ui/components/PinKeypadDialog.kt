@@ -1,6 +1,8 @@
 package com.example.ui.components
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,7 +47,6 @@ import androidx.compose.ui.window.Dialog
 import com.example.security.PinSecurityManager
 import android.Manifest
 import android.content.pm.PackageManager
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
@@ -83,13 +84,14 @@ fun PinKeypadDialog(
 
     // Context & helpers for intruder photo capture
     val context = LocalContext.current
+    val messenger = LocalTransientMessenger.current
     val privacyDir = remember { File(context.filesDir, "privacy").apply { if (!exists()) mkdirs() } }
     var pendingCaptureUri by remember { mutableStateOf<Uri?>(null) }
     val takePictureLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
         if (success) {
-            Toast.makeText(context, "Intruder photo captured.", Toast.LENGTH_SHORT).show()
+            messenger.show("Intruder photo captured.")
         }
     }
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -101,7 +103,7 @@ fun PinKeypadDialog(
                 pendingCaptureUri = null
             }
         } else {
-            Toast.makeText(context, "Camera permission denied – cannot capture intruder photo.", Toast.LENGTH_SHORT).show()
+            messenger.show("Camera permission denied – cannot capture intruder photo.")
         }
     }
 
@@ -161,14 +163,14 @@ fun PinKeypadDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Security Verification",
+                    text = stringResource(R.string.security_verification),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextWhite
                 )
 
                 Text(
-                    text = "Enter 4-6 digit master PIN",
+                    text = stringResource(R.string.enter_pin),
                     fontSize = 13.sp,
                     color = TextMuted,
                     modifier = Modifier.padding(top = 4.dp)
@@ -334,7 +336,7 @@ fun PinKeypadDialog(
                         onClick = onDismiss,
                         modifier = Modifier.testTag("pin_cancel_button")
                     ) {
-                        Text("Cancel", color = TextMuted)
+                        Text(stringResource(R.string.cancel), color = TextMuted)
                     }
                 }
             }

@@ -3,7 +3,6 @@ package com.example.ui.screens
 import android.app.Activity
 import android.os.Build
 import android.view.HapticFeedbackConstants
-import android.widget.Toast
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import com.example.data.model.IntruderEntryPoint
 import com.example.ui.theme.Dimens
@@ -195,7 +194,7 @@ fun PinEntryScreen(
                         if (newPin == firstEnteredPin) {
                             val success = securityManager.setPin(newPin)
                             if (success) {
-                                Toast.makeText(context, "PIN Created Successfully", Toast.LENGTH_SHORT).show()
+                                viewModel.messenger.show("PIN Created Successfully")
                                 isSetupMode = false
                                 // Ask for all permissions on first time
                                 if (!securityManager.isFirstTimeSetupDone) {

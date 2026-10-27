@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.net.Uri
+import java.util.Locale
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -50,6 +51,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Movie
@@ -72,9 +74,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -105,9 +110,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import com.example.data.model.DurationBucket
 import com.example.data.model.MediaType
+import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.VaultMediaItem
 import com.example.ui.components.ImportProgressDialog
+import com.example.ui.components.LengthChips
+import com.example.ui.components.VideoListRow
+import com.example.ui.components.rememberStoredGridState
+import com.example.ui.components.rememberStoredLazyListState
+import com.example.ui.theme.VColor
+import com.example.ui.theme.Dimens
+import com.example.ui.theme.GlassPanel
+import com.example.ui.theme.pressable
+import com.example.ui.thumbs.ThumbnailGenerator
+import com.example.ui.thumbs.ThumbnailImage
 import com.example.ui.theme.DarkCarbon
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.SurfaceBorder
@@ -130,7 +149,6 @@ fun VaultMainScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    BackHandler { viewModel.lockVault() }
 
     val selectedTab by viewModel.selectedTab.collectAsState()
     val allMedia by viewModel.allMedia.collectAsState()
@@ -143,6 +161,12 @@ fun VaultMainScreen(
     val isAudioPlaying by viewModel.isAudioPlaying.collectAsState()
     val gridColumns by viewModel.gridColumns.collectAsState()
     val trashCount by viewModel.trashCount.collectAsState()
+    val allSources by viewModel.allSources.collectAsState()
+    val selectedSourceId by viewModel.selectedSourceId.collectAsState()
+    val selectedDurationBucket by viewModel.selectedDurationBucket.collectAsState()
+    val durationBucketCounts by viewModel.durationBucketCounts.collectAsState()
+    val isGroupByLength by viewModel.isGroupByLength.collectAsState()
+    val playbackMemory by viewModel.playbackMemory.collectAsState()
 
     var showSearch by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
@@ -157,6 +181,18 @@ fun VaultMainScreen(
     var showFirstTimeSetup by remember { mutableStateOf(!viewModel.securityManager.isFirstTimeSetupDone) }
 
     val isSelectionMode = selectedItemIds.isNotEmpty()
+
+    BackHandler {
+        when {
+            isSelectionMode -> viewModel.clearSelection()
+            showSearch -> {
+                showSearch = false
+                viewModel.setSearchQuery("")
+            }
+            selectedTab != VaultTab.ALL -> viewModel.selectTab(VaultTab.ALL)
+            else -> viewModel.lockVault()
+        }
+    }
 
     val docsPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
@@ -357,6 +393,29 @@ fun VaultMainScreen(
                                         showSortMenu = false
                                     }
                                 )
+                                DropdownMenuItem(
+                                    text = { Text("Longest First", color = TextWhite) },
+                                    onClick = {
+                                        viewModel.setSortOption(SortOption.DURATION_DESC)
+                                        showSortMenu = false
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Shortest First", color = TextWhite) },
+                                    onClick = {
+                                        viewModel.setSortOption(SortOption.DURATION_ASC)
+                                        showSortMenu = false
+                                    }
+                                )
+                                if (selectedTab == VaultTab.VIDEOS) {
+                                    DropdownMenuItem(
+                                        text = { Text(if (isGroupByLength) "Disable Length Grouping" else "Group by Length", color = VaultEmerald) },
+                                        onClick = {
+                                            viewModel.toggleGroupByLength()
+                                            showSortMenu = false
+                                        }
+                                    )
+                                }
                             }
                         }
 
@@ -374,15 +433,14 @@ fun VaultMainScreen(
         bottomBar = {
             Column {
                 // Floating Mini Audio Player Bar if audio is active
-                activeAudioItem?.let { audioItem ->
-                    Card(
+                val currentAudio = activeAudioItem
+                if (currentAudio != null) {
+                    GlassPanel(
+                        radius = Dimens.radiusMiniPlayer,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                            .clickable { viewModel.navigateTo(Screen.AudioPlayer(audioItem.id)) },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(VaultEmerald.copy(alpha = 0.5f)))
+                            .padding(horizontal = Dimens.EdgeMargin, vertical = 4.dp)
+                            .pressable(onClick = { viewModel.navigateTo(Screen.AudioPlayer(currentAudio.id)) })
                     ) {
                         Row(
                             modifier = Modifier
@@ -392,142 +450,170 @@ fun VaultMainScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .size(38.dp)
                                     .clip(CircleShape)
-                                    .background(VaultEmerald.copy(alpha = 0.2f)),
+                                    .background(VColor.AccentSolid.copy(alpha = 0.25f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(imageVector = Icons.Default.Audiotrack, contentDescription = null, tint = VaultEmerald, modifier = Modifier.size(20.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Audiotrack,
+                                    contentDescription = null,
+                                    tint = VColor.AccentB,
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(text = audioItem.fileName, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = TextWhite, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(text = "Now Playing • Tap for full player", fontSize = 11.sp, color = TextMuted)
+                                Text(
+                                    text = currentAudio.fileName,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = VColor.TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "Now Playing • Tap for full player",
+                                    fontSize = 11.sp,
+                                    color = VColor.TextSecondary
+                                )
                             }
                             IconButton(onClick = { viewModel.toggleAudioPlayback() }) {
                                 Icon(
                                     imageVector = if (isAudioPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                     contentDescription = "Toggle Play",
-                                    tint = VaultEmerald
+                                    tint = VColor.AccentB
                                 )
                             }
                             IconButton(onClick = { viewModel.setActiveAudio(null) }) {
-                                Icon(imageVector = Icons.Default.Close, contentDescription = "Close Audio", tint = TextMuted, modifier = Modifier.size(18.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Close Audio",
+                                    tint = VColor.TextSecondary,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
                         }
                     }
                 }
 
-                NavigationBar(
-                    containerColor = SurfaceElevated
+                // Floating Glass Bottom Navigation Bar per Spec v6 §4.6 and §5.4
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp)
                 ) {
-                    NavigationBarItem(
-                        selected = selectedTab == VaultTab.PHOTOS,
-                        onClick = { viewModel.selectTab(VaultTab.PHOTOS) },
-                        icon = {
-                            BadgedBox(badge = { if (photoCount > 0) Badge { Text("$photoCount") } }) {
-                                Icon(imageVector = Icons.Default.Image, contentDescription = "Photos")
-                            }
-                        },
-                        label = { Text("Photos", fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = DarkCarbon,
-                            selectedTextColor = VaultEmerald,
-                            indicatorColor = VaultEmerald,
-                            unselectedIconColor = TextMuted,
-                            unselectedTextColor = TextMuted
-                        ),
-                        modifier = Modifier.testTag("tab_photos")
-                    )
+                    GlassPanel(
+                        radius = 28.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        NavigationBar(
+                            containerColor = Color.Transparent,
+                            modifier = Modifier.height(64.dp)
+                        ) {
+                            NavigationBarItem(
+                                selected = selectedTab == VaultTab.ALL,
+                                onClick = { viewModel.selectTab(VaultTab.ALL) },
+                                icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                                label = { Text("Home", fontSize = 10.sp) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Color.White,
+                                    selectedTextColor = VColor.AccentB,
+                                    indicatorColor = VColor.AccentSolid.copy(alpha = 0.35f),
+                                    unselectedIconColor = VColor.TextSecondary,
+                                    unselectedTextColor = VColor.TextSecondary
+                                ),
+                                modifier = Modifier.testTag("tab_home")
+                            )
 
-                    NavigationBarItem(
-                        selected = selectedTab == VaultTab.VIDEOS,
-                        onClick = { viewModel.selectTab(VaultTab.VIDEOS) },
-                        icon = {
-                            BadgedBox(badge = { if (videoCount > 0) Badge { Text("$videoCount") } }) {
-                                Icon(imageVector = Icons.Default.Movie, contentDescription = "Videos")
-                            }
-                        },
-                        label = { Text("Videos", fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = DarkCarbon,
-                            selectedTextColor = VaultEmerald,
-                            indicatorColor = VaultEmerald,
-                            unselectedIconColor = TextMuted,
-                            unselectedTextColor = TextMuted
-                        ),
-                        modifier = Modifier.testTag("tab_videos")
-                    )
+                            NavigationBarItem(
+                                selected = selectedTab == VaultTab.PHOTOS,
+                                onClick = { viewModel.selectTab(VaultTab.PHOTOS) },
+                                icon = {
+                                    BadgedBox(badge = { if (photoCount > 0) Badge { Text("$photoCount") } }) {
+                                        Icon(imageVector = Icons.Default.Image, contentDescription = "Photos")
+                                    }
+                                },
+                                label = { Text("Photos", fontSize = 10.sp) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Color.White,
+                                    selectedTextColor = VColor.AccentB,
+                                    indicatorColor = VColor.AccentSolid.copy(alpha = 0.35f),
+                                    unselectedIconColor = VColor.TextSecondary,
+                                    unselectedTextColor = VColor.TextSecondary
+                                ),
+                                modifier = Modifier.testTag("tab_photos")
+                            )
 
-                    NavigationBarItem(
-                        selected = selectedTab == VaultTab.AUDIO,
-                        onClick = { viewModel.selectTab(VaultTab.AUDIO) },
-                        icon = {
-                            BadgedBox(badge = { if (audioCount > 0) Badge { Text("$audioCount") } }) {
-                                Icon(imageVector = Icons.Default.Audiotrack, contentDescription = "Audio")
-                            }
-                        },
-                        label = { Text("Audio", fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = DarkCarbon,
-                            selectedTextColor = VaultEmerald,
-                            indicatorColor = VaultEmerald,
-                            unselectedIconColor = TextMuted,
-                            unselectedTextColor = TextMuted
-                        ),
-                        modifier = Modifier.testTag("tab_audio")
-                    )
+                            NavigationBarItem(
+                                selected = selectedTab == VaultTab.VIDEOS,
+                                onClick = { viewModel.selectTab(VaultTab.VIDEOS) },
+                                icon = {
+                                    BadgedBox(badge = { if (videoCount > 0) Badge { Text("$videoCount") } }) {
+                                        Icon(imageVector = Icons.Default.Movie, contentDescription = "Videos")
+                                    }
+                                },
+                                label = { Text("Videos", fontSize = 10.sp) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Color.White,
+                                    selectedTextColor = VColor.AccentB,
+                                    indicatorColor = VColor.AccentSolid.copy(alpha = 0.35f),
+                                    unselectedIconColor = VColor.TextSecondary,
+                                    unselectedTextColor = VColor.TextSecondary
+                                ),
+                                modifier = Modifier.testTag("tab_videos")
+                            )
 
-                    NavigationBarItem(
-                        selected = selectedTab == VaultTab.DOCS_NOTES,
-                        onClick = { viewModel.selectTab(VaultTab.DOCS_NOTES) },
-                        icon = {
-                            BadgedBox(badge = { if (docsNotesCount > 0) Badge { Text("$docsNotesCount") } }) {
-                                Icon(imageVector = Icons.Default.Description, contentDescription = "Notes")
-                            }
-                        },
-                        label = { Text("Notes", fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = DarkCarbon,
-                            selectedTextColor = VaultEmerald,
-                            indicatorColor = VaultEmerald,
-                            unselectedIconColor = TextMuted,
-                            unselectedTextColor = TextMuted
-                        ),
-                        modifier = Modifier.testTag("tab_notes")
-                    )
+                            NavigationBarItem(
+                                selected = selectedTab == VaultTab.AUDIO,
+                                onClick = { viewModel.selectTab(VaultTab.AUDIO) },
+                                icon = {
+                                    BadgedBox(badge = { if (audioCount > 0) Badge { Text("$audioCount") } }) {
+                                        Icon(imageVector = Icons.Default.Audiotrack, contentDescription = "Audio")
+                                    }
+                                },
+                                label = { Text("Audio", fontSize = 10.sp) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Color.White,
+                                    selectedTextColor = VColor.AccentB,
+                                    indicatorColor = VColor.AccentSolid.copy(alpha = 0.35f),
+                                    unselectedIconColor = VColor.TextSecondary,
+                                    unselectedTextColor = VColor.TextSecondary
+                                ),
+                                modifier = Modifier.testTag("tab_audio")
+                            )
 
-                    NavigationBarItem(
-                        selected = selectedTab == VaultTab.ALBUMS,
-                        onClick = { viewModel.selectTab(VaultTab.ALBUMS) },
-                        icon = {
-                            Icon(imageVector = Icons.Default.Folder, contentDescription = "Albums")
-                        },
-                        label = { Text("Albums", fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = DarkCarbon,
-                            selectedTextColor = VaultEmerald,
-                            indicatorColor = VaultEmerald,
-                            unselectedIconColor = TextMuted,
-                            unselectedTextColor = TextMuted
-                        ),
-                        modifier = Modifier.testTag("tab_albums")
-                    )
+                            NavigationBarItem(
+                                selected = selectedTab == VaultTab.ALBUMS,
+                                onClick = { viewModel.selectTab(VaultTab.ALBUMS) },
+                                icon = { Icon(imageVector = Icons.Default.Folder, contentDescription = "Albums") },
+                                label = { Text("Albums", fontSize = 10.sp) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Color.White,
+                                    selectedTextColor = VColor.AccentB,
+                                    indicatorColor = VColor.AccentSolid.copy(alpha = 0.35f),
+                                    unselectedIconColor = VColor.TextSecondary,
+                                    unselectedTextColor = VColor.TextSecondary
+                                ),
+                                modifier = Modifier.testTag("tab_albums")
+                            )
 
-                    NavigationBarItem(
-                        selected = selectedTab == VaultTab.SETTINGS,
-                        onClick = { viewModel.selectTab(VaultTab.SETTINGS) },
-                        icon = { Icon(imageVector = Icons.Default.Settings, contentDescription = "Settings") },
-                        label = { Text("Settings", fontSize = 11.sp) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = DarkCarbon,
-                            selectedTextColor = VaultEmerald,
-                            indicatorColor = VaultEmerald,
-                            unselectedIconColor = TextMuted,
-                            unselectedTextColor = TextMuted
-                        ),
-                        modifier = Modifier.testTag("tab_settings")
-                    )
+                            NavigationBarItem(
+                                selected = selectedTab == VaultTab.SETTINGS,
+                                onClick = { viewModel.selectTab(VaultTab.SETTINGS) },
+                                icon = { Icon(imageVector = Icons.Default.Settings, contentDescription = "Settings") },
+                                label = { Text("Settings", fontSize = 10.sp) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = Color.White,
+                                    selectedTextColor = VColor.AccentB,
+                                    indicatorColor = VColor.AccentSolid.copy(alpha = 0.35f),
+                                    unselectedIconColor = VColor.TextSecondary,
+                                    unselectedTextColor = VColor.TextSecondary
+                                ),
+                                modifier = Modifier.testTag("tab_settings")
+                            )
+                        }
+                    }
                 }
             }
         },
@@ -580,54 +666,64 @@ fun VaultMainScreen(
                 }
             }
 
+            // Sources Filter Chips (All, new, new2) per Spec Section 44.5 & Requirement R-05
+            if (selectedTab != VaultTab.SETTINGS && selectedTab != VaultTab.TRASH && allSources.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = selectedSourceId == null,
+                        onClick = { viewModel.selectSource(null) },
+                        label = { Text("All Sources", fontSize = 11.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = VaultEmerald,
+                            selectedLabelColor = DarkCarbon,
+                            containerColor = SurfaceCard,
+                            labelColor = TextMuted
+                        )
+                    )
+                    allSources.forEach { source ->
+                        FilterChip(
+                            selected = selectedSourceId == source.label,
+                            onClick = { viewModel.selectSource(source.label) },
+                            label = { Text(source.label, fontSize = 11.sp) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = VaultEmerald,
+                                selectedLabelColor = DarkCarbon,
+                                containerColor = SurfaceCard,
+                                labelColor = TextMuted
+                            )
+                        )
+                    }
+                }
+            }
+
             Box(modifier = Modifier.fillMaxSize()) {
                 when (selectedTab) {
                     VaultTab.ALL -> {
-                        if (filteredMedia.isEmpty()) {
-                            EmptyVaultState(
-                                title = "Safe is Empty",
-                                subtitle = "Secure photos, videos, audio, or private notes in your hidden safe.",
-                                icon = Icons.Default.FolderOpen,
-                                actionText = "Import Media",
-                                onAction = { showImportChoiceDialog = true }
-                            )
-                        } else {
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(gridColumns),
-                                contentPadding = PaddingValues(8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                items(filteredMedia, key = { it.id }) { item ->
-                                    val isSelected = selectedItemIds.contains(item.id)
-                                    PhotoGridItem(
-                                        item = item,
-                                        isSelected = isSelected,
-                                        isSelectionMode = isSelectionMode,
-                                        onClick = {
-                                            if (isSelectionMode) {
-                                                viewModel.toggleItemSelection(item.id)
-                                            } else {
-                                                when (item.mediaType) {
-                                                    MediaType.PHOTO.name -> viewModel.navigateTo(Screen.PhotoViewer(item.id))
-                                                    MediaType.VIDEO.name -> viewModel.navigateTo(Screen.VideoPlayer(item.id))
-                                                    MediaType.AUDIO.name -> {
-                                                        viewModel.setActiveAudio(item)
-                                                        viewModel.navigateTo(Screen.AudioPlayer(item.id))
-                                                    }
-                                                    MediaType.NOTE.name -> viewModel.navigateTo(Screen.NoteViewer(item.id))
-                                                    else -> {}
-                                                }
-                                            }
-                                        },
-                                        onLongClick = {
-                                            viewModel.toggleItemSelection(item.id)
-                                        }
-                                    )
+                        HomeScreenContent(
+                            viewModel = viewModel,
+                            allMedia = allMedia,
+                            playbackMemory = playbackMemory,
+                            onNavigateTab = { tab -> viewModel.selectTab(tab) },
+                            onOpenMedia = { item ->
+                                when (item.mediaType) {
+                                    MediaType.PHOTO.name -> viewModel.navigateTo(Screen.PhotoViewer(item.id))
+                                    MediaType.VIDEO.name -> viewModel.navigateTo(Screen.VideoPlayer(item.id))
+                                    MediaType.AUDIO.name -> {
+                                        viewModel.setActiveAudio(item)
+                                        viewModel.navigateTo(Screen.AudioPlayer(item.id))
+                                    }
+                                    MediaType.NOTE.name -> viewModel.navigateTo(Screen.NoteViewer(item.id))
+                                    else -> {}
                                 }
-                            }
-                        }
+                            },
+                            onImportClick = { showImportChoiceDialog = true }
+                        )
                     }
 
                     VaultTab.PHOTOS -> {
@@ -642,6 +738,7 @@ fun VaultMainScreen(
                         } else {
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(gridColumns),
+                                state = rememberStoredGridState(key = "grid_photos", store = viewModel.scrollStore),
                                 contentPadding = PaddingValues(8.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -653,6 +750,7 @@ fun VaultMainScreen(
                                         item = item,
                                         isSelected = isSelected,
                                         isSelectionMode = isSelectionMode,
+                                        thumbnailGenerator = viewModel.thumbnailGenerator,
                                         onClick = {
                                             if (isSelectionMode) {
                                                 viewModel.toggleItemSelection(item.id)
@@ -670,39 +768,182 @@ fun VaultMainScreen(
                     }
 
                     VaultTab.VIDEOS -> {
-                        if (filteredMedia.isEmpty()) {
-                            EmptyVaultState(
-                                title = if (showFavoritesOnly) "No Favorite Videos" else "No Secured Videos",
-                                subtitle = if (showFavoritesOnly) "Star videos to access them instantly." else "Import and hide private video files behind .nomedia protection.",
-                                icon = Icons.Default.VideoLibrary,
-                                actionText = if (showFavoritesOnly) null else "Import Videos",
-                                onAction = if (showFavoritesOnly) null else { { isMoveSelected = false; filePicker.launch(arrayOf("video/*")) } }
+                        val lastOpenedVideoId = remember { viewModel.scrollStore.get("videos").lastOpenedId }
+
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            // Length chips row (always visible on Videos tab per Spec Section 6.1)
+                            LengthChips(
+                                selected = selectedDurationBucket,
+                                counts = durationBucketCounts,
+                                onSelect = { viewModel.selectDurationBucket(it) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 4.dp)
                             )
-                        } else {
-                            LazyVerticalGrid(
-                                columns = GridCells.Fixed(if (gridColumns == 2) 1 else if (gridColumns == 3) 2 else 3),
-                                contentPadding = PaddingValues(8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                items(filteredMedia, key = { it.id }) { item ->
-                                    val isSelected = selectedItemIds.contains(item.id)
-                                    VideoGridItem(
-                                        item = item,
-                                        isSelected = isSelected,
-                                        isSelectionMode = isSelectionMode,
-                                        onClick = {
-                                            if (isSelectionMode) {
-                                                viewModel.toggleItemSelection(item.id)
-                                            } else {
-                                                viewModel.navigateTo(Screen.VideoPlayer(item.id))
-                                            }
-                                        },
-                                        onLongClick = {
-                                            viewModel.toggleItemSelection(item.id)
-                                        }
+
+                            if (filteredMedia.isEmpty()) {
+                                if (selectedDurationBucket != DurationBucket.ALL) {
+                                    EmptyVaultState(
+                                        title = "No Videos in This Range",
+                                        subtitle = "There are no videos matching the \"${selectedDurationBucket.label}\" length filter.",
+                                        icon = Icons.Default.VideoLibrary,
+                                        actionText = "Clear Length Filter",
+                                        onAction = { viewModel.selectDurationBucket(DurationBucket.ALL) }
                                     )
+                                } else {
+                                    EmptyVaultState(
+                                        title = if (showFavoritesOnly) "No Favorite Videos" else "No Secured Videos",
+                                        subtitle = if (showFavoritesOnly) "Star videos to access them instantly." else "Import and hide private video files behind .nomedia protection.",
+                                        icon = Icons.Default.VideoLibrary,
+                                        actionText = if (showFavoritesOnly) null else "Import Videos",
+                                        onAction = if (showFavoritesOnly) null else { { isMoveSelected = false; filePicker.launch(arrayOf("video/*")) } }
+                                    )
+                                }
+                            } else if (isGroupByLength) {
+                                // Grouped by length: Short (< 5 min), Medium (5-20 min), Long (> 20 min)
+                                val shortVideos = filteredMedia.filter { it.durationMs in 1 until 300_000 }
+                                val mediumVideos = filteredMedia.filter { it.durationMs in 300_000 until 1_200_000 }
+                                val longVideos = filteredMedia.filter { it.durationMs >= 1_200_000 }
+                                val unknownVideos = filteredMedia.filter { it.durationMs <= 0 }
+
+                                LazyColumn(
+                                    state = rememberStoredLazyListState(key = "list_videos_grouped", store = viewModel.scrollStore),
+                                    contentPadding = PaddingValues(bottom = 16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    modifier = Modifier.fillMaxSize()
+                                ) {
+                                    if (shortVideos.isNotEmpty()) {
+                                        item {
+                                            LengthGroupHeader(title = "Short (< 5 min)", count = shortVideos.size)
+                                        }
+                                        items(shortVideos, key = { it.id }) { item ->
+                                            VideoListRow(
+                                                item = item,
+                                                playbackMemory = playbackMemory[item.id],
+                                                highlighted = (lastOpenedVideoId == item.id),
+                                                thumbnailGenerator = viewModel.thumbnailGenerator,
+                                                isSelected = selectedItemIds.contains(item.id),
+                                                isSelectionMode = isSelectionMode,
+                                                onClick = {
+                                                    if (isSelectionMode) {
+                                                        viewModel.toggleItemSelection(item.id)
+                                                    } else {
+                                                        viewModel.scrollStore.markOpened("videos", item.id)
+                                                        viewModel.navigateTo(Screen.VideoPlayer(item.id))
+                                                    }
+                                                },
+                                                onLongClick = { viewModel.toggleItemSelection(item.id) }
+                                            )
+                                        }
+                                    }
+
+                                    if (mediumVideos.isNotEmpty()) {
+                                        item {
+                                            LengthGroupHeader(title = "Medium (5–20 min)", count = mediumVideos.size)
+                                        }
+                                        items(mediumVideos, key = { it.id }) { item ->
+                                            VideoListRow(
+                                                item = item,
+                                                playbackMemory = playbackMemory[item.id],
+                                                highlighted = (lastOpenedVideoId == item.id),
+                                                thumbnailGenerator = viewModel.thumbnailGenerator,
+                                                isSelected = selectedItemIds.contains(item.id),
+                                                isSelectionMode = isSelectionMode,
+                                                onClick = {
+                                                    if (isSelectionMode) {
+                                                        viewModel.toggleItemSelection(item.id)
+                                                    } else {
+                                                        viewModel.scrollStore.markOpened("videos", item.id)
+                                                        viewModel.navigateTo(Screen.VideoPlayer(item.id))
+                                                    }
+                                                },
+                                                onLongClick = { viewModel.toggleItemSelection(item.id) }
+                                            )
+                                        }
+                                    }
+
+                                    if (longVideos.isNotEmpty()) {
+                                        item {
+                                            LengthGroupHeader(title = "Long (> 20 min)", count = longVideos.size)
+                                        }
+                                        items(longVideos, key = { it.id }) { item ->
+                                            VideoListRow(
+                                                item = item,
+                                                playbackMemory = playbackMemory[item.id],
+                                                highlighted = (lastOpenedVideoId == item.id),
+                                                thumbnailGenerator = viewModel.thumbnailGenerator,
+                                                isSelected = selectedItemIds.contains(item.id),
+                                                isSelectionMode = isSelectionMode,
+                                                onClick = {
+                                                    if (isSelectionMode) {
+                                                        viewModel.toggleItemSelection(item.id)
+                                                    } else {
+                                                        viewModel.scrollStore.markOpened("videos", item.id)
+                                                        viewModel.navigateTo(Screen.VideoPlayer(item.id))
+                                                    }
+                                                },
+                                                onLongClick = { viewModel.toggleItemSelection(item.id) }
+                                            )
+                                        }
+                                    }
+
+                                    if (unknownVideos.isNotEmpty()) {
+                                        item {
+                                            LengthGroupHeader(title = "Unknown Duration", count = unknownVideos.size)
+                                        }
+                                        items(unknownVideos, key = { it.id }) { item ->
+                                            VideoListRow(
+                                                item = item,
+                                                playbackMemory = playbackMemory[item.id],
+                                                highlighted = (lastOpenedVideoId == item.id),
+                                                thumbnailGenerator = viewModel.thumbnailGenerator,
+                                                isSelected = selectedItemIds.contains(item.id),
+                                                isSelectionMode = isSelectionMode,
+                                                onClick = {
+                                                    if (isSelectionMode) {
+                                                        viewModel.toggleItemSelection(item.id)
+                                                    } else {
+                                                        viewModel.scrollStore.markOpened("videos", item.id)
+                                                        viewModel.navigateTo(Screen.VideoPlayer(item.id))
+                                                    }
+                                                },
+                                                onLongClick = { viewModel.toggleItemSelection(item.id) }
+                                            )
+                                        }
+                                    }
+                                }
+                            } else {
+                                // Standard Grid / List view with scroll retention and resume chips
+                                LazyVerticalGrid(
+                                    columns = GridCells.Fixed(if (gridColumns == 2) 1 else if (gridColumns == 3) 2 else 3),
+                                    state = rememberStoredGridState(key = "grid_videos", store = viewModel.scrollStore),
+                                    contentPadding = PaddingValues(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxSize()
+                                ) {
+                                    items(filteredMedia, key = { it.id }) { item ->
+                                        val isSelected = selectedItemIds.contains(item.id)
+                                        VideoGridItem(
+                                            item = item,
+                                            isSelected = isSelected,
+                                            isSelectionMode = isSelectionMode,
+                                            playbackMemory = playbackMemory[item.id],
+                                            highlighted = (lastOpenedVideoId == item.id),
+                                            thumbnailGenerator = viewModel.thumbnailGenerator,
+                                            onClick = {
+                                                if (isSelectionMode) {
+                                                    viewModel.toggleItemSelection(item.id)
+                                                } else {
+                                                    viewModel.scrollStore.markOpened("videos", item.id)
+                                                    viewModel.navigateTo(Screen.VideoPlayer(item.id))
+                                                }
+                                            },
+                                            onLongClick = {
+                                                viewModel.toggleItemSelection(item.id)
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -719,6 +960,7 @@ fun VaultMainScreen(
                             )
                         } else {
                             LazyColumn(
+                                state = rememberStoredLazyListState(key = "list_audio", store = viewModel.scrollStore),
                                 contentPadding = PaddingValues(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.fillMaxSize()
@@ -757,6 +999,7 @@ fun VaultMainScreen(
                             )
                         } else {
                             LazyColumn(
+                                state = rememberStoredLazyListState(key = "list_docs", store = viewModel.scrollStore),
                                 contentPadding = PaddingValues(12.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.fillMaxSize()
@@ -789,6 +1032,7 @@ fun VaultMainScreen(
                         val folders = allFolders.ifEmpty { listOf("Default") }
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(2),
+                            state = rememberStoredGridState(key = "grid_albums", store = viewModel.scrollStore),
                             contentPadding = PaddingValues(12.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1350,10 +1594,10 @@ fun PhotoGridItem(
     item: VaultMediaItem,
     isSelected: Boolean,
     isSelectionMode: Boolean,
+    thumbnailGenerator: ThumbnailGenerator? = null,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val context = LocalContext.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -1370,13 +1614,9 @@ fun PhotoGridItem(
         colors = CardDefaults.cardColors(containerColor = SurfaceCard)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(Uri.parse(item.uriString))
-                    .crossfade(true)
-                    .build(),
-                contentDescription = item.fileName,
-                contentScale = ContentScale.Crop,
+            ThumbnailImage(
+                item = item,
+                thumbnailGenerator = thumbnailGenerator,
                 modifier = Modifier.fillMaxSize()
             )
 
@@ -1418,10 +1658,25 @@ fun VideoGridItem(
     item: VaultMediaItem,
     isSelected: Boolean,
     isSelectionMode: Boolean,
+    playbackMemory: PlaybackMemoryEntity? = null,
+    highlighted: Boolean = false,
+    thumbnailGenerator: ThumbnailGenerator? = null,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val context = LocalContext.current
+    val highlightColor by animateColorAsState(
+        targetValue = if (highlighted) VColor.AccentB else Color.Transparent,
+        animationSpec = tween(600),
+        label = "grid_pulse"
+    )
+
+    val durationMs = item.durationMs
+    val resumePos = playbackMemory?.positionMs ?: 0L
+    val isFinished = playbackMemory?.finished == true
+    val frac = if (durationMs > 0 && resumePos > 0) {
+        (resumePos.toFloat() / durationMs).coerceIn(0f, 1f)
+    } else 0f
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -1429,8 +1684,8 @@ fun VideoGridItem(
             .clip(RoundedCornerShape(12.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = if (isSelected) VaultEmerald else SurfaceBorder,
+                width = if (isSelected) 2.dp else if (highlighted) 2.dp else 1.dp,
+                color = if (isSelected) VaultEmerald else if (highlighted) highlightColor else SurfaceBorder,
                 shape = RoundedCornerShape(14.dp)
             )
             .testTag("video_item_${item.id}"),
@@ -1446,13 +1701,9 @@ fun VideoGridItem(
                     .background(DarkCarbon),
                 contentAlignment = Alignment.Center
             ) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(Uri.parse(item.uriString))
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = item.fileName,
-                    contentScale = ContentScale.Crop,
+                ThumbnailImage(
+                    item = item,
+                    thumbnailGenerator = thumbnailGenerator,
                     modifier = Modifier.fillMaxSize()
                 )
 
@@ -1486,9 +1737,37 @@ fun VideoGridItem(
                         )
                     }
                 }
+
+                if (durationMs > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(6.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color.Black.copy(alpha = 0.75f))
+                            .padding(horizontal = 5.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = formatDuration(durationMs),
+                            color = Color.White,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                if (!isFinished && frac in 0.02f..0.95f) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth(frac)
+                            .height(3.dp)
+                            .background(VColor.AccentB)
+                    )
+                }
             }
 
-            Column(modifier = Modifier.padding(10.dp)) {
+            Column(modifier = Modifier.padding(8.dp)) {
                 Text(
                     text = item.fileName,
                     fontSize = 13.sp,
@@ -1500,15 +1779,30 @@ fun VideoGridItem(
                 val sizeMb = item.fileSizeBytes / (1024 * 1024f)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${String.format("%.1f", sizeMb)} MB",
+                        text = "${String.format(Locale.US, "%.1f", sizeMb)} MB",
                         fontSize = 11.sp,
                         color = TextMuted,
                         modifier = Modifier.padding(top = 2.dp)
                     )
-                    if (item.originalDirectory.isNotEmpty()) {
+                    if (isFinished) {
+                        Text(
+                            text = "✓ Watched",
+                            fontSize = 10.sp,
+                            color = VColor.Success,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    } else if (frac in 0.02f..0.95f) {
+                        Text(
+                            text = "Resume ${formatDuration(resumePos)}",
+                            fontSize = 10.sp,
+                            color = VColor.AccentB,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    } else if (item.originalDirectory.isNotEmpty()) {
                         Text(
                             text = item.originalDirectory,
                             fontSize = 10.sp,
@@ -1519,6 +1813,44 @@ fun VideoGridItem(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun LengthGroupHeader(title: String, count: Int, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            color = VColor.TextPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleSmall
+        )
+        Text(
+            text = "$count videos",
+            color = VColor.TextTertiary,
+            fontSize = 11.sp,
+            style = MaterialTheme.typography.labelSmall
+        )
+    }
+}
+
+private fun formatDuration(ms: Long): String {
+    if (ms <= 0L) return ""
+    val totalSec = ms / 1000
+    val s = totalSec % 60
+    val m = (totalSec / 60) % 60
+    val h = totalSec / 3600
+    return if (h > 0) {
+        String.format(Locale.US, "%d:%02d:%02d", h, m, s)
+    } else {
+        String.format(Locale.US, "%d:%02d", m, s)
     }
 }
 
@@ -1593,7 +1925,7 @@ fun AudioListItem(
                 )
                 val sizeKb = item.fileSizeBytes / 1024
                 Text(
-                    text = if (sizeKb > 1024) "${String.format("%.1f", sizeKb / 1024f)} MB • Secured" else "$sizeKb KB • Secured",
+                    text = if (sizeKb > 1024) "${String.format(Locale.US, "%.1f", sizeKb / 1024f)} MB • Secured" else "$sizeKb KB • Secured",
                     fontSize = 12.sp,
                     color = TextMuted
                 )

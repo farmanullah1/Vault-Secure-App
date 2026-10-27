@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -124,7 +123,7 @@ fun FirstTimePermissionsScreen(
     ) { isGranted ->
         hasNotificationPermission = isGranted
         if (isGranted) {
-            Toast.makeText(context, "Notification permission granted", Toast.LENGTH_SHORT).show()
+            viewModel.messenger.show("Notification permission granted")
         }
     }
 
@@ -134,7 +133,7 @@ fun FirstTimePermissionsScreen(
         if (uri != null) {
             viewModel.setVaultFolder(uri)
             selectedFolderUri = uri.toString()
-            Toast.makeText(context, "Vault folder configured", Toast.LENGTH_SHORT).show()
+            viewModel.messenger.show("Vault folder configured")
         }
     }
 
@@ -299,7 +298,7 @@ fun FirstTimePermissionsScreen(
                                     biometricEnabled = it
                                     securityManager.isBiometricEnabled = it
                                 } else {
-                                    Toast.makeText(context, "Biometric hardware not enrolled on device", Toast.LENGTH_SHORT).show()
+                                    viewModel.messenger.show("Biometric hardware not enrolled on device", isError = true)
                                 }
                             },
                             colors = SwitchDefaults.colors(

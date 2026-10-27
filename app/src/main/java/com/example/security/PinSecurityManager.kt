@@ -34,27 +34,30 @@ class PinSecurityManager(context: Context) {
         context.getSharedPreferences("vault_security_prefs", Context.MODE_PRIVATE)
 
     companion object {
-        private const val KEY_PIN_HASH = "key_pin_hash"
-        private const val KEY_PIN_SALT = "key_pin_salt"
-        private const val KEY_DECOY_PIN_HASH = "key_decoy_pin_hash"
-        private const val KEY_DECOY_PIN_SALT = "key_decoy_pin_salt"
-        private const val KEY_FAILED_ATTEMPTS = "key_failed_attempts"
-        private const val KEY_LOCKOUT_UNTIL_ELAPSED_MS = "key_lockout_until_elapsed_ms"
-        private const val KEY_BIOMETRIC_ENABLED = "key_biometric_enabled"
-        private const val KEY_FLAG_SECURE = "key_flag_secure"
-        private const val KEY_GO_STRAIGHT_TO_VAULT = "key_go_straight_to_vault"
-        private const val KEY_AUTO_LOCK_SECONDS = "key_auto_lock_seconds"
-        private const val KEY_LAST_BACKGROUND_ELAPSED_MS = "key_last_background_elapsed_ms"
-        private const val KEY_FIRST_TIME_SETUP_DONE = "key_first_time_setup_done"
-        private const val KEY_HAPTIC_ENABLED = "key_haptic_enabled"
-        private const val KEY_SHUFFLE_KEYPAD = "key_shuffle_keypad"
-        private const val KEY_JAZZ_HELPLINE = "key_jazz_helpline"
-        private const val KEY_ZONG_HELPLINE = "key_zong_helpline"
-        private const val KEY_VAULT_FOLDER_URI = "key_vault_folder_uri"
-        private const val KEY_DISGUISE_MODE = "key_disguise_mode"
-        private const val KEY_FLIP_TO_LOCK = "key_flip_to_lock"
-        private const val KEY_INTRUDER_LOGS = "key_intruder_logs"
-        private const val KEY_PIN_LENGTH = "key_pin_length"
+        internal const val KEY_PIN_HASH = "key_pin_hash"
+        internal const val KEY_PIN_SALT = "key_pin_salt"
+        internal const val KEY_PIN_ITERATIONS = "key_pin_iterations"
+        internal const val KEY_PIN_VERSION = "key_pin_version"
+        internal const val KEY_DECOY_PIN_HASH = "key_decoy_pin_hash"
+        internal const val KEY_DECOY_PIN_SALT = "key_decoy_pin_salt"
+        internal const val KEY_DECOY_PIN_ITERATIONS = "key_decoy_pin_iterations"
+        internal const val KEY_FAILED_ATTEMPTS = "key_failed_attempts"
+        internal const val KEY_LOCKOUT_UNTIL_ELAPSED_MS = "key_lockout_until_elapsed_ms"
+        internal const val KEY_BIOMETRIC_ENABLED = "key_biometric_enabled"
+        internal const val KEY_FLAG_SECURE = "key_flag_secure"
+        internal const val KEY_GO_STRAIGHT_TO_VAULT = "key_go_straight_to_vault"
+        internal const val KEY_AUTO_LOCK_SECONDS = "key_auto_lock_seconds"
+        internal const val KEY_LAST_BACKGROUND_ELAPSED_MS = "key_last_background_elapsed_ms"
+        internal const val KEY_FIRST_TIME_SETUP_DONE = "key_first_time_setup_done"
+        internal const val KEY_HAPTIC_ENABLED = "key_haptic_enabled"
+        internal const val KEY_SHUFFLE_KEYPAD = "key_shuffle_keypad"
+        internal const val KEY_JAZZ_HELPLINE = "key_jazz_helpline"
+        internal const val KEY_ZONG_HELPLINE = "key_zong_helpline"
+        internal const val KEY_VAULT_FOLDER_URI = "key_vault_folder_uri"
+        internal const val KEY_DISGUISE_MODE = "key_disguise_mode"
+        internal const val KEY_FLIP_TO_LOCK = "key_flip_to_lock"
+        internal const val KEY_INTRUDER_LOGS = "key_intruder_logs"
+        internal const val KEY_PIN_LENGTH = "key_pin_length"
         private const val KEY_LOCK_ON_SCREEN_OFF = "key_lock_on_screen_off"
         private const val KEY_DIRECT_PIN_LAUNCH = "key_direct_pin_launch"
         private const val KEY_SHAKE_TO_LOCK = "key_shake_to_lock"
@@ -75,9 +78,11 @@ class PinSecurityManager(context: Context) {
         private const val KEY_AUTO_RESUME_AFTER_UNLOCK = "key_auto_resume_after_unlock"
         private const val KEY_DEFAULT_LOOP_MODE = "key_default_loop_mode"
 
-        private const val ITERATIONS = 12000
-        private const val KEY_LENGTH = 256
-        private const val SALT_LENGTH = 16
+        // Cryptographic keys per Spec v6 R-03 and Code Pack A5
+        internal const val KEY_LOCKOUT_UNTIL_WALL_TIME_MS = "key_lockout_until_wall_time_ms"
+
+        private const val ITERATIONS = PinHasher.DEFAULT_ITERATIONS
+        private const val LEGACY_ITERATIONS = 12000
 
         // Auto-lock timing constants (Master Spec v3 Section 9.4 & Acceptance Criterion 15)
         const val AUTO_LOCK_IMMEDIATE = 0
@@ -87,13 +92,24 @@ class PinSecurityManager(context: Context) {
         const val AUTO_LOCK_30_MIN = 1800
         const val AUTO_LOCK_ON_APP_CLOSE = -1
 
+        private const val KEY_EXPERIMENTAL_COVERS = "key_experimental_covers"
+
         // Verified Pakistani Telecom Customer Care Helplines (Section 10.2)
         const val DEFAULT_JAZZ_HELPLINE = "111"
         const val DEFAULT_ZONG_HELPLINE = "310"
     }
 
+    val pinHasher = PinHasher()
+    val lockoutPolicy = LockoutPolicy()
+    val autoLockPolicy = AutoLockPolicy()
+
+    var isExperimentalCoversEnabled: Boolean
+        get() = prefs.getBoolean(KEY_EXPERIMENTAL_COVERS, false)
+        set(value) = prefs.edit().putBoolean(KEY_EXPERIMENTAL_COVERS, value).apply()
+
     var disguiseMode: DisguiseMode
         get() {
+            if (!isExperimentalCoversEnabled) return DisguiseMode.SIM_SERVICE
             val name = prefs.getString(KEY_DISGUISE_MODE, DisguiseMode.SIM_SERVICE.name)
             return try { DisguiseMode.valueOf(name ?: DisguiseMode.SIM_SERVICE.name) } catch (e: Exception) { DisguiseMode.SIM_SERVICE }
         }
@@ -262,29 +278,27 @@ class PinSecurityManager(context: Context) {
 
     fun setPin(pin: String): Boolean {
         if (pin.length < 4) return false
-        val salt = ByteArray(SALT_LENGTH)
-        SecureRandom().nextBytes(salt)
-
-        val hash = hashPin(pin, salt) ?: return false
+        val rec = pinHasher.create(pin.toCharArray(), PinHasher.DEFAULT_ITERATIONS)
         prefs.edit()
-            .putString(KEY_PIN_HASH, Base64.encodeToString(hash, Base64.NO_WRAP))
-            .putString(KEY_PIN_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
+            .putString(KEY_PIN_HASH, Base64.encodeToString(rec.hash, Base64.NO_WRAP))
+            .putString(KEY_PIN_SALT, Base64.encodeToString(rec.salt, Base64.NO_WRAP))
+            .putInt(KEY_PIN_ITERATIONS, rec.iterations)
+            .putInt(KEY_PIN_VERSION, rec.version)
             .putInt(KEY_PIN_LENGTH, pin.length)
             .putInt(KEY_FAILED_ATTEMPTS, 0)
             .putLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, 0L)
+            .putLong(KEY_LOCKOUT_UNTIL_WALL_TIME_MS, 0L)
             .apply()
         return true
     }
 
     fun setDecoyPin(pin: String): Boolean {
         if (pin.length < 4) return false
-        val salt = ByteArray(SALT_LENGTH)
-        SecureRandom().nextBytes(salt)
-
-        val hash = hashPin(pin, salt) ?: return false
+        val rec = pinHasher.create(pin.toCharArray(), PinHasher.DEFAULT_ITERATIONS)
         prefs.edit()
-            .putString(KEY_DECOY_PIN_HASH, Base64.encodeToString(hash, Base64.NO_WRAP))
-            .putString(KEY_DECOY_PIN_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
+            .putString(KEY_DECOY_PIN_HASH, Base64.encodeToString(rec.hash, Base64.NO_WRAP))
+            .putString(KEY_DECOY_PIN_SALT, Base64.encodeToString(rec.salt, Base64.NO_WRAP))
+            .putInt(KEY_DECOY_PIN_ITERATIONS, rec.iterations)
             .apply()
         return true
     }
@@ -293,6 +307,7 @@ class PinSecurityManager(context: Context) {
         prefs.edit()
             .remove(KEY_DECOY_PIN_HASH)
             .remove(KEY_DECOY_PIN_SALT)
+            .remove(KEY_DECOY_PIN_ITERATIONS)
             .apply()
     }
 
@@ -315,8 +330,10 @@ class PinSecurityManager(context: Context) {
         val storedDecoySalt = prefs.getString(KEY_DECOY_PIN_SALT, null)
         if (storedDecoyHash != null && storedDecoySalt != null) {
             val decoySaltBytes = Base64.decode(storedDecoySalt, Base64.NO_WRAP)
-            val computedDecoyHash = hashPin(pin, decoySaltBytes)
-            if (computedDecoyHash != null && MessageDigest.isEqual(Base64.decode(storedDecoyHash, Base64.NO_WRAP), computedDecoyHash)) {
+            val decoyHashBytes = Base64.decode(storedDecoyHash, Base64.NO_WRAP)
+            val decoyIterations = prefs.getInt(KEY_DECOY_PIN_ITERATIONS, LEGACY_ITERATIONS)
+            val decoyRecord = PinHasher.Record(decoySaltBytes, decoyHashBytes, decoyIterations)
+            if (pinHasher.verify(pin.toCharArray(), decoyRecord)) {
                 isDecoySessionActive = true
                 prefs.edit().putInt(KEY_FAILED_ATTEMPTS, 0).apply()
                 recordSensitiveActionAuth()
@@ -332,83 +349,82 @@ class PinSecurityManager(context: Context) {
 
         val storedHash = Base64.decode(storedHashBase64, Base64.NO_WRAP)
         val storedSalt = Base64.decode(storedSaltBase64, Base64.NO_WRAP)
+        val storedIterations = prefs.getInt(KEY_PIN_ITERATIONS, LEGACY_ITERATIONS)
+        val storedVersion = prefs.getInt(KEY_PIN_VERSION, PinHasher.VERSION_LEGACY_PBKDF2_12K)
 
-        val computedHash = hashPin(pin, storedSalt)
-        if (computedHash == null) {
-            return VerificationResult.Error("Hashing algorithm error")
-        }
+        val record = PinHasher.Record(
+            salt = storedSalt,
+            hash = storedHash,
+            iterations = storedIterations,
+            version = storedVersion
+        )
 
-        val matches = MessageDigest.isEqual(storedHash, computedHash)
-        if (matches) {
+        val verification = pinHasher.verifyAndCheckMigration(pin.toCharArray(), record)
+        if (verification.isValid) {
             isDecoySessionActive = false
-            prefs.edit()
-                .putInt(KEY_FAILED_ATTEMPTS, 0)
-                .putLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, 0L)
-                .apply()
+
+            // Automatic silent migration per Spec v6 R-03:
+            // Upgrade legacy hash (SHA-256 or 12k iterations) to PBKDF2-HMAC-SHA256 >= 210,000 iterations
+            if (verification.needsMigration) {
+                setPin(pin)
+            } else {
+                prefs.edit()
+                    .putInt(KEY_FAILED_ATTEMPTS, 0)
+                    .putLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, 0L)
+                    .putLong(KEY_LOCKOUT_UNTIL_WALL_TIME_MS, 0L)
+                    .apply()
+            }
             recordSensitiveActionAuth()
             return VerificationResult.Success
         } else {
-            val failedAttempts = prefs.getInt(KEY_FAILED_ATTEMPTS, 0) + 1
-            val editor = prefs.edit().putInt(KEY_FAILED_ATTEMPTS, failedAttempts)
-            recordIntruderAttempt(pin.length, failedAttempts)
+            val currentFailed = prefs.getInt(KEY_FAILED_ATTEMPTS, 0)
+            val decision = lockoutPolicy.onAttemptFailed(currentFailed)
+            recordIntruderAttempt(pin.length, currentFailed + 1)
 
-            // Rate limiting per Spec 9.3:
-            // 5 wrong attempts: 30s, 6 wrong: 60s, 7 wrong: 300s, 8+ wrong: 900s (15 min cap)
-            val lockoutSeconds = when {
-                failedAttempts >= 8 -> 900
-                failedAttempts == 7 -> 300
-                failedAttempts == 6 -> 60
-                failedAttempts == 5 -> 30
-                else -> 0
-            }
-
-            if (lockoutSeconds > 0) {
-                val lockoutUntil = SystemClock.elapsedRealtime() + (lockoutSeconds * 1000L)
-                editor.putLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, lockoutUntil)
-                editor.apply()
-                return VerificationResult.LockedOut(lockoutSeconds * 1000L)
-            } else {
-                editor.apply()
-                return VerificationResult.Failed(5 - failedAttempts)
+            val editor = prefs.edit().putInt(KEY_FAILED_ATTEMPTS, currentFailed + 1)
+            return when (decision) {
+                is LockoutPolicy.Decision.LockedOut -> {
+                    val lockoutUntilElapsed = SystemClock.elapsedRealtime() + decision.lockoutDurationMs
+                    val lockoutUntilWall = System.currentTimeMillis() + decision.lockoutDurationMs
+                    editor.putLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, lockoutUntilElapsed)
+                    editor.putLong(KEY_LOCKOUT_UNTIL_WALL_TIME_MS, lockoutUntilWall)
+                    editor.apply()
+                    VerificationResult.LockedOut(decision.lockoutDurationMs)
+                }
+                is LockoutPolicy.Decision.Failed -> {
+                    editor.apply()
+                    VerificationResult.Failed(decision.attemptsRemaining)
+                }
             }
         }
     }
 
     fun getLockoutRemainingMs(): Long {
-        val lockoutUntil = prefs.getLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, 0L)
-        val diff = lockoutUntil - SystemClock.elapsedRealtime()
-        return if (diff > 0) diff else 0L
+        val lockoutUntilElapsed = prefs.getLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, 0L)
+        val lockoutUntilWall = prefs.getLong(KEY_LOCKOUT_UNTIL_WALL_TIME_MS, 0L)
+        return lockoutPolicy.isLockedOut(
+            lockoutUntilElapsedMs = lockoutUntilElapsed,
+            currentElapsedMs = SystemClock.elapsedRealtime(),
+            lockoutUntilWallTimeMs = lockoutUntilWall,
+            currentWallTimeMs = System.currentTimeMillis()
+        )
     }
 
     fun safeResetAuth() {
         prefs.edit()
             .remove(KEY_PIN_HASH)
             .remove(KEY_PIN_SALT)
+            .remove(KEY_PIN_ITERATIONS)
+            .remove(KEY_PIN_VERSION)
             .remove(KEY_DECOY_PIN_HASH)
             .remove(KEY_DECOY_PIN_SALT)
+            .remove(KEY_DECOY_PIN_ITERATIONS)
             .remove(KEY_FAILED_ATTEMPTS)
             .remove(KEY_LOCKOUT_UNTIL_ELAPSED_MS)
+            .remove(KEY_LOCKOUT_UNTIL_WALL_TIME_MS)
             .remove(KEY_FIRST_TIME_SETUP_DONE)
             .putInt(KEY_AUTO_LOCK_SECONDS, AUTO_LOCK_1_MIN) // Reset to 1 minute default
             .apply()
-    }
-
-    private fun hashPin(pin: String, salt: ByteArray): ByteArray? {
-        return try {
-            val spec = PBEKeySpec(pin.toCharArray(), salt, ITERATIONS, KEY_LENGTH)
-            val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-            factory.generateSecret(spec).encoded
-        } catch (e: NoSuchAlgorithmException) {
-            try {
-                val spec = PBEKeySpec(pin.toCharArray(), salt, ITERATIONS, KEY_LENGTH)
-                val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
-                factory.generateSecret(spec).encoded
-            } catch (e2: Exception) {
-                null
-            }
-        } catch (e: InvalidKeySpecException) {
-            null
-        }
     }
 
     sealed class VerificationResult {

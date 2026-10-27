@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -92,7 +91,7 @@ fun FirstTimeSetupDialog(
     ) { isGranted ->
         hasNotificationPermission = isGranted
         if (isGranted) {
-            Toast.makeText(context, "Notification permission granted", Toast.LENGTH_SHORT).show()
+            viewModel.messenger.show("Notification permission granted")
         }
     }
 
@@ -102,7 +101,7 @@ fun FirstTimeSetupDialog(
         if (uri != null) {
             viewModel.setVaultFolder(uri)
             selectedFolderUri = uri.toString()
-            Toast.makeText(context, "Vault storage folder selected", Toast.LENGTH_SHORT).show()
+            viewModel.messenger.show("Vault storage folder selected")
         }
     }
 

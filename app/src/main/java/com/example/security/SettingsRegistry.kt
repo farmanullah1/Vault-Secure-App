@@ -105,6 +105,17 @@ object SettingsRegistry {
         testVerification = "PostAuthPanelTest"
     )
 
+    val EXPERIMENTAL_COVERS = SettingDefinition(
+        key = "pref_experimental_covers",
+        type = SettingType.BOOLEAN,
+        defaultValue = false,
+        title = "Experimental Cover Screens",
+        description = "Enables alternative cover screens (Calculator and Notes). When disabled, SIM Service is the sole active cover.",
+        effect = "Enables selection of Calculator and Notes disguise covers.",
+        securityImpact = false,
+        testVerification = "ExperimentalCoversTest"
+    )
+
     // --- Panic & Motion Gestures (Spec 9.10 & 36 - P3 Priority) ---
     val FLIP_TO_LOCK = SettingDefinition(
         key = "pref_flip_to_lock",
@@ -253,6 +264,7 @@ object SettingsRegistry {
         SHUFFLE_KEYPAD,
         GO_STRAIGHT_TO_VAULT,
         POST_AUTH_PANEL_ENABLED,
+        EXPERIMENTAL_COVERS,
         FLIP_TO_LOCK,
         SHAKE_TO_LOCK,
         LOCK_ON_SCREEN_OFF,

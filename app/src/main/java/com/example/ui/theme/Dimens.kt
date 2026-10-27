@@ -13,6 +13,19 @@ import androidx.compose.ui.unit.sp
  */
 object Dimens {
 
+    // Code Pack A2 Design Tokens
+    val s1 = 4.dp; val s2 = 8.dp; val s3 = 12.dp; val s4 = 16.dp; val s5 = 20.dp
+    val s6 = 24.dp; val s7 = 32.dp; val s8 = 40.dp; val s9 = 48.dp; val s10 = 64.dp
+    val EdgeMargin = 16.dp
+    val Touch = 48.dp
+    val RadiusChip = 12.dp; val RadiusButton = 16.dp; val RadiusCard = 20.dp
+    val RadiusSheet = 28.dp; val RadiusThumb = 12.dp; val RadiusPill = 28.dp
+    val Border = 1.dp; val BorderStrong = 2.dp
+    val ButtonPrimary = 52.dp; val ButtonSecondary = 48.dp; val Field = 56.dp
+    val TopBar = 56.dp; val BottomPill = 64.dp; val MiniPlayer = 64.dp
+    val Keypad = 72.dp; val KeypadLarge = 80.dp
+    val VideoThumbW = 112.dp; val VideoThumbH = 63.dp
+
     // =========================================================================
     // 34.1 Spacing Scale (4-dp base)
     // =========================================================================
@@ -67,12 +80,16 @@ object Dimens {
     val errorBorderColor = Color(0xFFF87171)
 
     // Corner Radii
-    val radiusChip = 12.dp
-    val radiusButton = 14.dp
+    @get:JvmName("getLegacyRadiusChip")
+    val radiusChip = RadiusChip
+    @get:JvmName("getLegacyRadiusButton")
+    val radiusButton = RadiusButton
     val radiusTextField = 14.dp
-    val radiusCard = 20.dp
+    @get:JvmName("getLegacyRadiusCard")
+    val radiusCard = RadiusCard
     val radiusAlbumTile = 20.dp
-    val radiusSheet = 28.dp
+    @get:JvmName("getLegacyRadiusSheet")
+    val radiusSheet = RadiusSheet
     val radiusDialog = 28.dp
     val radiusThumbnail = 12.dp
     val radiusThumbnailDense = 8.dp

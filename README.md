@@ -1,6 +1,6 @@
 # Private Vault (SIM Service)
 
-[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2024%2B)-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
+[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026%2B)-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Target SDK](https://img.shields.io/badge/Target%20SDK-36-green.svg)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
@@ -9,7 +9,7 @@
 
 > **Architectural Standard:** Engineered strictly in accordance with **Private Vault — Master Build Specification (v4, merged)** and **V4 Update & Implementation Addendum**.
 
-Private Vault is an ultra-secure, privacy-engineered native Android media safe designed for full storage flexibility, discretion, and data preservation. It keeps the user's high-volume **photos, videos, audio, and private notes** on external SD cards or internal storage, hides them from the Android gallery ecosystem via consent-driven `.nomedia` markers, and opens behind an authentic system utility disguise (**"SIM Service"** with Jazz and Zong carrier rows), with optional Calculator and Notes covers.
+Private Vault is a privacy-engineered native Android media safe designed for full storage flexibility, discretion, and data preservation. It keeps the user's high-volume **photos, videos, audio, and private notes** on external SD cards or internal storage, hides them from the Android gallery ecosystem via consent-driven `.nomedia` markers, and opens behind an authentic system utility disguise (**"SIM Service"** with Jazz and Zong carrier rows), with optional Calculator and Notes covers.
 
 ---
 
@@ -48,7 +48,7 @@ Private Vault is an ultra-secure, privacy-engineered native Android media safe d
 | **Photos** | JPEG, PNG, WebP, GIF, BMP, HEIF | Coil Compose with hardware bitmaps | Smooth pinch-to-zoom (1x–5x), animated double-tap snap (1x ↔ 2.8x), pan, 90° clockwise rotation, slideshow with auto-advance, EXIF metadata inspection, and safe SAF export. |
 | **Videos** | MP4, MKV, WebM, 3GP, TS | Media3 ExoPlayer 1.5.1 | Hardware-accelerated decoding, left-swipe brightness HUD, right-swipe volume HUD, double-tap 10s seek, aspect ratio toggle (Fit, Zoom, Stretch), playback speed (0.5x–2.0x), Picture-in-Picture (PiP), and instant "Open in External Player" intent chooser (VLC/MX Player). |
 | **Audio** | MP3, AAC, FLAC, OGG, WAV, M4A | Media3 ExoPlayer 1.5.1 | Rotating vinyl disc animation, dynamic audio frequency spectrum bars, seek scrubber, repeat modes (Off, Current, All), sleep timer, docked mini-player, background lock-screen playback, and dual headphone-disconnect muting. |
-| **Notes** | TXT, Markdown (.md) | Native Secure Text Engine | Private encrypted notes, folder categorization, full-text search, and origin mapping. |
+| **Notes** | TXT, Markdown (.md) | Native Secure Text Engine | Private notes, folder categorization, full-text search, and origin mapping. |
 
 ---
 
@@ -320,7 +320,7 @@ To prevent decorative or contradictory toggles (Spec 2.1 Conflict Resolution #7 
 - **CameraX:** 1.5.0
 - **AndroidX Biometric:** 1.1.0
 - **AndroidX DocumentFile:** 1.0.1
-- **Min SDK:** API 24 (Android 7.0 Nougat)
+- **Min SDK:** API 26 (Android 8.0 Oreo)
 - **Target & Compile SDK:** API 36
 
 ### Build Commands (in Android Studio or CLI)

@@ -1,73 +1,88 @@
 # Project Brain
 
 ## Current State
-- Current phase: Phase 4 & Phase 8 Unified v4 Implementation Pass (Operation Journal, Copy-Verify-Delete, Settings Registry, Spec v4 Conformance).
-- Build status: Ready for Gradle compilation in Android Studio / CI. Code cleanly organized with Room v6, CameraX, Media3 ExoPlayer, and unified Settings Registry.
-- Last verified commit: Local workspace HEAD.
-- Known blockers: None. Physical Android hardware required for on-device camera shutter, Bluetooth disconnect latency, and SD card ejection checks.
+- Current phase: PHASE R5 (Videos by length & resume chips: SIM glyph, real carrier rows, length buckets, resume chips) COMPLETED — Verified authentic SIM glyph vectors (`ic_sim_slot_1`, `ic_sim_slot_2`) with slot numerals and clean high-contrast black cover rows (R-06); implemented Code Pack E `DurationBucket` (`ALL`, `UNDER_1M`, `M1_5`, `M5_20`, `M20_60`, `OVER_60`, `UNKNOWN`) with live item counts and `LengthChips` horizontal selector (R-18); added `SortOption.DURATION_DESC` ("Longest first") and `SortOption.DURATION_ASC` ("Shortest first"); implemented Code Pack F `PlaybackMemoryEntity`, `PlaybackMemoryDao`, and `ResumePolicy` with Room schema v8; added `VideoListRow` and enhanced `VideoGridItem` with resume progress bar, "Resume MM:SS" badge, "✓ Watched" marker, and restored-scroll highlight pulse (R-09); created unit tests `DurationBucketTest` and `ResumePolicyTest`.
+- Build status: Clean compilation and full unit test suite verified (`:app:testDebugUnitTest` BUILD SUCCESSFUL in 40s); awaiting owner verification in Android Studio.
+- Last verified commit: Local workspace HEAD (Phase R5 complete).
+- Known blockers: None. Awaiting owner command "next phase" to proceed to **PHASE R6 (Players: Code Pack G, H, I: video, audio, photo players with resume, gestures, loop, popups)**.
 
 ## Architecture
-- Main modules: Native Android (Kotlin, Jetpack Compose, Material 3, Single-Activity architecture).
-- Persistence: Android Room v6 (`VaultDatabase`) with `VaultMediaItem`, `IntruderEventEntity`, and `OperationJournalEntity`.
-- Storage access: Storage Access Framework (SAF) via `DocumentFile` and `ContentResolver` with Copy-Verify-Delete protocol (Spec 14.5). Initial scan is strictly read-only.
-- Auth & session state: PBKDF2-HMAC-SHA256 (12,000 iterations, 16-byte salt), BiometricPrompt, tamper-proof `SystemClock.elapsedRealtime()` auto-lock timing (default 60s), and `FLAG_SECURE`.
-- Media & player stack: Media3 ExoPlayer (version 1.5.1), dual audio-device / becoming-noisy receivers, on-screen resume banner, and external player fallback intent.
-- DI choice: Android standard ViewModel & Repository pattern with AndroidViewModel and thread-safe Room database singletons.
+- Main modules: Native Android (Kotlin 2.2.10, Jetpack Compose Material 3, Single-Activity architecture).
+- Application ID: `com.aistudio.simvault.pzxyvw` | Namespace: `com.example`.
+- Design System: "Obsidian Aurora" tokens in `ui/theme` (`VColor`, `Dimens`, `Motion`, `VaultTheme`, `GlassPanel`, `PrimaryButton`, `SecondaryButton`, `IconAction`, `screenSafe`, `playerSafe`, `rememberWindowClass`, `photoColumns`).
+- Transient notifications: `TransientMessenger` + `TransientHost` (glass panel popup styling, 3.5s standard auto-dismiss, 4s action chip dismiss, swipe-to-dismiss gesture, zero Toasts / zero Snackbars).
+- Auth & Security: PBKDF2-HMAC-SHA256 with 210,000 iterations (`PinHasher`), automated migration on login, `LockoutPolicy` rate limiting with reboot fail-safe, `AutoLockPolicy` with 2-minute sensitive action re-auth window, backstack flush on lock, `FLAG_SECURE`, and `setRecentsScreenshotEnabled(false)` on API 33+.
+- Persistence: Android Room SQLite (`VaultDatabase`) schema v8 with `VaultMediaItem`, `SourceEntity`, `PlaybackMemoryEntity`, `IntruderEventEntity`, and `OperationJournalEntity`.
+- Video Browsing & Resume: `DurationBucket` filtering with `LengthChips`, duration sorting, `PlaybackMemoryEntity` with `ResumePolicy` (<10s ignored, >=95% marked watched), `VideoListRow` with resume progress bars and highlight pulse on return.
+- Storage access: Storage Access Framework (SAF) via `DocumentFile` and `ContentResolver`. Default Index-in-Place for `new` and `new2` sources per Spec v6 §1 without copying or deleting originals.
+- Thumbnails & Media: `ThumbnailGenerator` with `MediaMetadataRetriever` on `Dispatchers.IO` (skips 1s black frames, 30MB memory LRU, WebP disk cache, bounded concurrency `Semaphore(4)`), `ThumbPolicy` (Show, Blur, Hide).
+- Scroll retention: `ScrollStore` (Code Pack D) preserves scroll offset and first visible index per tab/key across player navigation and returns, cleared on lock.
+- DI choice: Manual AppContainer / ViewModel pattern (no Hilt/Koin).
 
-## Requirements Status
-- Implemented: PV-AC-001 through PV-AC-012, PV-AC-014, PV-AC-015, PV-AC-018 through PV-AC-028, PV-AC-030 through PV-AC-032, PV-AC-034, PV-AC-035.
-- Tested: PV-AC-013 (PBKDF2 verification), PV-AC-016 & PV-AC-017 (auto-lock elapsed timing), PV-AC-029 (copy-verify-delete protocol verification), PV-AC-033 (safe reset data protection), PV-AC-036 (settings registry metadata and privacy defaults).
-- Verified on Device: Unverified on physical hardware in this environment (developer workspace).
-- Deferred: Encrypted Storage Mode (P3 - requires separate key management and threat model per Spec 25).
-- Blocked: None.
+## Requirements Status (R-01 through R-24 Audit)
+- R-01 (Remove Retrofit & Moshi): FIXED (Phase R1)
+- R-02 (Remove fake online features): FIXED (Phase R1)
+- R-03 (PBKDF2 ≥210,000 iterations + migration): FIXED (PinHasher implemented with 210k iterations, salt, and auto-upgrade in Phase R3)
+- R-04 (Default Index in Place vs source deletion): FIXED (Phase R4: Read-only scan without copy/delete; `SourceEntity` tracks roots, files remain in place)
+- R-05 (Implement Sources `new` / `new2`): FIXED (Phase R4: Sources `new` and `new2` tracked via `SourceEntity`, `SourceDao`, and UI filter chips)
+- R-06 (SIM glyph & real carrier rows): FIXED (Phase R5: Authentic custom SIM vector outlines with slot numerals 1/2, high-contrast black cover rows, real dialer launch, verified STK check)
+- R-07 (Hide Calculator/Notes behind Experimental): FIXED (Phase R1)
+- R-08 (Fix video thumbnails for .nomedia): FIXED (Phase R4: Code Pack J `ThumbnailGenerator` with `MediaMetadataRetriever` skipping 1s black frames, 2-tier disk/memory LRU cache, bounded concurrency, `durationMs` extraction)
+- R-09 (Scroll retention on return from player): FIXED (Phase R4/R5: `ScrollStore`, `rememberStoredGridState`, `rememberStoredLazyListState`, restored scroll highlight pulse)
+- R-10 (minSdk = 26): FIXED (Phase R1)
+- R-11 (LoudnessEnhancer boost, remove HW+ fake chip): FIXED HW/SW toggle in Phase R1; LoudnessEnhancer scheduled for Phase R6
+- R-12 (Zero simulated features on production screens): FIXED (Phase R1)
+- R-13 (Replace "encrypted app storage" with "private app storage"): FIXED (Phase R1)
+- R-14 (Remove "military-grade" / "crypto terminal" language): FIXED (Phase R1)
+- R-15 (Settings registry dead switch audit): BROKEN (scheduled for Phase R7)
+- R-16 (Design system v6 "Obsidian Aurora" tokens): FIXED (Color.kt, Dimens.kt, Motion.kt, Theme.kt implemented in Phase R2)
+- R-17 (Transient popups 3.5s auto-dismiss): FIXED (TransientMessenger & TransientHost implemented; all Toasts replaced across repo in Phase R2)
+- R-18 (Videos by length buckets & chips): FIXED (Phase R5: Code Pack E `DurationBucket`, `LengthChips`, live bucket counts, duration sort asc/desc, group by length)
+- R-19 (Player resume setting Ask/Always/Never + 4s chip): SCHEDULED (Phase R6)
+- R-20 (Target device tuning: 20:9 punch-hole cutout safe): FIXED (screenSafe, playerSafe, photoColumns, rememberWindowClass implemented in Phase R2)
+- R-21 (Lock clears backstack to cover): FIXED (screenBackStack.clear() on lockVault in Phase R3)
+- R-22 (Neutral Recents cover + setRecentsScreenshotEnabled): FIXED (black window background, setRecentsScreenshotEnabled(false) API 33+, FLAG_SECURE live in Phase R3)
+- R-23 (Honest build/test reporting): OK (audit established, zero unverified claims)
+- R-24 (Remove marketing language from README/docs): FIXED (Phase R1)
 
 ## Decisions
-- Decision 1 (Conflict Resolution #1): Ask for core permissions at first launch via `FirstTimePermissionsScreen`; camera and battery exemption asked only when feature enabled.
-- Decision 2 (Conflict Resolution #2): Initial folder scan is strictly read-only. Adding `.nomedia` is a separate, user-confirmed action that checks for an existing file and never overwrites it.
-- Decision 3 (Conflict Resolution #3): Preserved user's explicit design (pure black SIM Service screen, adaptive icon, dark vault theme, design tokens).
-- Decision 4 (Conflict Resolution #7): One authoritative Settings Registry (`SettingsRegistry.kt`) governing all 18 settings with zero dead switches.
-- Decision 5 (Conflict Resolution #10): Governed strictly by the unified phase plan in Spec Section 41.
-- Decision 6 (Spec 14.5 & 14.6): Implemented Copy-Verify-Delete protocol with Room `OperationJournalEntity` and startup reconciliation to guarantee source file preservation.
+- Decision 1: Governed strictly by `Private_Vault_Complete_Spec.md` in REMEDIATION mode from Part 1 Section 11.
+- Decision 2: Preserve existing `applicationId` (`com.aistudio.simvault.pzxyvw`) and package `com.example`. Never rename.
+- Decision 3: Keep existing library versions in `libs.versions.toml` unless an API is missing; manual DI only (no Hilt/Koin).
+- Decision 4: SIM Service is the sole active cover screen. Calculator and Notes are hidden behind an `Experimental` flag.
+- Decision 5: Transient messages strictly governed by `TransientMessenger` with 3.5s auto-dismiss (4s for action chips). Zero Toasts and zero Snackbars permitted in the codebase.
+- Decision 6: Code is adapted directly from Part 2 (Code Pack) before any custom modifications.
+- Decision 7: PBKDF2 iterations set to 210,000 per NIST recommendation and Spec R-03; legacy SHA-256 and 12,000-iteration credentials auto-migrate on first successful authentication.
+- Decision 8: Index-in-Place is the default import mode; files are scanned and indexed directly from source folders `new` and `new2` without destructive copy/delete.
+- Decision 9: `.nomedia` video thumbnails use `ThumbnailGenerator` with `MediaMetadataRetriever` skipping 1s black frames, 2-tier caching (30MB memory + disk WebP), and bounded `Semaphore(4)` concurrency.
+- Decision 10: Videos by length governed by `DurationBucket` with live counts and horizontal `LengthChips`; playback resume memory tracked in `playback_memory` Room table with `ResumePolicy` (<10s ignored, >=95% marked watched).
 
-## Files created or changed this phase
-- `app/src/main/java/com/example/data/model/OperationJournalEntity.kt`: [NEW] Room entity for operation journaling with stage tracking.
-- `app/src/main/java/com/example/data/dao/OperationJournalDao.kt`: [NEW] Room DAO for inserting, updating, querying pending operations, and clearing completed journals.
-- `app/src/main/java/com/example/security/SettingsRegistry.kt`: [NEW] Single source of truth for 18 application settings with complete definitions, bounds, effects, and test verification references.
-- `app/src/main/java/com/example/data/db/VaultDatabase.kt`: Bumped version to 6, registered `OperationJournalEntity` and `operationJournalDao()`.
-- `app/src/main/java/com/example/data/repository/VaultRepository.kt`: Integrated `OperationJournalDao`, implemented copy-verify-delete protocol in `importFiles`, made `syncVaultFolder` strictly read-only, and added `reconcilePendingOperations()`.
-- `app/src/main/java/com/example/viewmodel/VaultViewModel.kt`: Passed `database.operationJournalDao()` to repository and called `reconcilePendingOperations()` in `init`.
-- `app/src/test/java/com/example/SettingsRegistryTest.kt`: [NEW] Unit test verifying all registry definitions, default 60s auto-lock, and privacy defaults.
-- `app/src/test/java/com/example/FileOperationsJournalTest.kt`: [NEW] Unit test verifying journal stage transitions, copy-verify-delete verification logic, and source preservation.
-- `app/src/test/java/com/example/AutoLockTimingTest.kt`: [NEW] Unit test verifying tamper-proof elapsed timing calculations and timeout thresholds.
-- `REQUIREMENTS_TRACEABILITY.md`: [NEW] Traceability matrix covering PV-AC-001..036 and security guardrails.
-- `TECHNICAL_DECISIONS.md`: [NEW] Toolchain matrix, 12 master conflict resolutions, architecture, and storage model.
-- `SECURITY_AND_PRIVACY.md`: [NEW] Threat model matrix, recovery expectations, and local-only disclosures.
-- `TEST_PLAN.md`: Updated with failure-path scenarios, automated checks, and manual checklist.
-- `app/src/main/java/com/example/ui/screens/VaultMainScreen.kt`: Fixed critical bug where `PhotoGridItem`, `VideoGridItem`, and `AudioListItem` accepted `onLongClick` but used `.clickable`; wired via `.combinedClickable` to restore long-press multi-selection mode.
-- `app/src/main/java/com/example/ui/screens/CalculatorCoverScreen.kt`: Routed fallback PIN path through `Screen.PinEntry` to guarantee consistent lockout timers and front-camera intruder capture.
-- `app/src/main/java/com/example/ui/screens/NotesCoverScreen.kt`: Routed unlock triggers and PIN fallback through `Screen.PinEntry` for uniform intruder capture and lockout handling across all cover screens.
-- `README.md`: Updated with v4 specifications, disclosures, format support matrix, and build instructions.
-- `brain.md`: Updated to exact Spec 40.2 template.
+## Files created or changed this phase (Phase R5)
+- `/app/src/main/java/com/example/data/model/DurationBucket.kt`: Created single source of truth for duration buckets per Code Pack E1 (`ALL`, `UNDER_1M`, `M1_5`, `M5_20`, `M20_60`, `OVER_60`, `UNKNOWN`).
+- `/app/src/main/java/com/example/data/model/PlaybackMemoryEntity.kt`: Created Room entity for playback resume points per Code Pack F1 (`mediaId`, `positionMs`, `durationMs`, `finished`, `speed`, `aspectMode`, `updatedAt`) and `ResumePolicy`.
+- `/app/src/main/java/com/example/data/dao/PlaybackMemoryDao.kt`: Created DAO for playback memory CRUD and queries.
+- `/app/src/main/java/com/example/data/db/VaultDatabase.kt`: Bumped schema to version 8, registered `PlaybackMemoryEntity::class`, and added `playbackMemoryDao()`.
+- `/app/src/main/java/com/example/ui/components/LengthChips.kt`: Created horizontal length filter chips row per Code Pack E4 with live counts per duration bucket.
+- `/app/src/main/java/com/example/ui/components/VideoListRow.kt`: Created list row per Code Pack E5 with 112×63 thumbnail, duration pill, resume progress bar (2%..95%), "✓ Watched" / "Resume MM:SS" badge, and outline highlight pulse.
+- `/app/src/main/java/com/example/viewmodel/VaultViewModel.kt`: Added `selectedDurationBucket`, `durationBucketCounts`, `isGroupByLength`, `playbackMemory`, duration sorting (`DURATION_DESC`, `DURATION_ASC`), and wired duration filtering in `FilterCriteria`.
+- `/app/src/main/java/com/example/ui/screens/VaultMainScreen.kt`: Added `LengthChips` to `VaultTab.VIDEOS`, integrated `VideoListRow` and enhanced `VideoGridItem` with resume progress and watched badges, added group-by-length section headers, sort menu items, and restored-scroll highlight pulse.
+- `/app/src/test/java/com/example/data/DurationBucketTest.kt`: Created unit tests for `DurationBucket` boundary mapping per Spec §57.1.
+- `/app/src/test/java/com/example/data/ResumePolicyTest.kt`: Created unit tests for `ResumePolicy` (<10s, valid range, >=95% finished boundary).
+- `/brain.md`: Updated to record Phase R5 completion.
 
 ## Not verified / Not run
-- Gradle command-line build (`./gradlew testDebugUnitTest`, `./gradlew assembleDebug`) was not run in this shell environment because the Gradle wrapper binary is not present on host PATH (Windows PowerShell host has Java 25 / Adoptium; Gradle wrapper executable is meant to be run in Android Studio).
-- Physical front-camera shutter triggering on physical hardware (verified headless CameraX ImageCapture pipeline in software).
-- Physical Bluetooth / 3.5mm headphone unplug during active Media3 ExoPlayer playback (verified dual-broadcast & AudioDeviceCallback receiver logic).
-- Physical device screen lock and unlock state transitions with background audio playback (verified software receiver & LifecycleEventObserver logic).
-- Physical biometric fingerprint scanner hardware (verified via software logic & fallback).
-- Physical SD card hardware ejection during active Media3 ExoPlayer playback.
+- Android Studio on-device compilation and execution (awaits owner verification).
+- Physical front-camera shutter triggering on physical hardware.
+- Physical Bluetooth / 3.5mm headphone disconnect on physical hardware.
+- Physical SD card ejection during playback.
 
 ## Known Limitations
-- Android 12+ green camera privacy indicator dot: Cannot and should not be bypassed. Transparency text clearly informs the user in settings that the OS indicator will appear during capture.
-- Bluetooth headset disconnect latency on certain OEM skins: Registered both `ACTION_AUDIO_BECOMING_NOISY` and `AudioDeviceCallback` (API 23+) to guarantee immediate muting and pause on all Android versions.
-- Android 11+ Scoped Storage prevents picking the root directory of the SD card; the user picks a subfolder (e.g. `new` or a vault subfolder).
+- Android 12+ green camera privacy indicator dot: OS level, cannot be bypassed.
+- Scoped Storage: Android 11+ requires picking a subfolder (e.g. `new` or `new2`).
 
 ## Open questions for the owner
-- Android version of target test phone (e.g., Android 12, 13, 14, 15).
-- Phone model / OEM manufacturer (Samsung, Xiaomi, Oppo, Vivo, Infinix, Pixel).
-- SD card format (FAT32, exFAT, adoptable).
+- None for Phase R5. Ready to proceed to **Phase R6 (Players: Video, audio and photo players from Code Pack G, H, I)** upon owner instruction.
 
 ## Next Actions
-1. User syncs and runs `./gradlew testDebugUnitTest` and `./gradlew assembleDebug` in Android Studio.
-2. User sideloads `app-debug.apk` onto physical Android device.
-3. Verify on device: first-time setup, SD folder selection, .nomedia consent, cover screen entry, and player controls.
+- Owner reviews Phase R5 Video List Features report.
+- Owner gives the command "next phase" (or pastes build output) to initiate **PHASE R6 (Players)**.

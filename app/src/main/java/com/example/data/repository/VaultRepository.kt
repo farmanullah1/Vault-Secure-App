@@ -9,10 +9,13 @@ import android.webkit.MimeTypeMap
 import androidx.documentfile.provider.DocumentFile
 import com.example.data.dao.MediaDao
 import com.example.data.dao.OperationJournalDao
+import com.example.data.dao.SourceDao
 import com.example.data.model.MediaType
 import com.example.data.model.OperationJournalEntity
+import com.example.data.model.SourceEntity
 import com.example.data.model.VaultMediaItem
 import com.example.security.PinSecurityManager
+import com.example.ui.thumbs.ThumbnailGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -33,12 +36,16 @@ class VaultRepository(
     private val context: Context,
     private val mediaDao: MediaDao,
     private val operationJournalDao: OperationJournalDao,
-    private val securityManager: PinSecurityManager
+    private val sourceDao: SourceDao,
+    private val securityManager: PinSecurityManager,
+    private val thumbnailGenerator: ThumbnailGenerator
 ) {
 
     val allMedia: Flow<List<VaultMediaItem>> = mediaDao.getAllMedia()
     val trashMedia: Flow<List<VaultMediaItem>> = mediaDao.getTrashMedia()
     val trashCount: Flow<Int> = mediaDao.countTrash()
+    val allSources: Flow<List<SourceEntity>> = sourceDao.getAllSources()
+    val enabledSources: Flow<List<SourceEntity>> = sourceDao.getEnabledSources()
 
     fun getMediaByType(type: String): Flow<List<VaultMediaItem>> {
         return mediaDao.getMediaByType(type)
@@ -447,39 +454,155 @@ class VaultRepository(
     }
 
     /**
-     * Strictly read-only scan of vault folder per Spec 2.1 Conflict Resolution #2 & Spec 14.8.
-     * Never creates or modifies files.
+     * Strictly read-only Index-in-Place scan of sources `new` and `new2` (and vault folder).
+     * Conforms to Spec Section 1 (R-04), Section 44 (R-05), and Code Pack J.
+     * Extracts durationMs, width, and height for all media items.
+     * Never deletes, copies, or alters files on storage.
      */
     suspend fun syncVaultFolder(): Int = withContext(Dispatchers.IO) {
-        val folderUri = getVaultFolderUri() ?: return@withContext 0
-        val dir = DocumentFile.fromTreeUri(context, folderUri) ?: return@withContext 0
-        if (!dir.exists() || !dir.isDirectory) return@withContext 0
+        ensureDefaultSourcesInitialized()
 
-        val files = dir.listFiles()
+        val folderUri = getVaultFolderUri()
         var newCount = 0
+
+        // 1. Scan primary granted vault directory
+        if (folderUri != null) {
+            val rootDir = DocumentFile.fromTreeUri(context, folderUri)
+            if (rootDir != null && rootDir.exists() && rootDir.isDirectory) {
+                // Check if rootDir contains subfolders "new" and/or "new2" (Option A per Spec 44.2)
+                val newDir = rootDir.findFile("new")
+                val new2Dir = rootDir.findFile("new2")
+
+                if (newDir != null && newDir.isDirectory) {
+                    newCount += scanDirectoryInPlace(newDir, sourceId = "new")
+                }
+                if (new2Dir != null && new2Dir.isDirectory) {
+                    newCount += scanDirectoryInPlace(new2Dir, sourceId = "new2")
+                }
+
+                // Also index files sitting directly in the granted folder as source "new"
+                newCount += scanDirectoryInPlace(rootDir, sourceId = "new")
+            }
+        }
+
+        // 2. Scan all additional enabled sources from SourceDao (Option B per Spec 44.2)
+        val sources = sourceDao.getAllSourcesSync()
+        for (source in sources) {
+            if (!source.enabled || source.treeUri.isBlank()) continue
+            try {
+                val sourceUri = Uri.parse(source.treeUri)
+                val dir = DocumentFile.fromTreeUri(context, sourceUri)
+                if (dir != null && dir.exists() && dir.isDirectory) {
+                    newCount += scanDirectoryInPlace(dir, sourceId = source.label)
+                }
+            } catch (_: Exception) {}
+        }
+
+        newCount
+    }
+
+    private suspend fun scanDirectoryInPlace(dir: DocumentFile, sourceId: String): Int {
+        val files = dir.listFiles()
+        var count = 0
+        var totalBytes = 0L
+        var hasNoMedia = false
+
         for (file in files) {
             val name = file.name ?: continue
-            if (name == ".nomedia" || file.isDirectory) continue
+            if (name == ".nomedia") {
+                hasNoMedia = true
+                continue
+            }
+            if (file.isDirectory) continue
 
-            val existing = mediaDao.getMediaByUri(file.uri.toString())
+            totalBytes += file.length()
+            val uriStr = file.uri.toString()
+            val existing = mediaDao.getMediaByUri(uriStr)
+
             if (existing == null) {
                 val mime = file.type ?: getMimeTypeFromExtension(name)
                 val type = MediaType.fromMimeType(mime)
+
+                // Extract durationMs and dimensions using ThumbnailGenerator per Code Pack J
+                val metadata = if (type == MediaType.VIDEO || type == MediaType.AUDIO) {
+                    thumbnailGenerator.extractMetadata(uriStr)
+                } else {
+                    com.example.ui.thumbs.MediaMetadataResult()
+                }
+
                 val item = VaultMediaItem(
-                    uriString = file.uri.toString(),
+                    uriString = uriStr,
                     originalPathOrUri = "",
-                    originalDirectory = "Secured Vault",
+                    originalDirectory = dir.name ?: sourceId,
                     fileName = name,
                     mimeType = mime,
                     mediaType = type.name,
                     fileSizeBytes = file.length(),
-                    dateAdded = file.lastModified()
+                    durationMs = metadata.durationMs,
+                    width = metadata.width,
+                    height = metadata.height,
+                    dateAdded = file.lastModified(),
+                    sourceId = sourceId,
+                    folderName = dir.name ?: "Default"
                 )
                 mediaDao.insert(item)
-                newCount++
+                count++
+            } else if (existing.durationMs <= 0L && (existing.mediaType == "VIDEO" || existing.mediaType == "AUDIO")) {
+                // Backfill durationMs if missing from earlier scans
+                val metadata = thumbnailGenerator.extractMetadata(uriStr)
+                if (metadata.durationMs > 0L) {
+                    mediaDao.update(existing.copy(durationMs = metadata.durationMs, width = metadata.width, height = metadata.height))
+                }
             }
         }
-        newCount
+
+        // Update source statistics and hideState
+        val hideState = if (hasNoMedia) SourceEntity.HIDE_STATE_PRESENT else SourceEntity.HIDE_STATE_ABSENT
+        sourceDao.updateHideState(sourceId, hideState)
+        val totalCountInSource = mediaDao.countBySource(sourceId)
+        val totalBytesInSource = mediaDao.totalBytesBySource(sourceId)
+        sourceDao.updateStats(sourceId, totalCountInSource, totalBytesInSource, System.currentTimeMillis())
+
+        return count
+    }
+
+    private suspend fun ensureDefaultSourcesInitialized() {
+        val existing = sourceDao.getAllSourcesSync()
+        if (existing.isEmpty()) {
+            val folderUri = getVaultFolderUri()?.toString() ?: ""
+            sourceDao.insert(
+                SourceEntity(
+                    label = SourceEntity.DEFAULT_SOURCE_NEW,
+                    folderName = SourceEntity.DEFAULT_SOURCE_NEW,
+                    treeUri = folderUri,
+                    enabled = true
+                )
+            )
+            sourceDao.insert(
+                SourceEntity(
+                    label = SourceEntity.DEFAULT_SOURCE_NEW2,
+                    folderName = SourceEntity.DEFAULT_SOURCE_NEW2,
+                    treeUri = "",
+                    enabled = true
+                )
+            )
+        }
+    }
+
+    suspend fun addSource(label: String, treeUri: String, folderName: String): Long = withContext(Dispatchers.IO) {
+        val entity = SourceEntity(label = label, treeUri = treeUri, folderName = folderName, enabled = true)
+        sourceDao.insert(entity)
+    }
+
+    suspend fun setSourceEnabled(id: Long, enabled: Boolean) = withContext(Dispatchers.IO) {
+        sourceDao.setEnabled(id, enabled)
+    }
+
+    /**
+     * Removes only index entries for a source per Spec 44.4. Never touches files on disk.
+     */
+    suspend fun removeSource(source: SourceEntity) = withContext(Dispatchers.IO) {
+        sourceDao.delete(source)
     }
 
     /**

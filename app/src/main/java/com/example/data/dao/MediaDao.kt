@@ -97,6 +97,29 @@ interface MediaDao {
     @Query("SELECT * FROM vault_media WHERE mediaType IN ('DOCUMENT', 'NOTE') AND isTrash = 0 ORDER BY dateAdded DESC")
     fun getDocumentsAndNotes(): Flow<List<VaultMediaItem>>
 
+    // Source filtering per Spec Section 44
+    @Query("SELECT * FROM vault_media WHERE sourceId = :sourceId AND isTrash = 0 ORDER BY dateAdded DESC")
+    fun getMediaBySource(sourceId: String): Flow<List<VaultMediaItem>>
+
+    @Query("SELECT * FROM vault_media WHERE sourceId = :sourceId AND mediaType = :type AND isTrash = 0 ORDER BY dateAdded DESC")
+    fun getMediaBySourceAndType(sourceId: String, type: String): Flow<List<VaultMediaItem>>
+
+    @Query("SELECT COUNT(*) FROM vault_media WHERE sourceId = :sourceId AND isTrash = 0")
+    suspend fun countBySource(sourceId: String): Int
+
+    @Query("SELECT COALESCE(SUM(fileSizeBytes), 0) FROM vault_media WHERE sourceId = :sourceId AND isTrash = 0")
+    suspend fun totalBytesBySource(sourceId: String): Long
+
+    // Duration range queries per Spec Section 6.1, Section 7 (LV-01..LV-04) and Code Pack E
+    @Query("SELECT * FROM vault_media WHERE mediaType = 'VIDEO' AND isTrash = 0 AND durationMs >= :minMs AND durationMs < :maxMs ORDER BY durationMs ASC")
+    fun getVideosByDurationRange(minMs: Long, maxMs: Long): Flow<List<VaultMediaItem>>
+
+    @Query("SELECT COUNT(*) FROM vault_media WHERE mediaType = 'VIDEO' AND isTrash = 0 AND durationMs >= :minMs AND durationMs < :maxMs")
+    fun countVideosByDurationRange(minMs: Long, maxMs: Long): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM vault_media WHERE mediaType = 'VIDEO' AND isTrash = 0 AND dateAdded > (SELECT dateAdded FROM vault_media WHERE id = :id)")
+    suspend fun indexOfVideo(id: Long): Int?
+
     @Query("UPDATE vault_media SET folderName = :folderName WHERE id IN (:ids)")
     suspend fun updateFolderForIds(ids: List<Long>, folderName: String)
 

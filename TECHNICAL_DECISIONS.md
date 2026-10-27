@@ -12,12 +12,12 @@
 | Gradle | 9.3.1 | Configured via `gradle-wrapper.properties` |
 | Kotlin | 2.2.10 | Target JVM 11 |
 | Jetpack Compose BOM | 2024.09.00 | Material 3, Single-Activity architecture |
-| Android Room | 2.7.0 (with KSP) | Version 6 schema (`VaultMediaItem`, `IntruderEventEntity`, `OperationJournalEntity`) |
+| Android Room | 2.7.0 (with KSP) | Version 7 schema (`VaultMediaItem`, `SourceEntity`, `IntruderEventEntity`, `OperationJournalEntity`) with `durationMs` index |
 | Media3 ExoPlayer | 1.5.1 | Hardware accelerated playback with external player fallback |
 | CameraX | 1.5.0 | Headless front-camera capture for intruder logging |
 | AndroidX Biometric | 1.1.0 | BiometricPrompt authentication |
 | AndroidX DocumentFile | 1.0.1 | Storage Access Framework (SAF) tree manipulation |
-| Min SDK | API 24 (Android 7.0) | Broad device compatibility |
+| Min SDK | API 26 (Android 8.0) | Elevated for modern crypto and security compliance |
 | Target & Compile SDK | API 36 | Latest modern platform standard |
 
 ---
@@ -54,17 +54,48 @@ Direct filesystem paths on modern Android (API 30+) are heavily restricted by Sc
 
 ---
 
-## 4. Security & Cryptographic Model
+## 4. Security & Cryptographic Model (Phase R3 Upgraded)
 
 1. **Master PIN Verification**:
-   - Algorithm: PBKDF2-HMAC-SHA256 (with fallback to SHA1 if provider requires).
-   - Parameters: 12,000 iterations, 16-byte cryptographically secure random salt generated via `SecureRandom`.
-   - Never logs or stores plaintext PIN.
-2. **Lockout & Tamper Resistance**:
-   - Timing uses `SystemClock.elapsedRealtime()`, which monotonic ticks from boot.
-   - Changing the device clock or timezone cannot bypass lockout penalties.
-   - Lockout timestamps are persisted in private SharedPreferences and survive app restarts.
-3. **Screen Privacy**:
-   - `WindowManager.LayoutParams.FLAG_SECURE` blocks screen capture and obscures recent apps switcher snapshots.
-4. **Intruder Photo Guardrails**:
-   - Headless CameraX front-camera capture is opt-in, throttled (minimum 3s gap), stored in private `.pv_intruders/` with `.nomedia`, and pruned after retention window (default 30 days).
+   - Algorithm: PBKDF2-HMAC-SHA256 (`PinHasher.kt`).
+   - Parameters: **210,000 iterations** (OWASP 2024 mobile baseline), 16-byte cryptographically secure random salt generated via `SecureRandom`.
+   - In-memory safety: Plaintext `CharArray` is wiped with zeros immediately after hash calculation.
+   - Auto-Migration: Detects legacy SHA-256 and legacy 12,000 iteration hashes on successful unlock and automatically re-hashes and persists the credentials using 210,000 PBKDF2 iterations.
+2. **Lockout Policy (`LockoutPolicy.kt`)**:
+   - Exponential backoff schedule: 30s after 5 failed attempts, 60s after 6, 300s after 7, and 900s (15 min) cap for subsequent failures.
+   - Reboot fail-safe: Persists wall-clock `lockoutUntilWallTimeMs` in addition to monotonic elapsed realtime to prevent bypass via device reboot.
+3. **Auto-Lock Policy (`AutoLockPolicy.kt`)**:
+   - Configurable timeout: Immediate, 1m, 2m, 5m, 30m, until app closed.
+   - Video player exemption: Auto-lock timer does not fire while video playback is actively ongoing.
+   - Sensitive action grace window: Re-authenticates for sensitive exports/settings if 2 minutes have elapsed since last activity.
+4. **Neutral Recents Cover (Spec §22)**:
+   - On Android 13+ (API 33+), uses `Activity.setRecentsScreenshotEnabled(false)` in combination with `FLAG_SECURE` to display a neutral dark card in the Android Recents Overview without leaking thumbnail contents or the SIM disguise brand.
+5. **Backstack Flush on Lock (Spec §21)**:
+   - Calling `lockVault()` immediately purges `screenBackStack.clear()`, routing to the SIM cover and preventing back-navigation into vault screens.
+
+---
+
+## 5. Root-cause Checklist for `.nomedia` Video Thumbnails & Index-in-Place Architecture (Spec v5 §43.2 & Appendix C.5)
+
+### 5.1 Root Cause Analysis for `.nomedia` Video Thumbnails (R-08)
+1. **MediaStore Bypassing**: When a folder contains a `.nomedia` sentinel file, Android's `MediaScannerConnection` and background indexers deliberately ignore all files within that directory. As a consequence, `MediaStore.Video.Thumbnails` contains zero entries for the video files.
+2. **Coil Limitation**: Standard Coil `ImageRequest` with a `content://` or `file://` URI relies on MediaStore content providers or system thumbnail caches on Android. When given a `.nomedia` SAF Document URI, Coil fails to load any frame, leaving thumbnails blank, black, or broken.
+3. **Black Frame Problem**: Simply extracting the frame at timestamp 0 via `MediaMetadataRetriever` often yields a solid black screen because many video codecs and camera encoders start with a black frame or fade-in transition.
+
+### 5.2 The 7-Step Solution (Code Pack J)
+1. **Dedicated Extractor**: Implemented `ThumbnailGenerator.kt` operating strictly on `Dispatchers.IO`.
+2. **SAF File Descriptor**: Opens media files using `context.contentResolver.openFileDescriptor(uri, "r")?.fileDescriptor` or `setDataSource(context, uri)`.
+3. **Black Frame Skip**: Queries frame at **1,000,000 microseconds (1.0s)** using `OPTION_CLOSEST_SYNC`, falling back to timestamp 0 if duration is under 1 second.
+4. **Bounded Concurrency**: Throttles simultaneous frame decoding using a Kotlin `Semaphore(4)` to prevent memory exhaustion and UI thread starvation during rapid grid scrolling.
+5. **Two-Tier Caching**:
+   - Memory Cache: In-memory `LruCache<String, Bitmap>` capped at 30MB.
+   - Disk Cache: Persistent WebP compressed images stored in `context.cacheDir/vault_thumbs/` indexed by SHA-256 of the URI and file size.
+6. **Metadata Extraction**: Extracts `METADATA_KEY_DURATION`, `METADATA_KEY_VIDEO_WIDTH`, and `METADATA_KEY_VIDEO_HEIGHT` during indexing and persists into Room.
+7. **ThumbPolicy**: UI respects `ThumbPolicy` (Show, Blur with `Modifier.blur(24.dp)`, Hide) with graceful `TypeIconTile` fallback.
+
+### 5.3 Index-in-Place Architecture (R-04 & R-05)
+- **Zero File Movement by Default**: Import from sources `new` and `new2` scans and indexes DocumentFiles in-place. Source files remain in their original directories without copy/delete overhead or data loss risk.
+- **Source Management**: Room `SourceEntity` stores source root URIs, labels, enabled toggles, scan states, and aggregate file counts/bytes.
+- **Source Filter Chips**: UI provides horizontal filter chips (`All Sources`, `new`, `new2`) allowing users to isolate items by import source.
+- **Duration Indexing**: Room column `durationMs` is indexed for instantaneous range filtering and duration badge display.
+- **Scroll Position Retention (R-09)**: `ScrollStore` preserves list/grid scroll offsets and first visible item indices across navigation to/from `VideoPlayerScreen` and between tabs, cleared safely upon vault lock.

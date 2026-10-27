@@ -94,16 +94,32 @@ class MainActivity : FragmentActivity() {
             isAppearanceLightNavigationBars = false
         }
 
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK))
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+
         // Apply FLAG_SECURE if enabled (Spec 9.5: prevents screenshots & recents leaks)
         applySecurityFlags()
 
+        // Disable Recents Screenshot on API 33+ (Code Pack B1 & Spec R-22)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            setRecentsScreenshotEnabled(false)
+        }
+
         setContent {
-            MyApplicationTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+            com.example.ui.theme.VaultTheme {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.example.ui.components.LocalTransientMessenger provides viewModel.messenger
                 ) {
-                    AppNavigation(viewModel = viewModel)
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        AppNavigation(viewModel = viewModel)
+                        com.example.ui.components.TransientHost(messenger = viewModel.messenger)
+                    }
                 }
             }
         }
@@ -251,6 +267,9 @@ fun AppNavigation(viewModel: VaultViewModel) {
                     onBack = { viewModel.navigateTo(Screen.VaultMain) },
                     onSavePlaybackPosition = { id, pos ->
                         viewModel.updatePlaybackPosition(id, pos)
+                    },
+                    onSaveFullPlaybackPosition = { id, pos, dur ->
+                        viewModel.savePlaybackPosition(id, pos, dur)
                     }
                 )
             } else {

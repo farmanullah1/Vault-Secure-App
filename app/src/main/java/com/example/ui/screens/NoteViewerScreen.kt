@@ -156,7 +156,7 @@ fun NoteViewerScreen(
                     content = it
                     isDirty = true
                 },
-                placeholder = { Text("Type your private notes, passwords, or encrypted thoughts here...", color = TextDim) },
+                placeholder = { Text("Type your private notes, lists, or personal thoughts here...", color = TextDim) },
                 textStyle = TextStyle(
                     color = TextWhite,
                     fontSize = 15.sp,

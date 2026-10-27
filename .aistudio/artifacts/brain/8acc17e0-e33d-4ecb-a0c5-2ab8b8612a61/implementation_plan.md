@@ -184,3 +184,49 @@ data class VaultMediaItem(
 5. **Phase 5: Verification & Polish**:
    - Compile and verify through `compile_applet`.
    - Run Robolectric unit tests to ensure all existing security, auto-lock, and media operations pass without regressions.
+
+---
+
+## 5. Remediation Plan Status
+
+- **Phase R0 (Audit)**: Complete.
+- **Phase R1 (Clean-up)**: Complete (minSdk 26, removed Retrofit/Moshi/fake features).
+- **Phase R2 (Design System & TransientMessenger)**: Complete (`ui/theme` tokens, `TransientHost` integrated, zero Toasts).
+- **Phase R3 (Security Fix)**: Complete (`PinHasher` 210k PBKDF2 + auto-migration, `LockoutPolicy`, `AutoLockPolicy`).
+- **Phase R4 (Sources & Library)**: Complete (`SourceEntity`, read-only scan, Room `durationMs` index, `ThumbnailGenerator`, `ScrollStore`).
+- **Phase R5 (Videos by length & resume chips)**: Complete (`DurationBucket`, `PlaybackMemoryDao`, `LengthChips`, `VideoListRow`, restored-scroll highlight pulse).
+- **Phase R6 (Players: Code Pack G, H, I)**: Complete.
+- **Phase R7 (Home, Settings, Polish: Code Pack J & Spec Section 3)**: Complete.
+  - Home Screen Redesign (`HomeScreenContent.kt`):
+    - Storage breakdown ring indicator using real filesystem stats (`android.os.StatFs` on `filesDir`) showing used/total GB and item counts.
+    - "Continue Watching" carousel: queried from `PlaybackMemory` displaying 16:9 thumbnails, current progress bar, and "Resume MM:SS" badge.
+    - "Recently Added" carousel with quick-access cards.
+    - Category shortcut cards (Photos, Videos, Audio, Notes & Docs) with media counts and section tint accents.
+    - Empty vault state with friendly call to action.
+  - Navigation & Polish (`VaultMainScreen.kt`):
+    - Wired `HomeScreenContent` to `VaultTab.ALL`.
+    - Floating glass bottom bar with `GlassPanel` (64 dp height, 28 dp corner radius, 16 dp horizontal margins, `VColor.AccentB` selection indicator).
+    - Floating mini audio player with `GlassPanel` and `Dimens.radiusMiniPlayer`.
+  - Settings Overhaul (`SettingsScreen.kt`):
+    - Real-time settings search bar filtering across all preference titles and descriptions.
+    - "Reset this section" action in Security and Playback preference blocks.
+    - Complete removal of legacy Toast imports.
+  - Code & Policy Verification:
+    - 0 `Toast` / `Snackbar` calls anywhere in codebase (verified via grep).
+    - `compile_applet` passed cleanly.
+- **Phase R8 (Verification, App Icon & Release Readiness: Part 1 §11 & Code Pack K)**: Complete.
+  - App Icon Verification (Section 10.7 & Appendix A):
+    - Full adaptive icon suite (`mipmap-anydpi-v26/ic_launcher.xml` and `ic_launcher_round.xml`) with light-gray squircle background, matte black SIM card with 45° corner notch, gold-and-orange contact pad with sub-divided segment lines, and monochrome layer.
+    - Non-adaptive PNGs across mdpi, hdpi, xhdpi, xxhdpi, and xxxhdpi with round masked variant and zero `.webp` files.
+  - Code Pack K Comprehensive Automated Test Suite:
+    - `TransientMessengerTest`: Proves 3.5s standard message, 4.0s action message, and immediate preemption.
+    - `PopupGrepTest`: Proves and enforces 0 occurrences of `Toast.makeText` or `SnackbarDuration.Indefinite` across entire source tree.
+    - `ManifestPermissionTest`: Proves privacy release manifest contains NO `INTERNET`, NO `READ_PHONE_STATE`, NO `MANAGE_EXTERNAL_STORAGE`, and disables backups (`allowBackup="false"`).
+    - `PbkdfMigrationTest`: Proves legacy SHA-256 and 12k hashes verify cleanly once and are automatically upgraded to PBKDF2 with >= 210,000 iterations.
+    - `LengthFilterDaoTest`: Proves Room in-memory queries for all 5 duration buckets, boundary criteria, and exact video counts.
+    - `SwipeClassifierTest`, `LoopControllerTest`, `ResumePolicyTest`, `DurationBucketTest`, `ScrollStoreTest`, `CoverScreenLayoutTest`, `AutoLockTimingTest`, `SettingsRegistryTest`, `FileOperationsJournalTest`, `HomeScreenLogicTest`, `PinHasherTest`, `LockoutPolicyTest`, and `AutoLockPolicyTest`.
+  - Final Verification:
+    - `compile_applet`: **BUILD SUCCESSFUL**.
+    - `gradle :app:testDebugUnitTest`: **72 of 72 tests passing (100% pass rate, BUILD SUCCESSFUL in 27s)**.
+    - Full remediation plan (Phases R0 through R8) complete.
+
