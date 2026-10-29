@@ -256,6 +256,146 @@ object SettingsRegistry {
         testVerification = "RepeatModeTest"
     )
 
+    // --- V6 Player & Library Additions (Spec v6 Section 9 / §46.4) ---
+    val VIDEO_RESUME_MODE = SettingDefinition(
+        key = "player.video.resume",
+        type = SettingType.STRING,
+        defaultValue = "ASK",
+        allowedValues = listOf("ASK", "ALWAYS", "NEVER"),
+        title = "Video Playback Resume",
+        description = "Configures resume behavior when returning to partially played videos (Ask, Always, Never).",
+        effect = "Controls resume chip prompt and auto-resume in VideoPlayerScreen.",
+        securityImpact = false,
+        testVerification = "ResumePolicyTest"
+    )
+
+    val RESUME_AUTO_CHOOSE_SEC = SettingDefinition(
+        key = "player.video.resume.autoChooseSec",
+        type = SettingType.INT,
+        defaultValue = 4,
+        allowedValues = listOf(2, 4, 6, 8),
+        title = "Resume Chip Auto-Dismiss",
+        description = "Seconds before the interactive resume chip automatically resumes playback.",
+        effect = "Governs auto-resolve countdown for ResumeChip.",
+        securityImpact = false,
+        testVerification = "ResumeChipTest"
+    )
+
+    val LENGTH_BUCKET = SettingDefinition(
+        key = "library.video.lengthBucket",
+        type = SettingType.STRING,
+        defaultValue = "ALL",
+        allowedValues = listOf("ALL", "UNDER_1M", "M1_5", "M5_20", "M20_60", "OVER_60", "UNKNOWN"),
+        title = "Video Length Filter Bucket",
+        description = "Active duration filter bucket in the video library.",
+        effect = "Filters video list in VaultMainScreen by duration range.",
+        securityImpact = false,
+        testVerification = "DurationBucketTest"
+    )
+
+    val GROUP_BY_LENGTH = SettingDefinition(
+        key = "library.video.groupByLength",
+        type = SettingType.BOOLEAN,
+        defaultValue = false,
+        title = "Group Videos by Duration",
+        description = "Displays video list organized under Short, Medium, and Long section headers.",
+        effect = "Organizes video list rows into categorized duration sections.",
+        securityImpact = false,
+        testVerification = "VideoListGroupTest"
+    )
+
+    val VIDEO_SORT = SettingDefinition(
+        key = "library.video.sort",
+        type = SettingType.STRING,
+        defaultValue = "DATE_DESC",
+        allowedValues = listOf("DATE_DESC", "DATE_ASC", "NAME_ASC", "SIZE_DESC", "DURATION_DESC", "DURATION_ASC"),
+        title = "Video Sort Order",
+        description = "Default sort ordering for videos in the vault.",
+        effect = "Orders video media queries in VaultRepository.",
+        securityImpact = false,
+        testVerification = "VideoSortTest"
+    )
+
+    val POPUPS_DURATION_MS = SettingDefinition(
+        key = "popups.durationMs",
+        type = SettingType.INT,
+        defaultValue = 3500,
+        allowedValues = listOf(3500),
+        title = "Transient Popup Lifetime",
+        description = "Standard 3.5s auto-dismiss lifetime for all transient popups and toasts.",
+        effect = "Token Motion.POPUP_MS in TransientMessenger.",
+        securityImpact = false,
+        testVerification = "TransientMessengerTest"
+    )
+
+    val HAPTICS_LEVEL = SettingDefinition(
+        key = "appearance.haptics",
+        type = SettingType.STRING,
+        defaultValue = "LIGHT",
+        allowedValues = listOf("OFF", "LIGHT", "STRONG"),
+        title = "Tactile Haptics Feedback",
+        description = "Configures haptic feedback strength for button taps and keypad interactions.",
+        effect = "Applies vibration effects via LocalHapticFeedback.",
+        securityImpact = false,
+        testVerification = "HapticsFeedbackTest"
+    )
+
+    val BATTERY_SAVER = SettingDefinition(
+        key = "appearance.batterySaver",
+        type = SettingType.BOOLEAN,
+        defaultValue = false,
+        title = "Battery Saver Mode",
+        description = "Reduces glass panel blur effects and complex transitions to conserve power.",
+        effect = "Lowers blur radius and simplifies motion transitions.",
+        securityImpact = false,
+        testVerification = "BatterySaverTest"
+    )
+
+    val USE_CUTOUT_AREA = SettingDefinition(
+        key = "player.video.useCutoutArea",
+        type = SettingType.BOOLEAN,
+        defaultValue = true,
+        title = "Use Camera Cutout Area",
+        description = "Extends video picture across display cutout while keeping controls safe.",
+        effect = "Sets LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES on video window.",
+        securityImpact = false,
+        testVerification = "CutoutSafetyTest"
+    )
+
+    val SKIP_INTRO_SEC = SettingDefinition(
+        key = "player.video.skipIntroSec",
+        type = SettingType.INT,
+        defaultValue = 85,
+        allowedValues = listOf(0, 30, 60, 85, 90),
+        title = "Quick Skip Intro Seconds",
+        description = "Seconds to seek forward when quick skip button is pressed (0 to disable).",
+        effect = "Seeks video forward by configured seconds.",
+        securityImpact = false,
+        testVerification = "SkipIntroTest"
+    )
+
+    val AUTO_PLAY_NEXT = SettingDefinition(
+        key = "player.video.autoPlayNext",
+        type = SettingType.BOOLEAN,
+        defaultValue = false,
+        title = "Auto-play Next Video",
+        description = "Shows 5-second countdown to automatically play the next video in queue.",
+        effect = "Loads next video on playback completion.",
+        securityImpact = false,
+        testVerification = "AutoPlayNextTest"
+    )
+
+    val QUICK_SPEEDS = SettingDefinition(
+        key = "player.video.quickSpeeds",
+        type = SettingType.BOOLEAN,
+        defaultValue = true,
+        title = "Show Quick Speed Chips",
+        description = "Displays 0.5x, 1x, 1.25x, 1.5x, 2x chips in player menu.",
+        effect = "Renders speed chips row in VideoPlayerScreen.",
+        securityImpact = false,
+        testVerification = "QuickSpeedsTest"
+    )
+
     // Complete list of registered settings for inspection and validation
     val ALL_SETTINGS: List<SettingDefinition<*>> = listOf(
         AUTO_LOCK_MODE,
@@ -276,6 +416,18 @@ object SettingsRegistry {
         VOLUME_ZERO_ON_HEADPHONE_DISCONNECT,
         SHOW_DISCONNECT_RESUME_BANNER,
         PAUSE_ON_PHONE_LOCK,
-        REPEAT_MODE
+        REPEAT_MODE,
+        VIDEO_RESUME_MODE,
+        RESUME_AUTO_CHOOSE_SEC,
+        LENGTH_BUCKET,
+        GROUP_BY_LENGTH,
+        VIDEO_SORT,
+        POPUPS_DURATION_MS,
+        HAPTICS_LEVEL,
+        BATTERY_SAVER,
+        USE_CUTOUT_AREA,
+        SKIP_INTRO_SEC,
+        AUTO_PLAY_NEXT,
+        QUICK_SPEEDS
     )
 }

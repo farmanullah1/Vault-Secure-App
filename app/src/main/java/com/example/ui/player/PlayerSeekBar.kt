@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.VColor
+import com.example.ui.util.a11ySeek
 
 /**
  * Player seek bar with buffered bar, A-B markers, drag preview, and accessible 48dp touch area per Code Pack G7.
@@ -52,6 +53,7 @@ fun PlayerSeekBar(
         modifier = modifier
             .fillMaxWidth()
             .height(48.dp)
+            .a11ySeek(positionMs, durationMs, onSeekEnd)
             .pointerInput(durationMs) {
                 detectTapGestures { offset ->
                     if (durationMs > 0) {

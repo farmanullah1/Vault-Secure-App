@@ -276,6 +276,11 @@ class PinSecurityManager(context: Context) {
         get() = prefs.getInt(KEY_DEFAULT_LOOP_MODE, 0) // 0: OFF, 1: LOOP_ONE, 2: LOOP_ALL
         set(value) = prefs.edit().putInt(KEY_DEFAULT_LOOP_MODE, value.coerceIn(0, 2)).apply()
 
+    // Spec 04 §X-20 First-run checklist dismissal state
+    var isChecklistDismissed: Boolean
+        get() = prefs.getBoolean("key_first_run_checklist_dismissed", false)
+        set(value) = prefs.edit().putBoolean("key_first_run_checklist_dismissed", value).apply()
+
     fun setPin(pin: String): Boolean {
         if (pin.length < 4) return false
         val rec = pinHasher.create(pin.toCharArray(), PinHasher.DEFAULT_ITERATIONS)
@@ -309,6 +314,21 @@ class PinSecurityManager(context: Context) {
             .remove(KEY_DECOY_PIN_SALT)
             .remove(KEY_DECOY_PIN_ITERATIONS)
             .apply()
+    }
+
+    fun getStoredPinRecord(): PinHasher.Record? {
+        val hash = prefs.getString(KEY_PIN_HASH, null) ?: return null
+        val salt = prefs.getString(KEY_PIN_SALT, null) ?: return null
+        val iters = prefs.getInt(KEY_PIN_ITERATIONS, LEGACY_ITERATIONS)
+        val ver = prefs.getInt(KEY_PIN_VERSION, PinHasher.VERSION_LEGACY_PBKDF2_12K)
+        return PinHasher.Record(Base64.decode(salt, Base64.NO_WRAP), Base64.decode(hash, Base64.NO_WRAP), iters, ver)
+    }
+
+    fun getStoredDecoyPinRecord(): PinHasher.Record? {
+        val hash = prefs.getString(KEY_DECOY_PIN_HASH, null) ?: return null
+        val salt = prefs.getString(KEY_DECOY_PIN_SALT, null) ?: return null
+        val iters = prefs.getInt(KEY_DECOY_PIN_ITERATIONS, LEGACY_ITERATIONS)
+        return PinHasher.Record(Base64.decode(salt, Base64.NO_WRAP), Base64.decode(hash, Base64.NO_WRAP), iters)
     }
 
     fun changePin(oldPin: String, newPin: String): Boolean {

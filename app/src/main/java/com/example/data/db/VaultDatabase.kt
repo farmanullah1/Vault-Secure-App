@@ -23,7 +23,7 @@ import com.example.data.model.VaultMediaItem
         SourceEntity::class,
         PlaybackMemoryEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class VaultDatabase : RoomDatabase() {

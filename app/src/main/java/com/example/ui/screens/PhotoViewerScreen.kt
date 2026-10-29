@@ -38,13 +38,16 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Slideshow
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -192,6 +195,7 @@ fun PhotoViewerScreen(
     var rotationAngle by remember { mutableIntStateOf(0) }
     var isSlideshow by remember { mutableStateOf(false) }
     var showInfoSheet by remember { mutableStateOf(false) }
+    var showShareWarning by remember { mutableStateOf(false) }
 
     val currentItem = safeList.getOrNull(pagerState.currentPage)
 
@@ -358,20 +362,11 @@ fun PhotoViewerScreen(
                         )
                     }
 
-                    // Share
+                    // Share (Spec 04 §X-25, SH-01)
                     IconButton(
                         onClick = {
-                            currentItem?.let { item ->
-                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "image/*"
-                                    putExtra(Intent.EXTRA_STREAM, Uri.parse(item.uriString))
-                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                }
-                                runCatching {
-                                    context.startActivity(Intent.createChooser(shareIntent, "Share image"))
-                                }.onFailure {
-                                    messenger.show("Unable to share photo", isError = true)
-                                }
+                            if (currentItem != null) {
+                                showShareWarning = true
                             }
                         }
                     ) {
@@ -427,6 +422,50 @@ fun PhotoViewerScreen(
                     Spacer(Modifier.height(24.dp))
                 }
             }
+        }
+
+        // Share-Out Safety Dialog (Spec 04 §X-25, SH-01)
+        if (showShareWarning && currentItem != null) {
+            AlertDialog(
+                onDismissRequest = { showShareWarning = false },
+                title = { Text("Share out of vault", color = Color.White) },
+                text = {
+                    Text(
+                        "This leaves the vault. Others will see the file name and content.",
+                        color = VColor.TextSecondary
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showShareWarning = false
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "image/*"
+                                putExtra(Intent.EXTRA_STREAM, Uri.parse(currentItem.uriString))
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            runCatching {
+                                context.startActivity(Intent.createChooser(shareIntent, "Share image"))
+                            }.onFailure {
+                                messenger.show("Unable to share photo", isError = true)
+                            }
+                        },
+                        modifier = Modifier.testTag("share_warning_confirm")
+                    ) {
+                        Text("Continue", color = VColor.AccentA)
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showShareWarning = false },
+                        modifier = Modifier.testTag("share_warning_cancel")
+                    ) {
+                        Text("Cancel", color = VColor.TextSecondary)
+                    }
+                },
+                containerColor = VColor.Surface2,
+                modifier = Modifier.testTag("share_warning_dialog")
+            )
         }
     }
 }

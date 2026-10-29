@@ -25,6 +25,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.History
@@ -37,8 +40,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +67,7 @@ import com.example.ui.thumbs.ThumbnailGenerator
 import com.example.ui.thumbs.ThumbnailImage
 import com.example.ui.util.formatDuration
 import com.example.ui.util.formatFileSize
+import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultTab
 import com.example.viewmodel.VaultViewModel
 
@@ -83,13 +91,30 @@ fun HomeScreenContent(
     modifier: Modifier = Modifier
 ) {
     if (allMedia.isEmpty()) {
-        EmptyVaultState(
-            title = "Vault is Empty",
-            subtitle = "Your private safe is ready. Import photos, videos, audio, or encrypted notes.",
-            icon = Icons.Default.FolderOpen,
-            actionText = "Import Media",
-            onAction = onImportClick
-        )
+        LazyColumn(
+            modifier = modifier
+                .fillMaxSize()
+                .testTag("home_screen_content"),
+            contentPadding = PaddingValues(horizontal = Dimens.EdgeMargin, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            item {
+                FirstRunChecklistCard(
+                    viewModel = viewModel,
+                    allMedia = allMedia,
+                    onImportClick = onImportClick
+                )
+            }
+            item {
+                EmptyVaultState(
+                    title = "Vault is Empty",
+                    subtitle = "Your private safe is ready. Import photos, videos, audio, or encrypted notes.",
+                    icon = Icons.Default.FolderOpen,
+                    actionText = "Import Media",
+                    onAction = onImportClick
+                )
+            }
+        }
         return
     }
 
@@ -129,6 +154,15 @@ fun HomeScreenContent(
         contentPadding = PaddingValues(horizontal = Dimens.EdgeMargin, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Spec 04 §X-20 / FR-01: First-run setup checklist card
+        item {
+            FirstRunChecklistCard(
+                viewModel = viewModel,
+                allMedia = allMedia,
+                onImportClick = onImportClick
+            )
+        }
+
         // 1. Hero Card (Storage Ring + Real Media Counts per Spec §5.4)
         item {
             GlassPanel(
@@ -182,6 +216,37 @@ fun HomeScreenContent(
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(VColor.Surface2)
+                                .clickable { viewModel.navigateTo(Screen.Duplicates) }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = null,
+                                tint = VColor.AccentB,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Find & Remove Duplicates",
+                                color = VColor.AccentB,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = VColor.TextSecondary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -493,3 +558,195 @@ private fun CategoryCard(
         }
     }
 }
+
+private data class ChecklistStep(
+    val id: Int,
+    val title: String,
+    val description: String,
+    val isCompleted: Boolean,
+    val onClick: () -> Unit
+)
+
+/**
+ * Spec 04 §X-20 / FR-01: First-run setup checklist card on Home.
+ * Tracks 5 real states:
+ * 1. PIN set (securityManager.isPinSetup)
+ * 2. Fingerprint enabled (securityManager.isBiometricEnabled)
+ * 3. Folder chosen (securityManager.vaultFolderUri != null)
+ * 4. First scan run (allMedia.isNotEmpty())
+ * 5. Resume mode configured (isShowResumeBannerEnabled || isAutoResumeAfterUnlockEnabled)
+ * Disappears when all steps are completed or when dismissed.
+ */
+@Composable
+private fun FirstRunChecklistCard(
+    viewModel: VaultViewModel,
+    allMedia: List<VaultMediaItem>,
+    onImportClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val sec = viewModel.securityManager
+    var isDismissed by remember { mutableStateOf(sec.isChecklistDismissed) }
+
+    val isPinSet = sec.isPinSetup
+    val isBiometricEnabled = sec.isBiometricEnabled
+    val isFolderPicked = !sec.vaultFolderUri.isNullOrBlank()
+    val isFirstScanDone = allMedia.isNotEmpty()
+    val isResumeConfigured = sec.isShowResumeBannerEnabled || sec.isAutoResumeAfterUnlockEnabled
+
+    val steps = listOf(
+        ChecklistStep(
+            id = 1,
+            title = "Set Access PIN",
+            description = "Create master vault PIN",
+            isCompleted = isPinSet,
+            onClick = { viewModel.navigateTo(Screen.PinEntry) }
+        ),
+        ChecklistStep(
+            id = 2,
+            title = "Enable Fingerprint Unlock",
+            description = "Instant biometric authentication",
+            isCompleted = isBiometricEnabled,
+            onClick = { viewModel.selectTab(VaultTab.SETTINGS) }
+        ),
+        ChecklistStep(
+            id = 3,
+            title = "Pick Vault Folder",
+            description = "Designate root directory for storage",
+            isCompleted = isFolderPicked,
+            onClick = onImportClick
+        ),
+        ChecklistStep(
+            id = 4,
+            title = "Run Initial Media Scan",
+            description = "Index files, photos, and videos",
+            isCompleted = isFirstScanDone,
+            onClick = {
+                if (isFolderPicked) {
+                    viewModel.syncFolder()
+                } else {
+                    onImportClick()
+                }
+            }
+        ),
+        ChecklistStep(
+            id = 5,
+            title = "Configure Playback Resume",
+            description = "Set auto-resume and disconnect behavior",
+            isCompleted = isResumeConfigured,
+            onClick = { viewModel.selectTab(VaultTab.SETTINGS) }
+        )
+    )
+
+    val completedCount = steps.count { it.isCompleted }
+    val allCompleted = completedCount == steps.size
+
+    if (isDismissed || allCompleted) return
+
+    GlassPanel(
+        radius = Dimens.RadiusCard,
+        modifier = modifier
+            .fillMaxWidth()
+            .border(Dimens.Border, VColor.AccentA.copy(alpha = 0.4f), RoundedCornerShape(Dimens.RadiusCard))
+            .testTag("first_run_checklist_card")
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Setup Checklist",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = VColor.TextPrimary
+                    )
+                    Text(
+                        text = "$completedCount of 5 steps completed",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = VColor.TextSecondary
+                    )
+                }
+                TextButton(
+                    onClick = {
+                        sec.isChecklistDismissed = true
+                        isDismissed = true
+                    },
+                    modifier = Modifier.testTag("dismiss_checklist_button")
+                ) {
+                    Text("Dismiss", color = VColor.TextTertiary, fontSize = 12.sp)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            LinearProgressIndicator(
+                progress = { completedCount / 5f },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp)),
+                color = VColor.AccentA,
+                trackColor = VColor.Surface2
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            steps.forEach { step ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(Dimens.RadiusButton))
+                        .clickable(enabled = !step.isCompleted, onClick = step.onClick)
+                        .padding(vertical = 8.dp, horizontal = 4.dp)
+                        .testTag("checklist_step_${step.id}"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (step.isCompleted) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = "Completed",
+                            tint = VColor.AccentA,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .border(2.dp, VColor.TextTertiary, CircleShape)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = step.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (step.isCompleted) VColor.TextSecondary else VColor.TextPrimary,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = step.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VColor.TextTertiary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    if (!step.isCompleted) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = null,
+                            tint = VColor.TextTertiary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+

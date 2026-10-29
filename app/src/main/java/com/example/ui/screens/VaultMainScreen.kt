@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -39,6 +40,7 @@ import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
@@ -51,6 +53,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
@@ -64,6 +67,9 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -167,6 +173,9 @@ fun VaultMainScreen(
     val durationBucketCounts by viewModel.durationBucketCounts.collectAsState()
     val isGroupByLength by viewModel.isGroupByLength.collectAsState()
     val playbackMemory by viewModel.playbackMemory.collectAsState()
+    val storageState by viewModel.storageWatcher.state.collectAsState()
+    val isIncognito by viewModel.isIncognito.collectAsState()
+    val recentSearches by viewModel.recentSearches.collectAsState()
 
     var showSearch by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
@@ -270,6 +279,24 @@ fun VaultMainScreen(
                                 fontSize = 20.sp,
                                 color = TextWhite
                             )
+                            if (isIncognito) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(Dimens.RadiusChip))
+                                        .background(VColor.GlassFill)
+                                        .border(1.dp, VColor.GlassBorder, RoundedCornerShape(Dimens.RadiusChip))
+                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                        .testTag("incognito_chip")
+                                ) {
+                                    Text(
+                                        text = "Incognito",
+                                        color = VColor.AccentA,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
                         }
                     }
                 },
@@ -417,6 +444,25 @@ fun VaultMainScreen(
                                     )
                                 }
                             }
+                        }
+
+                        // Spec 04 §X-19 / IN-01: Incognito Mode Toggle
+                        IconButton(
+                            onClick = { viewModel.toggleIncognito() },
+                            modifier = Modifier.testTag("incognito_toggle_button")
+                        ) {
+                            Icon(
+                                imageVector = if (isIncognito) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = if (isIncognito) "Incognito Active" else "Incognito Mode",
+                                tint = if (isIncognito) VColor.AccentA else TextWhite
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { viewModel.navigateTo(Screen.Duplicates) },
+                            modifier = Modifier.testTag("open_duplicates_button")
+                        ) {
+                            Icon(imageVector = Icons.Default.ContentCopy, contentDescription = "Find Duplicates", tint = TextWhite)
                         }
 
                         IconButton(
@@ -637,6 +683,54 @@ fun VaultMainScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            // Spec 04 §X-16 / SE-02: Recent searches bar (hidden in Incognito mode)
+            if (showSearch && !isIncognito && recentSearches.isNotEmpty()) {
+                Surface(
+                    color = SurfaceCard,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("recent_searches_bar")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = null,
+                            tint = TextMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        LazyRow(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(recentSearches) { queryItem ->
+                                FilterChip(
+                                    selected = searchQuery == queryItem,
+                                    onClick = { viewModel.setSearchQuery(queryItem) },
+                                    label = { Text(queryItem, fontSize = 11.sp) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        containerColor = SurfaceElevated,
+                                        labelColor = TextWhite
+                                    ),
+                                    modifier = Modifier.testTag("recent_search_chip_$queryItem")
+                                )
+                            }
+                        }
+                        TextButton(
+                            onClick = { viewModel.clearRecentSearches() },
+                            modifier = Modifier.testTag("clear_recents_button")
+                        ) {
+                            Text("Clear", color = DangerRed, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+
             // Selected Folder Filter Banner
             val activeFolder = selectedFolder
             if (activeFolder != null) {
@@ -661,6 +755,46 @@ fun VaultMainScreen(
                             modifier = Modifier.size(24.dp)
                         ) {
                             Icon(imageVector = Icons.Default.Close, contentDescription = "Clear Album Filter", tint = TextMuted, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+            }
+
+            // Safe Mode Banner per Spec 04 §X-B
+            if (com.example.core.SafeMode.active) {
+                com.example.core.SafeModeBanner(
+                    onDiagnostics = { viewModel.navigateTo(Screen.Diagnostics) },
+                    onExit = { viewModel.exitSafeMode() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            }
+
+            // Storage Watcher (SD Card Offline) Banner per Spec 04 §X-C
+            if (storageState == com.example.data.storage.StorageState.OFFLINE) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = DangerRed.copy(alpha = 0.15f)),
+                    border = CardDefaults.outlinedCardBorder().copy(
+                        brush = androidx.compose.ui.graphics.SolidColor(DangerRed.copy(alpha = 0.5f))
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Default.Warning, contentDescription = null, tint = DangerRed)
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("SD card not available", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text("Insert the card and try again.", color = TextMuted, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = { viewModel.storageWatcher.refresh() }) {
+                            Text("Retry", color = VaultEmerald, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

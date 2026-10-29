@@ -67,7 +67,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.CardMembership
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -358,6 +361,21 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Button(
+                        onClick = { viewModel.navigateTo(Screen.Duplicates) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_duplicates_button"),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = DarkCarbon)
+                    ) {
+                        Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null, tint = VaultEmerald)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Find & Remove Duplicates", color = TextWhite, fontSize = 13.sp)
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Button(
                         onClick = {
                             viewModel.syncFolder()
                             viewModel.messenger.show("Vault synced with storage")
@@ -371,6 +389,21 @@ fun SettingsScreen(
                         Icon(imageVector = Icons.Default.Sync, contentDescription = null, tint = TextMuted)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Rescan & Sync Media Files", color = TextMuted, fontSize = 13.sp)
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    Button(
+                        onClick = { viewModel.navigateTo(Screen.Diagnostics) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("open_diagnostics_button"),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = DarkCarbon)
+                    ) {
+                        Icon(imageVector = Icons.Default.BugReport, contentDescription = null, tint = VaultEmerald)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("System Diagnostics & Logs", color = TextWhite, fontSize = 13.sp)
                     }
                 }
             }

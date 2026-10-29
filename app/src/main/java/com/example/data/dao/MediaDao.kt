@@ -128,4 +128,17 @@ interface MediaDao {
 
     @Query("DELETE FROM vault_media")
     suspend fun clearAll()
+
+    // Duplicate detection queries per Master Spec 04 §X-E
+    @Query("SELECT fileSizeBytes FROM vault_media WHERE fileSizeBytes > 0 AND isTrash = 0 GROUP BY fileSizeBytes HAVING COUNT(*) > 1")
+    suspend fun getSizeCollisions(): List<Long>
+
+    @Query("SELECT * FROM vault_media WHERE fileSizeBytes = :sizeBytes AND isTrash = 0")
+    suspend fun getBySize(sizeBytes: Long): List<VaultMediaItem>
+
+    @Query("SELECT * FROM vault_media WHERE id IN (:ids)")
+    suspend fun getMediaByIds(ids: List<Long>): List<VaultMediaItem>
+
+    @Query("UPDATE vault_media SET partialHash = :hash WHERE id = :id")
+    suspend fun updatePartialHash(id: Long, hash: String)
 }

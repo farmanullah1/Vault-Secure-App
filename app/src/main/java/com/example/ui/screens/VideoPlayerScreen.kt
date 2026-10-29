@@ -717,6 +717,25 @@ fun VideoPlayerScreen(
                                     showHud(Hud.Speed(nextSpeed))
                                 }
                             )
+                            DropdownMenuItem(
+                                text = { Text("Capture Frame") },
+                                onClick = {
+                                    showMoreMenu = false
+                                    val pos = exoPlayer?.currentPosition ?: currentPosition
+                                    scope.launch {
+                                        val capturer = com.example.ui.player.FrameCapture(context)
+                                        val res = capturer.capture(android.net.Uri.parse(currentItem.uriString), pos)
+                                        when (res) {
+                                            is com.example.core.Outcome.Ok -> {
+                                                messenger.show("Frame saved to Captures (${com.example.ui.util.formatDuration(pos)})")
+                                            }
+                                            is com.example.core.Outcome.Fail -> {
+                                                messenger.show("Couldn't capture this frame")
+                                            }
+                                        }
+                                    }
+                                }
+                            )
                         }
                     }
                 }

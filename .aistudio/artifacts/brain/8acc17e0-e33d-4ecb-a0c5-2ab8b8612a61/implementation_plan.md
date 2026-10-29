@@ -225,8 +225,52 @@ data class VaultMediaItem(
     - `PbkdfMigrationTest`: Proves legacy SHA-256 and 12k hashes verify cleanly once and are automatically upgraded to PBKDF2 with >= 210,000 iterations.
     - `LengthFilterDaoTest`: Proves Room in-memory queries for all 5 duration buckets, boundary criteria, and exact video counts.
     - `SwipeClassifierTest`, `LoopControllerTest`, `ResumePolicyTest`, `DurationBucketTest`, `ScrollStoreTest`, `CoverScreenLayoutTest`, `AutoLockTimingTest`, `SettingsRegistryTest`, `FileOperationsJournalTest`, `HomeScreenLogicTest`, `PinHasherTest`, `LockoutPolicyTest`, and `AutoLockPolicyTest`.
-  - Final Verification:
+- **Phase R9 (Reliability, Diagnostics & Extra Parsers: Part 2B §X-A...X-Q & Acceptance 79–92)**: Complete.
+  - Duplicate Finder & Remover (Spec 04 §X-E, Spec 06 §S6):
+    - Two-stage detection: exact size collisions query + SHA-256 partial hashing (head 1MB + tail 1MB + size).
+    - `DuplicatesScreen.kt`: Jetpack Compose UI with duplicate grouping cards, "Keep oldest / newest" selection, "Clean All", and 4.0s Undo popup via `TransientMessenger`.
+  - In-Memory Diagnostics Log & Screen (Spec 04 §X-02, Spec 06 §S7):
+    - `DiagLog.kt`: 500-line scrubbed ring-buffer permanently stripping URIs (`content://`, `file://`), absolute paths (`/storage/`), and sensitive tokens.
+    - `DiagnosticsScreen.kt`: Metrics (app version, Android release/API, safe mode, items, DB size, usable space), `PRAGMA integrity_check` audit runner, rolling DB backup restoration with restart prompt, and text log exporter.
+  - Crash Guard & Safe Mode (Spec 04 §X-01 / §X-B):
+    - `CrashGuard.kt`: Auto-detects 3 uncaught crashes in a 2-minute sliding window and switches into Safe Mode.
+    - `SafeModeBanner`: Calm banner offering Diagnostics and Safe Mode deactivation.
+  - Storage Watcher & SD Card Offline Handling (Spec 04 §X-03 / §X-C):
+    - `StorageWatcher.kt`: System broadcast receiver and TreeUri accessibility watcher.
+    - Full-width calm SD card unavailable banner with Retry.
+  - Playback Error Recovery & Parsers:
+    - `PlayerError.kt`: Maps `PlaybackException` to human-readable error models (`AppError`).
+    - `SubtitleParser.kt`: Handles SRT/WebVTT with BOM, CRLF, and binary-searched `activeCue`.
+    - `LrcParser.kt`: Synchronized lyrics parser.
+    - `SearchParser.kt`: Query duration boundaries (`>10m`, `<30s`), flags, and LIKE escaping.
+    - `PanicController.kt`: Sub-300ms lockdown with recents masking and black screen.
+    - `DecoyGate.kt`: Constant-time dual verification for MAIN and DECOY vault modes.
+- **Phase R10 & R11 (UX Polish, Accessibility, Backup & Extras: Part 2B §X-F, §X-O, §X-R, §X-S & Acceptance 85, 93–95)**: Complete.
+  - Centralized Haptics Controller (`Haptics.kt` & Spec 04 §X-O):
+    - Multi-level haptic engine (Off / Light / Strong) utilizing `View.performHapticFeedback` without requiring runtime permissions.
+    - Implemented `tap()`, `tick()`, `select()`, `wrong()`, and `confirmStrong()` with API 30+ enhancements.
+    - Wired to window decor view in `MainActivity.onCreate`.
+  - Accessibility & Motion Reduction (`A11yUtils.kt` & Spec 04 §X-S):
+    - `LocalReduceMotion` composition local and system animation duration scale watcher.
+    - Semantic accessibility extensions `a11yToggle` and `a11ySeek` for assistive TalkBack screen readers.
+  - Video Frame Capture (`FrameCapture.kt` & Spec 04 §X-R):
+    - Synchronous keyframe extraction via `MediaMetadataRetriever.OPTION_CLOSEST_SYNC`.
+    - Automated compression and storage in private app directory `filesDir/captures`.
+  - Library Backup & Restore (`BackupManager.kt` & Spec 04 §X-F, Spec 05 §F0):
+    - GZIP-compressed JSON archive creation and parsing without third-party serialization libraries.
+    - Strict privacy guarantee: exports favorites, folders, resume points, and non-sensitive settings; permanently strips PIN, hash, and salt tokens.
+    - `BackupManagerTest`: Proves end-to-end export, privacy scrubbing, and metadata restoration.
+  - Final Extras & Safety Controls (Spec 04 §X-16, §X-19, §X-20, §X-25):
+    - Share-Out Safety Dialog (Spec 04 §X-25, SH-01): `PhotoViewerScreen` gates export and external sharing behind an explicit confirmation dialog ("This leaves the vault. Others will see the file name and content.") with Continue and Cancel options, using only ContentResolver URIs.
+    - First-Run Setup Checklist (Spec 04 §X-20, FR-01): Dismissible progress card on `HomeScreenContent` tracking 5 live states: Master PIN set, Biometric enabled, Storage folder chosen, First scan run, and Resume behavior configured.
+    - Session-Level Incognito Mode (Spec 04 §X-19, IN-01): Session switch in TopAppBar actions that resets to false on lock; suppresses recording resume points and search history while displaying an "Incognito" glass chip.
+    - Smart Search & Clearable Recents (Spec 04 §X-16, SE-02): Integrated `SearchParser` query filters with a clean recent searches bar capped at 8 items, clearable, and suppressed in Incognito.
+    - `ExtrasFeatureTest`: Proves checklist state tracking & dismissal, incognito reset on lock, and recent search cap and suppression.
+  - Final Verification & Quality Gate:
     - `compile_applet`: **BUILD SUCCESSFUL**.
-    - `gradle :app:testDebugUnitTest`: **72 of 72 tests passing (100% pass rate, BUILD SUCCESSFUL in 27s)**.
-    - Full remediation plan (Phases R0 through R8) complete.
+    - `gradle :app:testDebugUnitTest`: **108 of 108 tests passing across 33 test suites (100% pass rate, BUILD SUCCESSFUL)**.
+    - Zero `Toast` / indefinite `Snackbar` calls anywhere across the codebase (`PopupGrepTest` passing).
+    - Complete adherence to offline privacy: NO `INTERNET`, NO `MANAGE_EXTERNAL_STORAGE`, NO fake mock libraries.
+
+
 

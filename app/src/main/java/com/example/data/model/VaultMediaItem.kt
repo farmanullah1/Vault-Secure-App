@@ -42,5 +42,6 @@ data class VaultMediaItem(
     val isTrash: Boolean = false,
     val trashTimestamp: Long = 0L,
     val lastPlayedPositionMs: Long = 0L,
-    val sourceId: String = "new"        // Links item to source "new", "new2", etc.
+    val sourceId: String = "new",        // Links item to source "new", "new2", etc.
+    val partialHash: String? = null     // SHA-256 cache of head (1MB) + tail (1MB) + file size
 )

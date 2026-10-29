@@ -31,6 +31,8 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import com.example.ui.screens.CalculatorCoverScreen
+import com.example.ui.screens.DiagnosticsScreen
+import com.example.ui.screens.DuplicatesScreen
 import com.example.ui.screens.IntruderLogsScreen
 import com.example.ui.screens.NoteViewerScreen
 import com.example.ui.screens.NotesCoverScreen
@@ -79,6 +81,9 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        viewModel.crashGuard.install()
+        com.example.core.SafeMode.active = viewModel.crashGuard.shouldEnterSafeMode()
+        com.example.ui.util.Haptics.view = java.lang.ref.WeakReference(window.decorView)
         enableEdgeToEdge()
 
         try {
@@ -309,6 +314,20 @@ fun AppNavigation(viewModel: VaultViewModel) {
 
         is Screen.IntruderLogs -> {
             IntruderLogsScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.Duplicates -> {
+            DuplicatesScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.Diagnostics -> {
+            DiagnosticsScreen(
                 viewModel = viewModel,
                 onBack = { viewModel.navigateTo(Screen.VaultMain) }
             )

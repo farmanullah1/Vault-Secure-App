@@ -22,8 +22,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.example.data.duplicate.DuplicateFinder
+import com.example.data.search.SearchParser
 
 sealed class Screen {
     object SimCover : Screen()
@@ -38,6 +42,8 @@ sealed class Screen {
     data class NoteViewer(val mediaId: Long) : Screen()
     object GalleryChecklist : Screen()
     object IntruderLogs : Screen()
+    object Duplicates : Screen()
+    object Diagnostics : Screen()
 }
 
 enum class VaultTab {
@@ -76,6 +82,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         thumbnailGenerator
     )
     val intruderCaptureManager = IntruderCaptureManager(application, securityManager)
+    val dbGuard = com.example.data.db.DbGuard(application, "sim_vault_database.db")
+    val crashGuard = com.example.core.CrashGuard(application)
+    val storageWatcher = com.example.data.storage.StorageWatcher(
+        application,
+        viewModelScope,
+        roots = {
+            val uriStr = securityManager.vaultFolderUri
+            if (uriStr != null) listOf(android.net.Uri.parse(uriStr)) else emptyList()
+        }
+    )
 
     val unseenIntruderCount: StateFlow<Int> = database.intruderEventDao().getUnseenCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
@@ -116,6 +132,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _hasNoMedia = MutableStateFlow(false)
     val hasNoMedia: StateFlow<Boolean> = _hasNoMedia.asStateFlow()
+
+    // Spec 04 §X-19 / IN-01: Session-level Incognito Mode (resets on lock)
+    private val _isIncognito = MutableStateFlow(false)
+    val isIncognito: StateFlow<Boolean> = _isIncognito.asStateFlow()
+
+    // Spec 04 §X-16 / SE-02: Recent searches (max 8, clearable, suppressed in Incognito)
+    private val _recentSearches = MutableStateFlow<List<String>>(emptyList())
+    val recentSearches: StateFlow<List<String>> = _recentSearches.asStateFlow()
 
     private val _importProgress = MutableStateFlow<ImportProgress?>(null)
     val importProgress: StateFlow<ImportProgress?> = _importProgress.asStateFlow()
@@ -207,6 +231,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun savePlaybackPosition(mediaId: Long, positionMs: Long, durationMs: Long) {
         if (durationMs <= 0) return
+        if (_isIncognito.value) return // Spec 04 §X-19: No resume points in Incognito
         viewModelScope.launch {
             val finished = ResumePolicy.shouldMarkFinished(positionMs, durationMs)
             val entity = PlaybackMemoryEntity(
@@ -322,10 +347,17 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         val searched = if (query.isBlank()) {
             chipFiltered
         } else {
-            chipFiltered.filter {
-                it.fileName.contains(query, ignoreCase = true) ||
-                it.noteContent.contains(query, ignoreCase = true) ||
-                it.folderName.contains(query, ignoreCase = true)
+            val parsed = SearchParser.parse(query)
+            chipFiltered.filter { item ->
+                val matchesText = parsed.text.isBlank() ||
+                    item.fileName.contains(parsed.text, ignoreCase = true) ||
+                    item.noteContent.contains(parsed.text, ignoreCase = true) ||
+                    item.folderName.contains(parsed.text, ignoreCase = true)
+                val matchesMin = parsed.minMs == null || item.durationMs >= parsed.minMs
+                val matchesMax = parsed.maxMs == null || item.durationMs <= parsed.maxMs
+                val matchesFav = !parsed.onlyFav || item.isFavorite
+                val matchesType = parsed.type == null || item.mediaType.equals(parsed.type.name, ignoreCase = true)
+                matchesText && matchesMin && matchesMax && matchesFav && matchesType
             }
         }
 
@@ -340,11 +372,38 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
+        storageWatcher.start()
         refreshNoMediaStatus()
         viewModelScope.launch {
             repository.reconcilePendingOperations()
             repository.purgeOldTrash()
         }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        storageWatcher.stop()
+    }
+
+    fun checkDbIntegrity(): Boolean {
+        val db = database.openHelper.readableDatabase
+        val ok = dbGuard.integrityOk(db)
+        com.example.core.DiagLog.i("diagnostics", "DB integrity check: $ok")
+        return ok
+    }
+
+    fun restoreDbBackup(file: java.io.File): Boolean {
+        database.close()
+        val ok = dbGuard.restore(file)
+        com.example.core.DiagLog.i("diagnostics", "Restore backup ${file.name}: $ok")
+        return ok
+    }
+
+    fun exitSafeMode() {
+        crashGuard.clear()
+        com.example.core.SafeMode.active = false
+        messenger.show("Safe mode deactivated")
+        com.example.core.DiagLog.i("diagnostics", "Safe mode deactivated by user")
     }
 
     private val screenBackStack = mutableListOf<Screen>()
@@ -380,6 +439,37 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
+        if (query.trim().length >= 2) {
+            addRecentSearch(query)
+        }
+    }
+
+    // Spec 04 §X-19 / IN-01: Incognito Mode helpers
+    fun toggleIncognito() {
+        _isIncognito.value = !_isIncognito.value
+    }
+
+    fun setIncognito(active: Boolean) {
+        _isIncognito.value = active
+    }
+
+    // Spec 04 §X-16 / SE-02: Recent searches management (max 8, clearable, suppressed in Incognito)
+    fun addRecentSearch(query: String) {
+        val trimmed = query.trim()
+        if (trimmed.isBlank() || _isIncognito.value) return
+        _recentSearches.update { list ->
+            val updated = list.filterNot { it.equals(trimmed, ignoreCase = true) }.toMutableList()
+            updated.add(0, trimmed)
+            if (updated.size > 8) updated.take(8) else updated
+        }
+    }
+
+    fun removeRecentSearch(query: String) {
+        _recentSearches.update { list -> list.filterNot { it.equals(query, ignoreCase = true) } }
+    }
+
+    fun clearRecentSearches() {
+        _recentSearches.value = emptyList()
     }
 
     fun setSortOption(sort: SortOption) {
@@ -522,6 +612,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         screenBackStack.clear()
         scrollStore.clearAll()
         _isUnlocked.value = false
+        _isIncognito.value = false
+        _searchQuery.value = ""
         _activeAudioItem.value = null
         _isAudioPlaying.value = false
         _selectedItemIds.value = emptySet()
@@ -633,6 +725,90 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.safeResetDatabase()
             lockVault()
+        }
+    }
+
+    // Duplicate Finder & Remover per Spec 04 §X-E
+    val duplicateFinder = DuplicateFinder(application.contentResolver, database.mediaDao())
+
+    private val _duplicateGroups = MutableStateFlow<List<DuplicateFinder.DuplicateGroup>?>(null)
+    val duplicateGroups: StateFlow<List<DuplicateFinder.DuplicateGroup>?> = _duplicateGroups.asStateFlow()
+
+    private val _isScanningDuplicates = MutableStateFlow(false)
+    val isScanningDuplicates: StateFlow<Boolean> = _isScanningDuplicates.asStateFlow()
+
+    private val _duplicateScanProgress = MutableStateFlow(0 to 0)
+    val duplicateScanProgress: StateFlow<Pair<Int, Int>> = _duplicateScanProgress.asStateFlow()
+
+    private var duplicateScanJob: Job? = null
+
+    fun scanDuplicates() {
+        if (_isScanningDuplicates.value) return
+        duplicateScanJob?.cancel()
+        _isScanningDuplicates.value = true
+        _duplicateScanProgress.value = 0 to 0
+        duplicateScanJob = viewModelScope.launch {
+            try {
+                val results = duplicateFinder.find { done, total ->
+                    _duplicateScanProgress.value = done to total
+                }
+                _duplicateGroups.value = results
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                // Cancelled by user
+            } catch (e: Exception) {
+                messenger.show("Duplicate scan failed: ${e.message}", isError = true)
+            } finally {
+                _isScanningDuplicates.value = false
+            }
+        }
+    }
+
+    fun cancelDuplicateScan() {
+        duplicateScanJob?.cancel()
+        _isScanningDuplicates.value = false
+    }
+
+    fun moveDuplicatesToTrash(itemIds: List<Long>) {
+        if (itemIds.isEmpty()) return
+        viewModelScope.launch {
+            database.mediaDao().moveToTrashBatch(itemIds, System.currentTimeMillis())
+            val current = _duplicateGroups.value
+            if (current != null) {
+                val updated = current.mapNotNull { group ->
+                    val remainingItems = group.items.filterNot { it.id in itemIds }
+                    val remainingIds = group.ids.filterNot { it in itemIds }
+                    if (remainingIds.size > 1) {
+                        group.copy(ids = remainingIds, items = remainingItems)
+                    } else {
+                        null
+                    }
+                }
+                _duplicateGroups.value = updated
+            }
+
+            messenger.show(
+                text = "Moved ${itemIds.size} duplicate(s) to Trash",
+                actionLabel = "Undo",
+                onAction = {
+                    viewModelScope.launch {
+                        database.mediaDao().restoreFromTrashBatch(itemIds)
+                        scanDuplicates()
+                    }
+                }
+            )
+        }
+    }
+
+    fun autoResolveAllKeepOldest() {
+        val groups = _duplicateGroups.value ?: return
+        val toTrash = mutableListOf<Long>()
+        for (g in groups) {
+            if (g.items.size > 1) {
+                toTrash.addAll(g.items.drop(1).map { it.id })
+            }
+        }
+        if (toTrash.isNotEmpty()) {
+            moveDuplicatesToTrash(toTrash)
         }
     }
 }
