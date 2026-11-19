@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,19 +33,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.security.PinSecurityManager
-import com.example.ui.theme.DarkCarbon
-import com.example.ui.theme.DangerRed
-import com.example.ui.theme.SurfaceBorder
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
-import com.example.ui.theme.VaultEmerald
+import com.example.ui.theme.Dimens
+import com.example.ui.theme.VColor
 
 @Composable
 fun PinSetupDialog(
@@ -64,8 +62,8 @@ fun PinSetupDialog(
                 .fillMaxWidth()
                 .padding(16.dp),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-            border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
+            colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+            border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
         ) {
             Column(
                 modifier = Modifier
@@ -77,13 +75,14 @@ fun PinSetupDialog(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(DarkCarbon),
+                        .background(VColor.AccentSolid.copy(alpha = 0.14f))
+                        .border(1.dp, VColor.AccentSolid.copy(alpha = 0.35f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Security,
                         contentDescription = "Security Setup",
-                        tint = VaultEmerald,
+                        tint = VColor.AccentSolid,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -94,13 +93,13 @@ fun PinSetupDialog(
                     text = if (step == 1) "Create Vault PIN" else "Confirm Your PIN",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextWhite
+                    color = VColor.TextPrimary
                 )
 
                 Text(
                     text = if (step == 1) "Enter a 4-6 digit master security code" else "Re-enter the code to confirm",
                     fontSize = 13.sp,
-                    color = TextMuted,
+                    color = VColor.TextSecondary,
                     modifier = Modifier.padding(top = 4.dp)
                 )
 
@@ -118,7 +117,7 @@ fun PinSetupDialog(
                             modifier = Modifier
                                 .size(14.dp)
                                 .clip(CircleShape)
-                                .background(if (isFilled) VaultEmerald else SurfaceBorder)
+                                .background(if (isFilled) VColor.AccentSolid else VColor.OutlineStrong)
                         )
                     }
                 }
@@ -128,7 +127,7 @@ fun PinSetupDialog(
                 AnimatedVisibility(visible = errorMessage != null) {
                     Text(
                         text = errorMessage ?: "",
-                        color = DangerRed,
+                        color = VColor.Danger,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(vertical = 4.dp)
@@ -175,7 +174,7 @@ fun PinSetupDialog(
                                             Icon(
                                                 imageVector = Icons.Default.Backspace,
                                                 contentDescription = "Delete digit",
-                                                tint = TextWhite,
+                                                tint = VColor.TextPrimary,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }
@@ -185,7 +184,8 @@ fun PinSetupDialog(
                                             modifier = Modifier
                                                 .size(64.dp)
                                                 .clip(CircleShape)
-                                                .background(DarkCarbon)
+                                                .background(VColor.Surface2)
+                                                .border(1.dp, VColor.Outline, CircleShape)
                                                 .clickable {
                                                     errorMessage = null
                                                     if (step == 1) {
@@ -219,7 +219,7 @@ fun PinSetupDialog(
                                                 text = key,
                                                 fontSize = 24.sp,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = TextWhite
+                                                color = VColor.TextPrimary
                                             )
                                         }
                                     }
@@ -236,8 +236,11 @@ fun PinSetupDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text("Cancel", color = TextMuted)
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.heightIn(min = Dimens.Touch)
+                    ) {
+                        Text("Cancel", color = VColor.TextSecondary)
                     }
 
                     if (step == 1 && firstPin.length >= 4) {
@@ -246,9 +249,11 @@ fun PinSetupDialog(
                                 step = 2
                                 errorMessage = null
                             },
-                            modifier = Modifier.testTag("setup_pin_next")
+                            modifier = Modifier
+                                .heightIn(min = Dimens.Touch)
+                                .testTag("setup_pin_next")
                         ) {
-                            Text("Next", color = VaultEmerald, fontWeight = FontWeight.Bold)
+                            Text("Next", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

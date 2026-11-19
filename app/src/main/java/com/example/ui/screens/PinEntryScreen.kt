@@ -1,15 +1,8 @@
 package com.example.ui.screens
 
 import android.app.Activity
-import android.os.Build
 import android.view.HapticFeedbackConstants
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import com.example.data.model.IntruderEntryPoint
-import com.example.ui.theme.Dimens
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,20 +14,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Backspace
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -45,36 +39,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import com.example.R
+import com.example.core.DiagLog
+import com.example.data.model.IntruderEntryPoint
 import com.example.security.BiometricHelper
 import com.example.security.PinSecurityManager
-import com.example.ui.theme.DarkCarbon
-import com.example.ui.theme.DangerRed
-import com.example.ui.theme.SurfaceBorder
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
-import com.example.ui.theme.VaultAccentBrush
-import com.example.ui.theme.VaultEmerald
+import com.example.ui.theme.CoverBackground
+import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
+import com.example.ui.theme.VColor
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * Full-screen PIN Entry screen that intercepts app launch or cover navigation
@@ -90,7 +78,6 @@ fun PinEntryScreen(
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val securityManager = viewModel.securityManager
-    val coroutineScope = rememberCoroutineScope()
 
     val isPinAlreadySet = securityManager.isPinSetup
     var isSetupMode by remember { mutableStateOf(!isPinAlreadySet) }
@@ -224,15 +211,16 @@ fun PinEntryScreen(
                             }
                         }
                         is PinSecurityManager.VerificationResult.DecoySuccess -> {
-                            // Opens empty decoy vault
+                            // Opens empty decoy vault with real media completely hidden
                             if (!securityManager.isFirstTimeSetupDone) {
                                 viewModel.navigateTo(Screen.FirstTimePermissions)
                             } else {
-                                viewModel.unlockVault()
+                                viewModel.unlockVault(isDecoy = true)
                             }
                         }
                         is PinSecurityManager.VerificationResult.Failed -> {
                             val attempts = 5 - result.attemptsRemainingBeforeLockout
+                            DiagLog.w("PinEntry", "PIN verification failed attempt=$attempts")
                             viewModel.intruderCaptureManager.onAuthFailure(
                                 lifecycleOwner = lifecycleOwner,
                                 attemptNumber = attempts,
@@ -243,6 +231,7 @@ fun PinEntryScreen(
                             enteredPin = ""
                         }
                         is PinSecurityManager.VerificationResult.LockedOut -> {
+                            DiagLog.w("PinEntry", "PIN lockout activated")
                             viewModel.intruderCaptureManager.onAuthFailure(
                                 lifecycleOwner = lifecycleOwner,
                                 attemptNumber = 5,
@@ -259,6 +248,7 @@ fun PinEntryScreen(
                             enteredPin = ""
                         }
                         is PinSecurityManager.VerificationResult.Error -> {
+                            DiagLog.e("PinEntry", "PIN verification error")
                             errorMessage = result.message
                             enteredPin = ""
                         }
@@ -272,12 +262,15 @@ fun PinEntryScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag("pin_entry_screen"),
-        color = Color(0xFF0C0D10)
+        color = CoverBackground
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -296,18 +289,20 @@ fun PinEntryScreen(
                             (context as? Activity)?.finish()
                         }
                     },
-                    modifier = Modifier.testTag("pin_back_button")
+                    modifier = Modifier
+                        .size(Dimens.Touch)
+                        .testTag("pin_back_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
-                        tint = TextWhite
+                        tint = VColor.TextPrimary
                     )
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (isSetupMode) "Security Setup" else "Private Safe",
-                    color = TextWhite,
+                    color = VColor.TextPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -320,14 +315,14 @@ fun PinEntryScreen(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(VaultEmerald.copy(alpha = 0.15f))
-                    .border(1.dp, VaultEmerald.copy(alpha = 0.4f), CircleShape),
+                    .background(VColor.AccentSolid.copy(alpha = 0.14f))
+                    .border(1.dp, VColor.AccentSolid.copy(alpha = 0.4f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (isSetupMode) Icons.Default.Shield else Icons.Default.Lock,
                     contentDescription = "Security Status",
-                    tint = VaultEmerald,
+                    tint = VColor.AccentSolid,
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -350,13 +345,13 @@ fun PinEntryScreen(
                 text = headerTitle,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextWhite
+                color = VColor.TextPrimary
             )
 
             Text(
                 text = subtitle,
                 fontSize = 13.sp,
-                color = TextMuted,
+                color = VColor.TextSecondary,
                 modifier = Modifier.padding(top = 6.dp)
             )
 
@@ -373,10 +368,10 @@ fun PinEntryScreen(
                         modifier = Modifier
                             .size(16.dp)
                             .clip(CircleShape)
-                            .background(if (isFilled) VaultEmerald else SurfaceBorder)
+                            .background(if (isFilled) VColor.AccentSolid else VColor.Outline)
                             .border(
                                 width = 1.dp,
-                                color = if (isFilled) VaultEmerald else TextMuted.copy(alpha = 0.3f),
+                                color = if (isFilled) VColor.AccentSolid else VColor.OutlineStrong,
                                 shape = CircleShape
                             )
                     )
@@ -398,7 +393,7 @@ fun PinEntryScreen(
                     }
                     Text(
                         text = message,
-                        color = DangerRed,
+                        color = VColor.Danger,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -454,7 +449,7 @@ fun PinEntryScreen(
                                             Icon(
                                                 imageVector = Icons.Default.Fingerprint,
                                                 contentDescription = "Biometric Unlock",
-                                                tint = if (!isLockedOut) VaultEmerald else TextMuted,
+                                                tint = if (!isLockedOut) VColor.AccentSolid else VColor.TextSecondary,
                                                 modifier = Modifier.size(36.dp)
                                             )
                                         }
@@ -479,7 +474,7 @@ fun PinEntryScreen(
                                         Icon(
                                             imageVector = Icons.Default.Backspace,
                                             contentDescription = "Delete",
-                                            tint = if (enteredPin.isNotEmpty()) TextWhite else TextMuted,
+                                            tint = if (enteredPin.isNotEmpty()) VColor.TextPrimary else VColor.TextTertiary,
                                             modifier = Modifier.size(26.dp)
                                         )
                                     }
@@ -489,7 +484,8 @@ fun PinEntryScreen(
                                         modifier = Modifier
                                             .size(72.dp)
                                             .clip(CircleShape)
-                                            .background(DarkCarbon)
+                                            .background(VColor.Surface1)
+                                            .border(1.dp, VColor.Outline, CircleShape)
                                             .clickable(enabled = !isLockedOut) {
                                                 handleDigitPress(key)
                                             }
@@ -499,8 +495,9 @@ fun PinEntryScreen(
                                         Text(
                                             text = key,
                                             fontSize = 26.sp,
+                                            fontFamily = LocalMonoFontFamily.current,
                                             fontWeight = FontWeight.SemiBold,
-                                            color = if (isLockedOut) TextMuted else TextWhite
+                                            color = if (isLockedOut) VColor.TextTertiary else VColor.TextPrimary
                                         )
                                     }
                                 }

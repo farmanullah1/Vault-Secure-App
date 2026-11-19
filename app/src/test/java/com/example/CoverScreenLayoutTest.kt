@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
  * back arrow navigation exit without auth, and clean neutral disguise.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [36])
 class CoverScreenLayoutTest {
 
     @Test

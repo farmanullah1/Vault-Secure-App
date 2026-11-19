@@ -38,6 +38,7 @@ fun PlayerSeekBar(
     bufferedMs: Long,
     a: Long = -1L,
     b: Long = -1L,
+    bookmarks: List<Long> = emptyList(),
     onSeekStart: () -> Unit = {},
     onSeek: (Long) -> Unit = {},
     onSeekEnd: (Long) -> Unit = {},
@@ -101,7 +102,7 @@ fun PlayerSeekBar(
                     .background(Color(0x55FFFFFF))
             )
         }
-        // A-B section highlight
+        // A-B section highlight with glowing gradient
         if (a >= 0 && b > a && durationMs > 0) {
             val aFrac = (a.toFloat() / durationMs).coerceIn(0f, 1f)
             val bFrac = (b.toFloat() / durationMs).coerceIn(0f, 1f)
@@ -112,9 +113,45 @@ fun PlayerSeekBar(
                     .offset(x = leftOffset)
                     .width(segWidth)
                     .height(thick)
-                    .background(VColor.AccentB.copy(alpha = 0.5f))
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            listOf(VColor.AccentA.copy(alpha = 0.7f), VColor.AccentB.copy(alpha = 0.7f))
+                        )
+                    )
+            )
+            // Pin A marker
+            Box(
+                Modifier
+                    .offset(x = (maxWidth * aFrac - 4.dp).coerceAtLeast(0.dp))
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(VColor.AccentA)
+            )
+            // Pin B marker
+            Box(
+                Modifier
+                    .offset(x = (maxWidth * bFrac - 4.dp).coerceAtLeast(0.dp))
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(VColor.AccentB)
             )
         }
+
+        // Bookmark dots
+        if (durationMs > 0 && bookmarks.isNotEmpty()) {
+            bookmarks.forEach { bm ->
+                val bmFrac = (bm.toFloat() / durationMs).coerceIn(0f, 1f)
+                Box(
+                    Modifier
+                        .offset(x = (maxWidth * bmFrac - 3.dp).coerceAtLeast(0.dp))
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(VColor.Warning)
+                )
+            }
+        }
+
         // Played progress
         Box(
             Modifier

@@ -1,31 +1,27 @@
 package com.example.ui.screens
 
+import android.app.Activity
 import android.view.HapticFeedbackConstants
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,23 +35,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
-import com.example.R
 import com.example.security.BiometricHelper
 import com.example.security.PinSecurityManager
-import com.example.ui.theme.DarkCarbon
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.SurfaceElevated
-import com.example.ui.theme.TextDim
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
-import com.example.ui.theme.VaultEmerald
+import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
+import com.example.ui.theme.LocalVaultColors
+import com.example.ui.theme.VColor
 import com.example.viewmodel.VaultViewModel
 
 @Composable
@@ -69,6 +60,15 @@ fun CalculatorCoverScreen(
 
     var expression by remember { mutableStateOf("") }
     var resultText by remember { mutableStateOf("0") }
+
+    BackHandler {
+        if (expression.isNotEmpty()) {
+            expression = ""
+            resultText = "0"
+        } else {
+            (context as? Activity)?.finish()
+        }
+    }
 
     fun vibrate() {
         if (securityManager.isHapticEnabled) {
@@ -153,7 +153,7 @@ fun CalculatorCoverScreen(
                         }
                         is PinSecurityManager.VerificationResult.DecoySuccess -> {
                             expression = ""
-                            viewModel.unlockVault()
+                            viewModel.unlockVault(isDecoy = true)
                             return
                         }
                         else -> {
@@ -172,140 +172,158 @@ fun CalculatorCoverScreen(
         }
     }
 
-    Column(
+    val isDark = LocalVaultColors.current.isDark
+    val mono = LocalMonoFontFamily.current
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(DarkCarbon)
+            .background(VColor.Bg)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(16.dp)
+            .imePadding()
+            .padding(Dimens.EdgeMargin)
             .testTag("calculator_screen")
     ) {
-        // Subtle top disguise bar
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Calculator",
-                color = TextDim,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
-            )
-            // Long press secret trigger on history icon
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable {
-                        // Tapping history just evaluates or clears
-                    }
-                    .padding(8.dp)
+        val compactHeight = maxHeight < 560.dp
+        val keySpacing = if (compactHeight) 8.dp else 12.dp
+        val buttonHeight = ((maxHeight * if (compactHeight) 0.56f else 0.58f) - (keySpacing * 4)) / 5f
+
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Subtle top disguise bar
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "DEG",
-                    color = TextDim,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+                    text = "Calculator",
+                    color = VColor.TextTertiary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
                 )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .sizeIn(minWidth = Dimens.Touch, minHeight = Dimens.Touch)
+                        .clip(CircleShape)
+                        .clickable {
+                            vibrate()
+                            expression = ""
+                            resultText = "0"
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = "DEG",
+                        color = VColor.TextTertiary,
+                        fontFamily = mono,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
-        }
 
-        Spacer(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.weight(1f))
 
-        // Calculator display
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 24.dp),
-            horizontalAlignment = Alignment.End
-        ) {
-            Text(
-                text = expression.ifEmpty { "0" },
-                color = if (expression.isEmpty()) TextDim else TextMuted,
-                fontSize = if (expression.length > 12) 24.sp else 32.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
+            // Calculator display
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
-                        // Double tap secret trigger on expression
-                    }
+                    .padding(bottom = if (compactHeight) 10.dp else 20.dp),
+                horizontalAlignment = Alignment.End
+            ) {
+                Text(
+                    text = expression.ifEmpty { "0" },
+                    color = if (expression.isEmpty()) VColor.TextTertiary else VColor.TextSecondary,
+                    fontFamily = mono,
+                    fontSize = if (compactHeight) 22.sp else if (expression.length > 12) 24.sp else 32.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(if (compactHeight) 4.dp else 10.dp))
+
+                Text(
+                    text = resultText,
+                    color = VColor.TextPrimary,
+                    fontFamily = mono,
+                    fontSize = if (compactHeight) 36.sp else 48.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // Keypad Grid
+            val buttonRows = listOf(
+                listOf("C", "%", "⌫", "÷"),
+                listOf("7", "8", "9", "×"),
+                listOf("4", "5", "6", "-"),
+                listOf("1", "2", "3", "+"),
+                listOf("0", ".", "( )", "=")
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(keySpacing)
+            ) {
+                buttonRows.forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(keySpacing)
+                    ) {
+                        row.forEach { label ->
+                            val isOperator = label in listOf("÷", "×", "-", "+", "=")
+                            val isAction = label in listOf("C", "%", "⌫", "( )")
 
-            Text(
-                text = resultText,
-                color = TextWhite,
-                fontSize = 48.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+                            val bgColor = when {
+                                label == "=" -> VColor.AccentSolid
+                                isOperator -> VColor.AccentSolid.copy(alpha = if (isDark) 0.24f else 0.14f)
+                                isAction -> VColor.Surface2
+                                else -> VColor.Surface1
+                            }
 
-        // Keypad Grid
-        val buttonRows = listOf(
-            listOf("C", "%", "⌫", "÷"),
-            listOf("7", "8", "9", "×"),
-            listOf("4", "5", "6", "-"),
-            listOf("1", "2", "3", "+"),
-            listOf("0", ".", "( )", "=")
-        )
+                            val textColor = when {
+                                label == "=" -> Color.White
+                                isOperator -> if (isDark) VColor.AccentB else VColor.AccentSolid
+                                isAction -> VColor.TextSecondary
+                                else -> VColor.TextPrimary
+                            }
 
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            buttonRows.forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    row.forEach { label ->
-                        val isOperator = label in listOf("÷", "×", "-", "+", "=")
-                        val isAction = label in listOf("C", "%", "⌫", "( )")
-
-                        val bgColor = when {
-                            label == "=" -> VaultEmerald
-                            isOperator -> Color(0xFF2E1065)
-                            isAction -> SurfaceElevated
-                            else -> SurfaceCard
-                        }
-
-                        val textColor = when {
-                            label == "=" -> DarkCarbon
-                            isOperator -> VaultEmerald
-                            isAction -> TextMuted
-                            else -> TextWhite
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f)
-                                .clip(CircleShape)
-                                .background(bgColor)
-                                .clickable {
-                                    if (label == "( )") {
-                                        triggerVaultUnlock()
-                                    } else {
-                                        onKeyClick(label)
+                            val keyShape = if (compactHeight) RoundedCornerShape(18.dp) else CircleShape
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(buttonHeight.coerceIn(48.dp, 84.dp))
+                                    .clip(keyShape)
+                                    .background(bgColor)
+                                    .then(
+                                        if (!isOperator && !isAction) Modifier.border(1.dp, VColor.Outline, keyShape)
+                                        else Modifier
+                                    )
+                                    .clickable {
+                                        if (label == "( )") {
+                                            triggerVaultUnlock()
+                                        } else {
+                                            onKeyClick(label)
+                                        }
                                     }
-                                }
-                                .testTag("calc_btn_$label"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                color = textColor,
-                                fontSize = if (label.length > 1) 20.sp else 24.sp,
-                                fontWeight = if (isOperator || label == "=") FontWeight.Bold else FontWeight.Medium
-                            )
+                                    .testTag("calc_btn_$label"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = textColor,
+                                    fontFamily = mono,
+                                    fontSize = if (label.length > 1) 20.sp else 24.sp,
+                                    fontWeight = if (isOperator || label == "=") FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
                         }
                     }
                 }

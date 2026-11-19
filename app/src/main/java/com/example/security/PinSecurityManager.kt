@@ -14,7 +14,9 @@ import javax.crypto.spec.PBEKeySpec
 enum class DisguiseMode {
     SIM_SERVICE,
     CALCULATOR,
-    NOTES
+    NOTES,
+    WEATHER,
+    CLOCK
 }
 
 data class IntruderLog(
@@ -62,6 +64,9 @@ class PinSecurityManager(context: Context) {
         private const val KEY_DIRECT_PIN_LAUNCH = "key_direct_pin_launch"
         private const val KEY_SHAKE_TO_LOCK = "key_shake_to_lock"
         private const val KEY_SENSITIVE_ACTION_REAUTH = "key_sensitive_action_reauth"
+        private const val KEY_WATERMARK_ENABLED = "key_watermark_enabled"
+        private const val KEY_AUTO_WIPE_DAYS = "key_auto_wipe_days"
+        private const val KEY_LAST_UNLOCK_TIMESTAMP = "key_last_unlock_timestamp"
 
         // Master Spec v3 Section 32: Intruder Photo Settings
         private const val KEY_INTRUDER_PHOTO_ENABLED = "key_intruder_photo_enabled"
@@ -118,6 +123,100 @@ class PinSecurityManager(context: Context) {
     var isFlipToLockEnabled: Boolean
         get() = prefs.getBoolean(KEY_FLIP_TO_LOCK, true)
         set(value) = prefs.edit().putBoolean(KEY_FLIP_TO_LOCK, value).apply()
+
+    var activePaletteId: String
+        get() = prefs.getString("key_active_palette", "emerald_mint") ?: "emerald_mint"
+        set(value) = prefs.edit().putString("key_active_palette", value).apply()
+
+    var themeModeId: String
+        get() = prefs.getString("key_theme_mode", "system") ?: "system"
+        set(value) = prefs.edit().putString("key_theme_mode", value).apply()
+
+    var coverThemePolicyId: String
+        get() = prefs.getString("key_cover_theme_policy", "match_system") ?: "match_system"
+        set(value) = prefs.edit().putString("key_cover_theme_policy", value).apply()
+
+    var typographyStyleId: String
+        get() = prefs.getString("key_typography_style", "modern_geometric") ?: "modern_geometric"
+        set(value) = prefs.edit().putString("key_typography_style", value).apply()
+
+    var isHighContrastDaylightEnabled: Boolean
+        get() = prefs.getBoolean("key_high_contrast_daylight", false)
+        set(value) = prefs.edit().putBoolean("key_high_contrast_daylight", value).apply()
+
+    var darkSurfaceStyleId: String
+        get() = prefs.getString("key_dark_surface_style", "amoled") ?: "amoled"
+        set(value) = prefs.edit().putString("key_dark_surface_style", value).apply()
+
+    var lightSurfaceStyleId: String
+        get() = prefs.getString("key_light_surface_style", "daylight") ?: "daylight"
+        set(value) = prefs.edit().putString("key_light_surface_style", value).apply()
+
+    var textScalePresetId: String
+        get() = prefs.getString("key_text_scale_preset", "standard") ?: "standard"
+        set(value) = prefs.edit().putString("key_text_scale_preset", value).apply()
+
+    var scheduleStartMinutes: Int
+        get() = prefs.getInt("key_schedule_start_minutes", 20 * 60)
+        set(value) = prefs.edit().putInt("key_schedule_start_minutes", ((value % 1440) + 1440) % 1440).apply()
+
+    var scheduleEndMinutes: Int
+        get() = prefs.getInt("key_schedule_end_minutes", 7 * 60)
+        set(value) = prefs.edit().putInt("key_schedule_end_minutes", ((value % 1440) + 1440) % 1440).apply()
+
+    var isAmbientTintEnabled: Boolean
+        get() = prefs.getBoolean("key_ambient_tint_enabled", true)
+        set(value) = prefs.edit().putBoolean("key_ambient_tint_enabled", value).apply()
+
+    // Cycle 3: OLED Extra-Dim bedtime slider (0.0f..0.65f)
+    var oledExtraDimPercent: Float
+        get() = prefs.getFloat("key_oled_extra_dim_percent", 0f).coerceIn(0f, 0.65f)
+        set(value) = prefs.edit().putFloat("key_oled_extra_dim_percent", value.coerceIn(0f, 0.65f)).apply()
+
+    // Cycle 3: Per-cover disguise theme override (null = follow global coverThemePolicyId)
+    fun getPerCoverThemePolicyId(mode: DisguiseMode): String? =
+        prefs.getString("key_cover_policy_${mode.name}", null)
+
+    fun setPerCoverThemePolicyId(mode: DisguiseMode, policyId: String?) {
+        if (policyId == null) {
+            prefs.edit().remove("key_cover_policy_${mode.name}").apply()
+        } else {
+            prefs.edit().putString("key_cover_policy_${mode.name}", policyId).apply()
+        }
+    }
+
+    fun getAllPerCoverThemePolicyIds(): Map<DisguiseMode, String> {
+        return DisguiseMode.entries.mapNotNull { mode ->
+            getPerCoverThemePolicyId(mode)?.let { mode to it }
+        }.toMap()
+    }
+
+    // Cycle 3: Independent App Icon Style ID ("" = match active disguiseMode)
+    var disguiseIconStyleId: String
+        get() = prefs.getString("key_disguise_icon_style", "") ?: ""
+        set(value) = prefs.edit().putString("key_disguise_icon_style", value).apply()
+
+    // Cycle 3: Customizable Dashboard Greeting & Configurable Trash Retention (7 / 14 / 30 days)
+    var dashboardGreeting: String
+        get() = prefs.getString("key_dashboard_greeting", "Private Safe") ?: "Private Safe"
+        set(value) = prefs.edit().putString("key_dashboard_greeting", value.trim().take(36)).apply()
+
+    var trashRetentionDays: Int
+        get() = prefs.getInt("key_trash_retention_days", 30).coerceIn(1, 90)
+        set(value) = prefs.edit().putInt("key_trash_retention_days", value.coerceIn(1, 90)).apply()
+
+    // Cycle 3: Dismissible contextual Feature Coach tips
+    var dismissedCoachTips: Set<String>
+        get() = prefs.getStringSet("key_dismissed_coach_tips", emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet("key_dismissed_coach_tips", value).apply()
+
+    fun dismissCoachTip(tipKey: String) {
+        dismissedCoachTips = dismissedCoachTips + tipKey
+    }
+
+    fun resetCoachTips() {
+        prefs.edit().remove("key_dismissed_coach_tips").apply()
+    }
 
     fun recordIntruderAttempt(pinLength: Int, failedCount: Int) {
         val entry = "${System.currentTimeMillis()}:$pinLength:$failedCount"
@@ -280,6 +379,18 @@ class PinSecurityManager(context: Context) {
     var isChecklistDismissed: Boolean
         get() = prefs.getBoolean("key_first_run_checklist_dismissed", false)
         set(value) = prefs.edit().putBoolean("key_first_run_checklist_dismissed", value).apply()
+
+    var isWatermarkEnabled: Boolean
+        get() = prefs.getBoolean(KEY_WATERMARK_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_WATERMARK_ENABLED, value).apply()
+
+    var autoWipeDays: Int
+        get() = prefs.getInt(KEY_AUTO_WIPE_DAYS, 0) // 0 = Disabled
+        set(value) = prefs.edit().putInt(KEY_AUTO_WIPE_DAYS, value).apply()
+
+    var lastUnlockTimestamp: Long
+        get() = prefs.getLong(KEY_LAST_UNLOCK_TIMESTAMP, System.currentTimeMillis())
+        set(value) = prefs.edit().putLong(KEY_LAST_UNLOCK_TIMESTAMP, value).apply()
 
     fun setPin(pin: String): Boolean {
         if (pin.length < 4) return false

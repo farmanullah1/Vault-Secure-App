@@ -33,7 +33,8 @@ data class GestureConfig(
     val brightness: Boolean = true,
     val volume: Boolean = true,
     val seek: Boolean = true,
-    val zoom: Boolean = true
+    val zoom: Boolean = true,
+    val swipeDownDismiss: Boolean = false
 )
 
 sealed interface Swipe {
@@ -78,6 +79,8 @@ interface GestureCallbacks {
     fun onVolumeDrag(dyPx: Float, heightPx: Float)
     fun onPinch(zoom: Float, pan: Offset)
     fun onGestureEnd()
+    fun onDismissDrag(totalDyPx: Float) {}
+    fun onDismissEnd() {}
 }
 
 @Composable
@@ -129,6 +132,7 @@ fun GestureLayer(
                     }
                     val cls = SwipeClassifier(viewConfiguration.touchSlop, dead, cfg.axisRatio)
                     var total = Offset.Zero
+                    var dismissActive = false
                     while (true) {
                         val ev = awaitPointerEvent()
                         val pressed = ev.changes.count { it.pressed }
@@ -141,6 +145,11 @@ fun GestureLayer(
                         val c = ev.changes.firstOrNull() ?: break
                         val d = c.positionChange()
                         total += d
+                        if (dismissActive) {
+                            cb.onDismissDrag(total.y.coerceAtLeast(0f))
+                            c.consume()
+                            continue
+                        }
                         when (val s = cls.classify(total.x, total.y, down.position.x, size.width.toFloat())) {
                             Swipe.None -> {}
                             Swipe.Horizontal -> {
@@ -150,7 +159,12 @@ fun GestureLayer(
                                 }
                             }
                             is Swipe.Vertical -> {
-                                if (s.leftHalf && cfg.brightness) {
+                                val inCenterBand = down.position.x in (size.width * 0.30f)..(size.width * 0.70f)
+                                if (cfg.swipeDownDismiss && inCenterBand && total.y > 0f) {
+                                    dismissActive = true
+                                    cb.onDismissDrag(total.y.coerceAtLeast(0f))
+                                    c.consume()
+                                } else if (s.leftHalf && cfg.brightness) {
                                     cb.onBrightnessDrag(d.y, size.height.toFloat())
                                     c.consume()
                                 } else if (!s.leftHalf && cfg.volume) {
@@ -159,6 +173,9 @@ fun GestureLayer(
                                 }
                             }
                         }
+                    }
+                    if (dismissActive) {
+                        cb.onDismissEnd()
                     }
                     cb.onGestureEnd()
                 }

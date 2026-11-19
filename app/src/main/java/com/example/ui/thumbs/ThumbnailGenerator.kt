@@ -65,7 +65,8 @@ class ThumbnailGenerator(private val context: Context) {
 
             var retriever: MediaMetadataRetriever? = null
             try {
-                val uri = Uri.parse(uriString)
+                val parsed = com.example.data.model.MediaClipUri.parse(uriString)
+                val uri = Uri.parse(parsed.baseUriString)
                 retriever = MediaMetadataRetriever()
                 
                 // Use FileDescriptor if available via ContentResolver, else fallback to Context + URI
@@ -79,8 +80,9 @@ class ThumbnailGenerator(private val context: Context) {
                     retriever.setDataSource(context, uri)
                 }
 
-                // Black frame skip: sample at 1,000,000 µs (1.0 second)
-                val timeUs = 1_000_000L
+                // Black frame skip: sample at clipStart + 1.0 second (1,000,000 µs)
+                val baseOffsetUs = (parsed.clipStartMs ?: 0L) * 1000L
+                val timeUs = baseOffsetUs + 1_000_000L
                 val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
                     retriever.getScaledFrameAtTime(
                         timeUs,
@@ -118,7 +120,8 @@ class ThumbnailGenerator(private val context: Context) {
     suspend fun extractMetadata(uriString: String): MediaMetadataResult = withContext(Dispatchers.IO) {
         var retriever: MediaMetadataRetriever? = null
         try {
-            val uri = Uri.parse(uriString)
+            val parsed = com.example.data.model.MediaClipUri.parse(uriString)
+            val uri = Uri.parse(parsed.baseUriString)
             retriever = MediaMetadataRetriever()
             val pfd = try {
                 context.contentResolver.openFileDescriptor(uri, "r")

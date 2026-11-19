@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,21 +11,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
@@ -33,7 +30,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -43,8 +39,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -62,18 +56,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.duplicate.DuplicateFinder
-import com.example.data.model.VaultMediaItem
-import com.example.ui.theme.DarkCarbon
+import com.example.ui.components.VaultScreenScaffold
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.PrimaryButton
 import com.example.ui.theme.SecondaryButton
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.SurfaceElevated
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
 import com.example.ui.theme.VColor
-import com.example.ui.theme.VaultEmerald
 import com.example.ui.thumbs.ThumbnailImage
 import com.example.ui.util.formatFileSize
 import com.example.viewmodel.VaultViewModel
@@ -81,7 +69,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DuplicatesScreen(
     viewModel: VaultViewModel,
@@ -93,6 +80,7 @@ fun DuplicatesScreen(
     val groups by viewModel.duplicateGroups.collectAsState()
     val isScanning by viewModel.isScanningDuplicates.collectAsState()
     val progress by viewModel.duplicateScanProgress.collectAsState()
+    val errorBanner by viewModel.errorBanner.collectAsState()
 
     var pendingTrashIds by remember { mutableStateOf<List<Long>?>(null) }
     var showAutoResolveConfirm by remember { mutableStateOf(false) }
@@ -104,7 +92,6 @@ fun DuplicatesScreen(
     remember(groups) {
         groups?.forEachIndexed { index, group ->
             if (!selectedKeepIds.containsKey(index) && group.items.isNotEmpty()) {
-                // Default: Keep oldest (first item in sorted items)
                 selectedKeepIds[index] = group.items.first().id
             }
         }
@@ -114,55 +101,32 @@ fun DuplicatesScreen(
         groups?.sumOf { it.potentialReclaimBytes } ?: 0L
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(VColor.Bg)
-    ) {
-        // Top App Bar
-        TopAppBar(
-            title = {
-                Text(
-                    text = "Duplicate Files",
-                    color = TextWhite,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-            },
-            navigationIcon = {
+    VaultScreenScaffold(
+        title = "Duplicate Files",
+        subtitle = if (groups != null) "${groups!!.size} set(s) • ${formatFileSize(totalSavingsBytes)} reclaimable" else "Head & tail file hash check",
+        onBack = onBack,
+        errorBanner = errorBanner,
+        onRetryError = viewModel::retryLastError,
+        onDismissError = viewModel::dismissError,
+        topActions = {
+            if (!isScanning) {
                 IconButton(
-                    onClick = onBack,
-                    modifier = Modifier.testTag("duplicate_back_button")
+                    onClick = { viewModel.scanDuplicates() },
+                    modifier = Modifier
+                        .size(Dimens.Touch)
+                        .testTag("rescan_duplicates_button")
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = TextWhite
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = "Rescan",
+                        tint = VColor.AccentSolid
                     )
                 }
-            },
-            actions = {
-                if (!isScanning) {
-                    IconButton(
-                        onClick = { viewModel.scanDuplicates() },
-                        modifier = Modifier.testTag("rescan_duplicates_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Rescan",
-                            tint = VaultEmerald
-                        )
-                    }
-                }
-            },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceElevated)
-        )
-
-        // Main Content Area
+            }
+        }
+    ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .weight(1f)
+            modifier = modifier.fillMaxSize()
         ) {
             when {
                 // 1. Scanning In-Progress
@@ -383,7 +347,7 @@ fun DuplicatesScreen(
                                             Spacer(modifier = Modifier.height(2.dp))
                                             Text(
                                                 text = "Reclaimable space: ${formatFileSize(totalSavingsBytes)}",
-                                                color = VaultEmerald,
+                                                color = VColor.AccentSolid,
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -391,18 +355,23 @@ fun DuplicatesScreen(
 
                                         Button(
                                             onClick = { showAutoResolveConfirm = true },
-                                            colors = ButtonDefaults.buttonColors(containerColor = VaultEmerald),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = VColor.AccentSolid,
+                                                contentColor = Color.White
+                                            ),
                                             shape = RoundedCornerShape(8.dp),
-                                            modifier = Modifier.testTag("auto_resolve_all_button")
+                                            modifier = Modifier
+                                                .heightIn(min = Dimens.Touch)
+                                                .testTag("auto_resolve_all_button")
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.AutoAwesome,
                                                 contentDescription = null,
-                                                tint = Color.Black,
+                                                tint = Color.White,
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Clean All", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text("Clean All", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                         }
                                     }
                                 }
@@ -450,14 +419,14 @@ fun DuplicatesScreen(
             title = {
                 Text(
                     text = "Move ${ids.size} duplicate(s) to Trash?",
-                    color = TextWhite,
+                    color = VColor.TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = "The selected duplicates will be safely moved to the Vault Recycle Bin. The original copy remains in your vault. You can undo this action immediately or restore items later.",
-                    color = TextMuted,
+                    color = VColor.TextSecondary,
                     fontSize = 14.sp
                 )
             },
@@ -467,8 +436,12 @@ fun DuplicatesScreen(
                         viewModel.moveDuplicatesToTrash(ids)
                         pendingTrashIds = null
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = VColor.Danger),
-                    shape = RoundedCornerShape(8.dp)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VColor.Danger,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
                     Icon(imageVector = Icons.Default.Delete, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
@@ -476,11 +449,14 @@ fun DuplicatesScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingTrashIds = null }) {
-                    Text("Cancel", color = TextWhite)
+                TextButton(
+                    onClick = { pendingTrashIds = null },
+                    modifier = Modifier.heightIn(min = Dimens.Touch)
+                ) {
+                    Text("Cancel", color = VColor.TextPrimary)
                 }
             },
-            containerColor = SurfaceCard
+            containerColor = VColor.Surface1
         )
     }
 
@@ -492,14 +468,14 @@ fun DuplicatesScreen(
             title = {
                 Text(
                     text = "Auto-resolve All Groups?",
-                    color = TextWhite,
+                    color = VColor.TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = "This will keep the oldest original copy in each duplicate set and move $totalToTrash redundant copies to Trash. Recoverable space: ${formatFileSize(totalSavingsBytes)}.",
-                    color = TextMuted,
+                    color = VColor.TextSecondary,
                     fontSize = 14.sp
                 )
             },
@@ -509,18 +485,25 @@ fun DuplicatesScreen(
                         viewModel.autoResolveAllKeepOldest()
                         showAutoResolveConfirm = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = VaultEmerald),
-                    shape = RoundedCornerShape(8.dp)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VColor.AccentSolid,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Clean All Duplicates", color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text("Clean All Duplicates", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAutoResolveConfirm = false }) {
-                    Text("Cancel", color = TextWhite)
+                TextButton(
+                    onClick = { showAutoResolveConfirm = false },
+                    modifier = Modifier.heightIn(min = Dimens.Touch)
+                ) {
+                    Text("Cancel", color = VColor.TextPrimary)
                 }
             },
-            containerColor = SurfaceCard
+            containerColor = VColor.Surface1
         )
     }
 }
@@ -570,20 +553,22 @@ private fun DuplicateGroupCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     OutlinedButton(
                         onClick = onKeepOldest,
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        modifier = Modifier.height(28.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, VColor.OutlineStrong),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = Dimens.Touch)
                     ) {
-                        Text("Oldest", color = VColor.AccentB, fontSize = 11.sp)
+                        Text("Oldest", color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     OutlinedButton(
                         onClick = onKeepNewest,
-                        shape = RoundedCornerShape(6.dp),
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                        modifier = Modifier.height(28.dp)
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, VColor.OutlineStrong),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.heightIn(min = Dimens.Touch)
                     ) {
-                        Text("Newest", color = VColor.AccentB, fontSize = 11.sp)
+                        Text("Newest", color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -598,6 +583,7 @@ private fun DuplicateGroupCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = Dimens.Touch)
                         .clip(RoundedCornerShape(8.dp))
                         .background(if (isKeep) VColor.Surface2 else Color.Transparent)
                         .clickable { onSelectKeep(item.id) }
@@ -608,10 +594,10 @@ private fun DuplicateGroupCard(
                         selected = isKeep,
                         onClick = { onSelectKeep(item.id) },
                         colors = RadioButtonDefaults.colors(
-                            selectedColor = VaultEmerald,
-                            unselectedColor = VColor.TextSecondary
+                            selectedColor = VColor.AccentSolid,
+                            unselectedColor = VColor.OutlineStrong
                         ),
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(Dimens.Touch)
                     )
 
                     Spacer(modifier = Modifier.width(8.dp))
@@ -650,12 +636,12 @@ private fun DuplicateGroupCard(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(VaultEmerald.copy(alpha = 0.2f))
+                                        .background(VColor.AccentSolid.copy(alpha = 0.2f))
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
                                         text = if (isOldest) "KEEP (OLDEST)" else "KEEP",
-                                        color = VaultEmerald,
+                                        color = VColor.AccentSolid,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -695,12 +681,15 @@ private fun DuplicateGroupCard(
             // Trash duplicates button for this group
             Button(
                 onClick = onTrashDuplicates,
-                colors = ButtonDefaults.buttonColors(containerColor = DarkCarbon),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = VColor.Surface2,
+                    contentColor = VColor.Danger
+                ),
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(36.dp),
-                contentPadding = PaddingValues(vertical = 4.dp)
+                    .heightIn(min = Dimens.Touch),
+                contentPadding = PaddingValues(vertical = 8.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,

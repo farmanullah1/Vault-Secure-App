@@ -1,31 +1,31 @@
 package com.example.ui.screens
 
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import com.example.R
+import com.example.core.DiagLog
 import com.example.security.BiometricHelper
 import com.example.ui.components.PinKeypadDialog
 import com.example.ui.components.PinSetupDialog
@@ -77,10 +78,11 @@ import com.example.ui.theme.CoverChevron
 import com.example.ui.theme.CoverHairline
 import com.example.ui.theme.CoverRowPressed
 import com.example.ui.theme.CoverTextPrimary
-import com.example.ui.theme.CoverTextSecondary
+import com.example.ui.theme.Dimens
 import com.example.ui.theme.PostAuthSheetBackground
 import com.example.ui.theme.PostAuthSheetSurface
 import com.example.ui.theme.PostAuthTextMuted
+import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAccentBrush
 import com.example.ui.theme.VaultViolet
 import com.example.viewmodel.Screen
@@ -124,6 +126,7 @@ fun SimCoverScreen(
         try {
             context.startActivity(dialIntent)
         } catch (e: Exception) {
+            DiagLog.w("SimCover", "Dialer activity unavailable: ${e.javaClass.simpleName}")
             viewModel.messenger.show("No dialer application found", isError = true)
         }
     }
@@ -184,6 +187,7 @@ fun SimCoverScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
             // =========================================================================
             // Top Navigation Bar (Spec 8.1: Height 56 dp, edge-to-edge #000000, no elevation, no divider)
@@ -212,19 +216,19 @@ fun SimCoverScreen(
                     Icon(
                         painter = painterResource(id = R.drawable.ic_arrow_back),
                         contentDescription = stringResource(R.string.back_action),
-                        tint = Color.White,
+                        tint = CoverTextPrimary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // Title "SIM Service": bold (700), clean sans-serif, 20 sp, white, left-aligned, not centered
+                // Title "SIM Service": bold (700), clean sans-serif, 20 sp, left-aligned
                 Text(
                     text = stringResource(R.string.sim_service_title),
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
-                    color = Color.White,
+                    color = CoverTextPrimary,
                     maxLines = 1,
                     modifier = Modifier
                         .testTag("cover_title")
@@ -351,20 +355,10 @@ fun SimCoverScreen(
     // =========================================================================
     if (showPostAuthSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
+        com.example.ui.theme.VaultModalBottomSheet(
             onDismissRequest = { showPostAuthSheet = false },
             sheetState = sheetState,
-            containerColor = PostAuthSheetBackground,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            dragHandle = {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 12.dp, bottom = 8.dp)
-                        .size(width = 36.dp, height = 4.dp)
-                        .clip(CircleShape)
-                        .background(CoverHairline)
-                )
-            }
+            containerColor = PostAuthSheetBackground
         ) {
             Column(
                 modifier = Modifier
@@ -377,7 +371,7 @@ fun SimCoverScreen(
                     text = activeCarrierName,
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = CoverTextPrimary
                 )
 
                 Text(
@@ -397,9 +391,10 @@ fun SimCoverScreen(
                         .fillMaxWidth()
                         .height(54.dp),
                     shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, VColor.OutlineStrong),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = PostAuthSheetSurface,
-                        contentColor = Color.White
+                        contentColor = CoverTextPrimary
                     )
                 ) {
                     Icon(
@@ -413,7 +408,7 @@ fun SimCoverScreen(
                         text = if (activeHelpline.isNotBlank()) stringResource(R.string.call_helpline_format, activeHelpline) else stringResource(R.string.call_helpline),
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
-                        color = Color.White
+                        color = CoverTextPrimary
                     )
                 }
 
@@ -439,7 +434,7 @@ fun SimCoverScreen(
                                     showPostAuthSheet = false
                                     break
                                 } catch (e: Exception) {
-                                    // ignore
+                                    DiagLog.w("SimCover", "STK package launch failed: ${e.javaClass.simpleName}")
                                 }
                             }
                         }
@@ -451,9 +446,10 @@ fun SimCoverScreen(
                         .fillMaxWidth()
                         .height(54.dp),
                     shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, VColor.OutlineStrong),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = PostAuthSheetSurface,
-                        contentColor = Color.White
+                        contentColor = CoverTextPrimary
                     )
                 ) {
                     Icon(
@@ -467,7 +463,7 @@ fun SimCoverScreen(
                         text = stringResource(R.string.open_sim_toolkit),
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.sp,
-                        color = Color.White
+                        color = CoverTextPrimary
                     )
                 }
 
@@ -506,7 +502,9 @@ fun SimCoverScreen(
 
                 TextButton(
                     onClick = { showPostAuthSheet = false },
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    modifier = Modifier
+                        .heightIn(min = Dimens.Touch)
+                        .padding(bottom = 8.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.close),
@@ -525,7 +523,7 @@ fun SimCoverScreen(
             title = {
                 Text(
                     text = stringResource(R.string.stk_unavailable_title),
-                    color = Color.White,
+                    color = CoverTextPrimary,
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -537,7 +535,10 @@ fun SimCoverScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { showStkUnavailableDialog = false }) {
+                TextButton(
+                    onClick = { showStkUnavailableDialog = false },
+                    modifier = Modifier.heightIn(min = Dimens.Touch)
+                ) {
                     Text(stringResource(R.string.ok), color = VaultViolet, fontWeight = FontWeight.Bold)
                 }
             },
@@ -549,7 +550,7 @@ fun SimCoverScreen(
 /**
  * Clean SIM Carrier Row matching Section 8.1:
  * Row height 64 dp, 20 × 24 dp SIM icon with slot numeral, 16 dp gap,
- * 17 sp medium weight text in white, light gray chevron "›" on far right.
+ * 17 sp medium weight text, light gray chevron "›" on far right.
  */
 @Composable
 private fun SimCarrierRow(
@@ -585,16 +586,16 @@ private fun SimCarrierRow(
         Icon(
             painter = painterResource(id = simIconRes),
             contentDescription = null,
-            tint = Color.White,
+            tint = CoverTextPrimary,
             modifier = Modifier.size(width = 20.dp, height = 24.dp)
         )
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        // Carrier label (17 sp, medium weight, white)
+        // Carrier label (17 sp, medium weight)
         Text(
             text = carrierName,
-            color = Color.White,
+            color = CoverTextPrimary,
             fontSize = 17.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.weight(1f)

@@ -1,18 +1,11 @@
 package com.example.ui.screens
 
 import android.Manifest
-import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
-import android.provider.Settings
-import androidx.compose.ui.res.stringResource
-import com.example.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,63 +16,60 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.BrandingWatermark
+import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockClock
 import androidx.compose.material.icons.filled.LockReset
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.LockPerson
+import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.VolumeMute
-import androidx.compose.ui.platform.LocalLifecycleOwner
-import com.example.ui.theme.Dimens
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.SimCard
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.VolumeMute
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SimCard
-import com.example.security.DisguiseMode
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.CardMembership
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -92,26 +82,42 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.example.R
 import com.example.security.BiometricHelper
+import com.example.security.DisguiseMode
 import com.example.security.PinSecurityManager
 import com.example.ui.components.PinChangeDialog
-import com.example.ui.theme.DarkCarbon
-import com.example.ui.theme.DangerRed
-import com.example.ui.theme.DangerRedContainer
-import com.example.ui.theme.SurfaceBorder
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.SurfaceElevated
-import com.example.ui.theme.TextDim
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
-import com.example.ui.theme.VaultEmerald
+import com.example.ui.screens.settings.AppearanceStudioContent
+import com.example.ui.screens.settings.AutoLockDialog
+import com.example.ui.screens.settings.DisguisePickerDialog
+import com.example.ui.screens.settings.HelplineDialog
+import com.example.ui.screens.settings.PrivacyDisclosureDialog
+import com.example.ui.screens.settings.RadioOptionDialog
+import com.example.ui.screens.settings.SafeResetDialog
+import com.example.ui.screens.settings.SettingsActionRow
+import com.example.ui.screens.settings.SettingsCategoryHub
+import com.example.ui.screens.settings.SettingsNavigationButton
+import com.example.ui.screens.settings.SettingsSwitchRow
+import com.example.ui.theme.Dimens
+import com.example.ui.theme.VColor
+import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.util.Haptics
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
@@ -119,24 +125,63 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val securityManager = viewModel.securityManager
-    val hasNoMedia by viewModel.hasNoMedia.collectAsState()
 
+    val hasNoMedia by viewModel.hasNoMedia.collectAsState()
+    val unseenIntruderCount by viewModel.unseenIntruderCount.collectAsState()
+    val activePalette by viewModel.activePalette.collectAsState()
+    val themeMode by viewModel.themeMode.collectAsState()
+    val coverThemePolicy by viewModel.coverThemePolicy.collectAsState()
+    val typographyStyle by viewModel.typographyStyle.collectAsState()
+    val highContrastDaylight by viewModel.highContrastDaylight.collectAsState()
+    val darkSurfaceStyle by viewModel.darkSurfaceStyle.collectAsState()
+    val lightSurfaceStyle by viewModel.lightSurfaceStyle.collectAsState()
+    val textScalePreset by viewModel.textScalePreset.collectAsState()
+    val scheduleStartMinutes by viewModel.scheduleStartMinutes.collectAsState()
+    val scheduleEndMinutes by viewModel.scheduleEndMinutes.collectAsState()
+    val ambientTintEnabled by viewModel.ambientTintEnabled.collectAsState()
+    val oledExtraDimPercent by viewModel.oledExtraDimPercent.collectAsState()
+    val perCoverPolicies by viewModel.perCoverPolicies.collectAsState()
+    val disguiseIconStyleId by viewModel.disguiseIconStyleId.collectAsState()
+    val dashboardGreeting by viewModel.dashboardGreeting.collectAsState()
+    val trashRetentionDays by viewModel.trashRetentionDays.collectAsState()
+    val isDecoyActive by viewModel.isDecoyActive.collectAsState()
+
+    var searchQuery by remember { mutableStateOf("") }
+    val q = searchQuery.trim().lowercase()
+    fun matches(vararg keywords: String): Boolean = q.isEmpty() || keywords.any { it.contains(q, ignoreCase = true) }
+
+    // Collapsible hub state (Appearance open by default; searching auto-expands matching hubs)
+    var expandAppearance by remember { mutableStateOf(true) }
+    var expandSecurity by remember { mutableStateOf(false) }
+    var expandDisguise by remember { mutableStateOf(false) }
+    var expandIntruder by remember { mutableStateOf(false) }
+    var expandPlayback by remember { mutableStateOf(false) }
+    var expandStorage by remember { mutableStateOf(false) }
+
+    // Modal state
     var showSafeResetDialog by remember { mutableStateOf(false) }
     var showHelplineDialog by remember { mutableStateOf(false) }
     var showAboutPrivacyDialog by remember { mutableStateOf(false) }
     var showAutoLockDialog by remember { mutableStateOf(false) }
     var showPinChangeDialog by remember { mutableStateOf(false) }
     var showDecoyPinDialog by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    var showDisguiseDialog by remember { mutableStateOf(false) }
+    var showThresholdDialog by remember { mutableStateOf(false) }
+    var showRetentionDialog by remember { mutableStateOf(false) }
+    var showLoopDialog by remember { mutableStateOf(false) }
+    var showAutoWipeDialog by remember { mutableStateOf(false) }
+    var showGreetingDialog by remember { mutableStateOf(false) }
+    var showTrashRetentionDialog by remember { mutableStateOf(false) }
 
+    // Persisted security/behavior toggles
     var biometricEnabled by remember { mutableStateOf(securityManager.isBiometricEnabled) }
     var flagSecureEnabled by remember { mutableStateOf(securityManager.isFlagSecureEnabled) }
     var goStraightToVault by remember { mutableStateOf(securityManager.goStraightToVault) }
     var hapticEnabled by remember { mutableStateOf(securityManager.isHapticEnabled) }
     var shuffleKeypadEnabled by remember { mutableStateOf(securityManager.isShuffleKeypadEnabled) }
     var currentAutoLock by remember { mutableIntStateOf(securityManager.autoLockSeconds) }
-    var showDisguiseDialog by remember { mutableStateOf(false) }
     var experimentalCoversEnabled by remember { mutableStateOf(securityManager.isExperimentalCoversEnabled) }
     var currentDisguise by remember { mutableStateOf(securityManager.disguiseMode) }
     var flipToLockEnabled by remember { mutableStateOf(securityManager.isFlipToLockEnabled) }
@@ -144,18 +189,31 @@ fun SettingsScreen(
     var directPinLaunch by remember { mutableStateOf(securityManager.isDirectPinLaunchEnabled) }
     var shakeToLock by remember { mutableStateOf(securityManager.isShakeToLockEnabled) }
     var sensitiveActionReauth by remember { mutableStateOf(securityManager.isSensitiveActionReauthRequired) }
+    var watermarkEnabled by remember { mutableStateOf(securityManager.isWatermarkEnabled) }
+    var autoWipeDays by remember { mutableIntStateOf(securityManager.autoWipeDays) }
 
-    // Spec 32: Intruder Photo Settings State
+    // Intruder Camera state
     var intruderPhotoEnabled by remember { mutableStateOf(securityManager.isIntruderPhotoEnabled) }
     var intruderThreshold by remember { mutableIntStateOf(securityManager.intruderThreshold) }
     var captureOnBiometricFailure by remember { mutableStateOf(securityManager.isCaptureOnBiometricFailureEnabled) }
     var intruderRetention by remember { mutableIntStateOf(securityManager.intruderRetentionCount) }
-    var showThresholdDialog by remember { mutableStateOf(false) }
-    var showRetentionDialog by remember { mutableStateOf(false) }
     var isTestingCapture by remember { mutableStateOf(false) }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val unseenIntruderCount by viewModel.unseenIntruderCount.collectAsState()
+    // Playback Privacy state
+    var stopOnHeadphoneDisconnect by remember { mutableStateOf(securityManager.isStopOnHeadphoneDisconnectEnabled) }
+    var setVolumeZeroOnDisconnect by remember { mutableStateOf(securityManager.isSetVolumeZeroOnDisconnectEnabled) }
+    var showResumeBanner by remember { mutableStateOf(securityManager.isShowResumeBannerEnabled) }
+    var pauseAudioOnLock by remember { mutableStateOf(securityManager.isPauseAudioOnLockEnabled) }
+    var autoResumeAfterUnlock by remember { mutableStateOf(securityManager.isAutoResumeAfterUnlockEnabled) }
+    var defaultLoopMode by remember { mutableIntStateOf(securityManager.defaultLoopMode) }
+
+    var hasNotificationPermission by remember {
+        mutableStateOf(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            } else true
+        )
+    }
 
     val cameraPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -171,54 +229,11 @@ fun SettingsScreen(
         }
     }
 
-    // Spec 33: Playback Privacy Settings State
-    var stopOnHeadphoneDisconnect by remember { mutableStateOf(securityManager.isStopOnHeadphoneDisconnectEnabled) }
-    var setVolumeZeroOnDisconnect by remember { mutableStateOf(securityManager.isSetVolumeZeroOnDisconnectEnabled) }
-    var showResumeBanner by remember { mutableStateOf(securityManager.isShowResumeBannerEnabled) }
-    var pauseAudioOnLock by remember { mutableStateOf(securityManager.isPauseAudioOnLockEnabled) }
-    var autoResumeAfterUnlock by remember { mutableStateOf(securityManager.isAutoResumeAfterUnlockEnabled) }
-    var defaultLoopMode by remember { mutableIntStateOf(securityManager.defaultLoopMode) }
-    var showLoopDialog by remember { mutableStateOf(false) }
-
-    var hasNotificationPermission by remember {
-        mutableStateOf(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) == PackageManager.PERMISSION_GRANTED
-            } else {
-                true
-            }
-        )
-    }
-
     val notificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         hasNotificationPermission = isGranted
         viewModel.messenger.show(if (isGranted) "Notification permission granted" else "Permission denied", isError = !isGranted)
-    }
-
-    val autoLockOptions = listOf(
-        Pair(PinSecurityManager.AUTO_LOCK_IMMEDIATE, stringResource(R.string.auto_lock_immediate)),
-        Pair(PinSecurityManager.AUTO_LOCK_1_MIN, stringResource(R.string.auto_lock_1_min)),
-        Pair(PinSecurityManager.AUTO_LOCK_2_MIN, stringResource(R.string.auto_lock_2_min)),
-        Pair(PinSecurityManager.AUTO_LOCK_5_MIN, stringResource(R.string.auto_lock_5_min)),
-        Pair(PinSecurityManager.AUTO_LOCK_30_MIN, stringResource(R.string.auto_lock_30_min)),
-        Pair(PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE, stringResource(R.string.auto_lock_until_closed))
-    )
-
-    fun getAutoLockLabel(seconds: Int): String {
-        return when (seconds) {
-            PinSecurityManager.AUTO_LOCK_IMMEDIATE -> context.getString(R.string.auto_lock_immediate)
-            PinSecurityManager.AUTO_LOCK_1_MIN -> context.getString(R.string.auto_lock_1_min)
-            PinSecurityManager.AUTO_LOCK_2_MIN -> context.getString(R.string.auto_lock_2_min)
-            PinSecurityManager.AUTO_LOCK_5_MIN -> context.getString(R.string.auto_lock_5_min)
-            PinSecurityManager.AUTO_LOCK_30_MIN -> context.getString(R.string.auto_lock_30_min)
-            PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE -> context.getString(R.string.auto_lock_until_closed)
-            else -> "$seconds seconds"
-        }
     }
 
     val folderPicker = rememberLauncherForActivityResult(
@@ -230,13 +245,92 @@ fun SettingsScreen(
         }
     }
 
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/gzip")
+    ) { uri -> if (uri != null) viewModel.exportMetadataBackup(uri) }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) viewModel.importMetadataBackup(uri) }
+
+    val autoLockOptions = listOf(
+        PinSecurityManager.AUTO_LOCK_IMMEDIATE to stringResource(R.string.auto_lock_immediate),
+        PinSecurityManager.AUTO_LOCK_1_MIN to stringResource(R.string.auto_lock_1_min),
+        PinSecurityManager.AUTO_LOCK_2_MIN to stringResource(R.string.auto_lock_2_min),
+        PinSecurityManager.AUTO_LOCK_5_MIN to stringResource(R.string.auto_lock_5_min),
+        PinSecurityManager.AUTO_LOCK_30_MIN to stringResource(R.string.auto_lock_30_min),
+        PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE to stringResource(R.string.auto_lock_until_closed)
+    )
+
+    fun getAutoLockLabel(seconds: Int): String = when (seconds) {
+        PinSecurityManager.AUTO_LOCK_IMMEDIATE -> context.getString(R.string.auto_lock_immediate)
+        PinSecurityManager.AUTO_LOCK_1_MIN -> context.getString(R.string.auto_lock_1_min)
+        PinSecurityManager.AUTO_LOCK_2_MIN -> context.getString(R.string.auto_lock_2_min)
+        PinSecurityManager.AUTO_LOCK_5_MIN -> context.getString(R.string.auto_lock_5_min)
+        PinSecurityManager.AUTO_LOCK_30_MIN -> context.getString(R.string.auto_lock_30_min)
+        PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE -> context.getString(R.string.auto_lock_until_closed)
+        else -> "$seconds seconds"
+    }
+
+    // Visibility predicates per hub for search filtering
+    val matchAppearanceTheme = matches("theme", "dark", "light", "system", "mode", "polarity", "appearance", "scheduled", "sunset", "bedtime", "sepia", "midnight", "dusk", "amoled")
+    val matchAppearanceContrast = matches("contrast", "daylight", "sunlight", "readability", "high contrast", "ambient", "tint", "gradient")
+    val matchAppearanceCover = matches("cover", "disguise theme", "stealth", "sync vault", "polarity")
+    val matchAppearanceFont = matches("font", "typography", "text", "editorial", "geometric", "compact", "size", "scale", "large", "comfort")
+    val matchAppearancePalette = matches("palette", "accent", "color", "emerald", "cyan", "violet", "amber", "mono")
+    val showAppearanceHub = matchAppearanceTheme || matchAppearanceContrast || matchAppearanceCover || matchAppearanceFont || matchAppearancePalette
+
+    val matchAutoLock = matches("auto-lock", "lock", "timeout", "pin")
+    val matchChangePin = matches("pin", "password", "passcode", "master")
+    val matchDecoyPin = !isDecoyActive && matches("decoy", "duress", "pin", "safe")
+    val matchBiometric = matches("biometric", "fingerprint", "face", "unlock")
+    val matchFlagSecure = matches("flag_secure", "screen privacy", "screenshot", "recents")
+    val matchWatermark = matches("watermark", "leak", "stamp")
+    val matchAutoWipe = matches("wipe", "auto-wipe", "inactivity", "erase")
+    val matchScreenOff = matches("screen-off", "power", "lock")
+    val matchFlip = matches("flip", "panic", "lock")
+    val matchShake = matches("shake", "panic", "emergency", "lock")
+    val matchReauth = matches("re-auth", "pin", "export", "delete", "sensitive")
+    val matchShuffle = matches("shuffle", "keypad", "smudge")
+    val matchHaptic = matches("haptic", "vibration", "tactile")
+    val showSecurityHub = matchAutoLock || matchChangePin || matchDecoyPin || matchBiometric ||
+        matchFlagSecure || matchWatermark || matchAutoWipe || matchScreenOff || matchFlip ||
+        matchShake || matchReauth || matchShuffle || matchHaptic
+
+    val matchDisguisePicker = matches("disguise", "cover", "sim", "calculator", "notes", "weather", "clock")
+    val matchDirectPin = matches("direct pin", "intercept", "launch")
+    val matchGoStraight = matches("straight", "vault", "panel", "skip")
+    val matchHelplines = matches("helpline", "jazz", "zong", "carrier", "phone")
+    val showDisguiseHub = matchDisguisePicker || matchDirectPin || matchGoStraight || matchHelplines
+
+    val matchIntruder = !isDecoyActive && matches("intruder", "camera", "selfie", "photo", "break-in", "log", "threshold", "retention", "biometric")
+
+    val matchHeadphone = matches("headphone", "earphone", "disconnect", "unplug", "pause")
+    val matchVolume = matches("volume", "mute", "speaker", "disconnect")
+    val matchResumeBanner = matches("resume", "banner", "disconnect")
+    val matchPauseLock = matches("pause", "music", "audio", "lock", "video")
+    val matchAutoResume = matches("auto-resume", "unlock", "playback")
+    val matchRepeat = matches("repeat", "loop", "queue", "playback")
+    val showPlaybackHub = matchHeadphone || matchVolume || matchResumeBanner || matchPauseLock || matchAutoResume || matchRepeat
+
+    val matchFolder = matches("folder", "nomedia", "storage", "saf")
+    val matchTools = matches("checklist", "duplicate", "sync", "rescan", "diagnostic", "logs")
+    val matchPermissions = matches("permission", "notification", "biometric", "wizard")
+    val matchBackup = !isDecoyActive && matches("backup", "export", "restore", "metadata")
+    val matchPrivacyReset = matches("privacy", "disclosure", "encryption", "reset", "wipe")
+    val showStorageHub = matchFolder || matchTools || matchPermissions || matchBackup || matchPrivacyReset
+
+    val anyHubMatches = showAppearanceHub || showSecurityHub || showDisguiseHub || matchIntruder || showPlaybackHub || showStorageHub
+
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = Dimens.EdgeMargin),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Search Header (Spec v6 §5.7)
+        item { Spacer(modifier = Modifier.height(4.dp)) }
+
+        // Search Header
         item {
             OutlinedTextField(
                 value = searchQuery,
@@ -244,939 +338,499 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("settings_search_input"),
-                placeholder = { Text("Search settings (PIN, auto-lock, volume...)", color = TextMuted) },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextMuted) },
+                placeholder = {
+                    Text(
+                        "Search settings (theme, font, PIN, decoy, volume...)",
+                        color = VColor.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = VColor.TextSecondary) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear", tint = TextMuted)
+                        IconButton(
+                            onClick = { searchQuery = "" },
+                            modifier = Modifier.size(Dimens.Touch)
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear search", tint = VColor.TextSecondary)
                         }
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = VaultEmerald,
-                    unfocusedBorderColor = SurfaceBorder,
-                    focusedTextColor = TextWhite,
-                    unfocusedTextColor = TextWhite,
-                    cursorColor = VaultEmerald
-                )
+                shape = RoundedCornerShape(14.dp),
+                colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1)
             )
         }
 
-        // Vault Storage Configuration
-        item {
-            Text(
-                text = "STORAGE & PROTECTION",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDim,
-                letterSpacing = 1.sp
-            )
+        if (!anyHubMatches) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(Dimens.RadiusCard),
+                    colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+                    border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Default.Search, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(32.dp))
+                        Text("No matching settings", style = MaterialTheme.typography.titleMedium, color = VColor.TextPrimary)
+                        Text("Try searching for theme, font, PIN, decoy, or headphones.", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                        TextButton(
+                            onClick = { searchQuery = "" },
+                            modifier = Modifier.heightIn(min = Dimens.Touch)
+                        ) {
+                            Text("Clear Search", color = VColor.AccentSolid)
+                        }
+                    }
+                }
+            }
         }
 
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(VaultEmerald.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(imageVector = Icons.Default.Folder, contentDescription = null, tint = VaultEmerald)
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(text = "Vault Folder", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = TextWhite)
-                            val folderUri = viewModel.repository.getVaultFolderUri()
-                            val pathText = folderUri?.lastPathSegment ?: "Not configured (Default Internal)"
-                            Text(text = pathText, fontSize = 12.sp, color = TextMuted, maxLines = 1)
-                        }
-                        Button(
-                            onClick = { folderPicker.launch(null) },
-                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceBorder),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("Change", color = TextWhite, fontSize = 12.sp)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = if (hasNoMedia) Icons.Default.CheckCircle else Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = if (hasNoMedia) VaultEmerald else DangerRed,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (hasNoMedia) ".nomedia Active (Hidden from Gallery)" else ".nomedia Missing",
-                                fontSize = 13.sp,
-                                color = if (hasNoMedia) VaultEmerald else DangerRed,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-
-                        if (!hasNoMedia) {
-                            TextButton(onClick = { viewModel.ensureNoMedia() }) {
-                                Text("Fix Now", color = VaultEmerald)
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Button(
-                        onClick = { viewModel.navigateTo(Screen.GalleryChecklist) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("open_checklist_button"),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = DarkCarbon)
-                    ) {
-                        Icon(imageVector = Icons.Default.FactCheck, contentDescription = null, tint = VaultEmerald)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Gallery Visibility Checklist", color = TextWhite, fontSize = 13.sp)
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Button(
-                        onClick = { viewModel.navigateTo(Screen.Duplicates) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("open_duplicates_button"),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = DarkCarbon)
-                    ) {
-                        Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null, tint = VaultEmerald)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Find & Remove Duplicates", color = TextWhite, fontSize = 13.sp)
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Button(
+        // Hub 1: Appearance & Typography Studio
+        if (showAppearanceHub) {
+            item {
+                SettingsCategoryHub(
+                    title = "Appearance & Typography",
+                    summary = "${themeMode.label} • ${typographyStyle.label} • ${activePalette.displayName}",
+                    icon = Icons.Default.Palette,
+                    expanded = expandAppearance || q.isNotEmpty(),
+                    onToggleExpand = { expandAppearance = !expandAppearance },
+                    testTag = "settings_hub_appearance"
+                ) {
+                    AppearanceStudioContent(
+                        themeMode = themeMode,
+                        onSelectThemeMode = viewModel::selectThemeMode,
+                        highContrastDaylight = highContrastDaylight,
+                        onToggleHighContrast = viewModel::setHighContrastDaylight,
+                        coverPolicy = coverThemePolicy,
+                        onSelectCoverPolicy = viewModel::selectCoverThemePolicy,
+                        typographyStyle = typographyStyle,
+                        onSelectTypographyStyle = viewModel::selectTypographyStyle,
+                        activePalette = activePalette,
+                        onSelectPalette = viewModel::selectPalette,
+                        darkSurfaceStyle = darkSurfaceStyle,
+                        onSelectDarkSurfaceStyle = viewModel::selectDarkSurfaceStyle,
+                        lightSurfaceStyle = lightSurfaceStyle,
+                        onSelectLightSurfaceStyle = viewModel::selectLightSurfaceStyle,
+                        textScalePreset = textScalePreset,
+                        onSelectTextScalePreset = viewModel::selectTextScalePreset,
+                        scheduleStartMinutes = scheduleStartMinutes,
+                        scheduleEndMinutes = scheduleEndMinutes,
+                        onSelectScheduleWindow = viewModel::setDarkScheduleWindow,
+                        ambientTintEnabled = ambientTintEnabled,
+                        onToggleAmbientTint = viewModel::setAmbientTintEnabled,
+                        oledExtraDimPercent = oledExtraDimPercent,
+                        onOledExtraDimChange = viewModel::setOledExtraDimPercent,
+                        perCoverPolicies = perCoverPolicies,
+                        onSetPerCoverPolicy = viewModel::setPerCoverPolicy,
+                        disguiseIconStyleId = disguiseIconStyleId,
+                        onSelectDisguiseIconStyle = viewModel::selectDisguiseIconStyle,
+                        showThemePolarity = matchAppearanceTheme,
+                        showHighContrast = matchAppearanceContrast,
+                        showCoverPolicy = matchAppearanceCover,
+                        showTypography = matchAppearanceFont,
+                        showPalette = matchAppearancePalette
+                    )
+                    SettingsActionRow(
+                        title = "Dashboard Greeting Title",
+                        subtitle = "Shown on your Home header: \"$dashboardGreeting\"",
+                        icon = Icons.Default.EditNote,
+                        buttonLabel = "Rename",
+                        onClick = { showGreetingDialog = true }
+                    )
+                    SettingsActionRow(
+                        title = "Reset Helpful Coach Tips",
+                        subtitle = "Bring back dismissed contextual feature cards",
+                        icon = Icons.Default.RestartAlt,
+                        buttonLabel = "Show",
                         onClick = {
-                            viewModel.syncFolder()
-                            viewModel.messenger.show("Vault synced with storage")
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("sync_folder_button"),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = DarkCarbon)
-                    ) {
-                        Icon(imageVector = Icons.Default.Sync, contentDescription = null, tint = TextMuted)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Rescan & Sync Media Files", color = TextMuted, fontSize = 13.sp)
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Button(
-                        onClick = { viewModel.navigateTo(Screen.Diagnostics) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("open_diagnostics_button"),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = DarkCarbon)
-                    ) {
-                        Icon(imageVector = Icons.Default.BugReport, contentDescription = null, tint = VaultEmerald)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("System Diagnostics & Logs", color = TextWhite, fontSize = 13.sp)
-                    }
+                            viewModel.resetCoachTips()
+                            viewModel.messenger.show("Contextual tips restored")
+                        }
+                    )
                 }
             }
         }
 
-        // Permissions Live Status Section (Spec 9.8 & 16)
-        item {
-            Text(
-                text = "PERMISSIONS & ACCESS",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDim,
-                letterSpacing = 1.sp,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    // Item 1: Folder Access
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Folder, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Folder Access (SAF)", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                val folderUri = securityManager.vaultFolderUri
-                                Text(
-                                    if (folderUri != null) "Granted: ${Uri.parse(folderUri).lastPathSegment}" else "Missing • Select vault folder",
-                                    fontSize = 12.sp,
-                                    color = if (folderUri != null) VaultEmerald else DangerRed
-                                )
-                            }
-                        }
-                        Button(
-                            onClick = { folderPicker.launch(null) },
-                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceBorder),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(if (securityManager.vaultFolderUri != null) "Change" else "Grant", color = TextWhite, fontSize = 12.sp)
-                        }
-                    }
-
-                    // Item 2: Notifications
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Notifications", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text(
-                                    if (hasNotificationPermission) "Granted • Background audio & scan ETA" else "Not granted • Optional",
-                                    fontSize = 12.sp,
-                                    color = if (hasNotificationPermission) VaultEmerald else TextMuted
-                                )
-                            }
-                        }
-                        if (!hasNotificationPermission) {
-                            Button(
-                                onClick = {
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                        notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                    } else {
-                                        hasNotificationPermission = true
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = SurfaceBorder),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text("Grant", color = TextWhite, fontSize = 12.sp)
-                            }
-                        }
-                    }
-
-                    // Item 3: Biometrics
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Fingerprint, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Biometrics Status", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                val available = BiometricHelper.isBiometricAvailable(context)
-                                Text(
-                                    if (available) "Hardware enrolled & ready" else "Hardware unavailable or not enrolled",
-                                    fontSize = 12.sp,
-                                    color = TextMuted
-                                )
-                            }
-                        }
-                    }
-
-                    // Review Full Permissions Setup
-                    Button(
-                        onClick = { viewModel.navigateTo(Screen.FirstTimePermissions) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = DarkCarbon)
-                    ) {
-                        Icon(imageVector = Icons.Default.FactCheck, contentDescription = null, tint = VaultEmerald)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Re-open Permissions Setup Wizard", color = TextWhite, fontSize = 13.sp)
-                    }
-                }
-            }
-        }
-
-        // Security Preferences & Auto-Lock Options
-        item {
-            Text(
-                text = "SECURITY & AUTO-LOCK",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDim,
-                letterSpacing = 1.sp,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    // Auto-Lock Timing Option (Immediate, 1m, 2m, 5m, 30m, On App Close)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showAutoLockDialog = true }
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.LockClock, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Auto-Lock Timeout", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Tap to change lock timeout behavior", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Text(
-                            text = getAutoLockLabel(currentAutoLock),
-                            color = VaultEmerald,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.testTag("auto_lock_label")
+        // Hub 2: Security & Lock
+        if (showSecurityHub) {
+            item {
+                val decoyStatus = if (!isDecoyActive && securityManager.isDecoyPinSetup) " • Decoy Safe Armed" else ""
+                SettingsCategoryHub(
+                    title = "Security & Lock",
+                    summary = "Locks: ${getAutoLockLabel(currentAutoLock)}${if (biometricEnabled) " • Biometrics Ready" else ""}$decoyStatus",
+                    icon = Icons.Default.Lock,
+                    expanded = expandSecurity || q.isNotEmpty(),
+                    onToggleExpand = { expandSecurity = !expandSecurity },
+                    testTag = "settings_hub_security"
+                ) {
+                    if (matchAutoLock) {
+                        SettingsActionRow(
+                            title = "Auto-Lock Timeout",
+                            subtitle = "Choose how quickly the vault locks when you leave",
+                            icon = Icons.Default.LockClock,
+                            trailingText = getAutoLockLabel(currentAutoLock),
+                            trailingTag = "auto_lock_label",
+                            onClick = { showAutoLockDialog = true }
                         )
                     }
-
-                    // Change Master PIN
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showPinChangeDialog = true }
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.LockReset, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Change Master PIN", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Update your 4-6 digit master vault code", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Button(
-                            onClick = { showPinChangeDialog = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceBorder),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text("Update", color = TextWhite, fontSize = 12.sp)
-                        }
+                    if (matchChangePin) {
+                        SettingsActionRow(
+                            title = "Change Master PIN",
+                            subtitle = "Update your primary 4–8 digit unlock code",
+                            icon = Icons.Default.LockReset,
+                            buttonLabel = "Update",
+                            onClick = { showPinChangeDialog = true }
+                        )
                     }
-
-                    // Decoy PIN Setup
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showDecoyPinDialog = true }
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.VisibilityOff, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Decoy PIN Safe", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text(
-                                    if (securityManager.isDecoyPinSetup) "Decoy PIN Active • Opens empty safe" else "Configure secondary decoy PIN",
-                                    fontSize = 12.sp,
-                                    color = TextMuted
-                                )
-                            }
-                        }
-                        Button(
-                            onClick = { showDecoyPinDialog = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceBorder),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(if (securityManager.isDecoyPinSetup) "Manage" else "Set Up", color = TextWhite, fontSize = 12.sp)
-                        }
+                    if (matchDecoyPin) {
+                        SettingsActionRow(
+                            title = "Decoy PIN Safe",
+                            subtitle = if (securityManager.isDecoyPinSetup) "Active • Opens an empty plausible safe" else "Set a secondary code that opens an empty vault",
+                            icon = Icons.Default.VisibilityOff,
+                            buttonLabel = if (securityManager.isDecoyPinSetup) "Manage" else "Set Up",
+                            onClick = { showDecoyPinDialog = true }
+                        )
                     }
-
-                    // Biometric Switch
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Fingerprint, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Biometric Authentication", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Fingerprint / Face unlock prompt", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
+                    if (matchBiometric) {
+                        SettingsSwitchRow(
+                            title = "Biometric Unlock",
+                            subtitle = "Use fingerprint or face recognition to unlock",
                             checked = biometricEnabled,
                             onCheckedChange = {
                                 biometricEnabled = it
                                 securityManager.isBiometricEnabled = it
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.Fingerprint
                         )
                     }
-
-                    // FLAG_SECURE Switch
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Security, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Screen Privacy (FLAG_SECURE)", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Blocks screenshots & hides recent app preview", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
+                    if (matchFlagSecure) {
+                        SettingsSwitchRow(
+                            title = "Screen Privacy Protection",
+                            subtitle = "Blocks screenshots and blurs recent app previews",
                             checked = flagSecureEnabled,
                             onCheckedChange = {
                                 flagSecureEnabled = it
                                 securityManager.isFlagSecureEnabled = it
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.Security
                         )
                     }
-
-                    // Direct Vault Entry Switch
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Visibility, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Go Straight to Vault", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Skip carrier action panel after authentication", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
-                            checked = goStraightToVault,
+                    if (matchWatermark) {
+                        SettingsSwitchRow(
+                            title = "Anti-Leak Watermark",
+                            subtitle = "Subtle overlay stamp when viewing protected photos and videos",
+                            checked = watermarkEnabled,
                             onCheckedChange = {
-                                goStraightToVault = it
-                                securityManager.goStraightToVault = it
+                                watermarkEnabled = it
+                                securityManager.isWatermarkEnabled = it
+                                viewModel.messenger.show(if (it) "Watermark overlay enabled" else "Watermark overlay disabled")
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.BrandingWatermark
                         )
                     }
-
-                    // Haptic Feedback Switch
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Vibration, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Haptic Feedback", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Tactile response on PIN keypad taps", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
-                            checked = hapticEnabled,
-                            onCheckedChange = {
-                                hapticEnabled = it
-                                securityManager.isHapticEnabled = it
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
-                        )
-                    }
-
-                    // Keypad Shuffle Switch (Anti-shoulder surfing)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Shuffle, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Shuffle Keypad Numbers", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Randomizes digit positions to prevent smudge guessing", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
-                            checked = shuffleKeypadEnabled,
-                            onCheckedChange = {
-                                shuffleKeypadEnabled = it
-                                securityManager.isShuffleKeypadEnabled = it
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
-                        )
-                    }
-
-                    // Cover Disguise Selector
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showDisguiseDialog = true }
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(
-                                imageVector = when (currentDisguise) {
-                                    DisguiseMode.CALCULATOR -> Icons.Default.Calculate
-                                    DisguiseMode.NOTES -> Icons.Default.EditNote
-                                    else -> Icons.Default.SimCard
-                                },
-                                contentDescription = null,
-                                tint = VaultEmerald
-                            )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Cover Disguise Style", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text(
-                                    when (currentDisguise) {
-                                        DisguiseMode.CALCULATOR -> "Calculator • Math tool disguise"
-                                        DisguiseMode.NOTES -> "My Notes • Daily scratchpad & checklist"
-                                        else -> "SIM Service • Carrier utility disguise"
-                                    },
-                                    fontSize = 12.sp,
-                                    color = TextMuted
-                                )
-                            }
-                        }
-                        Button(
-                            onClick = { showDisguiseDialog = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceBorder),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text("Switch", color = TextWhite, fontSize = 12.sp)
-                        }
-                    }
-
-                    // Flip-to-Lock Panic
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.ScreenRotation, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Flip-to-Lock Panic", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Instantly lock vault when phone is turned face down", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
-                            checked = flipToLockEnabled,
-                            onCheckedChange = {
-                                flipToLockEnabled = it
-                                securityManager.isFlipToLockEnabled = it
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
-                        )
-                    }
-
-                    // Lock on Screen-Off
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Lock, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Lock on Screen-Off", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Automatically lock vault when power button or screen turns off", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
+                    if (matchScreenOff) {
+                        SettingsSwitchRow(
+                            title = "Lock on Screen Off",
+                            subtitle = "Automatically return to cover when power button turns off screen",
                             checked = lockOnScreenOff,
                             onCheckedChange = {
                                 lockOnScreenOff = it
                                 securityManager.isLockOnScreenOffEnabled = it
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.Lock
                         )
                     }
-
-                    // Direct PIN Launch Intercept
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Password, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Direct PIN Launch Intercept", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Intercept app launch with PIN entry screen directly", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
-                            checked = directPinLaunch,
+                    if (matchFlip) {
+                        SettingsSwitchRow(
+                            title = "Flip-to-Lock Panic",
+                            subtitle = "Instantly lock the vault when phone is placed face down",
+                            checked = flipToLockEnabled,
                             onCheckedChange = {
-                                directPinLaunch = it
-                                securityManager.isDirectPinLaunchEnabled = it
+                                flipToLockEnabled = it
+                                securityManager.isFlipToLockEnabled = it
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.ScreenRotation
                         )
                     }
-
-                    // Shake-to-Lock Panic
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Vibration, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Shake-to-Lock Panic", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Instantly return to cover and lock on rapid shake", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
+                    if (matchShake) {
+                        SettingsSwitchRow(
+                            title = "Emergency Shake-to-Lock",
+                            subtitle = "Rapid device shake immediately locks and returns to cover",
                             checked = shakeToLock,
                             onCheckedChange = {
                                 shakeToLock = it
                                 securityManager.isShakeToLockEnabled = it
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.Vibration
                         )
                     }
-
-                    // Sensitive Action Re-Auth
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Security, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Sensitive Action Re-Auth", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Require PIN verification for permanent deletion & export", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
+                    if (matchShuffle) {
+                        SettingsSwitchRow(
+                            title = "Shuffle Keypad Digits",
+                            subtitle = "Randomizes PIN pad numbers to prevent shoulder surfing",
+                            checked = shuffleKeypadEnabled,
+                            onCheckedChange = {
+                                shuffleKeypadEnabled = it
+                                securityManager.isShuffleKeypadEnabled = it
+                            },
+                            icon = Icons.Default.Shuffle
+                        )
+                    }
+                    if (matchHaptic) {
+                        SettingsSwitchRow(
+                            title = "Haptic Tactile Feedback",
+                            subtitle = "Subtle vibration on keypad presses and vault actions",
+                            checked = hapticEnabled,
+                            onCheckedChange = {
+                                hapticEnabled = it
+                                securityManager.isHapticEnabled = it
+                            },
+                            icon = Icons.Default.Vibration
+                        )
+                    }
+                    if (matchReauth) {
+                        SettingsSwitchRow(
+                            title = "Re-Verify PIN on Export or Purge",
+                            subtitle = "Requires PIN confirmation before permanent deletion or export",
                             checked = sensitiveActionReauth,
                             onCheckedChange = {
                                 sensitiveActionReauth = it
                                 securityManager.isSensitiveActionReauthRequired = it
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.Security
                         )
                     }
-
-                    // Intruder Logs Row
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { viewModel.navigateTo(Screen.IntruderLogs) }
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Shield, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Intruder Attempt Log", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                val intruderCount = securityManager.getIntruderLogs().size
-                                Text(
-                                    if (intruderCount > 0) "$intruderCount unauthorized attempt(s) recorded" else "Clean • No break-in attempts detected",
-                                    fontSize = 12.sp,
-                                    color = if (intruderCount > 0) DangerRed else TextMuted
-                                )
-                            }
-                        }
-                        Button(
-                            onClick = { viewModel.navigateTo(Screen.IntruderLogs) },
-                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceBorder),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text("View", color = TextWhite, fontSize = 12.sp)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    TextButton(
-                        onClick = {
-                            securityManager.autoLockSeconds = PinSecurityManager.AUTO_LOCK_1_MIN
-                            currentAutoLock = PinSecurityManager.AUTO_LOCK_1_MIN
-                            securityManager.isShuffleKeypadEnabled = true
-                            shuffleKeypadEnabled = true
-                            securityManager.isBiometricEnabled = true
-                            biometricEnabled = true
-                            securityManager.isFlipToLockEnabled = true
-                            flipToLockEnabled = true
-                            securityManager.isShakeToLockEnabled = true
-                            shakeToLock = true
-                            viewModel.messenger.show("Security settings reset to defaults")
-                        },
-                        modifier = Modifier.align(Alignment.End)
-                    ) {
-                        Icon(Icons.Default.RestartAlt, contentDescription = null, tint = VaultEmerald, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Reset this section", color = VaultEmerald, fontSize = 12.sp)
+                    if (matchAutoWipe) {
+                        SettingsActionRow(
+                            title = "Inactivity Auto-Wipe Guard",
+                            subtitle = when (autoWipeDays) {
+                                30 -> "Clears vault index after 30 days unopened"
+                                60 -> "Clears vault index after 60 days unopened"
+                                90 -> "Clears vault index after 90 days unopened"
+                                else -> "Disabled (never auto-erases)"
+                            },
+                            icon = Icons.Default.DeleteSweep,
+                            iconTint = if (autoWipeDays > 0) VColor.Danger else VColor.AccentSolid,
+                            buttonLabel = if (autoWipeDays > 0) "${autoWipeDays}d" else "Configure",
+                            onClick = { showAutoWipeDialog = true }
+                        )
                     }
                 }
             }
         }
 
-        // Spec 32: Intruder Photo & Front Camera Security
-        item {
-            Text(
-                text = "INTRUDER PHOTO & FRONT CAMERA (SPEC 32)",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDim,
-                letterSpacing = 1.sp,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    // Intruder Photo Toggle
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.CameraAlt, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Intruder Front-Camera Photo", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Capture front-camera photo on failed PIN attempts", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
-                            checked = intruderPhotoEnabled,
-                            onCheckedChange = { enable ->
-                                if (enable) {
-                                    val hasPerm = ContextCompat.checkSelfPermission(
-                                        context,
-                                        Manifest.permission.CAMERA
-                                    ) == PackageManager.PERMISSION_GRANTED
-                                    if (hasPerm) {
-                                        intruderPhotoEnabled = true
-                                        securityManager.isIntruderPhotoEnabled = true
-                                    } else {
-                                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-                                    }
-                                } else {
-                                    intruderPhotoEnabled = false
-                                    securityManager.isIntruderPhotoEnabled = false
-                                }
+        // Hub 3: Disguise & Cover
+        if (showDisguiseHub) {
+            item {
+                val disguiseLabel = when (currentDisguise) {
+                    DisguiseMode.CALCULATOR -> "Calculator"
+                    DisguiseMode.NOTES -> "My Notes"
+                    DisguiseMode.WEATHER -> "Weather"
+                    DisguiseMode.CLOCK -> "Desk Clock"
+                    else -> "SIM Service"
+                }
+                SettingsCategoryHub(
+                    title = "Disguise & Cover",
+                    summary = "$disguiseLabel • ${if (directPinLaunch) "Direct PIN" else "Stealth Cover"}",
+                    icon = when (currentDisguise) {
+                        DisguiseMode.CALCULATOR -> Icons.Default.Calculate
+                        DisguiseMode.NOTES -> Icons.Default.EditNote
+                        DisguiseMode.WEATHER -> Icons.Default.Cloud
+                        DisguiseMode.CLOCK -> Icons.Default.AccessTime
+                        else -> Icons.Default.SimCard
+                    },
+                    expanded = expandDisguise || q.isNotEmpty(),
+                    onToggleExpand = { expandDisguise = !expandDisguise },
+                    testTag = "settings_hub_disguise"
+                ) {
+                    if (matchDisguisePicker) {
+                        SettingsActionRow(
+                            title = "Cover Disguise Style",
+                            subtitle = when (currentDisguise) {
+                                DisguiseMode.CALCULATOR -> "Working math calculator cover"
+                                DisguiseMode.NOTES -> "Daily checklist and note pad cover"
+                                DisguiseMode.WEATHER -> "Realistic local weather forecast cover"
+                                DisguiseMode.CLOCK -> "Bedside digital clock and alarm cover"
+                                else -> "Carrier service utility cover"
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.SimCard,
+                            buttonLabel = "Switch",
+                            onClick = { showDisguiseDialog = true }
                         )
                     }
+                    if (matchDirectPin) {
+                        SettingsSwitchRow(
+                            title = "Direct PIN Screen on Launch",
+                            subtitle = "Skip cover disguise and open PIN keypad immediately",
+                            checked = directPinLaunch,
+                            onCheckedChange = {
+                                directPinLaunch = it
+                                securityManager.isDirectPinLaunchEnabled = it
+                            },
+                            icon = Icons.Default.Password
+                        )
+                    }
+                    if (matchGoStraight) {
+                        SettingsSwitchRow(
+                            title = "Go Straight to Vault",
+                            subtitle = "Open library directly after carrier unlock authentication",
+                            checked = goStraightToVault,
+                            onCheckedChange = {
+                                goStraightToVault = it
+                                securityManager.goStraightToVault = it
+                            },
+                            icon = Icons.Default.Visibility
+                        )
+                    }
+                    if (matchHelplines) {
+                        SettingsActionRow(
+                            title = "Carrier Disguise Helplines",
+                            subtitle = "Jazz: ${securityManager.jazzHelpline} • Zong: ${securityManager.zongHelpline}",
+                            icon = Icons.Default.Phone,
+                            buttonLabel = "Edit",
+                            onClick = { showHelplineDialog = true }
+                        )
+                    }
+                }
+            }
+        }
 
-                    // Honest Privacy Disclaimer (Spec 32.2)
+        // Hub 4: Intruder Protection (hidden in Decoy session)
+        if (matchIntruder) {
+            item {
+                val intruderCount = securityManager.getIntruderLogs().size
+                SettingsCategoryHub(
+                    title = "Intruder Protection",
+                    summary = if (intruderPhotoEnabled) "Camera Armed ($intruderThreshold attempts) • $intruderCount logs"
+                    else if (intruderCount > 0) "$intruderCount failed attempt(s) logged"
+                    else "Passcode attempt logging active",
+                    icon = Icons.Default.Shield,
+                    accentColor = if (unseenIntruderCount > 0) VColor.Danger else VColor.AccentSolid,
+                    expanded = expandIntruder || q.isNotEmpty(),
+                    onToggleExpand = { expandIntruder = !expandIntruder },
+                    testTag = "settings_hub_intruder"
+                ) {
+                    SettingsSwitchRow(
+                        title = "Intruder Front-Camera Capture",
+                        subtitle = "Take a front-camera photo on failed unlock attempts",
+                        checked = intruderPhotoEnabled,
+                        onCheckedChange = { enable ->
+                            if (enable) {
+                                val hasPerm = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                                if (hasPerm) {
+                                    intruderPhotoEnabled = true
+                                    securityManager.isIntruderPhotoEnabled = true
+                                } else {
+                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            } else {
+                                intruderPhotoEnabled = false
+                                securityManager.isIntruderPhotoEnabled = false
+                            }
+                        },
+                        icon = Icons.Default.CameraAlt
+                    )
+
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(DarkCarbon)
-                            .padding(10.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(VColor.Surface2)
+                            .padding(12.dp)
                     ) {
                         Text(
-                            text = "Transparency Notice: Android 12+ displays a system privacy dot when the camera is accessed. This app cannot hide system indicators or shutter sounds.",
-                            fontSize = 11.sp,
-                            color = TextDim,
-                            lineHeight = 15.sp
+                            text = "Privacy Notice: Android displays the green camera dot whenever the camera is accessed. No sound or indicator is bypassed.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VColor.TextSecondary
                         )
                     }
 
-                    // Capture Trigger Threshold
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showThresholdDialog = true }
-                            .padding(vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Capture Trigger", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                            Text("Number of wrong attempts before photo", fontSize = 12.sp, color = TextMuted)
-                        }
-                        Text(
-                            text = "After $intruderThreshold attempt(s)",
-                            color = VaultEmerald,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    SettingsActionRow(
+                        title = "Capture Trigger Threshold",
+                        subtitle = "Number of wrong attempts before taking a photo",
+                        icon = Icons.Default.Warning,
+                        trailingText = "After $intruderThreshold attempt(s)",
+                        onClick = { showThresholdDialog = true }
+                    )
 
-                    // Capture on Biometric Failure
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Capture on Fingerprint Mismatch", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                            Text("Also capture when biometric scan fails", fontSize = 12.sp, color = TextMuted)
-                        }
-                        Switch(
-                            checked = captureOnBiometricFailure,
-                            onCheckedChange = {
-                                captureOnBiometricFailure = it
-                                securityManager.isCaptureOnBiometricFailureEnabled = it
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
-                        )
-                    }
+                    SettingsSwitchRow(
+                        title = "Capture on Biometric Mismatch",
+                        subtitle = "Also take a photo when fingerprint scan fails repeatedly",
+                        checked = captureOnBiometricFailure,
+                        onCheckedChange = {
+                            captureOnBiometricFailure = it
+                            securityManager.isCaptureOnBiometricFailureEnabled = it
+                        },
+                        icon = Icons.Default.Fingerprint
+                    )
 
-                    // Photo Retention Limit
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showRetentionDialog = true }
-                            .padding(vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Photo Retention", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                            Text("Auto-prunes oldest captures beyond limit", fontSize = 12.sp, color = TextMuted)
-                        }
-                        Text(
-                            text = if (intruderRetention == 0) "Unlimited" else "Latest $intruderRetention",
-                            color = VaultEmerald,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    SettingsActionRow(
+                        title = "Photo Retention Limit",
+                        subtitle = "Automatically prunes oldest captures beyond limit",
+                        icon = Icons.Default.DeleteSweep,
+                        trailingText = if (intruderRetention == 0) "Unlimited" else "Latest $intruderRetention",
+                        onClick = { showRetentionDialog = true }
+                    )
 
-                    // Action Buttons: Test Photo & View Logs
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Button(
                             onClick = {
+                                Haptics.tick()
                                 isTestingCapture = true
                                 viewModel.intruderCaptureManager.testCapture(lifecycleOwner) { success, msg ->
                                     isTestingCapture = false
                                     viewModel.messenger.show(
-                                        if (success) "Sample photo captured successfully!" else "Capture failed: $msg",
+                                        if (success) "Sample photo captured" else "Capture failed: $msg",
                                         isError = !success
                                     )
                                 }
                             },
                             enabled = !isTestingCapture,
-                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceBorder),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f)
+                            colors = ButtonDefaults.buttonColors(containerColor = VColor.Surface2),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
                         ) {
-                            Icon(imageVector = Icons.Default.CameraAlt, contentDescription = null, tint = VaultEmerald, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.CameraAlt, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (isTestingCapture) "Capturing..." else "Test Photo", color = TextWhite, fontSize = 12.sp)
+                            Text(if (isTestingCapture) "Capturing..." else "Test Camera", color = VColor.TextPrimary, style = MaterialTheme.typography.labelMedium)
                         }
 
                         Button(
-                            onClick = { viewModel.navigateTo(Screen.IntruderLogs) },
-                            colors = ButtonDefaults.buttonColors(containerColor = if (unseenIntruderCount > 0) DangerRed.copy(alpha = 0.8f) else DarkCarbon),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f)
+                            onClick = {
+                                Haptics.tick()
+                                viewModel.navigateTo(Screen.IntruderLogs)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (unseenIntruderCount > 0) VColor.Danger else VColor.Surface2
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
                         ) {
-                            Icon(imageVector = Icons.Default.Shield, contentDescription = null, tint = if (unseenIntruderCount > 0) TextWhite else VaultEmerald, modifier = Modifier.size(16.dp))
+                            Icon(
+                                Icons.Default.Shield,
+                                contentDescription = null,
+                                tint = if (unseenIntruderCount > 0) Color.White else VColor.AccentSolid,
+                                modifier = Modifier.size(16.dp)
+                            )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (unseenIntruderCount > 0) "Logs ($unseenIntruderCount New)" else "View Logs",
-                                color = TextWhite,
-                                fontSize = 12.sp
+                                color = if (unseenIntruderCount > 0) Color.White else VColor.TextPrimary,
+                                style = MaterialTheme.typography.labelMedium
                             )
                         }
                     }
@@ -1184,392 +838,331 @@ fun SettingsScreen(
             }
         }
 
-        // Spec 33: Playback Rules: Loop, Headphone Disconnect, Phone Lock
-        item {
-            Text(
-                text = "PLAYBACK & PRIVACY RULES (SPEC 33)",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDim,
-                letterSpacing = 1.sp,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    // Headphone Disconnect Pause
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Headphones, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Stop on Headphone Disconnect", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Immediately pause playback when earphones unplug", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
+        // Hub 5: Playback & Media Privacy
+        if (showPlaybackHub) {
+            item {
+                val loopName = when (defaultLoopMode) {
+                    1 -> "Loop One"
+                    2 -> "Loop All"
+                    else -> "Repeat Off"
+                }
+                SettingsCategoryHub(
+                    title = "Playback & Media Privacy",
+                    summary = "$loopName • ${if (stopOnHeadphoneDisconnect) "Headphone Guard On" else "Headphone Guard Off"}",
+                    icon = Icons.Default.PlayCircle,
+                    accentColor = VColor.Videos,
+                    expanded = expandPlayback || q.isNotEmpty(),
+                    onToggleExpand = { expandPlayback = !expandPlayback },
+                    testTag = "settings_hub_playback"
+                ) {
+                    if (matchHeadphone) {
+                        SettingsSwitchRow(
+                            title = "Pause on Headphone Disconnect",
+                            subtitle = "Immediately pause playback if earphones are unplugged",
                             checked = stopOnHeadphoneDisconnect,
                             onCheckedChange = {
                                 stopOnHeadphoneDisconnect = it
                                 securityManager.isStopOnHeadphoneDisconnectEnabled = it
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.Headphones
                         )
                     }
-
-                    // Set Volume to 0
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.VolumeMute, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Also Set Media Volume to 0", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Prevents media suddenly blasting out of phone speaker", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Switch(
+                    if (matchVolume) {
+                        SettingsSwitchRow(
+                            title = "Mute Media Volume on Unplug",
+                            subtitle = "Silences device speaker output when headphones disconnect",
                             checked = setVolumeZeroOnDisconnect,
                             onCheckedChange = {
                                 setVolumeZeroOnDisconnect = it
                                 securityManager.isSetVolumeZeroOnDisconnectEnabled = it
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.VolumeMute
                         )
                     }
-
-                    // Show Resume Banner
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Show Resume Banner on Disconnect", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                            Text("Presents on-screen resume prompt after disconnect", fontSize = 12.sp, color = TextMuted)
-                        }
-                        Switch(
+                    if (matchResumeBanner) {
+                        SettingsSwitchRow(
+                            title = "Show Quick Resume Banner",
+                            subtitle = "Displays an on-screen resume prompt after accidental unplug",
                             checked = showResumeBanner,
                             onCheckedChange = {
                                 showResumeBanner = it
                                 securityManager.isShowResumeBannerEnabled = it
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.PlayCircle
                         )
                     }
-
-                    // Pause Video on Phone Lock (Always on info per Spec 33.3)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Pause Video on Phone Lock", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                            Text("Always on: Videos and slideshows pause when screen locks", fontSize = 12.sp, color = TextMuted)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(VaultEmerald.copy(alpha = 0.2f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Text("Active", color = VaultEmerald, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    // Also Pause Audio on Lock (Spec 33.3)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Also Pause Music Audio on Lock", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                            Text("By default, music keeps playing; enable for strict privacy", fontSize = 12.sp, color = TextMuted)
-                        }
-                        Switch(
+                    if (matchPauseLock) {
+                        SettingsSwitchRow(
+                            title = "Pause Music When Screen Locks",
+                            subtitle = "Off by default so audio plays in pocket; enable for strict silence",
                             checked = pauseAudioOnLock,
                             onCheckedChange = {
                                 pauseAudioOnLock = it
                                 securityManager.isPauseAudioOnLockEnabled = it
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.Lock
                         )
                     }
-
-                    // Auto-Resume After Unlock
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Auto-Resume After Unlock", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                            Text("Automatically continue playback after unlock", fontSize = 12.sp, color = TextMuted)
-                        }
-                        Switch(
+                    if (matchAutoResume) {
+                        SettingsSwitchRow(
+                            title = "Auto-Resume After Unlock",
+                            subtitle = "Continue paused playback immediately after unlocking the safe",
                             checked = autoResumeAfterUnlock,
                             onCheckedChange = {
                                 autoResumeAfterUnlock = it
                                 securityManager.isAutoResumeAfterUnlockEnabled = it
                             },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = DarkCarbon,
-                                checkedTrackColor = VaultEmerald
-                            )
+                            icon = Icons.Default.PlayCircle
                         )
                     }
-
-                    // Default Loop Mode (Spec 33.1)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showLoopDialog = true }
-                            .padding(vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(imageVector = Icons.Default.Repeat, contentDescription = null, tint = VaultEmerald)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text("Default Repeat Mode", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                                Text("Initial loop mode for video and audio players", fontSize = 12.sp, color = TextMuted)
-                            }
-                        }
-                        Text(
-                            text = when (defaultLoopMode) {
-                                1 -> "Loop One"
-                                2 -> "Loop All"
-                                else -> "Repeat Off"
-                            },
-                            color = VaultEmerald,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                    if (matchRepeat) {
+                        SettingsActionRow(
+                            title = "Default Repeat Mode",
+                            subtitle = "Initial loop behavior for video and audio players",
+                            icon = Icons.Default.Repeat,
+                            trailingText = loopName,
+                            onClick = { showLoopDialog = true }
                         )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-                    TextButton(
-                        onClick = {
-                            securityManager.isStopOnHeadphoneDisconnectEnabled = true
-                            stopOnHeadphoneDisconnect = true
-                            securityManager.isSetVolumeZeroOnDisconnectEnabled = true
-                            setVolumeZeroOnDisconnect = true
-                            securityManager.isPauseAudioOnLockEnabled = true
-                            pauseAudioOnLock = true
-                            securityManager.isShowResumeBannerEnabled = true
-                            showResumeBanner = true
-                            viewModel.messenger.show("Playback settings reset to defaults")
-                        },
-                        modifier = Modifier.align(Alignment.End)
-                    ) {
-                        Icon(Icons.Default.RestartAlt, contentDescription = null, tint = VaultEmerald, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Reset this section", color = VaultEmerald, fontSize = 12.sp)
                     }
                 }
             }
         }
 
-        // Carrier Helplines
-        item {
-            Text(
-                text = "CARRIER DISGUISE HELPLINES",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDim,
-                letterSpacing = 1.sp,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text("Helpline Numbers", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                            Text("Jazz: ${securityManager.jazzHelpline} • Zong: ${securityManager.zongHelpline}", fontSize = 12.sp, color = TextMuted)
-                        }
-                        Button(
-                            onClick = { showHelplineDialog = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = SurfaceBorder),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("Edit", color = TextWhite, fontSize = 12.sp)
-                        }
-                    }
-                }
-            }
-        }
-
-        // About & Honest Privacy Disclosure
-        item {
-            Text(
-                text = "HONEST PRIVACY DISCLOSURE",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDim,
-                letterSpacing = 1.sp,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        item {
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { showAboutPrivacyDialog = true },
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
-            ) {
-                Row(
-                    modifier = Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+        // Hub 6: Storage, Backup & Reset
+        if (showStorageHub) {
+            item {
+                SettingsCategoryHub(
+                    title = "Storage, Backup & Reset",
+                    summary = if (hasNoMedia) ".nomedia Guard Active" else "Action needed: .nomedia missing",
+                    icon = Icons.Default.Storage,
+                    accentColor = if (hasNoMedia) VColor.Files else VColor.Warning,
+                    expanded = expandStorage || q.isNotEmpty(),
+                    onToggleExpand = { expandStorage = !expandStorage },
+                    testTag = "settings_hub_storage"
                 ) {
-                    Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = VaultEmerald)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("About Hidden Mode vs. Encryption", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextWhite)
-                        Text("Important facts regarding .nomedia and storage visibility", fontSize = 12.sp, color = TextMuted)
-                    }
-                }
-            }
-        }
+                    if (matchFolder) {
+                        val folderUri = viewModel.repository.getVaultFolderUri()
+                        SettingsActionRow(
+                            title = "Vault Storage Folder",
+                            subtitle = folderUri?.lastPathSegment ?: "Using internal app private storage",
+                            icon = Icons.Default.Folder,
+                            buttonLabel = if (folderUri != null) "Change" else "Choose",
+                            onClick = { folderPicker.launch(null) }
+                        )
+                        SettingsActionRow(
+                            title = "Recycle Bin Retention Window",
+                            subtitle = "Deleted items auto-purge permanently after $trashRetentionDays days",
+                            icon = Icons.Default.DeleteSweep,
+                            trailingText = "$trashRetentionDays days",
+                            onClick = { showTrashRetentionDialog = true }
+                        )
 
-        // Danger Zone: Safe Reset
-        item {
-            Text(
-                text = "RESET & DATA SAFETY",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = DangerRed,
-                letterSpacing = 1.sp,
-                modifier = Modifier.padding(top = 8.dp)
-            )
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DangerRedContainer.copy(alpha = 0.3f)),
-                border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(DangerRed.copy(alpha = 0.4f)))
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Safe Reset App", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = DangerRed)
-                    Text(
-                        text = "Clears master PIN, security credentials, and app database. All media files in your storage folder remain completely untouched on disk.",
-                        fontSize = 12.sp,
-                        color = TextMuted,
-                        modifier = Modifier.padding(vertical = 6.dp)
-                    )
-                    Button(
-                        onClick = { showSafeResetDialog = true },
-                        colors = ButtonDefaults.buttonColors(containerColor = DangerRed),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp)
-                            .testTag("safe_reset_button")
-                    ) {
-                        Icon(imageVector = Icons.Default.RestartAlt, contentDescription = null, tint = TextWhite)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Reset Master PIN & App Data", color = TextWhite, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-
-        item {
-            Spacer(modifier = Modifier.height(24.dp))
-        }
-    }
-
-    // Auto-Lock Option Picker Dialog
-    if (showAutoLockDialog) {
-        AlertDialog(
-            onDismissRequest = { showAutoLockDialog = false },
-            title = { Text("Auto-Lock Timeout", color = TextWhite, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    autoLockOptions.forEach { (seconds, label) ->
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    currentAutoLock = seconds
-                                    securityManager.autoLockSeconds = seconds
-                                    showAutoLockDialog = false
-                                    viewModel.messenger.show("Auto-lock updated: ${getAutoLockLabel(seconds)}")
-                                }
-                                .padding(vertical = 6.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(
-                                selected = currentAutoLock == seconds,
-                                onClick = {
-                                    currentAutoLock = seconds
-                                    securityManager.autoLockSeconds = seconds
-                                    showAutoLockDialog = false
-                                    viewModel.messenger.show("Auto-lock updated: ${getAutoLockLabel(seconds)}")
-                                },
-                                colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Icon(
+                                    imageVector = if (hasNoMedia) Icons.Default.CheckCircle else Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = if (hasNoMedia) VColor.Success else VColor.Danger,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (hasNoMedia) ".nomedia Marker Active (Hidden from Gallery)" else ".nomedia Marker Missing",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = if (hasNoMedia) VColor.Success else VColor.Danger
+                                )
+                            }
+                            if (!hasNoMedia) {
+                                TextButton(
+                                    onClick = { viewModel.ensureNoMedia() },
+                                    modifier = Modifier.heightIn(min = Dimens.Touch)
+                                ) {
+                                    Text("Fix Now", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+
+                    if (matchTools) {
+                        SettingsNavigationButton(
+                            label = "Gallery Visibility Checklist",
+                            icon = Icons.Default.FactCheck,
+                            onClick = { viewModel.navigateTo(Screen.GalleryChecklist) },
+                            modifier = Modifier.testTag("open_checklist_button")
+                        )
+                        SettingsNavigationButton(
+                            label = "Find & Remove Duplicates",
+                            icon = Icons.Default.ContentCopy,
+                            onClick = { viewModel.navigateTo(Screen.Duplicates) },
+                            modifier = Modifier.testTag("open_duplicates_button")
+                        )
+                        SettingsNavigationButton(
+                            label = "Rescan & Sync Vault Files",
+                            icon = Icons.Default.Sync,
+                            onClick = {
+                                viewModel.syncFolder()
+                                viewModel.messenger.show("Vault synced with storage")
+                            },
+                            modifier = Modifier.testTag("sync_folder_button")
+                        )
+                        if (!isDecoyActive) {
+                            SettingsNavigationButton(
+                                label = "System Diagnostics & Logs",
+                                icon = Icons.Default.BugReport,
+                                onClick = { viewModel.navigateTo(Screen.Diagnostics) },
+                                modifier = Modifier.testTag("open_diagnostics_button")
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = label, color = TextWhite, fontSize = 13.sp)
+                        }
+                    }
+
+                    if (matchPermissions) {
+                        SettingsActionRow(
+                            title = "Notifications & Permissions",
+                            subtitle = if (hasNotificationPermission) "Background audio & scan status enabled" else "Notification permission not granted",
+                            icon = Icons.Default.Info,
+                            buttonLabel = if (hasNotificationPermission) "Wizard" else "Grant",
+                            onClick = {
+                                if (!hasNotificationPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    viewModel.navigateTo(Screen.FirstTimePermissions)
+                                }
+                            }
+                        )
+                        SettingsActionRow(
+                            title = "Biometric Hardware Status",
+                            subtitle = if (BiometricHelper.isBiometricAvailable(context)) "Enrolled and ready for unlock" else "Not enrolled in device security settings",
+                            icon = Icons.Default.Fingerprint,
+                            trailingText = if (BiometricHelper.isBiometricAvailable(context)) "Ready" else "Off",
+                            valueColor = if (BiometricHelper.isBiometricAvailable(context)) VColor.Success else VColor.TextTertiary,
+                            onClick = { viewModel.navigateTo(Screen.FirstTimePermissions) }
+                        )
+                    }
+
+                    if (matchBackup) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("backup_card"),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = VColor.Surface2),
+                            border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text("Safe Metadata Backup", style = MaterialTheme.typography.titleMedium, color = VColor.TextPrimary)
+                                Text(
+                                    "Saves albums, favorites, theme appearance, and playback progress. PINs and salts are strictly excluded.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = VColor.TextSecondary
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Button(
+                                        onClick = {
+                                            Haptics.tick()
+                                            val ts = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+                                            exportBackupLauncher.launch("vault_backup_$ts.bak")
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = VColor.Surface3),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .testTag("export_backup_button")
+                                    ) {
+                                        Text("Export", color = VColor.TextPrimary, style = MaterialTheme.typography.labelLarge)
+                                    }
+                                    Button(
+                                        onClick = {
+                                            Haptics.tick()
+                                            importBackupLauncher.launch(arrayOf("*/*"))
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
+                                        shape = RoundedCornerShape(10.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .heightIn(min = 48.dp)
+                                            .testTag("restore_backup_button")
+                                    ) {
+                                        Text("Restore", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (matchPrivacyReset) {
+                        SettingsActionRow(
+                            title = "Privacy & Storage Disclosure",
+                            subtitle = "How .nomedia hiding and zero-network isolation work",
+                            icon = Icons.Default.Info,
+                            buttonLabel = "Read",
+                            onClick = { showAboutPrivacyDialog = true }
+                        )
+
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = VColor.Danger.copy(alpha = 0.08f)),
+                            border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Danger.copy(alpha = 0.35f)))
+                        ) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Safe Reset App", style = MaterialTheme.typography.titleMedium, color = VColor.Danger)
+                                Text(
+                                    "Clears master PIN and database index. Media files in your storage folder remain untouched.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = VColor.TextSecondary
+                                )
+                                Button(
+                                    onClick = {
+                                        Haptics.heavy()
+                                        showSafeResetDialog = true
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = VColor.Danger),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("safe_reset_button")
+                                ) {
+                                    Icon(Icons.Default.RestartAlt, contentDescription = null, tint = Color.White)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Reset Master PIN & App Data", color = Color.White, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                 }
+            }
+        }
+
+        item { Spacer(modifier = Modifier.height(84.dp)) }
+    }
+
+    // Dialogs
+    if (showAutoLockDialog) {
+        AutoLockDialog(
+            options = autoLockOptions,
+            selectedSeconds = currentAutoLock,
+            onSelect = { seconds ->
+                currentAutoLock = seconds
+                securityManager.autoLockSeconds = seconds
+                showAutoLockDialog = false
+                viewModel.messenger.show("Auto-lock updated: ${getAutoLockLabel(seconds)}")
             },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showAutoLockDialog = false }) {
-                    Text(stringResource(R.string.cancel), color = TextMuted)
-                }
-            },
-            containerColor = SurfaceElevated
+            onDismiss = { showAutoLockDialog = false }
         )
     }
 
-    // Change Master PIN Dialog
     if (showPinChangeDialog) {
         PinChangeDialog(
             securityManager = securityManager,
@@ -1582,7 +1175,6 @@ fun SettingsScreen(
         )
     }
 
-    // Decoy PIN Dialog
     if (showDecoyPinDialog) {
         PinChangeDialog(
             securityManager = securityManager,
@@ -1595,423 +1187,195 @@ fun SettingsScreen(
         )
     }
 
-    // Honest Privacy Disclosure Dialog
     if (showAboutPrivacyDialog) {
-        AlertDialog(
-            onDismissRequest = { showAboutPrivacyDialog = false },
-            title = { Text("About Privacy & Storage Model", color = TextWhite, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "• Hidden Mode vs. Encryption:\nThis app hides media from Android's MediaStore gallery indexing using standard .nomedia markers. It does NOT encrypt the files on disk. Anyone with a file manager or PC USB cable can still read the files in the directory.",
-                        color = TextWhite,
-                        fontSize = 13.sp
-                    )
-                    Text(
-                        text = "• Cloud Backups:\nPhotos previously synced to Google Photos stay in your cloud library until deleted there.",
-                        color = TextMuted,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        text = "• Carrier Disguise:\nThis utility is not affiliated with or endorsed by Jazz, Zong, or any telecommunications carrier.",
-                        color = TextMuted,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        text = "• Zero Network Permissions:\nThis app does not request or possess the INTERNET permission. No data ever leaves your device.",
-                        color = VaultEmerald,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+        PrivacyDisclosureDialog(onDismiss = { showAboutPrivacyDialog = false })
+    }
+
+    if (showSafeResetDialog) {
+        SafeResetDialog(
+            onConfirmReset = {
+                showSafeResetDialog = false
+                viewModel.safeResetApp()
+                viewModel.messenger.show("App reset completed. Files intact on storage.")
             },
-            confirmButton = {
-                TextButton(onClick = { showAboutPrivacyDialog = false }) {
-                    Text("Understood", color = VaultEmerald)
-                }
-            },
-            containerColor = SurfaceCard
+            onDismiss = { showSafeResetDialog = false }
         )
     }
 
-    // Safe Reset Confirmation Dialog
-    if (showSafeResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showSafeResetDialog = false },
-            title = { Text("Safe Reset Application?", color = TextWhite) },
+    if (showHelplineDialog) {
+        HelplineDialog(
+            initialJazz = securityManager.jazzHelpline,
+            initialZong = securityManager.zongHelpline,
+            onSave = { jazz, zong ->
+                securityManager.jazzHelpline = jazz
+                securityManager.zongHelpline = zong
+                showHelplineDialog = false
+                viewModel.messenger.show("Helplines updated")
+            },
+            onDismiss = { showHelplineDialog = false }
+        )
+    }
+
+    if (showDisguiseDialog) {
+        DisguisePickerDialog(
+            context = context,
+            securityManager = securityManager,
+            currentDisguise = currentDisguise,
+            experimentalCoversEnabled = experimentalCoversEnabled,
+            onToggleExperimental = { enabled ->
+                experimentalCoversEnabled = enabled
+                securityManager.isExperimentalCoversEnabled = enabled
+                if (!enabled) {
+                    currentDisguise = DisguiseMode.SIM_SERVICE
+                    securityManager.disguiseMode = DisguiseMode.SIM_SERVICE
+                    com.example.security.DisguiseLauncherManager.applyDisguise(context, DisguiseMode.SIM_SERVICE)
+                }
+            },
+            onSelectDisguise = { mode, label ->
+                currentDisguise = mode
+                securityManager.disguiseMode = mode
+                showDisguiseDialog = false
+                viewModel.messenger.show("Cover disguise set to $label")
+            },
+            onDismiss = { showDisguiseDialog = false }
+        )
+    }
+
+    if (showThresholdDialog) {
+        RadioOptionDialog(
+            title = "Capture Trigger Threshold",
+            options = listOf(
+                1 to "After 1 wrong attempt (Default)",
+                2 to "After 2 wrong attempts",
+                3 to "After 3 wrong attempts"
+            ),
+            selectedValue = intruderThreshold,
+            onSelect = { count ->
+                intruderThreshold = count
+                securityManager.intruderThreshold = count
+                showThresholdDialog = false
+            },
+            onDismiss = { showThresholdDialog = false }
+        )
+    }
+
+    if (showRetentionDialog) {
+        RadioOptionDialog(
+            title = "Photo Retention Limit",
+            options = listOf(
+                25 to "Keep latest 25 captures",
+                50 to "Keep latest 50 captures (Default)",
+                100 to "Keep latest 100 captures",
+                0 to "Unlimited (no auto-purge)"
+            ),
+            selectedValue = intruderRetention,
+            onSelect = { count ->
+                intruderRetention = count
+                securityManager.intruderRetentionCount = count
+                showRetentionDialog = false
+            },
+            onDismiss = { showRetentionDialog = false }
+        )
+    }
+
+    if (showLoopDialog) {
+        RadioOptionDialog(
+            title = "Default Repeat Mode",
+            options = listOf(
+                0 to "Repeat Off (Default)",
+                1 to "Loop One (Single Item Repeat)",
+                2 to "Loop All (Repeat Entire Queue)"
+            ),
+            selectedValue = defaultLoopMode,
+            onSelect = { mode ->
+                defaultLoopMode = mode
+                securityManager.defaultLoopMode = mode
+                showLoopDialog = false
+            },
+            onDismiss = { showLoopDialog = false }
+        )
+    }
+
+    if (showAutoWipeDialog) {
+        RadioOptionDialog(
+            title = "Inactivity Auto-Wipe Guard",
+            description = "Automatically clears master PIN and media index if the vault stays locked for an extended duration.",
+            options = listOf(
+                0 to "Disabled (Standard)",
+                30 to "30 Days of Inactivity",
+                60 to "60 Days of Inactivity",
+                90 to "90 Days of Inactivity"
+            ),
+            selectedValue = autoWipeDays,
+            onSelect = { days ->
+                autoWipeDays = days
+                securityManager.autoWipeDays = days
+                showAutoWipeDialog = false
+                viewModel.messenger.show(if (days > 0) "Auto-wipe set to $days days" else "Auto-wipe disabled")
+            },
+            onDismiss = { showAutoWipeDialog = false }
+        )
+    }
+
+    if (showGreetingDialog) {
+        var greetingDraft by remember(dashboardGreeting) { mutableStateOf(dashboardGreeting) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showGreetingDialog = false },
+            containerColor = VColor.Surface1,
+            title = { Text("Dashboard Greeting", color = VColor.TextPrimary) },
             text = {
-                Text(
-                    "This will clear the app's master PIN and local media database index.\n\nIMPORTANT: Your actual photos, videos, and music files on the SD card/storage will NOT be deleted or altered.",
-                    color = TextMuted
+                OutlinedTextField(
+                    value = greetingDraft,
+                    onValueChange = { greetingDraft = it },
+                    label = { Text("Header Title (e.g., My Private Safe)") },
+                    singleLine = true,
+                    colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
+                    modifier = Modifier.fillMaxWidth().testTag("greeting_input")
                 )
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
-                        showSafeResetDialog = false
-                        viewModel.safeResetApp()
-                        viewModel.messenger.show("App reset completed. Files intact on storage.")
-                    }
+                        viewModel.setDashboardGreeting(greetingDraft)
+                        showGreetingDialog = false
+                        viewModel.messenger.show("Dashboard greeting updated")
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VColor.AccentSolid,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Confirm Reset", color = DangerRed, fontWeight = FontWeight.Bold)
+                    Text("Save", color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showSafeResetDialog = false }) {
-                    Text("Cancel", color = TextWhite)
-                }
-            },
-            containerColor = SurfaceCard
-        )
-    }
-
-    // Edit Helpline Numbers Dialog
-    if (showHelplineDialog) {
-        var jazzNum by remember { mutableStateOf(securityManager.jazzHelpline) }
-        var zongNum by remember { mutableStateOf(securityManager.zongHelpline) }
-
-        AlertDialog(
-            onDismissRequest = { showHelplineDialog = false },
-            title = { Text("Edit Carrier Helplines", color = TextWhite) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = jazzNum,
-                        onValueChange = { jazzNum = it },
-                        label = { Text("Jazz Helpline") },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = TextWhite,
-                            unfocusedTextColor = TextWhite,
-                            focusedBorderColor = VaultEmerald
-                        )
-                    )
-                    OutlinedTextField(
-                        value = zongNum,
-                        onValueChange = { zongNum = it },
-                        label = { Text("Zong Helpline") },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = TextWhite,
-                            unfocusedTextColor = TextWhite,
-                            focusedBorderColor = VaultEmerald
-                        )
-                    )
-                }
-            },
-            confirmButton = {
                 TextButton(
-                    onClick = {
-                        securityManager.jazzHelpline = jazzNum
-                        securityManager.zongHelpline = zongNum
-                        showHelplineDialog = false
-                    }
+                    onClick = { showGreetingDialog = false },
+                    modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Save", color = VaultEmerald)
+                    Text("Cancel", color = VColor.TextSecondary)
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showHelplineDialog = false }) {
-                    Text(stringResource(R.string.cancel), color = TextMuted)
-                }
-            },
-            containerColor = SurfaceCard
+            }
         )
     }
 
-    // Cover Disguise Style Dialog
-    if (showDisguiseDialog) {
-        AlertDialog(
-            onDismissRequest = { showDisguiseDialog = false },
-            title = { Text("Select Cover Disguise", color = TextWhite, fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Choose the decoy interface displayed whenever the app launches or locks.",
-                        color = TextMuted,
-                        fontSize = 13.sp
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    // SIM Service Option (Sole Active Production Cover per R-07)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                currentDisguise = DisguiseMode.SIM_SERVICE
-                                securityManager.disguiseMode = DisguiseMode.SIM_SERVICE
-                                showDisguiseDialog = false
-                                viewModel.messenger.show("Cover disguise set to SIM Service")
-                            }
-                            .padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RadioButton(
-                            selected = currentDisguise == DisguiseMode.SIM_SERVICE,
-                            onClick = {
-                                currentDisguise = DisguiseMode.SIM_SERVICE
-                                securityManager.disguiseMode = DisguiseMode.SIM_SERVICE
-                                showDisguiseDialog = false
-                                viewModel.messenger.show("Cover disguise set to SIM Service")
-                            },
-                            colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text("SIM Service (Active Cover)", color = TextWhite, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Text("Carrier utility with Jazz & Zong rows", color = TextMuted, fontSize = 12.sp)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // Experimental Covers Toggle (R-07)
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = CardDefaults.cardColors(containerColor = DarkCarbon)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(10.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Experimental Covers", color = TextWhite, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                Text("Show Calculator & Notes covers", color = TextMuted, fontSize = 11.sp)
-                            }
-                            Switch(
-                                checked = experimentalCoversEnabled,
-                                onCheckedChange = {
-                                    experimentalCoversEnabled = it
-                                    securityManager.isExperimentalCoversEnabled = it
-                                    if (!it) {
-                                        currentDisguise = DisguiseMode.SIM_SERVICE
-                                        securityManager.disguiseMode = DisguiseMode.SIM_SERVICE
-                                    }
-                                },
-                                colors = SwitchDefaults.colors(checkedThumbColor = VaultEmerald, checkedTrackColor = VaultEmerald.copy(alpha = 0.5f))
-                            )
-                        }
-                    }
-
-                    if (experimentalCoversEnabled) {
-                        // Calculator Option
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable {
-                                    currentDisguise = DisguiseMode.CALCULATOR
-                                    securityManager.disguiseMode = DisguiseMode.CALCULATOR
-                                    showDisguiseDialog = false
-                                    viewModel.messenger.show("Cover disguise set to Calculator")
-                                }
-                                .padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = currentDisguise == DisguiseMode.CALCULATOR,
-                                onClick = {
-                                    currentDisguise = DisguiseMode.CALCULATOR
-                                    securityManager.disguiseMode = DisguiseMode.CALCULATOR
-                                    showDisguiseDialog = false
-                                    viewModel.messenger.show("Cover disguise set to Calculator")
-                                },
-                                colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text("Calculator (Experimental)", color = TextWhite, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Working calculator; enter PIN followed by '='", color = TextMuted, fontSize = 12.sp)
-                            }
-                        }
-
-                        // Notes Disguise Option
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable {
-                                    currentDisguise = DisguiseMode.NOTES
-                                    securityManager.disguiseMode = DisguiseMode.NOTES
-                                    showDisguiseDialog = false
-                                    viewModel.messenger.show("Cover disguise set to My Notes")
-                                }
-                                .padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = currentDisguise == DisguiseMode.NOTES,
-                                onClick = {
-                                    currentDisguise = DisguiseMode.NOTES
-                                    securityManager.disguiseMode = DisguiseMode.NOTES
-                                    showDisguiseDialog = false
-                                    viewModel.messenger.show("Cover disguise set to My Notes")
-                                },
-                                colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text("My Notes (Experimental)", color = TextWhite, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text("Everyday note list; long-press title to unlock", color = TextMuted, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
+    if (showTrashRetentionDialog) {
+        RadioOptionDialog(
+            title = "Recycle Bin Retention Window",
+            description = "Choose how long trashed items stay recoverable before automatic permanent deletion.",
+            options = listOf(
+                7 to "7 Days (Quick Purge)",
+                14 to "14 Days",
+                30 to "30 Days (Recommended)"
+            ),
+            selectedValue = trashRetentionDays,
+            onSelect = { days ->
+                viewModel.setTrashRetentionDays(days)
+                showTrashRetentionDialog = false
+                viewModel.messenger.show("Recycle bin retention set to $days days")
             },
-            confirmButton = {
-                TextButton(onClick = { showDisguiseDialog = false }) {
-                    Text("Done", color = VaultEmerald)
-                }
-            },
-            containerColor = SurfaceCard
-        )
-    }
-
-    // Intruder Threshold Dialog (Spec 32.1)
-    if (showThresholdDialog) {
-        AlertDialog(
-            onDismissRequest = { showThresholdDialog = false },
-            title = { Text("Capture Trigger Threshold", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(
-                        1 to "After 1 wrong attempt (Default)",
-                        2 to "After 2 wrong attempts",
-                        3 to "After 3 wrong attempts"
-                    ).forEach { (count, label) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    intruderThreshold = count
-                                    securityManager.intruderThreshold = count
-                                    showThresholdDialog = false
-                                }
-                                .padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = intruderThreshold == count,
-                                onClick = {
-                                    intruderThreshold = count
-                                    securityManager.intruderThreshold = count
-                                    showThresholdDialog = false
-                                },
-                                colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(label, color = TextWhite, fontSize = 14.sp)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showThresholdDialog = false }) {
-                    Text("Close", color = VaultEmerald)
-                }
-            },
-            containerColor = SurfaceCard
-        )
-    }
-
-    // Intruder Retention Limit Dialog (Spec 32.3)
-    if (showRetentionDialog) {
-        AlertDialog(
-            onDismissRequest = { showRetentionDialog = false },
-            title = { Text("Photo Retention Limit", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(
-                        25 to "Keep latest 25 captures",
-                        50 to "Keep latest 50 captures (Default)",
-                        100 to "Keep latest 100 captures",
-                        0 to "Unlimited (no auto-purge)"
-                    ).forEach { (count, label) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    intruderRetention = count
-                                    securityManager.intruderRetentionCount = count
-                                    showRetentionDialog = false
-                                }
-                                .padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = intruderRetention == count,
-                                onClick = {
-                                    intruderRetention = count
-                                    securityManager.intruderRetentionCount = count
-                                    showRetentionDialog = false
-                                },
-                                colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(label, color = TextWhite, fontSize = 14.sp)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showRetentionDialog = false }) {
-                    Text("Close", color = VaultEmerald)
-                }
-            },
-            containerColor = SurfaceCard
-        )
-    }
-
-    // Playback Loop Default Dialog (Spec 33.1)
-    if (showLoopDialog) {
-        AlertDialog(
-            onDismissRequest = { showLoopDialog = false },
-            title = { Text("Default Repeat Mode", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(
-                        0 to "Repeat Off (Default)",
-                        1 to "Loop One (Seamless Single Item Repeat)",
-                        2 to "Loop All (Repeat Entire Queue / Folder)"
-                    ).forEach { (mode, label) ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    defaultLoopMode = mode
-                                    securityManager.defaultLoopMode = mode
-                                    showLoopDialog = false
-                                }
-                                .padding(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(
-                                selected = defaultLoopMode == mode,
-                                onClick = {
-                                    defaultLoopMode = mode
-                                    securityManager.defaultLoopMode = mode
-                                    showLoopDialog = false
-                                },
-                                colors = RadioButtonDefaults.colors(selectedColor = VaultEmerald)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(label, color = TextWhite, fontSize = 14.sp)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showLoopDialog = false }) {
-                    Text("Close", color = VaultEmerald)
-                }
-            },
-            containerColor = SurfaceCard
+            onDismiss = { showTrashRetentionDialog = false }
         )
     }
 }

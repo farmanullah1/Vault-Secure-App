@@ -48,4 +48,6 @@ object Haptics {
             v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         }
     }
+
+    fun heavy() = confirmStrong()
 }

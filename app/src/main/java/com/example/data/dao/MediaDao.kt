@@ -141,4 +141,10 @@ interface MediaDao {
 
     @Query("UPDATE vault_media SET partialHash = :hash WHERE id = :id")
     suspend fun updatePartialHash(id: Long, hash: String)
+
+    @Query("UPDATE vault_media SET tagsCsv = :tagsCsv WHERE id = :id")
+    suspend fun updateTags(id: Long, tagsCsv: String)
+
+    @Query("UPDATE vault_media SET tagsCsv = :tagsCsv WHERE id IN (:ids)")
+    suspend fun updateTagsForIds(ids: List<Long>, tagsCsv: String)
 }

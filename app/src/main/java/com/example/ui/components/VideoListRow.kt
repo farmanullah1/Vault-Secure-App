@@ -38,10 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.VaultMediaItem
-import com.example.ui.theme.DarkCarbon
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
-import com.example.ui.theme.VaultCyan
 import com.example.ui.theme.VaultEmerald
 import com.example.ui.thumbs.ThumbnailGenerator
 import com.example.ui.thumbs.ThumbnailImage
@@ -107,19 +106,21 @@ fun VideoListRow(
                     .padding(end = 8.dp)
                     .size(24.dp)
                     .clip(CircleShape)
-                    .background(if (isSelected) VaultEmerald else DarkCarbon.copy(alpha = 0.6f)),
+                    .background(if (isSelected) VColor.AccentSolid else Color.Black.copy(alpha = 0.55f)),
                 contentAlignment = Alignment.Center
             ) {
                 if (isSelected) {
                     Icon(
                         imageVector = Icons.Default.Check,
                         contentDescription = "Selected",
-                        tint = DarkCarbon,
+                        tint = Color.White,
                         modifier = Modifier.size(16.dp)
                     )
                 }
             }
         }
+
+        val mono = LocalMonoFontFamily.current
 
         // 112 x 63 Thumbnail box with duration pill and resume progress bar
         Box(
@@ -140,6 +141,7 @@ fun VideoListRow(
                     text = formatVideoDuration(durationMs),
                     color = Color.White,
                     fontSize = 10.sp,
+                    fontFamily = mono,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -213,7 +215,10 @@ fun VideoListRow(
                         color = VColor.AccentB,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
-                        style = MaterialTheme.typography.labelSmall
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = mono,
+                            fontFeatureSettings = "tnum"
+                        )
                     )
                 }
             }

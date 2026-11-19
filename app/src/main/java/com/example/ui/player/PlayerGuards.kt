@@ -17,11 +17,19 @@ import com.example.ui.components.TransientMessenger
  */
 class HeadphoneGuard(
     private val ctx: Context,
-    private val player: Player,
+    private val playerProvider: () -> Player?,
     private val messenger: TransientMessenger,
     private val enabled: () -> Boolean,
     private val onResetBoost: () -> Unit = {}
 ) {
+    constructor(
+        ctx: Context,
+        player: Player,
+        messenger: TransientMessenger,
+        enabled: () -> Boolean,
+        onResetBoost: () -> Unit = {}
+    ) : this(ctx, { player }, messenger, enabled, onResetBoost)
+
     private val am = ctx.getSystemService(AudioManager::class.java)
     private var hadExternal = hasExternalOutput()
 
@@ -59,8 +67,10 @@ class HeadphoneGuard(
     }
 
     private fun silence() {
-        player.pause()
-        player.volume = 0f
+        playerProvider()?.let { p ->
+            p.pause()
+            p.volume = 0f
+        }
         runCatching {
             am?.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0)
         }

@@ -2,6 +2,11 @@
     <!-- App & Disguise Titles -->
     <string name="app_name">SIM Service</string>
     <string name="sim_service_title">SIM Service</string>
+    <string name="disguise_title_sim">SIM Service</string>
+    <string name="disguise_title_calculator">Calculator</string>
+    <string name="disguise_title_notes">My Notes</string>
+    <string name="disguise_title_weather">Weather</string>
+    <string name="disguise_title_clock">Clock</string>
     <string name="vault_title">Private Vault</string>
 
     <!-- Cover Screen Carriers & Accessibility Labels -->

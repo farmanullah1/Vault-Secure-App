@@ -6,6 +6,7 @@ import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -13,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import com.example.security.PinSecurityManager
@@ -36,6 +38,11 @@ import com.example.ui.screens.DuplicatesScreen
 import com.example.ui.screens.IntruderLogsScreen
 import com.example.ui.screens.NoteViewerScreen
 import com.example.ui.screens.NotesCoverScreen
+import com.example.ui.screens.PdfViewerScreen
+import com.example.ui.screens.PhotoMarkupScreen
+import com.example.ui.screens.ClockCoverScreen
+import com.example.ui.screens.PhotoSlideshowScreen
+import com.example.ui.screens.WeatherCoverScreen
 
 class MainActivity : FragmentActivity() {
 
@@ -93,13 +100,6 @@ class MainActivity : FragmentActivity() {
         sensorManager = getSystemService(SENSOR_SERVICE) as? SensorManager
         accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
-        // Edge-to-edge system bar contrast
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            isAppearanceLightNavigationBars = false
-        }
-
-        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK))
         if (android.os.Build.VERSION.SDK_INT >= 28) {
             window.attributes = window.attributes.apply {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -115,15 +115,78 @@ class MainActivity : FragmentActivity() {
         }
 
         setContent {
-            com.example.ui.theme.VaultTheme {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    com.example.ui.components.LocalTransientMessenger provides viewModel.messenger
+            val activePalette by viewModel.activePalette.collectAsState()
+            val themeMode by viewModel.themeMode.collectAsState()
+            val coverThemePolicy by viewModel.coverThemePolicy.collectAsState()
+            val typographyStyle by viewModel.typographyStyle.collectAsState()
+            val highContrastDaylight by viewModel.highContrastDaylight.collectAsState()
+            val darkSurfaceStyle by viewModel.darkSurfaceStyle.collectAsState()
+            val lightSurfaceStyle by viewModel.lightSurfaceStyle.collectAsState()
+            val textScalePreset by viewModel.textScalePreset.collectAsState()
+            val scheduleStartMinutes by viewModel.scheduleStartMinutes.collectAsState()
+            val scheduleEndMinutes by viewModel.scheduleEndMinutes.collectAsState()
+            val ambientTintEnabled by viewModel.ambientTintEnabled.collectAsState()
+            val oledExtraDimPercent by viewModel.oledExtraDimPercent.collectAsState()
+            val perCoverPolicies by viewModel.perCoverPolicies.collectAsState()
+            val currentScreen by viewModel.currentScreen.collectAsState()
+            val isCoverScreen = currentScreen is Screen.SimCover ||
+                currentScreen is Screen.CalculatorCover ||
+                currentScreen is Screen.NotesCover ||
+                currentScreen is Screen.WeatherCover ||
+                currentScreen is Screen.ClockCover ||
+                currentScreen is Screen.PinEntry
+
+            val effectiveCoverPolicy = when (currentScreen) {
+                is Screen.SimCover -> perCoverPolicies[com.example.security.DisguiseMode.SIM_SERVICE] ?: coverThemePolicy
+                is Screen.CalculatorCover -> perCoverPolicies[com.example.security.DisguiseMode.CALCULATOR] ?: coverThemePolicy
+                is Screen.NotesCover -> perCoverPolicies[com.example.security.DisguiseMode.NOTES] ?: coverThemePolicy
+                is Screen.WeatherCover -> perCoverPolicies[com.example.security.DisguiseMode.WEATHER] ?: coverThemePolicy
+                is Screen.ClockCover -> perCoverPolicies[com.example.security.DisguiseMode.CLOCK] ?: coverThemePolicy
+                else -> coverThemePolicy
+            }
+
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.example.ui.theme.LocalVaultPalette provides activePalette,
+                com.example.ui.theme.LocalThemeMode provides themeMode,
+                com.example.ui.theme.LocalCoverThemePolicy provides effectiveCoverPolicy,
+                com.example.ui.theme.LocalTypographyStyle provides typographyStyle,
+                com.example.ui.theme.LocalDarkSurfaceStyle provides darkSurfaceStyle,
+                com.example.ui.theme.LocalLightSurfaceStyle provides lightSurfaceStyle,
+                com.example.ui.theme.LocalTextScalePreset provides textScalePreset,
+                com.example.ui.theme.LocalAmbientTintEnabled provides ambientTintEnabled,
+                com.example.ui.theme.LocalOledExtraDim provides oledExtraDimPercent,
+                com.example.ui.components.LocalTransientMessenger provides viewModel.messenger
+            ) {
+                com.example.ui.theme.VaultTheme(
+                    themeMode = themeMode,
+                    coverThemePolicy = effectiveCoverPolicy,
+                    isCoverScreen = isCoverScreen,
+                    highContrastDaylight = highContrastDaylight,
+                    typographyStyle = typographyStyle,
+                    darkSurfaceStyle = darkSurfaceStyle,
+                    lightSurfaceStyle = lightSurfaceStyle,
+                    textScalePreset = textScalePreset,
+                    scheduleStartMinutes = scheduleStartMinutes,
+                    scheduleEndMinutes = scheduleEndMinutes
                 ) {
-                    androidx.compose.foundation.layout.Box(
-                        modifier = Modifier.fillMaxSize()
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = com.example.ui.theme.VColor.Bg,
+                        contentColor = com.example.ui.theme.VColor.TextPrimary
                     ) {
-                        AppNavigation(viewModel = viewModel)
-                        com.example.ui.components.TransientHost(messenger = viewModel.messenger)
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            AppNavigation(viewModel = viewModel)
+                            com.example.ui.components.TransientHost(messenger = viewModel.messenger)
+                            if (oledExtraDimPercent > 0.01f) {
+                                androidx.compose.foundation.layout.Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color.Black.copy(alpha = oledExtraDimPercent.coerceIn(0f, 0.65f)))
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -242,6 +305,25 @@ fun AppNavigation(viewModel: VaultViewModel) {
             NotesCoverScreen(viewModel = viewModel)
         }
 
+        is Screen.WeatherCover -> {
+            WeatherCoverScreen(viewModel = viewModel)
+        }
+
+        is Screen.ClockCover -> {
+            ClockCoverScreen(
+                viewModel = viewModel,
+                onNavigateToPin = { viewModel.navigateTo(Screen.PinEntry) }
+            )
+        }
+
+        is Screen.PhotoSlideshow -> {
+            PhotoSlideshowScreen(
+                initialMediaId = screen.mediaId,
+                viewModel = viewModel,
+                onClose = { viewModel.navigateTo(Screen.VaultMain) }
+            )
+        }
+
         is Screen.VaultMain -> {
             VaultMainScreen(viewModel = viewModel)
         }
@@ -257,7 +339,17 @@ fun AppNavigation(viewModel: VaultViewModel) {
                 onToggleFavorite = { viewModel.toggleFavorite(it) },
                 onRestore = { mediaItem, treeUri ->
                     viewModel.restoreMedia(mediaItem, treeUri, deleteFromVault = false)
-                }
+                },
+                onMarkupPhoto = { item ->
+                    viewModel.navigateTo(Screen.PhotoMarkup(item.id))
+                },
+                onSanitizeExif = { item ->
+                    viewModel.sanitizePhoto(item) {}
+                },
+                onStartSlideshow = { mediaId ->
+                    viewModel.navigateTo(Screen.PhotoSlideshow(mediaId))
+                },
+                isWatermarkEnabled = viewModel.securityManager.isWatermarkEnabled
             )
         }
 
@@ -275,6 +367,10 @@ fun AppNavigation(viewModel: VaultViewModel) {
                     },
                     onSaveFullPlaybackPosition = { id, pos, dur ->
                         viewModel.savePlaybackPosition(id, pos, dur)
+                    },
+                    isWatermarkEnabled = viewModel.securityManager.isWatermarkEnabled,
+                    onSaveTrimmedClip = { clipItem, startMs, endMs, clipName ->
+                        viewModel.saveTrimmedVideoClip(clipItem, startMs, endMs, clipName)
                     }
                 )
             } else {
@@ -305,6 +401,27 @@ fun AppNavigation(viewModel: VaultViewModel) {
             }
         }
 
+        is Screen.PdfViewer -> {
+            val item = allMedia.find { it.id == screen.mediaId }
+            PdfViewerScreen(
+                item = item,
+                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.PhotoMarkup -> {
+            val item = allMedia.find { it.id == screen.mediaId }
+            PhotoMarkupScreen(
+                item = item,
+                onBack = { viewModel.navigateTo(Screen.PhotoViewer(screen.mediaId)) },
+                onSaveRedacted = { original, bitmap ->
+                    viewModel.saveRedactedPhoto(original, bitmap) { newId ->
+                        viewModel.navigateTo(Screen.PhotoViewer(newId))
+                    }
+                }
+            )
+        }
+
         is Screen.GalleryChecklist -> {
             GalleryChecklistScreen(
                 viewModel = viewModel,
@@ -328,6 +445,27 @@ fun AppNavigation(viewModel: VaultViewModel) {
 
         is Screen.Diagnostics -> {
             DiagnosticsScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.SecretWallet -> {
+            com.example.ui.screens.SecretWalletScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.PrivateCamera -> {
+            com.example.ui.screens.PrivateCameraScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.PrivateBrowser -> {
+            com.example.ui.screens.PrivateBrowserScreen(
                 viewModel = viewModel,
                 onBack = { viewModel.navigateTo(Screen.VaultMain) }
             )

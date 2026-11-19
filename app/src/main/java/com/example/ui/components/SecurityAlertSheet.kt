@@ -15,17 +15,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
@@ -36,28 +34,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.model.IntruderEventEntity
-import com.example.ui.theme.DangerRed
 import com.example.ui.theme.Dimens
-import com.example.ui.theme.PostAuthSheetBackground
-import com.example.ui.theme.TextDim
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
-import com.example.ui.theme.VaultDarkBackground
-import com.example.ui.theme.VaultOutline
-import com.example.ui.theme.VaultViolet
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.example.ui.theme.LocalVaultColors
+import com.example.ui.theme.VColor
+import com.example.ui.theme.VaultModalBottomSheet
+import com.example.ui.util.formatRelativeTime
 
 /**
  * Security Alert Sheet shown to the real owner after successful unlock if wrong attempts occurred.
- * Conforms strictly to Master Build Spec v3 (Section 32.4).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,24 +61,15 @@ fun SecurityAlertSheet(
 ) {
     if (unseenEvents.isEmpty()) return
 
+    val colors = LocalVaultColors.current
     val latestEvent = unseenEvents.first()
     val attemptCount = unseenEvents.size
-    val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy  hh:mm a", Locale.getDefault()) }
-    val formattedTime = remember(latestEvent.timestamp) { dateFormat.format(Date(latestEvent.timestamp)) }
+    val relativeTime = remember(latestEvent.timestamp) { formatRelativeTime(latestEvent.timestamp) }
 
-    ModalBottomSheet(
+    VaultModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = PostAuthSheetBackground,
-        shape = Dimens.shapeSheet,
-        dragHandle = {
-            Box(
-                modifier = Modifier
-                    .padding(vertical = Dimens.dragHandleMargin)
-                    .size(width = Dimens.dragHandleWidth, height = Dimens.dragHandleHeight)
-                    .background(Color(0xFF3A3C41), CircleShape)
-            )
-        },
+        containerColor = colors.postAuthSheetBackground,
         modifier = modifier
     ) {
         Column(
@@ -96,7 +77,6 @@ fun SecurityAlertSheet(
                 .fillMaxWidth()
                 .padding(horizontal = Dimens.dialogPadding, vertical = Dimens.space3)
         ) {
-            // Header: Warning Icon + Title
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Dimens.space3)
@@ -104,42 +84,41 @@ fun SecurityAlertSheet(
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .background(Color(0xFF2A1515), CircleShape)
-                        .border(Dimens.border1, DangerRed.copy(alpha = 0.5f), CircleShape),
+                        .background(colors.dangerContainer, CircleShape)
+                        .border(Dimens.border1, VColor.Danger.copy(alpha = 0.5f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.WarningAmber,
                         contentDescription = "Alert",
-                        tint = DangerRed,
+                        tint = VColor.Danger,
                         modifier = Modifier.size(24.dp)
                     )
                 }
 
                 Column {
                     Text(
-                        text = if (attemptCount == 1) "1 wrong attempt while you were away" else "$attemptCount wrong attempts while you were away",
-                        color = TextWhite,
+                        text = if (attemptCount == 1) "1 wrong unlock attempt noticed" else "$attemptCount wrong unlock attempts noticed",
+                        color = VColor.TextPrimary,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "Latest: $formattedTime  •  Via ${latestEvent.entryPoint}",
-                        color = TextMuted,
-                        fontSize = 13.sp
+                        text = "$relativeTime • Via ${latestEvent.entryPoint}",
+                        color = VColor.TextSecondary,
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
 
             Spacer(modifier = Modifier.height(Dimens.space4))
 
-            // Photo thumbnails (up to 3 photos)
             val photos = unseenEvents.mapNotNull { it.photoUri }.take(3)
             if (photos.isNotEmpty()) {
                 Text(
-                    text = "Captured Photos (${photos.size}):",
-                    color = TextDim,
-                    fontSize = 12.sp,
+                    text = "Captured Snapshots (${photos.size})",
+                    color = VColor.TextSecondary,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(Dimens.space2))
@@ -153,8 +132,8 @@ fun SecurityAlertSheet(
                             modifier = Modifier
                                 .size(width = 84.dp, height = 112.dp)
                                 .clip(Dimens.shapeThumbnail)
-                                .background(VaultDarkBackground)
-                                .border(Dimens.border1, VaultOutline, Dimens.shapeThumbnail)
+                                .background(VColor.Surface2)
+                                .border(Dimens.border1, VColor.Outline, Dimens.shapeThumbnail)
                         ) {
                             AsyncImage(
                                 model = photoUri,
@@ -169,18 +148,16 @@ fun SecurityAlertSheet(
                 Spacer(modifier = Modifier.height(Dimens.space4))
             }
 
-            // Action Buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Dimens.space2)
             ) {
-                // View Log button
                 Button(
                     onClick = {
                         onDismiss()
                         onViewLog()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = VaultViolet),
+                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
                     shape = Dimens.shapeButton,
                     modifier = Modifier
                         .weight(1f)
@@ -189,17 +166,17 @@ fun SecurityAlertSheet(
                     Icon(
                         imageVector = Icons.Default.Visibility,
                         contentDescription = null,
+                        tint = Color.White,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("View Log", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Review Log", color = Color.White, style = MaterialTheme.typography.labelLarge)
                 }
 
-                // Delete Photos button
                 OutlinedButton(
                     onClick = onDeletePhotos,
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = DangerRed),
-                    border = ButtonDefaults.outlinedButtonBorder.copy(brush = androidx.compose.ui.graphics.SolidColor(DangerRed.copy(alpha = 0.5f))),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = VColor.Danger),
+                    border = ButtonDefaults.outlinedButtonBorder.copy(brush = SolidColor(VColor.Danger.copy(alpha = 0.5f))),
                     shape = Dimens.shapeButton,
                     modifier = Modifier
                         .weight(1f)
@@ -211,22 +188,21 @@ fun SecurityAlertSheet(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Delete", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Clear", style = MaterialTheme.typography.labelLarge)
                 }
             }
 
             Spacer(modifier = Modifier.height(Dimens.space2))
 
-            // Dismiss Button
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E2024)),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.Surface3),
                 shape = Dimens.shapeButton,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(Dimens.buttonSecondaryHeight)
             ) {
-                Text("Dismiss", color = TextMuted, fontSize = 14.sp)
+                Text("Dismiss", color = VColor.TextSecondary, style = MaterialTheme.typography.labelLarge)
             }
 
             Spacer(modifier = Modifier.height(Dimens.space3))

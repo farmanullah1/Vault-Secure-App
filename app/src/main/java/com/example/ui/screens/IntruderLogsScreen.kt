@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -29,13 +28,9 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,26 +43,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
+import com.example.core.DiagLog
 import com.example.data.db.VaultDatabase
+import com.example.data.health.ErrorCategory
 import com.example.data.model.IntruderEventEntity
-import com.example.ui.theme.DangerRed
-import com.example.ui.theme.DarkCarbon
+import com.example.ui.components.VaultScreenScaffold
 import com.example.ui.theme.Dimens
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.TextDim
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
-import com.example.ui.theme.VaultDarkBackground
-import com.example.ui.theme.VaultEmerald
-import com.example.ui.theme.VaultOutline
+import com.example.ui.theme.VColor
 import com.example.viewmodel.VaultViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -75,9 +69,7 @@ import java.util.Locale
 
 /**
  * Intruder Logs Screen displaying recorded unauthorized access attempts with front-camera photos.
- * Conforms strictly to Master Build Spec v3 (Section 32.5).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IntruderLogsScreen(
     viewModel: VaultViewModel,
@@ -85,9 +77,10 @@ fun IntruderLogsScreen(
     modifier: Modifier = Modifier
 ) {
     val events by viewModel.allIntruderEvents.collectAsState()
+    val errorBanner by viewModel.errorBanner.collectAsState()
     val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy  hh:mm:ss a", Locale.getDefault()) }
     val coroutineScope = rememberCoroutineScope()
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val db = remember { VaultDatabase.getInstance(context) }
 
     var selectedPhotoForEnlarge by remember { mutableStateOf<String?>(null) }
@@ -100,53 +93,34 @@ fun IntruderLogsScreen(
         }
     }
 
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        containerColor = DarkCarbon,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Intruder Attempt Log",
-                        color = TextWhite,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 18.sp
+    VaultScreenScaffold(
+        title = "Intruder Attempt Log",
+        subtitle = if (events.isEmpty()) "No break-in attempts detected" else "${events.size} recorded event(s)",
+        onBack = onBack,
+        errorBanner = errorBanner,
+        onRetryError = viewModel::retryLastError,
+        onDismissError = viewModel::dismissError,
+        topActions = {
+            if (events.isNotEmpty()) {
+                IconButton(
+                    onClick = { viewModel.deleteIntruderPhotos() },
+                    modifier = Modifier
+                        .size(Dimens.Touch)
+                        .testTag("clear_intruder_logs_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteSweep,
+                        contentDescription = "Clear All Logs",
+                        tint = VColor.Danger
                     )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("intruder_back_button")) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextWhite
-                        )
-                    }
-                },
-                actions = {
-                    if (events.isNotEmpty()) {
-                        IconButton(
-                            onClick = {
-                                viewModel.deleteIntruderPhotos()
-                            },
-                            modifier = Modifier.testTag("clear_intruder_logs_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteSweep,
-                                contentDescription = "Clear All Logs",
-                                tint = DangerRed
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkCarbon)
-            )
+                }
+            }
         }
-    ) { padding ->
+    ) {
         if (events.isEmpty()) {
             Column(
-                modifier = Modifier
+                modifier = modifier
                     .fillMaxSize()
-                    .padding(padding)
                     .padding(Dimens.screenEdgeExpanded),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -155,43 +129,46 @@ fun IntruderLogsScreen(
                     modifier = Modifier
                         .size(80.dp)
                         .clip(CircleShape)
-                        .background(VaultEmerald.copy(alpha = 0.15f)),
+                        .background(VColor.AccentSolid.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Shield,
                         contentDescription = null,
-                        tint = VaultEmerald,
+                        tint = VColor.AccentSolid,
                         modifier = Modifier.size(40.dp)
                     )
                 }
                 Spacer(modifier = Modifier.height(Dimens.space4))
                 Text(
                     text = "No Intrusion Attempts",
-                    color = TextWhite,
+                    color = VColor.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
                 )
                 Spacer(modifier = Modifier.height(Dimens.space2))
                 Text(
                     text = "No unauthorized PIN entries or break-in attempts have been detected on this device.",
-                    color = TextMuted,
+                    color = VColor.TextSecondary,
                     fontSize = 14.sp,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    textAlign = TextAlign.Center
                 )
             }
         } else {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(Dimens.screenEdgeCompact),
+                modifier = modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = Dimens.EdgeMargin,
+                    end = Dimens.EdgeMargin,
+                    top = 12.dp,
+                    bottom = 32.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(Dimens.itemGapLarge)
             ) {
                 item {
                     Text(
                         text = "${events.size} unauthorized attempt(s) recorded:",
-                        color = DangerRed,
+                        color = VColor.Danger,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(bottom = Dimens.space1)
@@ -205,13 +182,24 @@ fun IntruderLogsScreen(
                         onPhotoClick = { uri -> selectedPhotoForEnlarge = uri },
                         onDeleteClick = {
                             coroutineScope.launch {
-                                event.photoUri?.let { uriStr ->
-                                    try {
-                                        val f = File(Uri.parse(uriStr).path ?: "")
-                                        if (f.exists()) f.delete()
-                                    } catch (e: Exception) { /* ignore */ }
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        event.photoUri?.let { uriStr ->
+                                            val f = File(Uri.parse(uriStr).path ?: "")
+                                            if (f.exists() && !f.delete()) {
+                                                DiagLog.w("Intruder", "Could not remove snapshot file")
+                                            }
+                                        }
+                                        db.intruderEventDao().deleteEvent(event.id)
+                                    }
+                                } catch (e: Exception) {
+                                    DiagLog.e("Intruder", "Failed deleting intruder entry", e)
+                                    viewModel.reportError(
+                                        title = "Could not delete intruder record",
+                                        message = e.message ?: "Unable to delete log entry.",
+                                        category = ErrorCategory.STORAGE
+                                    )
                                 }
-                                db.intruderEventDao().deleteEvent(event.id)
                             }
                         }
                     )
@@ -228,7 +216,7 @@ fun IntruderLogsScreen(
                     .fillMaxWidth()
                     .clip(Dimens.shapeDialog)
                     .background(Color.Black)
-                    .border(Dimens.border1, VaultOutline, Dimens.shapeDialog)
+                    .border(Dimens.border1, VColor.Outline, Dimens.shapeDialog)
             ) {
                 AsyncImage(
                     model = photoUri,
@@ -244,6 +232,8 @@ fun IntruderLogsScreen(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(Dimens.space2)
+                        .size(Dimens.Touch)
+                        .background(Color.Black.copy(alpha = 0.55f), CircleShape)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -266,8 +256,8 @@ fun IntruderEventCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = Dimens.shapeCard,
-        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-        border = androidx.compose.foundation.BorderStroke(Dimens.border1, VaultOutline)
+        colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+        border = androidx.compose.foundation.BorderStroke(Dimens.border1, VColor.Outline)
     ) {
         Row(
             modifier = Modifier
@@ -275,14 +265,13 @@ fun IntruderEventCard(
                 .padding(Dimens.cardPadding),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Photo thumbnail or warning badge
             if (event.photoUri != null) {
                 Box(
                     modifier = Modifier
                         .size(width = 60.dp, height = 76.dp)
                         .clip(Dimens.shapeThumbnail)
-                        .background(VaultDarkBackground)
-                        .border(Dimens.border1, VaultOutline, Dimens.shapeThumbnail)
+                        .background(VColor.Surface2)
+                        .border(Dimens.border1, VColor.Outline, Dimens.shapeThumbnail)
                         .clickable { onPhotoClick(event.photoUri) }
                 ) {
                     AsyncImage(
@@ -297,13 +286,13 @@ fun IntruderEventCard(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(DangerRed.copy(alpha = 0.15f)),
+                        .background(VColor.Danger.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.WarningAmber,
                         contentDescription = null,
-                        tint = DangerRed,
+                        tint = VColor.Danger,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -315,19 +304,19 @@ fun IntruderEventCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "Failed Attempt #${event.attemptNumber}",
-                        color = TextWhite,
+                        color = VColor.TextPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Spacer(modifier = Modifier.width(Dimens.space2))
                     Box(
                         modifier = Modifier
-                            .background(Color(0xFF262E3D), Dimens.shapeChip)
+                            .background(VColor.Surface2, Dimens.shapeChip)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = event.entryPoint,
-                            color = TextMuted,
+                            color = VColor.TextSecondary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -336,29 +325,32 @@ fun IntruderEventCard(
                 Spacer(modifier = Modifier.height(Dimens.space1))
                 Text(
                     text = dateFormat.format(Date(event.timestamp)),
-                    color = TextMuted,
+                    color = VColor.TextSecondary,
                     fontSize = 12.sp
                 )
                 if (event.photoUri != null) {
                     Text(
                         text = "Front camera photo captured (Tap to enlarge)",
-                        color = VaultEmerald,
+                        color = VColor.AccentSolid,
                         fontSize = 11.sp
                     )
                 } else {
                     Text(
                         text = "No photo (Camera permission or threshold)",
-                        color = TextDim,
+                        color = VColor.TextTertiary,
                         fontSize = 11.sp
                     )
                 }
             }
 
-            IconButton(onClick = onDeleteClick) {
+            IconButton(
+                onClick = onDeleteClick,
+                modifier = Modifier.size(Dimens.Touch)
+            ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = "Delete entry",
-                    tint = TextDim,
+                    tint = VColor.TextTertiary,
                     modifier = Modifier.size(20.dp)
                 )
             }

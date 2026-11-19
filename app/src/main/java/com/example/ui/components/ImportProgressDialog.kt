@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -15,6 +16,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -22,12 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.data.repository.ImportProgress
-import com.example.ui.theme.DarkCarbon
-import com.example.ui.theme.SurfaceBorder
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
-import com.example.ui.theme.VaultEmerald
+import com.example.ui.theme.Dimens
+import com.example.ui.theme.VColor
 
 @Composable
 fun ImportProgressDialog(
@@ -44,8 +43,8 @@ fun ImportProgressDialog(
                 .fillMaxWidth()
                 .padding(16.dp),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-            border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
+            colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+            border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
         ) {
             Column(
                 modifier = Modifier
@@ -57,7 +56,7 @@ fun ImportProgressDialog(
                     text = if (progress.isFinished) "Import Complete" else "Securing Media Files...",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextWhite
+                    color = VColor.TextPrimary
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -66,7 +65,7 @@ fun ImportProgressDialog(
                     Text(
                         text = "Successfully imported ${progress.total} files into private storage with .nomedia protection.",
                         fontSize = 13.sp,
-                        color = TextMuted,
+                        color = VColor.TextSecondary,
                         modifier = Modifier.padding(bottom = 16.dp)
                     )
                 } else {
@@ -74,14 +73,14 @@ fun ImportProgressDialog(
                         text = "Processing ${progress.current} of ${progress.total}",
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,
-                        color = VaultEmerald
+                        color = VColor.AccentSolid
                     )
 
                     if (progress.currentFileName.isNotEmpty()) {
                         Text(
                             text = progress.currentFileName,
                             fontSize = 12.sp,
-                            color = TextMuted,
+                            color = VColor.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
@@ -95,8 +94,8 @@ fun ImportProgressDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(8.dp),
-                        color = VaultEmerald,
-                        trackColor = DarkCarbon,
+                        color = VColor.AccentSolid,
+                        trackColor = VColor.Surface3,
                     )
                 }
 
@@ -105,12 +104,17 @@ fun ImportProgressDialog(
                 if (progress.isFinished) {
                     Button(
                         onClick = onDismiss,
-                        colors = ButtonDefaults.buttonColors(containerColor = VaultEmerald),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VColor.AccentSolid,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(Dimens.RadiusButton),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .heightIn(min = Dimens.Touch)
                             .testTag("import_done_button")
                     ) {
-                        Text("Done", color = DarkCarbon, fontWeight = FontWeight.Bold)
+                        Text("Done", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }

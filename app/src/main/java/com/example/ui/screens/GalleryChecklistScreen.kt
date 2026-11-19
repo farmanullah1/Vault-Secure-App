@@ -5,11 +5,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cached
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDone
@@ -29,35 +30,25 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.DarkCarbon
-import com.example.ui.theme.DangerRed
-import com.example.ui.theme.SurfaceBorder
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.SurfaceElevated
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
-import com.example.ui.theme.VaultEmerald
+import com.example.ui.components.VaultScreenScaffold
+import com.example.ui.theme.Dimens
+import com.example.ui.theme.VColor
 import com.example.viewmodel.VaultViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GalleryChecklistScreen(
     viewModel: VaultViewModel,
@@ -65,35 +56,32 @@ fun GalleryChecklistScreen(
 ) {
     BackHandler { onBack() }
     val hasNoMedia by viewModel.hasNoMedia.collectAsState()
+    val errorBanner by viewModel.errorBanner.collectAsState()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Gallery Visibility Checklist", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TextWhite) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("checklist_back_button")) {
-                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = TextWhite)
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceElevated)
-            )
-        },
-        containerColor = DarkCarbon
-    ) { innerPadding ->
+    VaultScreenScaffold(
+        title = "Gallery Visibility Checklist",
+        subtitle = "Hide vault folders from system pickers",
+        onBack = onBack,
+        errorBanner = errorBanner,
+        onRetryError = viewModel::retryLastError,
+        onDismissError = viewModel::dismissError
+    ) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = Dimens.EdgeMargin,
+                end = Dimens.EdgeMargin,
+                top = 12.dp,
+                bottom = 32.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Transparency Banner
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                    border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
+                    shape = RoundedCornerShape(Dimens.RadiusCard),
+                    colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+                    border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),
@@ -102,7 +90,7 @@ fun GalleryChecklistScreen(
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = VaultEmerald,
+                            tint = VColor.AccentSolid,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
@@ -111,12 +99,12 @@ fun GalleryChecklistScreen(
                                 text = "How Media Hiding Works",
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = TextWhite
+                                color = VColor.TextPrimary
                             )
                             Text(
                                 text = "A .nomedia file tells Android's MediaStore indexer (used by Google Photos, WhatsApp, and Instagram pickers) to ignore the folder. It hides files from gallery feeds, but does not encrypt files on disk.",
                                 fontSize = 13.sp,
-                                color = TextMuted,
+                                color = VColor.TextSecondary,
                                 modifier = Modifier.padding(top = 4.dp)
                             )
                         }
@@ -124,7 +112,6 @@ fun GalleryChecklistScreen(
                 }
             }
 
-            // Step 1: Live .nomedia status
             item {
                 ChecklistCard(
                     stepNumber = "1",
@@ -141,17 +128,22 @@ fun GalleryChecklistScreen(
                         {
                             Button(
                                 onClick = { viewModel.ensureNoMedia() },
-                                colors = ButtonDefaults.buttonColors(containerColor = VaultEmerald),
-                                modifier = Modifier.padding(top = 8.dp)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = VColor.AccentSolid,
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .padding(top = 10.dp)
+                                    .heightIn(min = 48.dp)
                             ) {
-                                Text("Create .nomedia Now", color = DarkCarbon, fontWeight = FontWeight.Bold)
+                                Text("Create .nomedia Now", fontWeight = FontWeight.Bold)
                             }
                         }
                     } else null
                 )
             }
 
-            // Step 2: Restart phone
             item {
                 ChecklistCard(
                     stepNumber = "2",
@@ -163,7 +155,6 @@ fun GalleryChecklistScreen(
                 )
             }
 
-            // Step 3: Cache clearing
             item {
                 ChecklistCard(
                     stepNumber = "3",
@@ -175,7 +166,6 @@ fun GalleryChecklistScreen(
                 )
             }
 
-            // Step 4: Cloud backup
             item {
                 ChecklistCard(
                     stepNumber = "4",
@@ -187,7 +177,6 @@ fun GalleryChecklistScreen(
                 )
             }
 
-            // Step 5: Verification in third-party pickers
             item {
                 ChecklistCard(
                     stepNumber = "5",
@@ -197,10 +186,6 @@ fun GalleryChecklistScreen(
                     statusText = "Final Check",
                     isSuccess = true
                 )
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -216,11 +201,12 @@ fun ChecklistCard(
     isSuccess: Boolean,
     actionButton: (@Composable () -> Unit)? = null
 ) {
+    val accent = if (isSuccess) VColor.AccentSolid else VColor.Danger
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-        border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
+        shape = RoundedCornerShape(Dimens.RadiusCard),
+        colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
     ) {
         Column(
             modifier = Modifier
@@ -232,18 +218,18 @@ fun ChecklistCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Box(
                         modifier = Modifier
                             .size(32.dp)
                             .clip(CircleShape)
-                            .background(if (isSuccess) VaultEmerald.copy(alpha = 0.2f) else DangerRed.copy(alpha = 0.2f)),
+                            .background(accent.copy(alpha = 0.2f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = stepNumber,
                             fontWeight = FontWeight.Bold,
-                            color = if (isSuccess) VaultEmerald else DangerRed,
+                            color = accent,
                             fontSize = 14.sp
                         )
                     }
@@ -252,21 +238,23 @@ fun ChecklistCard(
                         text = title,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextWhite
+                        color = VColor.TextPrimary
                     )
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(DarkCarbon)
+                        .background(VColor.Surface2)
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = statusText,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
-                        color = if (isSuccess) VaultEmerald else DangerRed
+                        color = accent
                     )
                 }
             }
@@ -276,7 +264,7 @@ fun ChecklistCard(
             Text(
                 text = description,
                 fontSize = 13.sp,
-                color = TextMuted,
+                color = VColor.TextSecondary,
                 lineHeight = 18.sp
             )
 

@@ -32,10 +32,7 @@ import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.example.data.model.VaultMediaItem
-import com.example.ui.theme.DarkCarbon
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.VaultCyan
-import com.example.ui.theme.VaultEmerald
+import com.example.ui.theme.VColor
 
 /**
  * Fallback typed icon tile when thumbnails are hidden or fail to load.
@@ -45,7 +42,7 @@ fun TypeIconTile(mediaType: String, fileName: String, modifier: Modifier = Modif
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(DarkCarbon),
+            .background(VColor.Surface2),
         contentAlignment = Alignment.Center
     ) {
         val icon = when (mediaType) {
@@ -55,9 +52,9 @@ fun TypeIconTile(mediaType: String, fileName: String, modifier: Modifier = Modif
             else -> Icons.Default.Image
         }
         val tint = when (mediaType) {
-            "VIDEO" -> VaultCyan
-            "PHOTO" -> VaultEmerald
-            else -> TextMuted
+            "VIDEO" -> VColor.AccentB
+            "PHOTO" -> VColor.AccentSolid
+            else -> VColor.TextSecondary
         }
         Icon(
             imageVector = icon,
@@ -120,11 +117,11 @@ fun ThumbnailImage(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(DarkCarbon),
+                            .background(VColor.Surface2),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
-                            color = VaultCyan.copy(alpha = 0.5f),
+                            color = VColor.AccentB.copy(alpha = 0.6f),
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(18.dp)
                         )

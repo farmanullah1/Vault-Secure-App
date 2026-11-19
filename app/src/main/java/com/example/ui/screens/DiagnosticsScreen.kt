@@ -2,34 +2,29 @@ package com.example.ui.screens
 
 import android.content.Intent
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -37,17 +32,14 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,26 +48,23 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.core.DiagLog
 import com.example.core.SafeMode
-import com.example.ui.theme.DarkCarbon
-import com.example.ui.theme.DangerRed
-import com.example.ui.theme.SurfaceBorder
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.TextDim
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
+import com.example.data.health.ErrorCategory
+import com.example.ui.components.StorageAnalyzerCard
+import com.example.ui.components.VaultScreenScaffold
+import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
-import com.example.ui.theme.VaultEmerald
+import com.example.ui.util.Haptics
 import com.example.ui.util.formatFileSize
 import com.example.viewmodel.VaultViewModel
 import kotlinx.coroutines.Dispatchers
@@ -87,23 +76,27 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Diagnostics & System Logs Screen conforming to Spec 04 §X-02, §X-06 and Spec 06 §S7.
- * - In-memory scrubbed log buffer (no names, URIs, or PINs)
- * - Hardware, OS, app version and storage metrics
- * - PRAGMA integrity_check runner
- * - Database backup inspection and restoration
- * - Log file exporter via SAF CreateDocument
- * - Safe mode controller
+ * Health, Storage & Diagnostics Screen.
+ * - Storage breakdown chart (`StorageAnalyzerCard`)
+ * - Interactive Vault Health Check & Corrupted File Recovery (`VaultHealthAuditor`)
+ * - PRAGMA integrity_check runner + Rolling backup restoration
+ * - Scrubbed diagnostic ring buffer + SAF export
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiagnosticsScreen(
     viewModel: VaultViewModel,
     onBack: () -> Unit
 ) {
+    BackHandler { onBack() }
+
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val allMedia by viewModel.allMedia.collectAsState()
+    val storageBreakdown by viewModel.storageBreakdown.collectAsState()
+    val healthReport by viewModel.healthReport.collectAsState()
+    val isAuditingHealth by viewModel.isAuditingHealth.collectAsState()
+    val lastRepairResult by viewModel.lastRepairResult.collectAsState()
+    val errorBanner by viewModel.errorBanner.collectAsState()
 
     var integrityResult by remember { mutableStateOf<String?>(null) }
     var isCheckingIntegrity by remember { mutableStateOf(false) }
@@ -112,6 +105,12 @@ fun DiagnosticsScreen(
 
     val dbFile = remember { context.getDatabasePath("sim_vault_database.db") }
     val backups = remember { viewModel.dbGuard.backups() }
+
+    LaunchedEffect(Unit) {
+        if (healthReport == null) {
+            viewModel.runVaultHealthCheck()
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/plain")
@@ -123,87 +122,67 @@ fun DiagnosticsScreen(
                     runCatching {
                         context.contentResolver.openOutputStream(uri)?.use { stream ->
                             stream.write(DiagLog.text().toByteArray(Charsets.UTF_8))
-                        }
+                        } ?: error("Output stream unavailable")
                     }
                 }
                 isExporting = false
                 if (result.isSuccess) {
                     viewModel.messenger.show("Diagnostic log exported")
                 } else {
-                    viewModel.messenger.show("Couldn't save the log")
+                    DiagLog.e("Diag", "Export failed", result.exceptionOrNull())
+                    viewModel.reportError(
+                        title = "Log export failed",
+                        message = result.exceptionOrNull()?.message ?: "Couldn't write diagnostic file.",
+                        category = ErrorCategory.BACKUP
+                    )
                 }
             }
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Diagnostics",
-                            color = TextWhite,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "System health, integrity & scrubbed logs",
-                            color = TextDim,
-                            fontSize = 12.sp
-                        )
-                    }
+    VaultScreenScaffold(
+        title = "Health & Diagnostics",
+        subtitle = "Storage, file recovery & scrubbed logs",
+        onBack = onBack,
+        errorBanner = errorBanner,
+        onRetryError = viewModel::retryLastError,
+        onDismissError = viewModel::dismissError,
+        topActions = {
+            IconButton(
+                onClick = {
+                    exportLauncher.launch("vault-diagnostics-${System.currentTimeMillis()}.txt")
                 },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("diagnostics_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = TextWhite
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            exportLauncher.launch("vault-diagnostics-${System.currentTimeMillis()}.txt")
-                        },
-                        modifier = Modifier.testTag("export_log_top_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.FileDownload,
-                            contentDescription = "Export Log",
-                            tint = VaultEmerald
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = DarkCarbon)
-            )
-        },
-        containerColor = DarkCarbon
-    ) { paddingValues ->
+                enabled = !isExporting,
+                modifier = Modifier
+                    .size(Dimens.Touch)
+                    .testTag("export_log_top_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.FileDownload,
+                    contentDescription = "Export Diagnostic Log",
+                    tint = VColor.AccentSolid
+                )
+            }
+        }
+    ) {
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = Dimens.EdgeMargin,
+                end = Dimens.EdgeMargin,
+                top = 12.dp,
+                bottom = 32.dp
+            ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Safe Mode Warning / Banner (if active)
             if (SafeMode.active) {
                 item {
                     Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 8.dp),
-                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(Dimens.RadiusCard),
                         colors = CardDefaults.cardColors(containerColor = VColor.Warning.copy(alpha = 0.15f)),
-                        border = CardDefaults.outlinedCardBorder().copy(
-                            brush = androidx.compose.ui.graphics.SolidColor(VColor.Warning)
-                        )
+                        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Warning))
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -211,7 +190,7 @@ fun DiagnosticsScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "Safe Mode is Active",
-                                    color = TextWhite,
+                                    color = VColor.TextPrimary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp
                                 )
@@ -219,18 +198,158 @@ fun DiagnosticsScreen(
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "Background scanning, heavy thumbnail jobs, and player extras are temporarily paused to prevent crash loops.",
-                                color = TextMuted,
+                                color = VColor.TextSecondary,
                                 fontSize = 13.sp
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
                                 onClick = { viewModel.exitSafeMode() },
                                 colors = ButtonDefaults.buttonColors(containerColor = VColor.Warning),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.fillMaxWidth()
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                             ) {
                                 Text("Exit Safe Mode", color = Color.Black, fontWeight = FontWeight.Bold)
                             }
+                        }
+                    }
+                }
+            }
+
+            // Storage Breakdown Card
+            item {
+                StorageAnalyzerCard(breakdown = storageBreakdown)
+            }
+
+            // Interactive Vault Health Check & Corrupted File Recovery
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("vault_health_card"),
+                    shape = RoundedCornerShape(Dimens.RadiusCard),
+                    colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+                    border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
+                ) {
+                    Column(modifier = Modifier.padding(Dimens.cardPadding)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.HealthAndSafety,
+                                    contentDescription = null,
+                                    tint = if (healthReport?.isHealthy != false) VColor.Success else VColor.Warning,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "Vault Health & File Recovery",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = VColor.TextPrimary
+                                    )
+                                    Text(
+                                        text = "Detects broken URIs, 0-byte items & .nomedia shield",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = VColor.TextSecondary
+                                    )
+                                }
+                            }
+                            Button(
+                                onClick = {
+                                    Haptics.tick()
+                                    viewModel.runVaultHealthCheck()
+                                },
+                                enabled = !isAuditingHealth,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = VColor.AccentSolid,
+                                    contentColor = Color.White
+                                ),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .heightIn(min = Dimens.Touch)
+                                    .testTag("run_health_check_button")
+                            ) {
+                                if (isAuditingHealth) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        color = Color.White,
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Text("Scan", fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                        }
+
+                        healthReport?.let { report ->
+                            Spacer(modifier = Modifier.height(12.dp))
+                            MetricRow("Items Inspected", "${report.scannedCount} active")
+                            MetricRow("Broken / Unreadable URIs", "${report.brokenUriIds.size}")
+                            MetricRow("Zero-Byte / Corrupted Files", "${report.zeroByteIds.size}")
+                            MetricRow("Stale Trash Items", "${report.staleTrashCount}")
+                            MetricRow("Gallery .nomedia Shield", if (report.missingNoMedia) "Missing" else "Protected")
+                            MetricRow("Database Integrity", if (report.dbIntegrityOk) "Verified OK" else "Needs Repair")
+                            MetricRow("Thumbnail Cache", formatFileSize(report.thumbnailCacheBytes))
+
+                            val repairNeeded = !report.isHealthy || report.staleTrashCount > 0
+                            if (repairNeeded) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Button(
+                                    onClick = {
+                                        Haptics.tick()
+                                        viewModel.repairVaultHealthIssues()
+                                    },
+                                    enabled = !isAuditingHealth,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = VColor.Warning,
+                                        contentColor = Color.Black
+                                    ),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("repair_health_button")
+                                ) {
+                                    Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Repair & Clean Corrupted Records", fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        imageVector = Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = VColor.Success,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "All vault files and index pointers passed verification.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = VColor.Success,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+
+                        lastRepairResult?.let { repaired ->
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "Last repair: removed ${repaired.removedBrokenEntries} broken entry(s), purged ${repaired.purgedStaleTrash} expired trash item(s), cleared ${formatFileSize(repaired.clearedThumbCacheBytes)} cache.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = VColor.TextSecondary
+                            )
                         }
                     }
                 }
@@ -242,20 +361,17 @@ fun DiagnosticsScreen(
                     text = "SYSTEM & VAULT STATUS",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextDim,
-                    letterSpacing = 1.sp,
-                    modifier = Modifier.padding(top = 8.dp)
+                    color = VColor.TextTertiary,
+                    letterSpacing = 1.sp
                 )
             }
 
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                    border = CardDefaults.outlinedCardBorder().copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder)
-                    )
+                    shape = RoundedCornerShape(Dimens.RadiusCard),
+                    colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+                    border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         MetricRow("Application", "Private Vault 1.0 (${BuildConfig.VERSION_CODE})")
@@ -272,10 +388,10 @@ fun DiagnosticsScreen(
             // Database Integrity & Maintenance
             item {
                 Text(
-                    text = "DATABASE INTEGRITY & REPAIR",
+                    text = "DATABASE INTEGRITY & BACKUPS",
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextDim,
+                    color = VColor.TextTertiary,
                     letterSpacing = 1.sp
                 )
             }
@@ -283,11 +399,9 @@ fun DiagnosticsScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                    border = CardDefaults.outlinedCardBorder().copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder)
-                    )
+                    shape = RoundedCornerShape(Dimens.RadiusCard),
+                    colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+                    border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(
@@ -298,18 +412,20 @@ fun DiagnosticsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "SQLite Integrity Check",
-                                    color = TextWhite,
+                                    color = VColor.TextPrimary,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium
                                 )
                                 Text(
                                     text = "Runs PRAGMA integrity_check to audit table coherence",
-                                    color = TextMuted,
+                                    color = VColor.TextSecondary,
                                     fontSize = 12.sp
                                 )
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
                             Button(
                                 onClick = {
+                                    Haptics.tick()
                                     scope.launch {
                                         isCheckingIntegrity = true
                                         val ok = withContext(Dispatchers.IO) {
@@ -319,18 +435,20 @@ fun DiagnosticsScreen(
                                         integrityResult = if (ok) "Database is OK" else "Database needs repair"
                                     }
                                 },
-                                colors = ButtonDefaults.buttonColors(containerColor = SurfaceBorder),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.testTag("check_db_integrity_button")
+                                colors = ButtonDefaults.buttonColors(containerColor = VColor.Surface3),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .heightIn(min = Dimens.Touch)
+                                    .testTag("check_db_integrity_button")
                             ) {
                                 if (isCheckingIntegrity) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(16.dp),
-                                        color = TextWhite,
+                                        color = VColor.TextPrimary,
                                         strokeWidth = 2.dp
                                     )
                                 } else {
-                                    Text("Run Audit", color = TextWhite, fontSize = 12.sp)
+                                    Text("Run Audit", color = VColor.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -342,13 +460,13 @@ fun DiagnosticsScreen(
                                 Icon(
                                     imageVector = if (isOk) Icons.Default.CheckCircle else Icons.Default.Warning,
                                     contentDescription = null,
-                                    tint = if (isOk) VaultEmerald else DangerRed,
+                                    tint = if (isOk) VColor.AccentSolid else VColor.Danger,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = result,
-                                    color = if (isOk) VaultEmerald else DangerRed,
+                                    color = if (isOk) VColor.AccentSolid else VColor.Danger,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -358,13 +476,13 @@ fun DiagnosticsScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = "Database Backups",
-                            color = TextWhite,
+                            color = VColor.TextPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
                             text = "Rolling automated snapshots created prior to database schema migrations",
-                            color = TextMuted,
+                            color = VColor.TextSecondary,
                             fontSize = 12.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -372,7 +490,7 @@ fun DiagnosticsScreen(
                         if (backups.isEmpty()) {
                             Text(
                                 text = "No local rolling backups available yet.",
-                                color = TextDim,
+                                color = VColor.TextTertiary,
                                 fontSize = 12.sp,
                                 modifier = Modifier.padding(vertical = 4.dp)
                             )
@@ -388,14 +506,17 @@ fun DiagnosticsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(formattedDate, color = TextWhite, fontSize = 13.sp)
-                                        Text(formatFileSize(file.length()), color = TextDim, fontSize = 11.sp)
+                                        Text(formattedDate, color = VColor.TextPrimary, fontSize = 13.sp)
+                                        Text(formatFileSize(file.length()), color = VColor.TextTertiary, fontSize = 11.sp)
                                     }
                                     OutlinedButton(
                                         onClick = { backupToRestore = file },
-                                        shape = RoundedCornerShape(8.dp)
+                                        shape = RoundedCornerShape(8.dp),
+                                        border = BorderStroke(1.dp, VColor.OutlineStrong),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = VColor.AccentSolid),
+                                        modifier = Modifier.heightIn(min = Dimens.Touch)
                                     ) {
-                                        Text("Restore", color = VaultEmerald, fontSize = 12.sp)
+                                        Text("Restore", color = VColor.AccentSolid, fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -404,7 +525,7 @@ fun DiagnosticsScreen(
                 }
             }
 
-            // In-Memory Ring Buffer Log (Spec 04 §X-02, Spec 06 §S7)
+            // In-Memory Ring Buffer Log
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -415,17 +536,18 @@ fun DiagnosticsScreen(
                         text = "DIAGNOSTIC LOG (SCRUBBED)",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextDim,
+                        color = VColor.TextTertiary,
                         letterSpacing = 1.sp
                     )
                     TextButton(
                         onClick = {
                             exportLauncher.launch("vault-log.txt")
-                        }
+                        },
+                        modifier = Modifier.heightIn(min = Dimens.Touch)
                     ) {
-                        Icon(Icons.Default.FileDownload, contentDescription = null, tint = VaultEmerald, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.FileDownload, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Export Log", color = VaultEmerald, fontSize = 12.sp)
+                        Text("Export Log", color = VColor.AccentSolid, fontSize = 12.sp)
                     }
                 }
             }
@@ -433,37 +555,34 @@ fun DiagnosticsScreen(
             item {
                 val lines = remember { DiagLog.snapshot().takeLast(120).reversed() }
                 Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 24.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                    border = CardDefaults.outlinedCardBorder().copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder)
-                    )
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(Dimens.RadiusCard),
+                    colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+                    border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
                         Text(
                             text = "Ring buffer contains up to 500 recent events. All URIs, absolute paths, and secrets are stripped.",
-                            color = TextDim,
+                            color = VColor.TextTertiary,
                             fontSize = 11.sp,
                             modifier = Modifier.padding(bottom = 8.dp)
                         )
+                        val mono = LocalMonoFontFamily.current
                         if (lines.isEmpty()) {
                             Text(
                                 text = "Log buffer is currently empty.",
-                                color = TextMuted,
+                                color = VColor.TextSecondary,
                                 fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = mono,
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
                         } else {
                             lines.forEach { line ->
                                 Text(
                                     text = line,
-                                    color = TextMuted,
+                                    color = VColor.TextSecondary,
                                     fontSize = 11.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = mono,
                                     lineHeight = 16.sp,
                                     modifier = Modifier.padding(vertical = 2.dp)
                                 )
@@ -482,14 +601,14 @@ fun DiagnosticsScreen(
             title = {
                 Text(
                     text = "Restore Database Backup?",
-                    color = TextWhite,
+                    color = VColor.TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = "Library data returns to the selected snapshot. Current library pointers and tags will be replaced. The app will restart immediately.",
-                    color = TextMuted,
+                    color = VColor.TextSecondary,
                     fontSize = 14.sp
                 )
             },
@@ -505,21 +624,32 @@ fun DiagnosticsScreen(
                                 Runtime.getRuntime().exit(0)
                             }
                         } else {
-                            viewModel.messenger.show("Couldn't restore backup")
+                            viewModel.reportError(
+                                title = "Backup restore failed",
+                                message = "Selected backup file could not be verified or restored.",
+                                category = ErrorCategory.BACKUP
+                            )
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = DangerRed),
-                    shape = RoundedCornerShape(8.dp)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VColor.Danger,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
                     Text("Restore & Restart", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { backupToRestore = null }) {
-                    Text("Cancel", color = TextWhite)
+                TextButton(
+                    onClick = { backupToRestore = null },
+                    modifier = Modifier.heightIn(min = Dimens.Touch)
+                ) {
+                    Text("Cancel", color = VColor.TextPrimary)
                 }
             },
-            containerColor = SurfaceCard
+            containerColor = VColor.Surface1
         )
     }
 }
@@ -533,7 +663,13 @@ private fun MetricRow(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, color = TextMuted, fontSize = 13.sp)
-        Text(text = value, color = TextWhite, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(text = label, color = VColor.TextSecondary, fontSize = 13.sp)
+        Text(
+            text = value,
+            color = VColor.TextPrimary,
+            fontSize = 13.sp,
+            fontFamily = LocalMonoFontFamily.current,
+            fontWeight = FontWeight.Medium
+        )
     }
 }

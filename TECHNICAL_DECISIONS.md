@@ -99,3 +99,36 @@ Direct filesystem paths on modern Android (API 30+) are heavily restricted by Sc
 - **Source Filter Chips**: UI provides horizontal filter chips (`All Sources`, `new`, `new2`) allowing users to isolate items by import source.
 - **Duration Indexing**: Room column `durationMs` is indexed for instantaneous range filtering and duration badge display.
 - **Scroll Position Retention (R-09)**: `ScrollStore` preserves list/grid scroll offsets and first visible item indices across navigation to/from `VideoPlayerScreen` and between tabs, cleared safely upon vault lock.
+
+---
+
+## 6. Reliability, UX Polish & Extras Architecture (Phases R9–R11)
+
+### 6.1 Duplicate Detection Engine (§X-E)
+- Two-stage verification: SQL exact-size collision query (`sizeBytes > 0 AND isTrash = 0 GROUP BY sizeBytes HAVING COUNT(*) > 1`) followed by partial SHA-256 hashing (head 1MB + tail 1MB + byte count).
+- Room column `partialHash` caches hashes to prevent redundant I/O on re-scan.
+- Dedicated `DuplicatesScreen.kt` with grouped cards, keep-oldest/newest chips, batch resolution, and 4.0s Undo popup via `TransientMessenger`.
+
+### 6.2 Diagnostic & Safe Mode Architecture (§X-A, §X-B)
+- `CrashGuard`: sliding-window crash detector enters Safe Mode upon 3 uncaught crashes in 2 minutes.
+- `DiagLog`: 500-entry in-memory ring-buffer logger defensively sanitizes all URIs (`content://`, `file://`), absolute paths (`/storage/`), and sensitive parameters before display or text export.
+- `DbGuard`: SQLite `PRAGMA integrity_check` audit runner and rolling backup restorer.
+
+### 6.3 Storage Watcher & SD Card Resilience (§X-C)
+- Continuous monitoring of volume availability and tree URI accessibility.
+- Non-blocking offline state with a prominent card banner offering a `Retry` action upon re-insertion without crashing or UI freeze.
+
+### 6.4 Library Backup & Privacy Guarantee (§X-F)
+- GZIP-compressed JSON archive created strictly using Android SDK primitives (`GZIPOutputStream`, `JSONObject`).
+- Strictly non-sensitive: exports favorites, folders, custom playlists, bookmarks, and UI preferences.
+- **Privacy Zero-Knowledge Rule**: Permanently strips master/decoy PINs, salts, hashes, and lockout state.
+
+### 6.5 Media Extras & Parsers (§X-H...§X-R)
+- Subtitles: SRT and WebVTT sidecar parser with HTML tag stripping, UTF-8 BOM handling, and binary-search cue lookup (`activeCue`) with live offset adjustment.
+- Lyrics: Synchronized `.lrc` parser supporting multi-timestamp lines.
+- Smart Search: Natural language parser supporting duration boundaries (`>10m`, `<30s`), flags (`fav`, `unwatched`), media types (`photo`, `video`, `audio`), and SQL LIKE character escaping.
+- Frame Capture: Nearest keyframe capture via `MediaMetadataRetriever.OPTION_CLOSEST_SYNC` saved to private storage `captures/`.
+- Haptics: Centralized non-permission haptics controller (`Haptics.kt`) with light/strong presets.
+- Accessibility: `A11yUtils.kt` with `LocalReduceMotion`, 48dp minimum touch targets, and assistive TalkBack descriptions.
+- Safety Controls: Explicit Share-Out Safety Dialog (SH-01, §X-25), session-level Incognito mode (IN-01, §X-19) with automatic reset on lock, and First-Run Checklist (FR-01, §X-20) tracking 5 live system states.
+

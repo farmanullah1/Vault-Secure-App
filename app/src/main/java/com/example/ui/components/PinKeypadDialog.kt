@@ -5,6 +5,7 @@ import androidx.compose.ui.res.stringResource
 import com.example.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,13 +56,11 @@ import androidx.core.content.FileProvider
 import java.io.File
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
-import com.example.ui.theme.DarkCarbon
-import com.example.ui.theme.DangerRed
-import com.example.ui.theme.SurfaceBorder
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
-import com.example.ui.theme.VaultEmerald
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.SolidColor
+import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
+import com.example.ui.theme.VColor
 import kotlinx.coroutines.delay
 
 @Composable
@@ -136,8 +135,8 @@ fun PinKeypadDialog(
                 .fillMaxWidth()
                 .padding(16.dp),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-            border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
+            colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+            border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
         ) {
             Column(
                 modifier = Modifier
@@ -149,13 +148,14 @@ fun PinKeypadDialog(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(DarkCarbon),
+                        .background(VColor.AccentSolid.copy(alpha = 0.14f))
+                        .border(1.dp, VColor.AccentSolid.copy(alpha = 0.35f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = "Security Lock",
-                        tint = VaultEmerald,
+                        tint = VColor.AccentSolid,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -166,13 +166,13 @@ fun PinKeypadDialog(
                     text = stringResource(R.string.security_verification),
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextWhite
+                    color = VColor.TextPrimary
                 )
 
                 Text(
                     text = stringResource(R.string.enter_pin),
                     fontSize = 13.sp,
-                    color = TextMuted,
+                    color = VColor.TextSecondary,
                     modifier = Modifier.padding(top = 4.dp)
                 )
 
@@ -190,7 +190,7 @@ fun PinKeypadDialog(
                             modifier = Modifier
                                 .size(14.dp)
                                 .clip(CircleShape)
-                                .background(if (isFilled) VaultEmerald else SurfaceBorder)
+                                .background(if (isFilled) VColor.AccentSolid else VColor.OutlineStrong)
                         )
                     }
                 }
@@ -206,7 +206,7 @@ fun PinKeypadDialog(
                     }
                     Text(
                         text = text,
-                        color = DangerRed,
+                        color = VColor.Danger,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(vertical = 4.dp)
@@ -244,7 +244,7 @@ fun PinKeypadDialog(
                                                 Icon(
                                                     imageVector = Icons.Default.Fingerprint,
                                                     contentDescription = "Biometric Unlock",
-                                                    tint = if (!isLockedOut) VaultEmerald else TextMuted,
+                                                    tint = if (!isLockedOut) VColor.AccentSolid else VColor.TextSecondary,
                                                     modifier = Modifier.size(32.dp)
                                                 )
                                             }
@@ -269,7 +269,7 @@ fun PinKeypadDialog(
                                             Icon(
                                                 imageVector = Icons.Default.Backspace,
                                                 contentDescription = "Delete digit",
-                                                tint = if (pin.isNotEmpty()) TextWhite else TextMuted,
+                                                tint = if (pin.isNotEmpty()) VColor.TextPrimary else VColor.TextTertiary,
                                                 modifier = Modifier.size(24.dp)
                                             )
                                         }
@@ -279,7 +279,8 @@ fun PinKeypadDialog(
                                             modifier = Modifier
                                                 .size(64.dp)
                                                 .clip(CircleShape)
-                                                .background(DarkCarbon)
+                                                .background(VColor.Surface2)
+                                                .border(1.dp, VColor.Outline, CircleShape)
                                                 .clickable(enabled = !isLockedOut && pin.length < securityManager.pinLength) {
                                                     performHaptic()
                                                     val newPin = pin + key
@@ -315,8 +316,9 @@ fun PinKeypadDialog(
                                             Text(
                                                 text = key,
                                                 fontSize = 24.sp,
+                                                fontFamily = LocalMonoFontFamily.current,
                                                 fontWeight = FontWeight.SemiBold,
-                                                color = if (isLockedOut) TextMuted else TextWhite
+                                                color = if (isLockedOut) VColor.TextTertiary else VColor.TextPrimary
                                             )
                                         }
                                     }
@@ -334,9 +336,11 @@ fun PinKeypadDialog(
                 ) {
                     TextButton(
                         onClick = onDismiss,
-                        modifier = Modifier.testTag("pin_cancel_button")
+                        modifier = Modifier
+                            .heightIn(min = Dimens.Touch)
+                            .testTag("pin_cancel_button")
                     ) {
-                        Text(stringResource(R.string.cancel), color = TextMuted)
+                        Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
                     }
                 }
             }

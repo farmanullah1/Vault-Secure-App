@@ -9,10 +9,12 @@ import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -25,15 +27,19 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
 import androidx.compose.material.icons.filled.Lock
@@ -41,17 +47,21 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,6 +84,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,6 +102,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import com.example.core.DiagLog
 import com.example.data.db.VaultDatabase
 import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.ResumeMode
@@ -111,9 +123,11 @@ import com.example.ui.player.PlayerSeekBar
 import com.example.ui.player.WindowControls
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
+import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.Motion
 import com.example.ui.theme.VColor
 import com.example.ui.theme.pressable
+import com.example.ui.util.Haptics
 import com.example.ui.util.formatDuration
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -146,7 +160,9 @@ fun VideoPlayerScreen(
     mediaList: List<VaultMediaItem> = listOf(item),
     onBack: () -> Unit,
     onSavePlaybackPosition: ((Long, Long) -> Unit)? = null,
-    onSaveFullPlaybackPosition: ((Long, Long, Long) -> Unit)? = null
+    onSaveFullPlaybackPosition: ((Long, Long, Long) -> Unit)? = null,
+    isWatermarkEnabled: Boolean = false,
+    onSaveTrimmedClip: ((VaultMediaItem, Long, Long, String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -191,6 +207,7 @@ fun VideoPlayerScreen(
     var playbackSpeed by remember { mutableFloatStateOf(1f) }
     var aspectMode by remember { mutableStateOf(AspectMode.FIT) }
     var isLocked by remember { mutableStateOf(false) }
+    var showTrimDialog by remember { mutableStateOf(false) }
     var controlsVisible by remember { mutableStateOf(true) }
     var showEndCard by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -203,6 +220,19 @@ fun VideoPlayerScreen(
 
     var zoomScale by remember { mutableFloatStateOf(1f) }
     var panOffset by remember { mutableStateOf(Offset.Zero) }
+
+    val density = LocalDensity.current
+    val dismissThresholdPx = remember(density) { with(density) { 130.dp.toPx() } }
+    var dismissDragY by remember { mutableFloatStateOf(0f) }
+    var isDraggingDismiss by remember { mutableStateOf(false) }
+    var passedDismissThreshold by remember { mutableStateOf(false) }
+    val animatedDismissY by animateFloatAsState(
+        targetValue = if (isDraggingDismiss) dismissDragY else 0f,
+        animationSpec = Motion.spring(),
+        label = "video_dismiss_y"
+    )
+    val effectiveDismissY = if (isDraggingDismiss) dismissDragY else animatedDismissY
+    val dismissProgress = (effectiveDismissY / (dismissThresholdPx * 1.4f)).coerceIn(0f, 1f)
 
     val windowControls = remember(activity) { activity?.let { WindowControls(it) } }
 
@@ -313,8 +343,21 @@ fun VideoPlayerScreen(
         loopController = loop
         exoPlayer = player
 
-        val mediaUri = Uri.parse(currentItem.uriString)
-        val mediaItem = MediaItem.fromUri(mediaUri)
+        val parsedClip = com.example.data.model.MediaClipUri.parse(currentItem.uriString)
+        val mediaUri = Uri.parse(parsedClip.baseUriString)
+        val mediaItem = if (parsedClip.isClipped && parsedClip.clipStartMs != null) {
+            val clipBuilder = MediaItem.ClippingConfiguration.Builder()
+                .setStartPositionMs(parsedClip.clipStartMs)
+            if (parsedClip.clipEndMs != null) {
+                clipBuilder.setEndPositionMs(parsedClip.clipEndMs)
+            }
+            MediaItem.Builder()
+                .setUri(mediaUri)
+                .setClippingConfiguration(clipBuilder.build())
+                .build()
+        } else {
+            MediaItem.fromUri(mediaUri)
+        }
         player.setMediaItem(mediaItem)
         player.prepare()
 
@@ -361,8 +404,9 @@ fun VideoPlayerScreen(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                DiagLog.e("VideoPlayer", "Playback failed id=${currentItem.id}", error)
                 errorMessage = "Playback error: ${error.localizedMessage ?: "Codec or source issue"}"
-                messenger.show("Playback error encountered. Try SW decoder or external player.", isError = true)
+                messenger.show("Playback error encountered. Try SW decoder or retry.", isError = true)
             }
         })
     }
@@ -380,7 +424,7 @@ fun VideoPlayerScreen(
         activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val headphoneGuard = HeadphoneGuard(
             ctx = context,
-            player = exoPlayer ?: ExoPlayer.Builder(context).build().also { it.release() },
+            playerProvider = { exoPlayer },
             messenger = messenger,
             enabled = { true },
             onResetBoost = ::resetBoostOnDisconnect
@@ -530,6 +574,31 @@ fun VideoPlayerScreen(
                 showHud(Hud.Zoom(zoomScale))
             }
 
+            override fun onDismissDrag(totalDyPx: Float) {
+                if (isLocked || zoomScale > 1.05f) return
+                isDraggingDismiss = true
+                dismissDragY = totalDyPx.coerceAtLeast(0f)
+                val nowPassed = dismissDragY >= dismissThresholdPx
+                if (nowPassed && !passedDismissThreshold) {
+                    passedDismissThreshold = true
+                    Haptics.tick()
+                } else if (!nowPassed) {
+                    passedDismissThreshold = false
+                }
+            }
+
+            override fun onDismissEnd() {
+                val shouldClose = dismissDragY >= dismissThresholdPx
+                isDraggingDismiss = false
+                dismissDragY = 0f
+                passedDismissThreshold = false
+                if (shouldClose && !isLocked) {
+                    Haptics.tick()
+                    exoPlayer?.let { persistPosition(it.currentPosition, it.duration) }
+                    onBack()
+                }
+            }
+
             override fun onGestureEnd() {}
         }
     }
@@ -537,15 +606,26 @@ fun VideoPlayerScreen(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(Color.Black.copy(alpha = (1f - dismissProgress * 0.65f).coerceIn(0.25f, 1f)))
             .testTag("video_player_screen")
     ) {
         // Video Surface with Gesture Detection
         GestureLayer(
-            cfg = GestureConfig(doubleTapSeekSec = 10, longPressSpeed = 2f),
+            cfg = GestureConfig(
+                doubleTapSeekSec = 10,
+                longPressSpeed = 2f,
+                swipeDownDismiss = !isLocked && zoomScale <= 1.05f
+            ),
             enabled = !isLocked,
             cb = gestureCallbacks,
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationY = effectiveDismissY
+                    val dismissScale = 1f - (dismissProgress * 0.14f)
+                    scaleX = dismissScale
+                    scaleY = dismissScale
+                }
         ) {
             AndroidView(
                 factory = { ctx ->
@@ -572,34 +652,69 @@ fun VideoPlayerScreen(
                         translationY = panOffset.y
                     }
             )
+
+            if (isWatermarkEnabled) {
+                com.example.ui.components.WatermarkOverlay()
+            }
+        }
+
+        // Pull-down to close pill feedback
+        if (isDraggingDismiss && dismissDragY > 18f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(top = 18.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (passedDismissThreshold) VColor.AccentSolid.copy(alpha = 0.92f)
+                        else Color.Black.copy(alpha = 0.72f)
+                    )
+                    .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = if (passedDismissThreshold) "Release to close" else "Pull down to close",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
 
         // Controls Overlay (cutout-safe padding, fades smoothly)
         AnimatedVisibility(
-            visible = controlsVisible && !isLocked,
+            visible = controlsVisible && !isLocked && !isDraggingDismiss,
             enter = fadeIn(tween(180)),
             exit = fadeOut(tween(180))
         ) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.45f))
+                    .background(Color.Black.copy(alpha = 0.35f))
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(horizontal = Dimens.EdgeMargin, vertical = 12.dp)
+                    .padding(horizontal = Dimens.EdgeMargin, vertical = 10.dp)
             ) {
-                // Top Bar: Back, Marquee Title, Decoder chip, More menu
+                // Top Bar: Floating translucent pill bar
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .align(Alignment.TopCenter),
+                        .align(Alignment.TopCenter)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color.Black.copy(alpha = 0.68f))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(24.dp))
+                        .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(
                         onClick = {
+                            Haptics.tick()
                             exoPlayer?.let { persistPosition(it.currentPosition, it.duration) }
                             onBack()
                         },
-                        modifier = Modifier.testTag("player_back_button")
+                        modifier = Modifier
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag("player_back_button")
                     ) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
                     }
@@ -672,23 +787,27 @@ fun VideoPlayerScreen(
                     // More Menu
                     var showMoreMenu by remember { mutableStateOf(false) }
                     Box {
-                        IconButton(onClick = { showMoreMenu = true }) {
+                        IconButton(
+                            onClick = { showMoreMenu = true },
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        ) {
                             Icon(Icons.Default.MoreVert, contentDescription = "More Options", tint = Color.White)
                         }
 
                         DropdownMenu(
                             expanded = showMoreMenu,
-                            onDismissRequest = { showMoreMenu = false }
+                            onDismissRequest = { showMoreMenu = false },
+                            modifier = Modifier.background(VColor.Surface1)
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Volume Boost: ${if (isBoosted) "ON (+12dB)" else "OFF"}") },
+                                text = { Text("Volume Boost: ${if (isBoosted) "ON (+12dB)" else "OFF"}", color = VColor.TextPrimary) },
                                 onClick = {
                                     showMoreMenu = false
                                     setVolumeBoost(!isBoosted)
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Resume Mode: ${resumeMode.name}") },
+                                text = { Text("Resume Mode: ${resumeMode.name}", color = VColor.TextPrimary) },
                                 onClick = {
                                     showMoreMenu = false
                                     val nextMode = when (resumeMode) {
@@ -702,7 +821,7 @@ fun VideoPlayerScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Speed: ${playbackSpeed}x") },
+                                text = { Text("Speed: ${playbackSpeed}x", color = VColor.TextPrimary) },
                                 onClick = {
                                     showMoreMenu = false
                                     val nextSpeed = when (playbackSpeed) {
@@ -718,7 +837,7 @@ fun VideoPlayerScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Capture Frame") },
+                                text = { Text("Capture Frame", color = VColor.TextPrimary) },
                                 onClick = {
                                     showMoreMenu = false
                                     val pos = exoPlayer?.currentPosition ?: currentPosition
@@ -740,11 +859,16 @@ fun VideoPlayerScreen(
                     }
                 }
 
-                // Bottom Controls: Scrubber, Time labels, Transport buttons
+                // Bottom Controls: Floating dark pill surface for legible controls
+                val mono = LocalMonoFontFamily.current
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .align(Alignment.BottomCenter)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color.Black.copy(alpha = 0.70f))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(24.dp))
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                 ) {
                     // Scrubber Bar
                     PlayerSeekBar(
@@ -773,13 +897,19 @@ fun VideoPlayerScreen(
                     ) {
                         Text(
                             text = formatDuration(currentPosition),
-                            color = Color.White.copy(alpha = 0.8f),
-                            style = MaterialTheme.typography.bodySmall
+                            color = Color.White.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = mono,
+                                fontFeatureSettings = "tnum"
+                            )
                         )
                         Text(
                             text = formatDuration(totalDuration),
-                            color = Color.White.copy(alpha = 0.8f),
-                            style = MaterialTheme.typography.bodySmall
+                            color = Color.White.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = mono,
+                                fontFeatureSettings = "tnum"
+                            )
                         )
                     }
 
@@ -799,7 +929,8 @@ fun VideoPlayerScreen(
                                     pokeControls()
                                 }
                             },
-                            enabled = currentIndex > 0
+                            enabled = currentIndex > 0,
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
                             Icon(
                                 Icons.Default.SkipPrevious,
@@ -817,7 +948,8 @@ fun VideoPlayerScreen(
                                     showHud(Hud.Text("−10 s"))
                                     pokeControls()
                                 }
-                            }
+                            },
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
                             Icon(Icons.Default.FastRewind, contentDescription = "Rewind 10s", tint = Color.White)
                         }
@@ -856,7 +988,8 @@ fun VideoPlayerScreen(
                                     showHud(Hud.Text("+10 s"))
                                     pokeControls()
                                 }
-                            }
+                            },
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
                             Icon(Icons.Default.FastForward, contentDescription = "Forward 10s", tint = Color.White)
                         }
@@ -869,7 +1002,8 @@ fun VideoPlayerScreen(
                                     pokeControls()
                                 }
                             },
-                            enabled = currentIndex < safeList.lastIndex
+                            enabled = currentIndex < safeList.lastIndex,
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
                             Icon(
                                 Icons.Default.SkipNext,
@@ -879,7 +1013,89 @@ fun VideoPlayerScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(4.dp))
+
+                    // Frame Scrubber Step Buttons & Playback Speed Presets
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Step Back -1 Frame (approx 33ms)
+                        TextButton(
+                            onClick = {
+                                Haptics.tick()
+                                exoPlayer?.let { p ->
+                                    val target = (p.currentPosition - 33L).coerceAtLeast(0L)
+                                    p.seekTo(target)
+                                    currentPosition = target
+                                    showHud(Hud.Text("◀ -1 Frame"))
+                                    pokeControls()
+                                }
+                            },
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .padding(horizontal = 2.dp)
+                        ) {
+                            Text("◀ 1F", color = Color.White.copy(alpha = 0.88f), fontFamily = mono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        Spacer(Modifier.width(2.dp))
+
+                        // Speed Preset Chips
+                        listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
+                            val isSelected = kotlin.math.abs(playbackSpeed - speed) < 0.05f
+                            Box(
+                                modifier = Modifier
+                                    .sizeIn(minHeight = 36.dp)
+                                    .padding(horizontal = 2.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isSelected) VColor.AccentSolid else Color.White.copy(alpha = 0.14f))
+                                    .clickable {
+                                        Haptics.tick()
+                                        playbackSpeed = speed
+                                        exoPlayer?.setPlaybackSpeed(speed)
+                                        showHud(Hud.Speed(speed))
+                                        pokeControls()
+                                    }
+                                    .padding(horizontal = 7.dp, vertical = 6.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "${speed}x",
+                                    fontSize = 11.sp,
+                                    fontFamily = mono,
+                                    color = if (isSelected) Color.White else Color.White.copy(alpha = 0.82f),
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.width(2.dp))
+
+                        // Step Forward +1 Frame (approx 33ms)
+                        TextButton(
+                            onClick = {
+                                Haptics.tick()
+                                exoPlayer?.let { p ->
+                                    val target = (p.currentPosition + 33L).coerceAtMost(p.duration.coerceAtLeast(0L))
+                                    p.seekTo(target)
+                                    currentPosition = target
+                                    showHud(Hud.Text("+1 Frame ▶"))
+                                    pokeControls()
+                                }
+                            },
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .padding(horizontal = 2.dp)
+                        ) {
+                            Text("1F ▶", color = Color.White.copy(alpha = 0.88f), fontFamily = mono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    Spacer(Modifier.height(4.dp))
 
                     // Secondary Action Rail: Loop, Screen Rotation, Touch Lock
                     Row(
@@ -902,7 +1118,8 @@ fun VideoPlayerScreen(
                                 loopController?.apply()
                                 showHud(Hud.Text("Loop: ${next.label}"))
                                 pokeControls()
-                            }
+                            },
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
                             Icon(
                                 imageVector = if (currentLoop == LoopMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
@@ -924,20 +1141,40 @@ fun VideoPlayerScreen(
                                     }
                                 }
                                 pokeControls()
-                            }
+                            },
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
                             Icon(Icons.Default.ScreenRotation, contentDescription = "Rotate Screen", tint = Color.White.copy(alpha = 0.6f))
                         }
 
                         // Padlock / Touch Lock
+                        // Screen Lock
                         IconButton(
                             onClick = {
                                 isLocked = true
                                 controlsVisible = false
                                 messenger.show("Screen locked. Long-press padlock to unlock.")
-                            }
+                            },
+                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
                             Icon(Icons.Default.Lock, contentDescription = "Lock Screen", tint = Color.White.copy(alpha = 0.6f))
+                        }
+
+                        // Trim Video Action
+                        IconButton(
+                            onClick = {
+                                exoPlayer?.pause()
+                                showTrimDialog = true
+                            },
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("action_trim_video_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCut,
+                                contentDescription = "Trim Clip",
+                                tint = VColor.AccentB
+                            )
                         }
                     }
                 }
@@ -1088,6 +1325,105 @@ fun VideoPlayerScreen(
                     }
                 }
             }
+        }
+
+        // Playback Error Overlay with Retry & SW Decoder fallback
+        val currentError = errorMessage
+        if (currentError != null) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.84f))
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = VColor.Surface1,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, VColor.Outline),
+                    modifier = Modifier.testTag("video_error_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ErrorOutline,
+                            contentDescription = null,
+                            tint = VColor.Danger,
+                            modifier = Modifier.size(40.dp)
+                        )
+                        Text(
+                            text = "Unable to Play Video",
+                            color = VColor.TextPrimary,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = currentError,
+                            color = VColor.TextSecondary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Button(
+                                onClick = {
+                                    errorMessage = null
+                                    initializePlayer()
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = VColor.AccentSolid,
+                                    contentColor = Color.White
+                                ),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("video_retry_button")
+                            ) {
+                                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Retry")
+                            }
+                            if (decoderMode != DecoderMode.SW) {
+                                OutlinedButton(
+                                    onClick = {
+                                        decoderMode = DecoderMode.SW
+                                        prefs.edit().putString("decoder_mode", DecoderMode.SW.name).apply()
+                                        errorMessage = null
+                                        initializePlayer()
+                                    },
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("video_try_sw_button")
+                                ) {
+                                    Text("Try SW Decoder", color = VColor.TextPrimary)
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = onBack,
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text("Go Back", color = VColor.TextSecondary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Video Trim Dialog
+        if (showTrimDialog) {
+            com.example.ui.components.VideoTrimDialog(
+                item = currentItem,
+                totalDurationMs = if (totalDuration > 0) totalDuration else currentItem.durationMs,
+                onDismiss = { showTrimDialog = false },
+                onSaveClip = { startMs, endMs, clipName ->
+                    onSaveTrimmedClip?.invoke(currentItem, startMs, endMs, clipName)
+                    messenger.show("Clip extracted successfully")
+                }
+            )
         }
     }
 }

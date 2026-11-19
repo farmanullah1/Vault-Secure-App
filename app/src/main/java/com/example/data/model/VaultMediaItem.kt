@@ -43,5 +43,9 @@ data class VaultMediaItem(
     val trashTimestamp: Long = 0L,
     val lastPlayedPositionMs: Long = 0L,
     val sourceId: String = "new",        // Links item to source "new", "new2", etc.
-    val partialHash: String? = null     // SHA-256 cache of head (1MB) + tail (1MB) + file size
-)
+    val partialHash: String? = null,    // SHA-256 cache of head (1MB) + tail (1MB) + file size
+    val tagsCsv: String = ""            // Comma-separated user-assigned custom tags
+) {
+    fun parsedUserTags(): List<String> =
+        tagsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+}

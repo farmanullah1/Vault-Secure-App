@@ -7,8 +7,8 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,14 +52,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
-import com.example.ui.theme.DarkCarbon
-import com.example.ui.theme.SurfaceBorder
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.SurfaceElevated
-import com.example.ui.theme.TextMuted
-import com.example.ui.theme.TextWhite
-import com.example.ui.theme.VaultAccentBrush
-import com.example.ui.theme.VaultEmerald
+import com.example.ui.theme.Dimens
+import com.example.ui.theme.VColor
+import com.example.ui.util.Haptics
 import com.example.viewmodel.VaultViewModel
 
 @Composable
@@ -115,8 +111,8 @@ fun FirstTimeSetupDialog(
                 .padding(12.dp)
                 .testTag("first_time_setup_dialog"),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = SurfaceElevated),
-            border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
+            colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+            border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(VColor.Outline))
         ) {
             Column(
                 modifier = Modifier
@@ -128,13 +124,13 @@ fun FirstTimeSetupDialog(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .background(VaultEmerald.copy(alpha = 0.15f)),
+                        .background(VColor.AccentSolid.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Shield,
                         contentDescription = "Shield",
-                        tint = VaultEmerald,
+                        tint = VColor.AccentSolid,
                         modifier = Modifier.size(30.dp)
                     )
                 }
@@ -145,15 +141,55 @@ fun FirstTimeSetupDialog(
                     text = "Welcome to Private Safe",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextWhite
+                    color = VColor.TextPrimary
                 )
 
                 Text(
-                    text = "Please configure the essential permissions and storage location for your hidden files.",
+                    text = "Pick your comfort theme, grant status notifications, and choose a folder on your device.",
                     fontSize = 13.sp,
-                    color = TextMuted,
-                    modifier = Modifier.padding(top = 4.dp, bottom = 18.dp)
+                    color = VColor.TextSecondary,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
                 )
+
+                // Quick Light / Dark / Sepia / Dusk preset strip
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        Triple("AMOLED", com.example.ui.theme.ThemeMode.DARK) {
+                            viewModel.selectDarkSurfaceStyle(com.example.ui.theme.DarkSurfaceStyle.AMOLED)
+                        },
+                        Triple("Dusk", com.example.ui.theme.ThemeMode.DARK) {
+                            viewModel.selectDarkSurfaceStyle(com.example.ui.theme.DarkSurfaceStyle.MIDNIGHT_DUSK)
+                        },
+                        Triple("Daylight", com.example.ui.theme.ThemeMode.LIGHT) {
+                            viewModel.selectLightSurfaceStyle(com.example.ui.theme.LightSurfaceStyle.DAYLIGHT)
+                        },
+                        Triple("Sepia", com.example.ui.theme.ThemeMode.LIGHT) {
+                            viewModel.selectLightSurfaceStyle(com.example.ui.theme.LightSurfaceStyle.WARM_SEPIA)
+                        }
+                    ).forEach { (label, mode, applySurface) ->
+                        OutlinedButton(
+                            onClick = {
+                                Haptics.tick()
+                                viewModel.selectThemeMode(mode)
+                                applySurface()
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, VColor.OutlineStrong),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = VColor.TextPrimary),
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = Dimens.Touch),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+                        ) {
+                            Text(label, fontSize = 11.sp, color = VColor.TextPrimary, maxLines = 1)
+                        }
+                    }
+                }
 
                 // Requirement 1: Notification Permission (Android 13+)
                 Card(
@@ -161,8 +197,8 @@ fun FirstTimeSetupDialog(
                         .fillMaxWidth()
                         .padding(bottom = 12.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                    border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
+                    colors = CardDefaults.cardColors(containerColor = VColor.Surface2),
+                    border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(VColor.Outline))
                 ) {
                     Row(
                         modifier = Modifier
@@ -173,17 +209,18 @@ fun FirstTimeSetupDialog(
                         Icon(
                             imageVector = if (hasNotificationPermission) Icons.Default.CheckCircle else Icons.Default.Notifications,
                             contentDescription = null,
-                            tint = if (hasNotificationPermission) VaultEmerald else TextMuted,
+                            tint = if (hasNotificationPermission) VColor.AccentSolid else VColor.TextSecondary,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Notifications", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextWhite)
-                            Text("For background music player controls & file progress", fontSize = 11.sp, color = TextMuted)
+                            Text("Notifications", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = VColor.TextPrimary)
+                            Text("Shows import progress and music player controls", fontSize = 11.sp, color = VColor.TextSecondary)
                         }
                         if (!hasNotificationPermission) {
                             OutlinedButton(
                                 onClick = {
+                                    Haptics.tick()
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                         notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     } else {
@@ -191,12 +228,16 @@ fun FirstTimeSetupDialog(
                                     }
                                 },
                                 shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.testTag("grant_notification_button")
+                                border = BorderStroke(1.dp, VColor.OutlineStrong),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = VColor.AccentSolid),
+                                modifier = Modifier
+                                    .heightIn(min = Dimens.Touch)
+                                    .testTag("grant_notification_button")
                             ) {
-                                Text("Grant", fontSize = 12.sp, color = VaultEmerald)
+                                Text("Allow", fontSize = 12.sp, color = VColor.AccentSolid, fontWeight = FontWeight.SemiBold)
                             }
                         } else {
-                            Text("Granted", fontSize = 12.sp, color = VaultEmerald, fontWeight = FontWeight.Bold)
+                            Text("Granted", fontSize = 12.sp, color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -207,8 +248,8 @@ fun FirstTimeSetupDialog(
                         .fillMaxWidth()
                         .padding(bottom = 20.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceCard),
-                    border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(SurfaceBorder))
+                    colors = CardDefaults.cardColors(containerColor = VColor.Surface2),
+                    border = CardDefaults.outlinedCardBorder().copy(brush = androidx.compose.ui.graphics.SolidColor(VColor.Outline))
                 ) {
                     Row(
                         modifier = Modifier
@@ -219,21 +260,25 @@ fun FirstTimeSetupDialog(
                         Icon(
                             imageVector = if (selectedFolderUri != null) Icons.Default.CheckCircle else Icons.Default.Folder,
                             contentDescription = null,
-                            tint = if (selectedFolderUri != null) VaultEmerald else TextMuted,
+                            tint = if (selectedFolderUri != null) VColor.AccentSolid else VColor.TextSecondary,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Vault Storage Folder", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = TextWhite)
+                            Text("Vault Storage Folder", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = VColor.TextPrimary)
                             val pathPreview = selectedFolderUri?.let { Uri.parse(it).lastPathSegment } ?: "Pick folder on SD card or phone"
-                            Text(pathPreview, fontSize = 11.sp, color = TextMuted, maxLines = 1)
+                            Text(pathPreview, fontSize = 11.sp, color = VColor.TextSecondary, maxLines = 1)
                         }
                         OutlinedButton(
-                            onClick = { folderPicker.launch(null) },
+                            onClick = { Haptics.tick(); folderPicker.launch(null) },
                             shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.testTag("select_vault_folder_button")
+                            border = BorderStroke(1.dp, VColor.OutlineStrong),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = VColor.AccentSolid),
+                            modifier = Modifier
+                                .heightIn(min = Dimens.Touch)
+                                .testTag("select_vault_folder_button")
                         ) {
-                            Text(if (selectedFolderUri != null) "Change" else "Choose", fontSize = 12.sp, color = VaultEmerald)
+                            Text(if (selectedFolderUri != null) "Change" else "Choose", fontSize = 12.sp, color = VColor.AccentSolid, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -241,6 +286,7 @@ fun FirstTimeSetupDialog(
                 // Enter Vault Button
                 Button(
                     onClick = {
+                        Haptics.tick()
                         securityManager.isFirstTimeSetupDone = true
                         viewModel.ensureNoMedia()
                         onComplete()
@@ -249,12 +295,12 @@ fun FirstTimeSetupDialog(
                         .fillMaxWidth()
                         .height(50.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(VaultAccentBrush)
+                        .background(VColor.Accent)
                         .testTag("finish_first_time_setup_button"),
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent)
                 ) {
                     Text(
-                        text = "Start Using Private Safe",
+                        text = "Enter Private Safe",
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
