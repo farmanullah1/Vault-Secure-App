@@ -7,13 +7,16 @@ import android.net.Uri
 import com.example.core.AppError
 import com.example.core.Outcome
 import com.example.core.runOutcome
+import com.example.security.MasterVaultCipher
+import com.example.security.VaultBlobUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
  * FrameCapture conforming to Master Spec 04 §X-R.
- * Extracts keyframe-accurate JPEG snapshots from local videos and saves to the app-private captures directory.
+ * Extracts keyframe-accurate JPEG snapshots from local or AES-256 encrypted vblob:// videos
+ * and saves to the app-private captures directory.
  */
 class FrameCapture(
     private val context: Context,
@@ -23,7 +26,14 @@ class FrameCapture(
         runOutcome({ AppError.Media(false, "Couldn't capture this frame") }) {
             val retriever = MediaMetadataRetriever()
             try {
-                retriever.setDataSource(context, videoUri)
+                val uriStr = videoUri.toString()
+                if (VaultBlobUri.isVaultBlob(uriStr)) {
+                    val file = VaultBlobUri.resolveFile(context, uriStr)
+                        ?: error("Missing encrypted video blob")
+                    retriever.setDataSource(MasterVaultCipher.createMediaDataSource(file))
+                } else {
+                    retriever.setDataSource(context, videoUri)
+                }
                 val bmp = retriever.getFrameAtTime(
                     positionMs * 1000L,
                     MediaMetadataRetriever.OPTION_CLOSEST_SYNC

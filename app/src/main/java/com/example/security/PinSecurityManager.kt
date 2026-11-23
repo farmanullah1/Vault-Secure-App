@@ -218,6 +218,14 @@ class PinSecurityManager(context: Context) {
         prefs.edit().remove("key_dismissed_coach_tips").apply()
     }
 
+    var preferEncryptedInternalVault: Boolean
+        get() = prefs.getBoolean("key_prefer_encrypted_internal_vault", true)
+        set(value) = prefs.edit().putBoolean("key_prefer_encrypted_internal_vault", value).apply()
+
+    var lastMaintenanceTimestamp: Long
+        get() = prefs.getLong("key_last_maintenance_ts", 0L)
+        set(value) = prefs.edit().putLong("key_last_maintenance_ts", value).apply()
+
     fun recordIntruderAttempt(pinLength: Int, failedCount: Int) {
         val entry = "${System.currentTimeMillis()}:$pinLength:$failedCount"
         val existing = prefs.getStringSet(KEY_INTRUDER_LOGS, emptySet()) ?: emptySet()
@@ -324,6 +332,20 @@ class PinSecurityManager(context: Context) {
     var isShakeToLockEnabled: Boolean
         get() = prefs.getBoolean(KEY_SHAKE_TO_LOCK, false)
         set(value) = prefs.edit().putBoolean(KEY_SHAKE_TO_LOCK, value).apply()
+
+    // 0 = Gentle (9.5 m/s²), 1 = Balanced (12.0 m/s²), 2 = Firm (16.0 m/s²)
+    var shakeSensitivityLevel: Int
+        get() = prefs.getInt("key_shake_sensitivity", 1).coerceIn(0, 2)
+        set(value) = prefs.edit().putInt("key_shake_sensitivity", value.coerceIn(0, 2)).apply()
+
+    // Automatic sensitive clipboard clear delay in seconds (0 = Disabled)
+    var clipboardClearSeconds: Int
+        get() = prefs.getInt("key_clipboard_clear_seconds", 30).coerceIn(0, 300)
+        set(value) = prefs.edit().putInt("key_clipboard_clear_seconds", value.coerceIn(0, 300)).apply()
+
+    var isDisguiseShortcutSyncEnabled: Boolean
+        get() = prefs.getBoolean("key_disguise_shortcut_sync", true)
+        set(value) = prefs.edit().putBoolean("key_disguise_shortcut_sync", value).apply()
 
     var isSensitiveActionReauthRequired: Boolean
         get() = prefs.getBoolean(KEY_SENSITIVE_ACTION_REAUTH, true)

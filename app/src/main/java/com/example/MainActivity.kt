@@ -1,22 +1,32 @@
 package com.example
 
+import android.app.PictureInPictureParams
+import android.content.Intent
+import android.content.res.Configuration
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Rational
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.core.view.WindowCompat
+import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
+import com.example.security.EphemeralShareBridge
+import com.example.security.DisguiseShortcutSync
 import com.example.security.PinSecurityManager
 import com.example.ui.screens.AudioPlayerScreen
 import com.example.ui.screens.GalleryChecklistScreen
@@ -49,6 +59,8 @@ class MainActivity : FragmentActivity() {
     private val viewModel: VaultViewModel by viewModels()
     private var sensorManager: SensorManager? = null
     private var accelerometer: Sensor? = null
+    private var isInPip by mutableStateOf(false)
+    private var isVideoPlaying by mutableStateOf(false)
 
     private val screenOffReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
@@ -65,20 +77,28 @@ class MainActivity : FragmentActivity() {
 
     private val sensorListener = object : SensorEventListener {
         private var lastShakeTime = 0L
+        private var lastFlipTime = 0L
         override fun onSensorChanged(event: SensorEvent?) {
             if (event?.sensor?.type == Sensor.TYPE_ACCELEROMETER) {
                 val x = event.values[0]
                 val y = event.values[1]
                 val z = event.values[2]
-                if (z < -7.0f && viewModel.isUnlocked.value && viewModel.securityManager.isFlipToLockEnabled) {
-                    viewModel.lockVault()
+                val now = SystemClock.elapsedRealtime()
+                if (z < -7.0f && viewModel.isUnlocked.value && viewModel.securityManager.isFlipToLockEnabled && now - lastFlipTime > 1200L) {
+                    lastFlipTime = now
+                    viewModel.triggerPanicLock(this@MainActivity)
+                    return
                 }
                 if (viewModel.isUnlocked.value && viewModel.securityManager.isShakeToLockEnabled) {
                     val acceleration = Math.sqrt((x * x + y * y + z * z).toDouble()) - SensorManager.GRAVITY_EARTH
-                    val now = SystemClock.elapsedRealtime()
-                    if (acceleration > 12.0 && now - lastShakeTime > 1000L) {
+                    val threshold = when (viewModel.securityManager.shakeSensitivityLevel) {
+                        0 -> 9.5
+                        2 -> 16.0
+                        else -> 12.0
+                    }
+                    if (acceleration > threshold && now - lastShakeTime > 1000L) {
                         lastShakeTime = now
-                        viewModel.lockVault()
+                        viewModel.triggerPanicLock(this@MainActivity)
                     }
                 }
             }
@@ -86,12 +106,67 @@ class MainActivity : FragmentActivity() {
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
     }
 
+    private fun processLaunchIntent(launchIntent: Intent?) {
+        if (launchIntent == null) return
+        val coverAction = launchIntent.getStringExtra(DisguiseShortcutSync.EXTRA_COVER_ACTION)
+        if (!coverAction.isNullOrBlank()) {
+            viewModel.setPendingCoverAction(coverAction)
+            launchIntent.removeExtra(DisguiseShortcutSync.EXTRA_COVER_ACTION)
+        }
+
+        val action = launchIntent.action
+        if (action == Intent.ACTION_SEND) {
+            val streamUri = IntentCompat.getParcelableExtra(launchIntent, Intent.EXTRA_STREAM, Uri::class.java)
+            val sharedText = launchIntent.getStringExtra(Intent.EXTRA_TEXT)
+            val sharedSubject = launchIntent.getStringExtra(Intent.EXTRA_SUBJECT)
+            val uris = listOfNotNull(streamUri)
+            if (uris.isNotEmpty() || !sharedText.isNullOrBlank()) {
+                viewModel.queueIncomingShare(
+                    uris = uris,
+                    sharedText = sharedText,
+                    sharedSubject = sharedSubject,
+                    mimeType = launchIntent.type ?: "*/*"
+                )
+                launchIntent.action = null
+            }
+        } else if (action == Intent.ACTION_SEND_MULTIPLE) {
+            val streamUris = IntentCompat.getParcelableArrayListExtra(launchIntent, Intent.EXTRA_STREAM, Uri::class.java)
+                .orEmpty()
+            val sharedText = launchIntent.getStringExtra(Intent.EXTRA_TEXT)
+            val sharedSubject = launchIntent.getStringExtra(Intent.EXTRA_SUBJECT)
+            if (streamUris.isNotEmpty() || !sharedText.isNullOrBlank()) {
+                viewModel.queueIncomingShare(
+                    uris = streamUris,
+                    sharedText = sharedText,
+                    sharedSubject = sharedSubject,
+                    mimeType = launchIntent.type ?: "*/*"
+                )
+                launchIntent.action = null
+            }
+        }
+    }
+
+    private fun tryEnterPipMode() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !isInPictureInPictureMode) {
+            runCatching {
+                val params = PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                    .build()
+                enterPictureInPictureMode(params)
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        EphemeralShareBridge.purgeAll(this)
         viewModel.crashGuard.install()
         com.example.core.SafeMode.active = viewModel.crashGuard.shouldEnterSafeMode()
         com.example.ui.util.Haptics.view = java.lang.ref.WeakReference(window.decorView)
         enableEdgeToEdge()
+        processLaunchIntent(intent)
+        DisguiseShortcutSync.sync(this)
+        com.example.widget.DisguiseGlanceWidgetProvider.updateAll(this)
 
         try {
             registerReceiver(screenOffReceiver, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_OFF))
@@ -177,7 +252,12 @@ class MainActivity : FragmentActivity() {
                         androidx.compose.foundation.layout.Box(
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            AppNavigation(viewModel = viewModel)
+                            AppNavigation(
+                                viewModel = viewModel,
+                                isInPip = isInPip,
+                                onVideoPlayingChanged = { isVideoPlaying = it },
+                                onRequestPip = { tryEnterPipMode() }
+                            )
                             com.example.ui.components.TransientHost(messenger = viewModel.messenger)
                             if (oledExtraDimPercent > 0.01f) {
                                 androidx.compose.foundation.layout.Box(
@@ -196,6 +276,27 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         checkAutoLockTimeout()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        processLaunchIntent(intent)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (viewModel.isUnlocked.value && viewModel.currentScreen.value is Screen.VideoPlayer && isVideoPlaying) {
+            tryEnterPipMode()
+        }
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        isInPip = isInPictureInPictureMode
     }
 
     override fun onResume() {
@@ -266,11 +367,26 @@ class MainActivity : FragmentActivity() {
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun AppNavigation(viewModel: VaultViewModel) {
+fun AppNavigation(
+    viewModel: VaultViewModel,
+    isInPip: Boolean = false,
+    onVideoPlayingChanged: ((Boolean) -> Unit)? = null,
+    onRequestPip: (() -> Unit)? = null
+) {
     val currentScreen by viewModel.currentScreen.collectAsState()
     val allMedia by viewModel.allMedia.collectAsState()
+    val allFolders by viewModel.allFolders.collectAsState()
+    val isUnlocked by viewModel.isUnlocked.collectAsState()
+    val isDecoyActive by viewModel.isDecoyActive.collectAsState()
+    val pendingShareImport by viewModel.pendingShareImport.collectAsState()
     val showSecurityAlertSheet by viewModel.showSecurityAlertSheet.collectAsState()
     val unseenEventsForAlert by viewModel.unseenEventsForAlert.collectAsState()
+
+    LaunchedEffect(isUnlocked, isDecoyActive, pendingShareImport) {
+        if (isUnlocked && isDecoyActive && pendingShareImport != null) {
+            viewModel.dismissPendingShare()
+        }
+    }
 
     if (showSecurityAlertSheet && unseenEventsForAlert.isNotEmpty()) {
         com.example.ui.components.SecurityAlertSheet(
@@ -279,6 +395,19 @@ fun AppNavigation(viewModel: VaultViewModel) {
             onViewLog = { viewModel.navigateTo(Screen.IntruderLogs) },
             onDeletePhotos = { viewModel.deleteIntruderPhotos() }
         )
+    }
+
+    if (isUnlocked && !isDecoyActive) {
+        pendingShareImport?.let { pending ->
+            com.example.ui.components.VaultShareImportSheet(
+                pending = pending,
+                availableFolders = allFolders,
+                onConfirm = { folderName, stripExifPhotos ->
+                    viewModel.commitPendingShare(folderName, stripExifPhotos)
+                },
+                onDismiss = { viewModel.dismissPendingShare() }
+            )
+        }
     }
 
     when (val screen = currentScreen) {
@@ -371,7 +500,10 @@ fun AppNavigation(viewModel: VaultViewModel) {
                     isWatermarkEnabled = viewModel.securityManager.isWatermarkEnabled,
                     onSaveTrimmedClip = { clipItem, startMs, endMs, clipName ->
                         viewModel.saveTrimmedVideoClip(clipItem, startMs, endMs, clipName)
-                    }
+                    },
+                    isInPip = isInPip,
+                    onPlayingChanged = onVideoPlayingChanged,
+                    onRequestPip = onRequestPip
                 )
             } else {
                 viewModel.navigateTo(Screen.VaultMain)
@@ -460,7 +592,12 @@ fun AppNavigation(viewModel: VaultViewModel) {
         is Screen.PrivateCamera -> {
             com.example.ui.screens.PrivateCameraScreen(
                 viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+                initialMode = screen.initialMode,
+                onBack = {
+                    if (!viewModel.popBackStack()) {
+                        viewModel.navigateTo(Screen.VaultMain, addToBackStack = false)
+                    }
+                }
             )
         }
 

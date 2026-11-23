@@ -23,7 +23,8 @@ data class SecretWalletPayload(
     val secondarySecret: String = "", // CVV / PIN / Bank Code
     val expiryOrMeta: String = "",    // MM/YY, Wi-Fi Security, or 2FA Backup
     val websiteOrIssuer: String = "", // URL or Bank/Network Name
-    val notes: String = ""
+    val notes: String = "",
+    val totpSecret: String = ""       // Base32 secret or otpauth:// URI for live 2FA codes
 ) {
     fun toJsonString(): String {
         return JSONObject().apply {
@@ -32,6 +33,9 @@ data class SecretWalletPayload(
             put("expiryOrMeta", expiryOrMeta)
             put("websiteOrIssuer", websiteOrIssuer)
             put("notes", notes)
+            if (totpSecret.isNotBlank()) {
+                put("totpSecret", totpSecret)
+            }
         }.toString()
     }
 
@@ -45,7 +49,8 @@ data class SecretWalletPayload(
                     secondarySecret = obj.optString("secondarySecret", ""),
                     expiryOrMeta = obj.optString("expiryOrMeta", ""),
                     websiteOrIssuer = obj.optString("websiteOrIssuer", ""),
-                    notes = obj.optString("notes", "")
+                    notes = obj.optString("notes", ""),
+                    totpSecret = obj.optString("totpSecret", "")
                 )
             } catch (_: Exception) {
                 SecretWalletPayload(notes = json)

@@ -43,5 +43,7 @@ object DisguiseLauncherManager {
                 // Silently swallow in sandbox or testing environments
             }
         }
+        DisguiseShortcutSync.sync(context)
+        com.example.widget.DisguiseGlanceWidgetProvider.updateAll(context)
     }
 }

@@ -163,7 +163,7 @@ fun GlobalSearchModalSheet(
         if (q.isBlank()) emptyList()
         else allMedia.filter { item ->
             item.fileName.contains(q, ignoreCase = true) ||
-                item.noteContent.contains(q, ignoreCase = true) ||
+                item.unsealedNoteText().contains(q, ignoreCase = true) ||
                 item.folderName.contains(q, ignoreCase = true) ||
                 item.tagsCsv.contains(q, ignoreCase = true) ||
                 SmartTagEngine.matchesFilter(item, q)
@@ -450,8 +450,9 @@ fun GlobalSearchModalSheet(
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        val snippet = if (item.mediaType == MediaType.NOTE.name && item.noteContent.isNotBlank()) {
-                                            item.noteContent.trim().replace(Regex("\\s+"), " ").take(60)
+                                        val unsealedNote = remember(item.id, item.noteContent) { item.unsealedNoteText() }
+                                        val snippet = if (item.mediaType == MediaType.NOTE.name && unsealedNote.isNotBlank()) {
+                                            unsealedNote.trim().replace(Regex("\\s+"), " ").take(60)
                                         } else {
                                             "${item.folderName} • ${formatRelativeTime(item.dateAdded)}"
                                         }
@@ -610,6 +611,7 @@ fun AlbumCustomizeDialog(
     folderName: String,
     existing: VaultAlbumEntity?,
     onSave: (iconKey: String, accentHex: Long, isPinned: Boolean) -> Unit,
+    onManagePinLock: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     var iconKey by remember { mutableStateOf(existing?.iconKey ?: "folder") }
@@ -644,6 +646,59 @@ fun AlbumCustomizeDialog(
                             uncheckedBorderColor = VColor.OutlineStrong
                         )
                     )
+                }
+
+                if (onManagePinLock != null) {
+                    val isLocked = existing?.isLocked == true
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                Haptics.tick()
+                                onManagePinLock()
+                            }
+                            .testTag("manage_album_pin_lock_button"),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = VColor.Surface1)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Lock,
+                                    contentDescription = null,
+                                    tint = if (isLocked) VColor.Danger else Color(accentHex),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = if (isLocked) "Album PIN Lock Active" else "Add Per-Album PIN Lock",
+                                        color = VColor.TextPrimary,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 13.sp
+                                    )
+                                    Text(
+                                        text = if (isLocked) "Tap to change or remove PIN" else "Require 4–8 digit PIN to open",
+                                        color = VColor.TextSecondary,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = null,
+                                tint = VColor.TextTertiary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
                 }
 
                 Text("Accent Tint", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)

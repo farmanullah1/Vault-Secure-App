@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -34,27 +36,33 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.ui.platform.LocalContext
-import androidx.fragment.app.FragmentActivity
-import com.example.security.BiometricHelper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,36 +74,86 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
+import com.example.data.prefs.MiniAppStateStore
+import com.example.data.prefs.SavedWeatherCity
+import com.example.security.BiometricHelper
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.LocalVaultColors
 import com.example.ui.theme.VColor
+import com.example.ui.theme.VaultModalBottomSheet
+import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.util.Haptics
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 data class HourlyForecast(val time: String, val temp: String, val icon: ImageVector, val pop: String)
 
 /**
- * Realistic Weather Forecast Cover / Disguise Screen.
- * Secret trigger: Long-press the temperature degree or tap the city title 4 times to unlock the PIN entry screen.
+ * Interactive Weather Forecast Cover / Disguise Screen.
+ * Secret triggers: Long-press the temperature degree OR tap the city header 4 times to unlock.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherCoverScreen(
     viewModel: VaultViewModel,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    BackHandler {
-        (context as? Activity)?.finish()
+    val miniAppStore = viewModel.miniAppStateStore
+
+    var customCities by remember { mutableStateOf(miniAppStore.getCustomWeatherCities()) }
+    val allCities = remember(customCities) { MiniAppStateStore.PRESET_CITIES + customCities }
+    var selectedCityName by remember { mutableStateOf(miniAppStore.selectedWeatherCityName) }
+    var useFahrenheit by remember { mutableStateOf(miniAppStore.weatherUseFahrenheit) }
+    var showCitySheet by remember { mutableStateOf(false) }
+
+    val activeCity = remember(allCities, selectedCityName) {
+        allCities.find { it.name.equals(selectedCityName, ignoreCase = true) }
+            ?: MiniAppStateStore.PRESET_CITIES.first()
     }
 
     var secretTapCount by remember { mutableIntStateOf(0) }
-    var isRefreshing by remember { mutableStateOf(false) }
+    var lastRefreshMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var refreshDelta by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(Unit) {
+        if (viewModel.consumePendingCoverAction() == "weather_city") {
+            showCitySheet = true
+        }
+    }
+
+    BackHandler {
+        if (showCitySheet) {
+            showCitySheet = false
+        } else {
+            (context as? Activity)?.finish()
+        }
+    }
+
+    fun formatTemp(tempC: Int): String {
+        val value = if (useFahrenheit) ((tempC * 9.0 / 5.0) + 32.0).roundToInt() else tempC
+        return "${value}°"
+    }
+
+    fun formatWind(kmh: Int): String {
+        return if (useFahrenheit) "${(kmh * 0.621371).roundToInt()} mph" else "$kmh km/h"
+    }
+
+    val refreshTimeLabel = remember(lastRefreshMillis) {
+        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(lastRefreshMillis))
+    }
 
     val infiniteTransition = rememberInfiniteTransition(label = "weather_pulse")
     val sunGlow by infiniteTransition.animateFloat(
@@ -108,24 +166,36 @@ fun WeatherCoverScreen(
         label = "sun_pulse"
     )
 
-    val hourlyList = remember {
-        listOf(
-            HourlyForecast("Now", "24°", Icons.Default.WbSunny, "0%"),
-            HourlyForecast("14:00", "25°", Icons.Default.WbSunny, "0%"),
-            HourlyForecast("15:00", "26°", Icons.Default.Cloud, "10%"),
-            HourlyForecast("16:00", "25°", Icons.Default.Cloud, "20%"),
-            HourlyForecast("17:00", "23°", Icons.Default.WaterDrop, "40%"),
-            HourlyForecast("18:00", "21°", Icons.Default.Cloud, "20%"),
-            HourlyForecast("19:00", "20°", Icons.Default.WbSunny, "0%")
+    val currentTempC = activeCity.baseTempC + refreshDelta
+    val hourlyList = remember(activeCity, useFahrenheit, refreshDelta) {
+        val offsets = listOf(0, 1, 2, 1, -1, -3, -4)
+        val times = listOf("Now", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00")
+        val icons = listOf(
+            Icons.Default.WbSunny,
+            Icons.Default.WbSunny,
+            Icons.Default.Cloud,
+            Icons.Default.Cloud,
+            Icons.Default.WaterDrop,
+            Icons.Default.Cloud,
+            Icons.Default.WbSunny
         )
+        val pops = listOf("0%", "0%", "10%", "20%", "35%", "15%", "0%")
+        times.indices.map { i ->
+            HourlyForecast(
+                time = times[i],
+                temp = formatTemp(currentTempC + offsets[i]),
+                icon = icons[i],
+                pop = pops[i]
+            )
+        }
     }
 
     val isDark = LocalVaultColors.current.isDark
-    val sunColor = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+    val sunColor = if (isDark) VColor.Warning else VColor.AccentSolid
     val skyColors = if (isDark) {
-        listOf(Color(0xFF0B192C), Color(0xFF0F172A), Color(0xFF000000))
+        listOf(VColor.Surface2, VColor.Surface1, VColor.Bg)
     } else {
-        listOf(Color(0xFFD6E8FA), Color(0xFFEAF3FC), Color(0xFFF4F7FB))
+        listOf(VColor.AccentContainer, VColor.Surface1, VColor.Bg)
     }
 
     Box(
@@ -144,7 +214,7 @@ fun WeatherCoverScreen(
                 .padding(horizontal = Dimens.EdgeMargin, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top Bar with City and secret tap
+            // Top Bar with City and secret tap + city switcher + unit toggle
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -155,6 +225,7 @@ fun WeatherCoverScreen(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
+                        .weight(1f, fill = false)
                         .heightIn(min = Dimens.Touch)
                         .clip(RoundedCornerShape(Dimens.RadiusButton))
                         .clickable {
@@ -176,7 +247,7 @@ fun WeatherCoverScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Sunnyvale, CA",
+                        text = "${activeCity.name}, ${activeCity.region}",
                         color = VColor.TextPrimary,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
@@ -184,6 +255,51 @@ fun WeatherCoverScreen(
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Unit toggle °C / °F
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = VColor.Surface2.copy(alpha = 0.85f),
+                        border = BorderStroke(1.dp, VColor.Outline),
+                        modifier = Modifier
+                            .heightIn(min = Dimens.Touch)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                Haptics.tick()
+                                useFahrenheit = !useFahrenheit
+                                miniAppStore.weatherUseFahrenheit = useFahrenheit
+                            }
+                            .testTag("weather_unit_toggle")
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = if (useFahrenheit) "°F" else "°C",
+                                fontFamily = LocalMonoFontFamily.current,
+                                fontWeight = FontWeight.Bold,
+                                color = VColor.AccentSolid,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = {
+                            Haptics.tick()
+                            showCitySheet = true
+                        },
+                        modifier = Modifier
+                            .size(Dimens.Touch)
+                            .testTag("weather_city_picker_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = "Switch City",
+                            tint = VColor.TextPrimary
+                        )
+                    }
+
                     if (viewModel.securityManager.isBiometricEnabled && BiometricHelper.isBiometricAvailable(context)) {
                         IconButton(
                             onClick = {
@@ -208,7 +324,7 @@ fun WeatherCoverScreen(
                             Icon(
                                 imageVector = Icons.Default.Fingerprint,
                                 contentDescription = "Quick Biometric Unlock",
-                                tint = VColor.TextSecondary.copy(alpha = 0.6f),
+                                tint = VColor.TextSecondary.copy(alpha = 0.65f),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -216,8 +332,10 @@ fun WeatherCoverScreen(
 
                     IconButton(
                         onClick = {
-                            isRefreshing = !isRefreshing
+                            lastRefreshMillis = System.currentTimeMillis()
+                            refreshDelta = if (refreshDelta == 0) 1 else 0
                             Haptics.tick()
+                            viewModel.messenger.show("Updated forecast at $refreshTimeLabel")
                         },
                         modifier = Modifier
                             .size(Dimens.Touch)
@@ -232,7 +350,7 @@ fun WeatherCoverScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             // Main Weather Visual Icon
             Box(
@@ -251,7 +369,7 @@ fun WeatherCoverScreen(
                         .background(
                             Brush.radialGradient(
                                 listOf(
-                                    sunColor.copy(alpha = 0.4f),
+                                    sunColor.copy(alpha = 0.35f),
                                     Color.Transparent
                                 )
                             )
@@ -265,11 +383,11 @@ fun WeatherCoverScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Secret Long-press trigger on Temperature
             Text(
-                text = "24°",
+                text = formatTemp(currentTempC),
                 fontSize = 72.sp,
                 fontFamily = LocalMonoFontFamily.current,
                 fontWeight = FontWeight.Light,
@@ -287,22 +405,33 @@ fun WeatherCoverScreen(
             )
 
             Text(
-                text = "Mostly Clear",
+                text = activeCity.condition,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Medium,
                 color = VColor.TextSecondary
             )
 
             Row(
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("H: 26°", color = VColor.TextTertiary, fontSize = 13.sp)
-                Text("L: 15°", color = VColor.TextTertiary, fontSize = 13.sp)
-                Text("Air Quality: 34 (Good)", color = VColor.Success, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("H: ${formatTemp(activeCity.highC)}", color = VColor.TextTertiary, fontSize = 13.sp)
+                Text("L: ${formatTemp(activeCity.lowC)}", color = VColor.TextTertiary, fontSize = 13.sp)
+                Text(
+                    "AQI: ${activeCity.aqi}",
+                    color = if (activeCity.aqi < 50) VColor.Success else VColor.Warning,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
+            Text(
+                text = "Updated $refreshTimeLabel",
+                color = VColor.TextTertiary,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(top = 4.dp)
+            )
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Hourly Forecast Card
             Card(
@@ -310,7 +439,7 @@ fun WeatherCoverScreen(
                     .fillMaxWidth()
                     .border(1.dp, VColor.Outline, RoundedCornerShape(16.dp)),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = VColor.Surface2.copy(alpha = 0.75f))
+                colors = CardDefaults.cardColors(containerColor = VColor.Surface2.copy(alpha = 0.78f))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
@@ -353,15 +482,15 @@ fun WeatherCoverScreen(
             ) {
                 WeatherMetricCard(
                     title = "HUMIDITY",
-                    value = "48%",
-                    detail = "Dew point is 12°",
+                    value = "${activeCity.humidityPercent}%",
+                    detail = "Dew point ${formatTemp(currentTempC - 9)}",
                     icon = Icons.Default.WaterDrop,
                     modifier = Modifier.weight(1f)
                 )
                 WeatherMetricCard(
                     title = "WIND",
-                    value = "12 km/h",
-                    detail = "NW gusting to 18",
+                    value = formatWind(activeCity.windKmh),
+                    detail = "Gusts ${formatWind(activeCity.windKmh + 6)}",
                     icon = Icons.Default.Air,
                     modifier = Modifier.weight(1f)
                 )
@@ -375,8 +504,8 @@ fun WeatherCoverScreen(
             ) {
                 WeatherMetricCard(
                     title = "UV INDEX",
-                    value = "3 Moderate",
-                    detail = "Low risk until 11am",
+                    value = activeCity.uvLabel,
+                    detail = "Peak midday exposure",
                     icon = Icons.Default.WbSunny,
                     modifier = Modifier.weight(1f)
                 )
@@ -387,6 +516,133 @@ fun WeatherCoverScreen(
                     icon = Icons.Default.Thermostat,
                     modifier = Modifier.weight(1f)
                 )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+
+    if (showCitySheet) {
+        var customCityInput by remember { mutableStateOf("") }
+        VaultModalBottomSheet(onDismissRequest = { showCitySheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Saved Locations",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = VColor.TextPrimary
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = customCityInput,
+                        onValueChange = { customCityInput = it },
+                        placeholder = { Text("Add city name...") },
+                        singleLine = true,
+                        colors = VaultThemeDefaults.outlinedTextFieldColors(),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            val name = customCityInput.trim()
+                            if (name.isNotEmpty()) {
+                                val hash = abs(name.hashCode())
+                                val tempC = 14 + (hash % 20)
+                                val created = SavedWeatherCity(
+                                    name = name,
+                                    region = "Saved",
+                                    baseTempC = tempC,
+                                    condition = listOf("Clear Sky", "Light Clouds", "Breezy", "Sunny")[hash % 4],
+                                    highC = tempC + 3,
+                                    lowC = tempC - 7,
+                                    humidityPercent = 40 + (hash % 35),
+                                    windKmh = 8 + (hash % 18),
+                                    aqi = 20 + (hash % 40),
+                                    uvLabel = "Moderate (${2 + (hash % 5)})"
+                                )
+                                miniAppStore.addCustomWeatherCity(created)
+                                customCities = miniAppStore.getCustomWeatherCities()
+                                selectedCityName = created.name
+                                miniAppStore.selectedWeatherCityName = created.name
+                                customCityInput = ""
+                                showCitySheet = false
+                            }
+                        },
+                        enabled = customCityInput.isNotBlank(),
+                        colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
+                        modifier = Modifier.heightIn(min = Dimens.Touch)
+                    ) {
+                        Icon(Icons.Default.AddLocationAlt, contentDescription = null, tint = Color.White)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Add", color = Color.White)
+                    }
+                }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp)
+                ) {
+                    items(allCities, key = { "${it.name}_${it.region}" }) { city ->
+                        val isSelected = city.name.equals(activeCity.name, ignoreCase = true)
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isSelected) VColor.AccentContainer else VColor.Surface2,
+                            border = BorderStroke(1.dp, if (isSelected) VColor.AccentSolid else VColor.Outline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    selectedCityName = city.name
+                                    miniAppStore.selectedWeatherCityName = city.name
+                                    showCitySheet = false
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "${city.name}, ${city.region}",
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = VColor.TextPrimary
+                                    )
+                                    Text(
+                                        text = city.condition,
+                                        fontSize = 12.sp,
+                                        color = VColor.TextSecondary
+                                    )
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = formatTemp(city.baseTempC),
+                                        fontFamily = LocalMonoFontFamily.current,
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = VColor.TextPrimary
+                                    )
+                                    if (isSelected) {
+                                        Icon(Icons.Default.Check, contentDescription = "Selected", tint = VColor.AccentSolid)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -404,7 +660,7 @@ private fun WeatherMetricCard(
         modifier = modifier
             .border(1.dp, VColor.Outline, RoundedCornerShape(14.dp)),
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = VColor.Surface2.copy(alpha = 0.75f))
+        colors = CardDefaults.cardColors(containerColor = VColor.Surface2.copy(alpha = 0.78f))
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(

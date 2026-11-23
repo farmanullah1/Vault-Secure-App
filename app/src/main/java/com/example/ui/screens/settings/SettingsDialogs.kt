@@ -120,7 +120,7 @@ fun PrivacyDisclosureDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "• Zero Network Access:\nThis app has no INTERNET permission. All files, pins, and telemetry stay strictly on your device.",
+                    text = "• Network & Private Browser:\nVault media, PINs, Secret Wallet, and cover tools stay 100% offline on device. Network access is used strictly when you open pages inside the Private Browser, with built-in ad/tracker blocking.",
                     color = VColor.AccentSolid,
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
                 )

@@ -33,6 +33,12 @@ import com.example.data.backup.BackupData
 import com.example.data.backup.PlaybackPositionRecord
 import com.example.core.Outcome
 
+enum class CameraCaptureMode {
+    PHOTO,
+    SCAN_PDF,
+    QR_2FA
+}
+
 sealed class Screen {
     object SimCover : Screen()
     object CalculatorCover : Screen()
@@ -54,7 +60,7 @@ sealed class Screen {
     object Duplicates : Screen()
     object Diagnostics : Screen()
     object SecretWallet : Screen()
-    object PrivateCamera : Screen()
+    data class PrivateCamera(val initialMode: CameraCaptureMode = CameraCaptureMode.PHOTO) : Screen()
     object PrivateBrowser : Screen()
 }
 
@@ -81,6 +87,7 @@ enum class SortOption {
 class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     val securityManager = PinSecurityManager(application)
+    val miniAppStateStore = com.example.data.prefs.MiniAppStateStore(application)
     val messenger = com.example.ui.components.TransientMessenger()
     val thumbnailGenerator = com.example.ui.thumbs.ThumbnailGenerator(application)
     val scrollStore = com.example.ui.components.ScrollStore()
@@ -194,6 +201,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _ftsMatchedIds = MutableStateFlow<Set<Long>?>(null)
+    private var ftsSearchJob: kotlinx.coroutines.Job? = null
+
+    private val _preferEncryptedInternalVault = MutableStateFlow(securityManager.preferEncryptedInternalVault)
+    val preferEncryptedInternalVault: StateFlow<Boolean> = _preferEncryptedInternalVault.asStateFlow()
 
     private val _sortOption = MutableStateFlow(SortOption.DATE_DESC)
     val sortOption: StateFlow<SortOption> = _sortOption.asStateFlow()
@@ -448,6 +461,78 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     // Browser session epoch incremented on lock to guarantee incognito wipe
     private val _browserSessionEpoch = MutableStateFlow(0L)
     val browserSessionEpoch: StateFlow<Long> = _browserSessionEpoch.asStateFlow()
+
+    // Private Browser persistent bookmarks (hidden in Decoy mode)
+    val browserBookmarks: StateFlow<List<com.example.data.model.BrowserBookmarkEntity>> = combine(
+        database.browserBookmarkDao().getAllBookmarks(),
+        _isDecoyActive
+    ) { list, isDecoy ->
+        if (isDecoy) emptyList() else list
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Browser launch/autofill bridge from Secret Wallet (unlocked session only)
+    data class BrowserCredentialFill(
+        val title: String,
+        val username: String,
+        val password: String,
+        val url: String
+    )
+
+    private val _pendingBrowserUrl = MutableStateFlow<String?>(null)
+    val pendingBrowserUrl: StateFlow<String?> = _pendingBrowserUrl.asStateFlow()
+
+    private val _pendingBrowserCredential = MutableStateFlow<BrowserCredentialFill?>(null)
+    val pendingBrowserCredential: StateFlow<BrowserCredentialFill?> = _pendingBrowserCredential.asStateFlow()
+
+    fun openUrlInPrivateBrowser(url: String, credential: BrowserCredentialFill? = null) {
+        if (_isDecoyActive.value) return
+        val normalized = when {
+            url.startsWith("http://", true) || url.startsWith("https://", true) -> url
+            url.contains(".") -> "https://$url"
+            else -> "https://duckduckgo.com/?q=${java.net.URLEncoder.encode(url, "UTF-8")}"
+        }
+        _pendingBrowserUrl.value = normalized
+        _pendingBrowserCredential.value = credential
+        navigateTo(Screen.PrivateBrowser)
+    }
+
+    fun consumePendingBrowserUrl(): String? {
+        val url = _pendingBrowserUrl.value
+        _pendingBrowserUrl.value = null
+        return url
+    }
+
+    fun consumePendingBrowserCredential(): BrowserCredentialFill? {
+        val cred = _pendingBrowserCredential.value
+        _pendingBrowserCredential.value = null
+        return cred
+    }
+
+    // Disguise shortcut / widget deep action (stays inside disguise cover, never bypasses auth)
+    private val _pendingCoverAction = MutableStateFlow<String?>(null)
+    val pendingCoverAction: StateFlow<String?> = _pendingCoverAction.asStateFlow()
+
+    fun setPendingCoverAction(action: String?) {
+        _pendingCoverAction.value = action
+    }
+
+    fun consumePendingCoverAction(): String? {
+        val action = _pendingCoverAction.value
+        _pendingCoverAction.value = null
+        return action
+    }
+
+    fun copySensitive(label: String, secret: String) {
+        val timeout = securityManager.clipboardClearSeconds
+        com.example.security.SensitiveClipboardManager.copySensitive(
+            context = getApplication(),
+            label = label,
+            secret = secret,
+            timeoutSeconds = timeout
+        )
+        val suffix = if (timeout > 0) " (auto-clears in ${timeout}s)" else ""
+        messenger.show("Copied $label$suffix")
+    }
 
     // Quick filter chip: ALL, FAVORITES, LARGE, RECENT, or TAG:<name>
     private val _activeFilterChip = MutableStateFlow("ALL")
@@ -728,6 +813,51 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    val backupManager by lazy { BackupManager(getApplication<Application>().contentResolver) }
+
+    val securityAndBackupDelegate by lazy {
+        VaultSecurityAndBackupDelegate(
+            context = getApplication(),
+            scope = viewModelScope,
+            database = database,
+            repository = repository,
+            securityManager = securityManager,
+            backupManager = backupManager,
+            messenger = messenger,
+            reportError = { title, msg, cat, retry ->
+                reportError(title = title, message = msg, category = cat, retryAction = retry)
+            }
+        )
+    }
+
+    val mediaLibraryDelegate by lazy {
+        VaultMediaLibraryDelegate(
+            context = getApplication(),
+            scope = viewModelScope,
+            database = database,
+            repository = repository,
+            securityManager = securityManager,
+            messenger = messenger,
+            isDecoyActive = isDecoyActive,
+            reportError = { title, msg, cat, showHealth, retry ->
+                reportError(title = title, message = msg, category = cat, showHealthShortcut = showHealth, retryAction = retry)
+            }
+        )
+    }
+
+    val notesAndMiniAppsDelegate by lazy {
+        VaultNotesAndMiniAppsDelegate(
+            scope = viewModelScope,
+            database = database,
+            repository = repository,
+            messenger = messenger,
+            isDecoyActive = isDecoyActive,
+            reportError = { title, msg, cat, retry ->
+                reportError(title = title, message = msg, category = cat, retryAction = retry)
+            }
+        )
+    }
+
     private data class FilterExtra(
         val folder: String?,
         val filterChip: String,
@@ -759,10 +889,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     val filteredMedia: StateFlow<List<VaultMediaItem>> = combine(
-        allMedia,
-        trashMedia,
-        _filterCriteria
-    ) { allList, trashList, criteria ->
+        combine(allMedia, trashMedia, _ftsMatchedIds) { all, trash, fts -> Triple(all, trash, fts) },
+        _filterCriteria,
+        notesAndMiniAppsDelegate.notePlaintextCache
+    ) { triple, criteria, noteCache ->
+        val allList = triple.first
+        val trashList = triple.second
+        val ftsMatched = triple.third
         val tab = criteria.tab
         val query = criteria.query
         val sort = criteria.sort
@@ -786,7 +919,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             VaultTab.VIDEOS -> baseFiltered.filter { it.mediaType == MediaType.VIDEO.name }
             VaultTab.AUDIO -> baseFiltered.filter { it.mediaType == MediaType.AUDIO.name }
             VaultTab.DOCS_NOTES -> baseFiltered.filter { it.mediaType == MediaType.DOCUMENT.name || it.mediaType == MediaType.NOTE.name }
-            VaultTab.ALBUMS -> if (folder != null) baseFiltered.filter { it.folderName.equals(folder, ignoreCase = true) } else baseFiltered
+            VaultTab.ALBUMS -> if (folder != null) {
+                baseFiltered.filter {
+                    it.folderName.equals(folder, ignoreCase = true) ||
+                        it.folderName.startsWith("$folder/", ignoreCase = true)
+                }
+            } else baseFiltered
             VaultTab.TRASH -> trashList
             else -> emptyList()
         }
@@ -804,7 +942,10 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val folderFiltered = if (folder != null && tab != VaultTab.ALBUMS && tab != VaultTab.TRASH) {
-            bucketFiltered.filter { it.folderName.equals(folder, ignoreCase = true) }
+            bucketFiltered.filter {
+                it.folderName.equals(folder, ignoreCase = true) ||
+                    it.folderName.startsWith("$folder/", ignoreCase = true)
+            }
         } else {
             bucketFiltered
         }
@@ -817,7 +958,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
         val chipFiltered = when {
             filterChip == "FAVORITES" -> favFiltered.filter { it.isFavorite }
-            filterChip == "LARGE" -> favFiltered.filter { it.fileSizeBytes > 50L * 1024 * 1024 } // > 50 MB
+            filterChip == "LARGE" -> favFiltered.filter { it.fileSizeBytes > 50L * 1024 * 1024 }
             filterChip.startsWith("TAG:") -> {
                 val tag = filterChip.removePrefix("TAG:")
                 favFiltered.filter { com.example.data.model.SmartTagEngine.matchesFilter(it, tag) }
@@ -830,9 +971,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             val parsed = SearchParser.parse(query)
             chipFiltered.filter { item ->
+                val noteText = noteCache[item.id] ?: item.unsealedNoteText()
                 val matchesText = parsed.text.isBlank() ||
+                    (ftsMatched != null && item.id in ftsMatched) ||
                     item.fileName.contains(parsed.text, ignoreCase = true) ||
-                    item.noteContent.contains(parsed.text, ignoreCase = true) ||
+                    noteText.contains(parsed.text, ignoreCase = true) ||
                     item.folderName.contains(parsed.text, ignoreCase = true) ||
                     item.tagsCsv.contains(parsed.text, ignoreCase = true) ||
                     com.example.data.model.SmartTagEngine.matchesFilter(item, parsed.text)
@@ -855,6 +998,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
+        com.example.security.EphemeralShareBridge.purgeAll(getApplication())
         storageWatcher.start()
         refreshNoMediaStatus()
         viewModelScope.launch {
@@ -943,6 +1087,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
+        ftsSearchJob?.cancel()
+        val parsedText = SearchParser.parse(query).text
+        if (parsedText.isBlank()) {
+            _ftsMatchedIds.value = null
+        } else {
+            ftsSearchJob = viewModelScope.launch {
+                kotlinx.coroutines.delay(45)
+                _ftsMatchedIds.value = repository.searchFtsIds(parsedText)
+            }
+        }
         if (query.trim().length >= 2) {
             addRecentSearch(query)
         }
@@ -1170,7 +1324,202 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    val backupManager by lazy { BackupManager(getApplication<Application>().contentResolver) }
+    val unlockedAlbumFolders: StateFlow<Set<String>> get() = securityAndBackupDelegate.unlockedAlbumFolders
+    val browserDownloadState: StateFlow<BrowserDownloadState?> get() = securityAndBackupDelegate.browserDownloadState
+    val encryptedMigrationProgress: StateFlow<com.example.data.repository.EncryptedMigrationProgress?>
+        get() = securityAndBackupDelegate.encryptedMigrationProgress
+    val backupProgress: StateFlow<BackupProgressState?> get() = securityAndBackupDelegate.backupProgress
+    val notePlaintextCache: StateFlow<Map<Long, String>> get() = notesAndMiniAppsDelegate.notePlaintextCache
+    val pagedMediaWindow: StateFlow<List<VaultMediaItem>> get() = mediaLibraryDelegate.pagedMediaWindow
+    val totalActiveMediaCount: StateFlow<Int> get() = mediaLibraryDelegate.totalActiveMediaCount
+    val hasMoreMedia: StateFlow<Boolean> get() = mediaLibraryDelegate.hasMoreMedia
+    val pendingShareImport: StateFlow<PendingShareImport?> get() = mediaLibraryDelegate.pendingShareImport
+
+    fun loadNextMediaPage() = mediaLibraryDelegate.loadNextMediaPage()
+    fun resetMediaPageWindow() = mediaLibraryDelegate.resetMediaPageWindow()
+
+    fun queueIncomingShare(uris: List<Uri>, sharedText: String?, sharedSubject: String?, mimeType: String) {
+        mediaLibraryDelegate.queueIncomingShare(uris, sharedText, sharedSubject, mimeType)
+    }
+
+    fun dismissPendingShare() = mediaLibraryDelegate.dismissPendingShare()
+
+    fun commitPendingShare(folderName: String, stripExifPhotos: Boolean) {
+        mediaLibraryDelegate.commitPendingShare(
+            folderName = folderName,
+            stripExifPhotos = stripExifPhotos,
+            onImportProgress = { _importProgress.value = it },
+            onNotesChanged = { notesAndMiniAppsDelegate.refreshUnlockedNoteIndex() }
+        )
+    }
+
+    fun setPreferEncryptedInternalVault(enabled: Boolean) {
+        securityManager.preferEncryptedInternalVault = enabled
+        _preferEncryptedInternalVault.value = enabled
+        messenger.show(if (enabled) "AES-256-GCM internal vault enabled" else "SAF linked folder mode selected")
+    }
+
+    fun migrateUnencryptedToEncryptedVault() {
+        if (_isDecoyActive.value) return
+        securityAndBackupDelegate.migrateUnencryptedToEncryptedVault()
+    }
+
+    fun createNestedAlbum(
+        parentFolder: String?,
+        leafName: String,
+        iconKey: String,
+        accentHex: Long,
+        isPinned: Boolean
+    ) {
+        if (_isDecoyActive.value) return
+        securityAndBackupDelegate.createNestedAlbum(parentFolder, leafName, iconKey, accentHex, isPinned)
+    }
+
+    fun setAlbumPinLock(folderName: String, pin: String) {
+        if (_isDecoyActive.value) return
+        securityAndBackupDelegate.setAlbumPinLock(folderName, pin)
+    }
+
+    fun clearAlbumPinLock(folderName: String) {
+        if (_isDecoyActive.value) return
+        securityAndBackupDelegate.clearAlbumPinLock(folderName)
+    }
+
+    fun verifyAndUnlockAlbum(album: com.example.data.model.VaultAlbumEntity, pin: String): Boolean {
+        return securityAndBackupDelegate.verifyAndUnlockAlbum(album, pin)
+    }
+
+    fun lockAlbumNow(folderName: String) {
+        securityAndBackupDelegate.lockAlbumNow(folderName)
+    }
+
+    fun startStreamingBrowserDownload(
+        url: String,
+        fileName: String,
+        mimeType: String,
+        folderName: String,
+        encryptInternal: Boolean,
+        stripExifIfImage: Boolean
+    ) {
+        if (_isDecoyActive.value) return
+        securityAndBackupDelegate.startStreamingBrowserDownload(
+            url = url,
+            fileName = fileName,
+            mimeType = mimeType,
+            folderName = folderName,
+            encryptInternal = encryptInternal,
+            stripExifIfImage = stripExifIfImage
+        )
+    }
+
+    fun cancelStreamingBrowserDownload() {
+        securityAndBackupDelegate.cancelStreamingBrowserDownload()
+    }
+
+    suspend fun inspectSelectedPhotosExif(items: List<VaultMediaItem>): com.example.data.repository.BatchExifInspection {
+        return securityAndBackupDelegate.inspectSelectedExif(items)
+    }
+
+    fun scrubSelectedPhotosExif(items: List<VaultMediaItem>) {
+        if (_isDecoyActive.value) return
+        securityAndBackupDelegate.scrubSelectedExif(items) {
+            _selectedItemIds.value = emptySet()
+        }
+    }
+
+    suspend fun inspectBackupNeedsPassphrase(srcUri: Uri): Boolean {
+        return securityAndBackupDelegate.inspectBackupNeedsPassphrase(srcUri)
+    }
+
+    suspend fun inspectBackupFormat(srcUri: Uri): com.example.data.backup.BackupFormat {
+        return securityAndBackupDelegate.inspectBackupFormat(srcUri)
+    }
+
+    fun cancelBackupTransfer() {
+        securityAndBackupDelegate.cancelBackupTransfer()
+    }
+
+    private fun currentSettingsSnapshot(): Map<String, Any> = mapOf(
+        "autoLockSeconds" to securityManager.autoLockSeconds,
+        "disguiseMode" to securityManager.disguiseMode.name,
+        "activePalette" to activePalette.value.id,
+        "themeMode" to themeMode.value.id,
+        "coverThemePolicy" to coverThemePolicy.value.id,
+        "typographyStyle" to typographyStyle.value.id,
+        "highContrastDaylight" to highContrastDaylight.value,
+        "darkSurfaceStyle" to darkSurfaceStyle.value.id,
+        "lightSurfaceStyle" to lightSurfaceStyle.value.id,
+        "textScalePreset" to textScalePreset.value.id,
+        "scheduleStartMinutes" to scheduleStartMinutes.value,
+        "scheduleEndMinutes" to scheduleEndMinutes.value,
+        "ambientTintEnabled" to ambientTintEnabled.value,
+        "isShakeToLock" to securityManager.isShakeToLockEnabled
+    )
+
+    private fun applyRestoredSettings(settings: Map<String, Any>) {
+        (settings["activePalette"] as? String)?.let { selectPalette(com.example.ui.theme.VaultPalette.fromId(it)) }
+        (settings["themeMode"] as? String)?.let { selectThemeMode(com.example.ui.theme.ThemeMode.fromId(it)) }
+        (settings["coverThemePolicy"] as? String)?.let { selectCoverThemePolicy(com.example.ui.theme.CoverThemePolicy.fromId(it)) }
+        (settings["typographyStyle"] as? String)?.let { selectTypographyStyle(com.example.ui.theme.TypographyStyle.fromId(it)) }
+        (settings["highContrastDaylight"] as? Boolean)?.let { setHighContrastDaylight(it) }
+        (settings["darkSurfaceStyle"] as? String)?.let { selectDarkSurfaceStyle(com.example.ui.theme.DarkSurfaceStyle.fromId(it)) }
+        (settings["lightSurfaceStyle"] as? String)?.let { selectLightSurfaceStyle(com.example.ui.theme.LightSurfaceStyle.fromId(it)) }
+        (settings["textScalePreset"] as? String)?.let { selectTextScalePreset(com.example.ui.theme.TextScalePreset.fromId(it)) }
+        val sStart = (settings["scheduleStartMinutes"] as? Number)?.toInt()
+        val sEnd = (settings["scheduleEndMinutes"] as? Number)?.toInt()
+        if (sStart != null && sEnd != null) setDarkScheduleWindow(sStart, sEnd)
+        (settings["ambientTintEnabled"] as? Boolean)?.let { setAmbientTintEnabled(it) }
+    }
+
+    fun exportPassphraseBackup(destUri: Uri, passphrase: String, includeWalletAndBookmarks: Boolean) {
+        if (_isDecoyActive.value) return
+        val playRecords = playbackMemory.value.values.map {
+            PlaybackPositionRecord(it.mediaId, it.positionMs, it.durationMs)
+        }
+        securityAndBackupDelegate.exportPassphraseBackup(
+            destUri = destUri,
+            passphrase = passphrase,
+            includeWalletAndBookmarks = includeWalletAndBookmarks,
+            allMedia = allMedia.value,
+            folders = allFolders.value,
+            playbackPositions = playRecords,
+            settingsMap = currentSettingsSnapshot(),
+            walletEntries = walletEntries.value,
+            bookmarks = browserBookmarks.value
+        )
+    }
+
+    fun exportPortableVaultPack(destUri: Uri, passphrase: String, includeWalletAndBookmarks: Boolean) {
+        if (_isDecoyActive.value) return
+        val playRecords = playbackMemory.value.values.map {
+            PlaybackPositionRecord(it.mediaId, it.positionMs, it.durationMs)
+        }
+        securityAndBackupDelegate.exportPortableVaultPack(
+            destUri = destUri,
+            passphrase = passphrase,
+            includeWalletAndBookmarks = includeWalletAndBookmarks,
+            allMedia = allMedia.value,
+            folders = allFolders.value,
+            playbackPositions = playRecords,
+            settingsMap = currentSettingsSnapshot(),
+            walletEntries = walletEntries.value,
+            bookmarks = browserBookmarks.value
+        )
+    }
+
+    fun importPassphraseBackup(srcUri: Uri, passphrase: String?) {
+        if (_isDecoyActive.value) {
+            messenger.show("Nothing to restore in this backup")
+            return
+        }
+        securityAndBackupDelegate.importPassphraseBackup(
+            srcUri = srcUri,
+            passphrase = passphrase,
+            currentMedia = allMedia.value,
+            applySettings = ::applyRestoredSettings,
+            onNotesRestored = { notesAndMiniAppsDelegate.refreshUnlockedNoteIndex() }
+        )
+    }
 
     fun exportMetadataBackup(destUri: Uri) {
         viewModelScope.launch {
@@ -1289,41 +1638,23 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun createNote(title: String, content: String, folder: String = "Default") {
-        viewModelScope.launch {
-            try {
-                repository.saveNote(title, content, folder)
-            } catch (ce: kotlinx.coroutines.CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    title = "Create note failed",
-                    message = e.message ?: "Could not save private note.",
-                    category = com.example.data.health.ErrorCategory.STORAGE
-                ) { createNote(title, content, folder) }
-            }
-        }
+        notesAndMiniAppsDelegate.createNote(title, content, folder)
     }
 
     fun updateNote(id: Long, title: String, content: String) {
-        viewModelScope.launch {
-            try {
-                repository.updateNote(id, title, content)
-            } catch (ce: kotlinx.coroutines.CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    title = "Save note failed",
-                    message = e.message ?: "Could not update private note.",
-                    category = com.example.data.health.ErrorCategory.STORAGE
-                ) { updateNote(id, title, content) }
-            }
-        }
+        notesAndMiniAppsDelegate.updateNote(id, title, content)
     }
 
     fun unlockVault(isDecoy: Boolean = false) {
         _isDecoyActive.value = isDecoy
         securityManager.isDecoySessionActive = isDecoy
         _isUnlocked.value = true
+
+        if (!isDecoy) {
+            notesAndMiniAppsDelegate.refreshUnlockedNoteIndex()
+        } else {
+            notesAndMiniAppsDelegate.clearUnlockedNoteIndex()
+        }
 
         // Check for unseen intruder events per Spec 32.4
         viewModelScope.launch {
@@ -1354,44 +1685,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveTrimmedVideoClip(originalItem: VaultMediaItem, startMs: Long, endMs: Long, clipName: String) {
-        viewModelScope.launch {
-            if (_isDecoyActive.value) return@launch
-            try {
-                val duration = (endMs - startMs).coerceAtLeast(0L)
-                val trimmedName = if (clipName.endsWith(".mp4", ignoreCase = true)) clipName else "$clipName.mp4"
-                val estimatedBytes = if (originalItem.durationMs > 0) {
-                    ((duration.toDouble() / originalItem.durationMs) * originalItem.fileSizeBytes).toLong().coerceAtLeast(1024L)
-                } else {
-                    originalItem.fileSizeBytes
-                }
-                val newItem = VaultMediaItem(
-                    uriString = com.example.data.model.MediaClipUri.formatClipUri(originalItem.uriString, startMs, endMs),
-                    originalPathOrUri = originalItem.originalPathOrUri,
-                    originalDirectory = originalItem.originalDirectory,
-                    fileName = trimmedName,
-                    mimeType = "video/mp4",
-                    mediaType = MediaType.VIDEO.name,
-                    fileSizeBytes = estimatedBytes,
-                    durationMs = duration,
-                    dateAdded = System.currentTimeMillis(),
-                    width = originalItem.width,
-                    height = originalItem.height,
-                    isFavorite = false,
-                    folderName = originalItem.folderName,
-                    sourceId = originalItem.sourceId
-                )
-                database.mediaDao().insert(newItem)
-                messenger.show("Saved trimmed clip: $trimmedName")
-            } catch (ce: kotlinx.coroutines.CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    title = "Trim clip failed",
-                    message = e.message ?: "Could not save trimmed video clip.",
-                    category = com.example.data.health.ErrorCategory.MEDIA
-                ) { saveTrimmedVideoClip(originalItem, startMs, endMs, clipName) }
-            }
-        }
+        mediaLibraryDelegate.saveTrimmedVideoClip(originalItem, startMs, endMs, clipName)
     }
 
     fun checkAutoWipe() {
@@ -1452,11 +1746,18 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         _showGlobalSearch.value = false
         _globalSearchQuery.value = ""
         _searchQuery.value = ""
+        _ftsMatchedIds.value = null
+        securityAndBackupDelegate.lockAllAlbums()
+        notesAndMiniAppsDelegate.clearUnlockedNoteIndex()
+        com.example.security.EphemeralShareBridge.purgeAll(getApplication())
         _activeAudioItem.value = null
         _isAudioPlaying.value = false
         _selectedItemIds.value = emptySet()
         _isDecoyActive.value = false
+        _pendingBrowserUrl.value = null
+        _pendingBrowserCredential.value = null
         _browserSessionEpoch.value = _browserSessionEpoch.value + 1L
+        com.example.security.SensitiveClipboardManager.clearNow(getApplication())
         securityManager.isDecoySessionActive = false
         _currentScreen.value = if (securityManager.isDirectPinLaunchEnabled) {
             Screen.PinEntry
@@ -1469,6 +1770,26 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 else -> Screen.SimCover
             }
         }
+    }
+
+    fun triggerPanicLock(activity: android.app.Activity? = null) {
+        val controller = com.example.core.PanicController(
+            onStopPlayback = {
+                _activeAudioItem.value = null
+                _isAudioPlaying.value = false
+            },
+            onLockVault = {
+                com.example.security.SensitiveClipboardManager.clearNow(getApplication())
+                com.example.security.EphemeralShareBridge.purgeAll(getApplication())
+                notesAndMiniAppsDelegate.clearUnlockedNoteIndex()
+                miniAppStateStore.clearSavedBrowserTabs()
+            },
+            onResetToCover = {
+                lockVault()
+            },
+            activityProvider = { activity }
+        )
+        controller.panic()
     }
 
     fun refreshNoMediaStatus() {
@@ -1684,117 +2005,18 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Duplicate Finder & Remover per Spec 04 §X-E
-    val duplicateFinder = DuplicateFinder(application.contentResolver, database.mediaDao())
+    // Duplicate Finder & Remover delegated to VaultMediaLibraryDelegate
+    val duplicateFinder: DuplicateFinder get() = mediaLibraryDelegate.duplicateFinder
+    val duplicateGroups: StateFlow<List<DuplicateFinder.DuplicateGroup>?> get() = mediaLibraryDelegate.duplicateGroups
+    val isScanningDuplicates: StateFlow<Boolean> get() = mediaLibraryDelegate.isScanningDuplicates
+    val duplicateScanProgress: StateFlow<Pair<Int, Int>> get() = mediaLibraryDelegate.duplicateScanProgress
 
-    private val _duplicateGroups = MutableStateFlow<List<DuplicateFinder.DuplicateGroup>?>(null)
-    val duplicateGroups: StateFlow<List<DuplicateFinder.DuplicateGroup>?> = _duplicateGroups.asStateFlow()
+    fun scanDuplicates() = mediaLibraryDelegate.scanDuplicates()
+    fun cancelDuplicateScan() = mediaLibraryDelegate.cancelDuplicateScan()
+    fun moveDuplicatesToTrash(itemIds: List<Long>) = mediaLibraryDelegate.moveDuplicatesToTrash(itemIds)
+    fun autoResolveAllKeepOldest() = mediaLibraryDelegate.autoResolveAllKeepOldest()
 
-    private val _isScanningDuplicates = MutableStateFlow(false)
-    val isScanningDuplicates: StateFlow<Boolean> = _isScanningDuplicates.asStateFlow()
-
-    private val _duplicateScanProgress = MutableStateFlow(0 to 0)
-    val duplicateScanProgress: StateFlow<Pair<Int, Int>> = _duplicateScanProgress.asStateFlow()
-
-    private var duplicateScanJob: Job? = null
-
-    fun scanDuplicates() {
-        if (_isScanningDuplicates.value) return
-        duplicateScanJob?.cancel()
-        _isScanningDuplicates.value = true
-        _duplicateScanProgress.value = 0 to 0
-        duplicateScanJob = viewModelScope.launch {
-            try {
-                val results = duplicateFinder.find { done, total ->
-                    _duplicateScanProgress.value = done to total
-                }
-                _duplicateGroups.value = results
-            } catch (_: kotlinx.coroutines.CancellationException) {
-                // Cancelled by user
-            } catch (e: Exception) {
-                reportError(
-                    title = "Duplicate scan failed",
-                    message = e.message ?: "Could not hash vault files.",
-                    category = com.example.data.health.ErrorCategory.STORAGE,
-                    showHealthShortcut = true
-                ) { scanDuplicates() }
-            } finally {
-                _isScanningDuplicates.value = false
-            }
-        }
-    }
-
-    fun cancelDuplicateScan() {
-        duplicateScanJob?.cancel()
-        _isScanningDuplicates.value = false
-    }
-
-    fun moveDuplicatesToTrash(itemIds: List<Long>) {
-        if (itemIds.isEmpty()) return
-        viewModelScope.launch {
-            try {
-                database.mediaDao().moveToTrashBatch(itemIds, System.currentTimeMillis())
-                val current = _duplicateGroups.value
-                if (current != null) {
-                    val updated = current.mapNotNull { group ->
-                        val remainingItems = group.items.filterNot { it.id in itemIds }
-                        val remainingIds = group.ids.filterNot { it in itemIds }
-                        if (remainingIds.size > 1) {
-                            group.copy(ids = remainingIds, items = remainingItems)
-                        } else {
-                            null
-                        }
-                    }
-                    _duplicateGroups.value = updated
-                }
-
-                messenger.show(
-                    text = "Moved ${itemIds.size} duplicate(s) to Trash",
-                    actionLabel = "Undo",
-                    onAction = {
-                        viewModelScope.launch {
-                            try {
-                                database.mediaDao().restoreFromTrashBatch(itemIds)
-                                scanDuplicates()
-                            } catch (ce: kotlinx.coroutines.CancellationException) {
-                                throw ce
-                            } catch (e: Exception) {
-                                reportError(
-                                    title = "Undo duplicate trash failed",
-                                    message = e.message ?: "Could not restore trashed duplicates.",
-                                    category = com.example.data.health.ErrorCategory.STORAGE
-                                ) { scanDuplicates() }
-                            }
-                        }
-                    }
-                )
-            } catch (ce: kotlinx.coroutines.CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    title = "Could not move duplicates",
-                    message = e.message ?: "Failed moving redundant copies to Trash.",
-                    category = com.example.data.health.ErrorCategory.STORAGE
-                ) { moveDuplicatesToTrash(itemIds) }
-            }
-        }
-    }
-
-    fun autoResolveAllKeepOldest() {
-        val groups = _duplicateGroups.value ?: return
-        val toTrash = mutableListOf<Long>()
-        for (g in groups) {
-            if (g.items.size > 1) {
-                toTrash.addAll(g.items.drop(1).map { it.id })
-            }
-        }
-        if (toTrash.isNotEmpty()) {
-            moveDuplicatesToTrash(toTrash)
-        }
-    }
-
-    // --- Cycle 3 Actions: Wallet, Custom Albums & Tags, Camera/Scan, Browser ---
-
+    // Wallet, Custom Albums & Tags, Camera/Scan, Browser delegated to VaultNotesAndMiniAppsDelegate
     fun saveWalletEntry(
         id: Long = 0L,
         title: String,
@@ -1803,64 +2025,19 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         payload: com.example.data.model.SecretWalletPayload,
         isFavorite: Boolean = false
     ) {
-        if (_isDecoyActive.value || title.isBlank()) return
-        viewModelScope.launch {
-            try {
-                val sealed = com.example.data.model.SecretWalletEntry.createSealed(
-                    id = id,
-                    title = title,
-                    category = category,
-                    usernameOrHint = usernameOrHint,
-                    payload = payload,
-                    isFavorite = isFavorite
-                )
-                database.secretWalletDao().upsert(sealed)
-                messenger.show(if (id == 0L) "Saved to Secret Wallet" else "Updated Secret Wallet entry")
-            } catch (ce: kotlinx.coroutines.CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    title = "Secret Wallet save failed",
-                    message = e.message ?: "Could not encrypt and store '$title'.",
-                    category = com.example.data.health.ErrorCategory.STORAGE
-                ) { saveWalletEntry(id, title, category, usernameOrHint, payload, isFavorite) }
-            }
-        }
+        notesAndMiniAppsDelegate.saveWalletEntry(id, title, category, usernameOrHint, payload, isFavorite)
+    }
+
+    fun rotateWalletPassword(entry: com.example.data.model.SecretWalletEntry, newSecret: String) {
+        notesAndMiniAppsDelegate.rotateWalletPassword(entry, newSecret)
     }
 
     fun toggleWalletFavorite(entry: com.example.data.model.SecretWalletEntry) {
-        if (_isDecoyActive.value) return
-        viewModelScope.launch {
-            try {
-                database.secretWalletDao().updateFavorite(entry.id, !entry.isFavorite)
-            } catch (ce: kotlinx.coroutines.CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    title = "Wallet update failed",
-                    message = e.message ?: "Could not update favorite status.",
-                    category = com.example.data.health.ErrorCategory.STORAGE
-                ) { toggleWalletFavorite(entry) }
-            }
-        }
+        notesAndMiniAppsDelegate.toggleWalletFavorite(entry)
     }
 
     fun deleteWalletEntry(entry: com.example.data.model.SecretWalletEntry) {
-        if (_isDecoyActive.value) return
-        viewModelScope.launch {
-            try {
-                database.secretWalletDao().delete(entry)
-                messenger.show("Removed '${entry.title}' from Secret Wallet")
-            } catch (ce: kotlinx.coroutines.CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    title = "Wallet delete failed",
-                    message = e.message ?: "Could not remove '${entry.title}'.",
-                    category = com.example.data.health.ErrorCategory.STORAGE
-                ) { deleteWalletEntry(entry) }
-            }
-        }
+        notesAndMiniAppsDelegate.deleteWalletEntry(entry)
     }
 
     fun upsertAlbumMetadata(
@@ -1869,57 +2046,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         accentHex: Long,
         isPinned: Boolean
     ) {
-        if (_isDecoyActive.value || folderName.isBlank()) return
-        viewModelScope.launch {
-            try {
-                database.albumDao().upsert(
-                    com.example.data.model.VaultAlbumEntity(
-                        folderName = folderName.trim(),
-                        iconKey = iconKey,
-                        accentHex = accentHex,
-                        isPinned = isPinned,
-                        updatedAt = System.currentTimeMillis()
-                    )
-                )
-                messenger.show("Updated album '${folderName.trim()}'")
-            } catch (ce: kotlinx.coroutines.CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    title = "Album update failed",
-                    message = e.message ?: "Could not save album preferences.",
-                    category = com.example.data.health.ErrorCategory.STORAGE
-                ) { upsertAlbumMetadata(folderName, iconKey, accentHex, isPinned) }
-            }
-        }
+        notesAndMiniAppsDelegate.upsertAlbumMetadata(folderName, iconKey, accentHex, isPinned)
     }
 
     fun toggleAlbumPin(folderName: String) {
-        if (_isDecoyActive.value || folderName.isBlank()) return
-        viewModelScope.launch {
-            try {
-                val existing = database.albumDao().getAlbum(folderName)
-                val nextPin = !(existing?.isPinned ?: false)
-                if (existing != null) {
-                    database.albumDao().setPinned(folderName, nextPin)
-                } else {
-                    database.albumDao().upsert(
-                        com.example.data.model.VaultAlbumEntity(
-                            folderName = folderName,
-                            isPinned = nextPin
-                        )
-                    )
-                }
-            } catch (ce: kotlinx.coroutines.CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    title = "Album pin failed",
-                    message = e.message ?: "Could not update pinned state.",
-                    category = com.example.data.health.ErrorCategory.STORAGE
-                ) { toggleAlbumPin(folderName) }
-            }
-        }
+        notesAndMiniAppsDelegate.toggleAlbumPin(folderName)
     }
 
     fun updateItemTags(itemId: Long, tags: List<String>) {
@@ -1961,66 +2092,22 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveCameraPhoto(bitmap: android.graphics.Bitmap, isScanEnhancement: Boolean, onSaved: (Long) -> Unit = {}) {
-        if (_isDecoyActive.value) return
-        viewModelScope.launch {
-            try {
-                val prefix = if (isScanEnhancement) "ScanPage" else "PrivateShot"
-                val fileName = "${prefix}_${System.currentTimeMillis() % 100000}.jpg"
-                val id = repository.saveCapturedBitmap(
-                    bitmap = bitmap,
-                    fileName = fileName,
-                    folderName = if (isScanEnhancement) "Scans" else "Camera",
-                    tagsCsv = if (isScanEnhancement) "scan" else "camera"
-                )
-                messenger.show("Captured securely into vault")
-                onSaved(id)
-            } catch (e: Exception) {
-                reportError(
-                    title = "Camera save failed",
-                    message = e.message ?: "Could not store captured photo.",
-                    category = com.example.data.health.ErrorCategory.CAMERA
-                ) { saveCameraPhoto(bitmap, isScanEnhancement, onSaved) }
-            }
-        }
+        notesAndMiniAppsDelegate.saveCameraPhoto(bitmap, isScanEnhancement, onSaved)
     }
 
     fun saveDocumentScanPdf(pages: List<android.graphics.Bitmap>, title: String, onSaved: (Long) -> Unit = {}) {
-        if (_isDecoyActive.value || pages.isEmpty()) return
-        viewModelScope.launch {
-            try {
-                val id = repository.saveScannedPdf(pages, title)
-                messenger.show("Saved ${pages.size}-page scan PDF to Docs")
-                onSaved(id)
-            } catch (e: Exception) {
-                reportError(
-                    title = "PDF scan export failed",
-                    message = e.message ?: "Could not render PDF pages.",
-                    category = com.example.data.health.ErrorCategory.CAMERA
-                ) { saveDocumentScanPdf(pages, title, onSaved) }
-            }
-        }
+        notesAndMiniAppsDelegate.saveDocumentScanPdf(pages, title, onSaved)
     }
 
     fun saveBrowserDownloadToVault(fileName: String, mimeType: String, bytes: ByteArray) {
-        if (_isDecoyActive.value) return
-        viewModelScope.launch {
-            try {
-                repository.saveInternalVaultBytes(
-                    fileName = fileName,
-                    mimeType = mimeType,
-                    bytes = bytes,
-                    folderName = "Browser",
-                    originDir = "Private Browser",
-                    tagsCsv = "browser"
-                )
-                messenger.show("Saved '$fileName' straight into private vault")
-            } catch (e: Exception) {
-                reportError(
-                    title = "Browser download failed",
-                    message = e.message ?: "Could not store '$fileName'.",
-                    category = com.example.data.health.ErrorCategory.BROWSER
-                ) { saveBrowserDownloadToVault(fileName, mimeType, bytes) }
-            }
-        }
+        notesAndMiniAppsDelegate.saveBrowserDownloadToVault(fileName, mimeType, bytes)
+    }
+
+    fun toggleBrowserBookmark(title: String, url: String) {
+        notesAndMiniAppsDelegate.toggleBrowserBookmark(title, url, browserBookmarks.value)
+    }
+
+    fun deleteBrowserBookmark(bookmark: com.example.data.model.BrowserBookmarkEntity) {
+        notesAndMiniAppsDelegate.deleteBrowserBookmark(bookmark)
     }
 }

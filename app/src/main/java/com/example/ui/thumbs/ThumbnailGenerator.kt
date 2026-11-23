@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Build
 import android.util.Base64
 import android.util.LruCache
+import com.example.security.MasterVaultCipher
+import com.example.security.VaultBlobUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -23,19 +25,22 @@ data class MediaMetadataResult(
 )
 
 /**
- * High-performance thumbnail generator and metadata extractor for hidden (.nomedia) video and audio files.
- * Conforms to Master Spec v6 Section 43.2 and Code Pack J.
- *
- * Root-cause Checklist:
- * 1. Document URI (not tree URI) opened with persisted read permission.
- * 2. Background dispatcher (Dispatchers.IO) execution.
- * 3. Bounded concurrency (Semaphore of 4 concurrent operations to avoid OOM).
- * 4. Stable cache keys based on MD5 hash of URI.
- * 5. Black-frame skip: frame retrieved at 1.0 second (1,000,000 µs).
+ * High-performance thumbnail generator and metadata extractor for hidden (.nomedia)
+ * and AES-256-GCM encrypted (vblob://) media files with heap-aware LRU memory cache
+ * and bounded 100 MB disk LRU eviction.
  */
 class ThumbnailGenerator(private val context: Context) {
 
-    private val memoryCache: LruCache<String, Bitmap> = object : LruCache<String, Bitmap>(30 * 1024 * 1024) {
+    companion object {
+        const val MAX_DISK_CACHE_BYTES = 100L * 1024L * 1024L
+    }
+
+    private val memoryCacheBytes: Int = run {
+        val maxHeap = Runtime.getRuntime().maxMemory().coerceAtLeast(32L * 1024 * 1024)
+        minOf(30 * 1024 * 1024, (maxHeap / 8L).toInt()).coerceAtLeast(4 * 1024 * 1024)
+    }
+
+    private val memoryCache: LruCache<String, Bitmap> = object : LruCache<String, Bitmap>(memoryCacheBytes) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
 
@@ -50,37 +55,26 @@ class ThumbnailGenerator(private val context: Context) {
             try {
                 val cached = BitmapFactory.decodeFile(diskFile.absolutePath)
                 if (cached != null) {
+                    diskFile.setLastModified(System.currentTimeMillis())
                     memoryCache.put(uriString, cached)
                     return@withContext cached
                 }
-            } catch (e: Exception) {
-                // corrupted cache file, regenerate
+            } catch (_: Exception) {
                 diskFile.delete()
             }
         }
 
         concurrencyLimit.withPermit {
-            // Check memory cache again after acquiring permit
             memoryCache.get(uriString)?.let { return@withPermit it }
 
             var retriever: MediaMetadataRetriever? = null
             try {
                 val parsed = com.example.data.model.MediaClipUri.parse(uriString)
-                val uri = Uri.parse(parsed.baseUriString)
                 retriever = MediaMetadataRetriever()
-                
-                // Use FileDescriptor if available via ContentResolver, else fallback to Context + URI
-                val pfd = try {
-                    context.contentResolver.openFileDescriptor(uri, "r")
-                } catch (e: Exception) { null }
-
-                if (pfd != null) {
-                    pfd.use { fd -> retriever.setDataSource(fd.fileDescriptor) }
-                } else {
-                    retriever.setDataSource(context, uri)
+                if (!setRetrieverDataSource(retriever, parsed.baseUriString)) {
+                    return@withPermit null
                 }
 
-                // Black frame skip: sample at clipStart + 1.0 second (1,000,000 µs)
                 val baseOffsetUs = (parsed.clipStartMs ?: 0L) * 1000L
                 val timeUs = baseOffsetUs + 1_000_000L
                 val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -102,10 +96,11 @@ class ThumbnailGenerator(private val context: Context) {
                         FileOutputStream(diskFile).use { out ->
                             bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
                         }
+                        enforceDiskCacheCap()
                     } catch (_: Exception) {}
                     return@withPermit bitmap
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 // Return null on failure (typed placeholder tile will render)
             } finally {
                 try { retriever?.release() } catch (_: Exception) {}
@@ -114,40 +109,67 @@ class ThumbnailGenerator(private val context: Context) {
         }
     }
 
-    /**
-     * Extracts duration, width, and height for indexed media items.
-     */
     suspend fun extractMetadata(uriString: String): MediaMetadataResult = withContext(Dispatchers.IO) {
         var retriever: MediaMetadataRetriever? = null
         try {
             val parsed = com.example.data.model.MediaClipUri.parse(uriString)
-            val uri = Uri.parse(parsed.baseUriString)
             retriever = MediaMetadataRetriever()
-            val pfd = try {
-                context.contentResolver.openFileDescriptor(uri, "r")
-            } catch (e: Exception) { null }
-
-            if (pfd != null) {
-                pfd.use { fd -> retriever.setDataSource(fd.fileDescriptor) }
-            } else {
-                retriever.setDataSource(context, uri)
+            if (!setRetrieverDataSource(retriever, parsed.baseUriString)) {
+                return@withContext MediaMetadataResult()
             }
 
             val durationStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
             val widthStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
             val heightStr = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
 
-            val durationMs = durationStr?.toLongOrNull() ?: 0L
-            val width = widthStr?.toIntOrNull() ?: 0
-            val height = heightStr?.toIntOrNull() ?: 0
-
-            MediaMetadataResult(durationMs, width, height)
-        } catch (e: Exception) {
+            MediaMetadataResult(
+                durationMs = durationStr?.toLongOrNull() ?: 0L,
+                width = widthStr?.toIntOrNull() ?: 0,
+                height = heightStr?.toIntOrNull() ?: 0
+            )
+        } catch (_: Exception) {
             MediaMetadataResult()
         } finally {
             try { retriever?.release() } catch (_: Exception) {}
         }
     }
+
+    private fun setRetrieverDataSource(retriever: MediaMetadataRetriever, baseUriString: String): Boolean {
+        if (VaultBlobUri.isVaultBlob(baseUriString)) {
+            val blobFile = VaultBlobUri.resolveFile(context, baseUriString) ?: return false
+            val mds = MasterVaultCipher.createMediaDataSource(blobFile) ?: return false
+            retriever.setDataSource(mds)
+            return true
+        }
+        val uri = Uri.parse(baseUriString)
+        val pfd = try {
+            context.contentResolver.openFileDescriptor(uri, "r")
+        } catch (_: Exception) { null }
+        if (pfd != null) {
+            pfd.use { fd -> retriever.setDataSource(fd.fileDescriptor) }
+        } else {
+            retriever.setDataSource(context, uri)
+        }
+        return true
+    }
+
+    fun enforceDiskCacheCap(maxBytes: Long = MAX_DISK_CACHE_BYTES): Int {
+        val files = diskCacheDir.listFiles()?.toList().orEmpty()
+        var total = files.sumOf { it.length() }
+        if (total <= maxBytes) return 0
+        var deleted = 0
+        for (file in files.sortedBy { it.lastModified() }) {
+            if (total <= (maxBytes * 8L) / 10L) break
+            val size = file.length()
+            if (file.delete()) {
+                total -= size
+                deleted++
+            }
+        }
+        return deleted
+    }
+
+    fun getDiskCacheBytes(): Long = diskCacheDir.listFiles()?.sumOf { it.length() } ?: 0L
 
     fun clearCache() {
         memoryCache.evictAll()
@@ -158,7 +180,7 @@ class ThumbnailGenerator(private val context: Context) {
         val hash = try {
             val md = MessageDigest.getInstance("MD5")
             Base64.encodeToString(md.digest(key.toByteArray()), Base64.URL_SAFE or Base64.NO_WRAP).trim()
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             key.hashCode().toString()
         }
         return File(diskCacheDir, "$hash.jpg")

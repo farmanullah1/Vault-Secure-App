@@ -241,6 +241,7 @@ object VColor {
     val AccentA: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.accentA
     val AccentB: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.accentB
     val AccentSolid: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.accentSolid
+    val AccentContainer: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.accentContainer
     val Success: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.success
     val Warning: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.warning
     val Danger: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.danger

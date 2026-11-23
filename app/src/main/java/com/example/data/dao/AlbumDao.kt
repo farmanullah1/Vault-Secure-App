@@ -12,6 +12,12 @@ interface AlbumDao {
     @Query("SELECT * FROM vault_albums ORDER BY isPinned DESC, folderName ASC")
     fun getAllAlbums(): Flow<List<VaultAlbumEntity>>
 
+    @Query("SELECT * FROM vault_albums ORDER BY isPinned DESC, folderName ASC")
+    suspend fun getAllAlbumsOnce(): List<VaultAlbumEntity>
+
+    @Query("SELECT * FROM vault_albums WHERE parentFolderName = :parent ORDER BY isPinned DESC, folderName ASC")
+    fun getChildAlbums(parent: String): Flow<List<VaultAlbumEntity>>
+
     @Query("SELECT * FROM vault_albums WHERE folderName = :folderName LIMIT 1")
     suspend fun getAlbum(folderName: String): VaultAlbumEntity?
 
@@ -20,6 +26,23 @@ interface AlbumDao {
 
     @Query("UPDATE vault_albums SET isPinned = :pinned, updatedAt = :updatedAt WHERE folderName = :folderName")
     suspend fun setPinned(folderName: String, pinned: Boolean, updatedAt: Long = System.currentTimeMillis())
+
+    @Query(
+        """
+        UPDATE vault_albums
+        SET isLocked = :isLocked, pinHashHex = :pinHashHex, pinSaltHex = :pinSaltHex,
+            pinIterations = :pinIterations, updatedAt = :updatedAt
+        WHERE folderName = :folderName
+        """
+    )
+    suspend fun setAlbumLock(
+        folderName: String,
+        isLocked: Boolean,
+        pinHashHex: String,
+        pinSaltHex: String,
+        pinIterations: Int,
+        updatedAt: Long = System.currentTimeMillis()
+    )
 
     @Query("DELETE FROM vault_albums WHERE folderName = :folderName")
     suspend fun delete(folderName: String)

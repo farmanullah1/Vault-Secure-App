@@ -7,6 +7,7 @@ import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material3.AlertDialog
@@ -38,7 +40,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -79,6 +80,7 @@ import com.example.ui.theme.CoverHairline
 import com.example.ui.theme.CoverRowPressed
 import com.example.ui.theme.CoverTextPrimary
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.PostAuthSheetBackground
 import com.example.ui.theme.PostAuthSheetSurface
 import com.example.ui.theme.PostAuthTextMuted
@@ -88,14 +90,10 @@ import com.example.ui.theme.VaultViolet
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-
 /**
- * Cover screen "SIM Service" (the disguise) — exact layout conforming to Master Build Spec v3 (Section 8.1).
- * High-contrast pure black system-utility look.
- * Top bar with back arrow and bold title "SIM Service".
- * Two clean list rows ("Jazz" and "Zong") with SIM slot icons and chevrons in the upper-middle.
- * Completely empty black screen below. No menus, no overflow, no fake cards, no vault hints.
+ * Cover screen "SIM Service" (the disguise) — high-contrast pure black system-utility look.
+ * Preserves minimal cover surface with post-auth carrier helpline, USSD quick-dial helper,
+ * SIM Toolkit launch, and Vault entry.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -110,6 +108,7 @@ fun SimCoverScreen(
     var showPinDialog by remember { mutableStateOf(false) }
     var showPinSetupDialog by remember { mutableStateOf(false) }
     var showPostAuthSheet by remember { mutableStateOf(false) }
+    var showUssdDialog by remember { mutableStateOf(false) }
     var showStkUnavailableDialog by remember { mutableStateOf(false) }
     var activeCarrierName by remember { mutableStateOf("Jazz") }
     var activeHelpline by remember { mutableStateOf(securityManager.jazzHelpline) }
@@ -166,6 +165,12 @@ fun SimCoverScreen(
         }
     }
 
+    LaunchedEffect(Unit) {
+        if (viewModel.consumePendingCoverAction() == "sim_helpline") {
+            triggerAuthentication("Jazz", securityManager.jazzHelpline)
+        }
+    }
+
     // Spec 8.1 Entry Animation: 150 ms fade-in with 4 dp upward settle
     val alphaAnim = remember { Animatable(0f) }
     val offsetYAnim = remember { Animatable(4f) }
@@ -181,7 +186,7 @@ fun SimCoverScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag("sim_cover_screen"),
-        color = CoverBackground // Always pure black #000000 (Spec 7.2 & 8.1)
+        color = CoverBackground
     ) {
         Column(
             modifier = Modifier
@@ -189,9 +194,7 @@ fun SimCoverScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            // =========================================================================
-            // Top Navigation Bar (Spec 8.1: Height 56 dp, edge-to-edge #000000, no elevation, no divider)
-            // =========================================================================
+            // Top Navigation Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -199,7 +202,6 @@ fun SimCoverScreen(
                     .padding(start = 4.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left-pointing back arrow (24 dp, white, 48 dp touch target, closes screen without auth)
                 IconButton(
                     onClick = {
                         performHapticTick()
@@ -223,7 +225,6 @@ fun SimCoverScreen(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                // Title "SIM Service": bold (700), clean sans-serif, 20 sp, left-aligned
                 Text(
                     text = stringResource(R.string.sim_service_title),
                     fontWeight = FontWeight.Bold,
@@ -235,16 +236,12 @@ fun SimCoverScreen(
                         .combinedClickable(
                             onClick = {},
                             onLongClick = {
-                                // Optional alternate unlock: 2-second long-press on title text (Spec 8.1)
                                 triggerAuthentication("Jazz", securityManager.jazzHelpline)
                             }
                         )
                 )
             }
 
-            // =========================================================================
-            // Menu List (Upper-middle of screen: ~20-25% screen height below top bar)
-            // =========================================================================
             Spacer(modifier = Modifier.weight(0.22f))
 
             Column(
@@ -266,7 +263,6 @@ fun SimCoverScreen(
                     }
                 )
 
-                // Hairline divider between rows (#1C1C1E)
                 HorizontalDivider(
                     thickness = 0.8.dp,
                     color = CoverHairline,
@@ -283,19 +279,12 @@ fun SimCoverScreen(
                         triggerAuthentication("Zong", securityManager.zongHelpline)
                     }
                 )
-
             }
 
-            // =========================================================================
-            // Everything below the list: completely black (#000000) and empty (Spec 8.1)
-            // =========================================================================
             Spacer(modifier = Modifier.weight(0.78f))
         }
     }
 
-    // =========================================================================
-    // PIN Keypad Dialog
-    // =========================================================================
     if (showPinDialog) {
         PinKeypadDialog(
             securityManager = securityManager,
@@ -323,17 +312,14 @@ fun SimCoverScreen(
                                 showPostAuthSheet = true
                             }
                         },
-                        onError = { /* fallback to keypad */ },
-                        onFallbackToPin = { /* stays on keypad */ }
+                        onError = {},
+                        onFallbackToPin = {}
                     )
                 }
             }
         )
     }
 
-    // =========================================================================
-    // PIN Setup Dialog (First launch setup)
-    // =========================================================================
     if (showPinSetupDialog) {
         PinSetupDialog(
             securityManager = securityManager,
@@ -350,9 +336,7 @@ fun SimCoverScreen(
         )
     }
 
-    // =========================================================================
-    // Post-Auth Panel (Spec 8.2 & 31.1: Black bottom sheet #101012, 28dp top corners)
-    // =========================================================================
+    // Post-Auth Panel
     if (showPostAuthSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         com.example.ui.theme.VaultModalBottomSheet(
@@ -378,10 +362,10 @@ fun SimCoverScreen(
                     text = stringResource(R.string.identity_confirmed),
                     fontSize = 13.sp,
                     color = PostAuthTextMuted,
-                    modifier = Modifier.padding(top = 2.dp, bottom = 24.dp)
+                    modifier = Modifier.padding(top = 2.dp, bottom = 20.dp)
                 )
 
-                // Action 1: Call Helpline (dialer opens with pre-filled number; never auto-dials)
+                // Action 1: Call Helpline
                 OutlinedButton(
                     onClick = {
                         showPostAuthSheet = false
@@ -389,7 +373,7 @@ fun SimCoverScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp),
+                        .height(52.dp),
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, VColor.OutlineStrong),
                     colors = ButtonDefaults.outlinedButtonColors(
@@ -412,9 +396,39 @@ fun SimCoverScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // Action 2: Open SIM Toolkit (launchable only if installed, never fake)
+                // Action 2: Carrier USSD Quick Codes
+                OutlinedButton(
+                    onClick = { showUssdDialog = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, VColor.OutlineStrong),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = PostAuthSheetSurface,
+                        contentColor = CoverTextPrimary
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Dialpad,
+                        contentDescription = null,
+                        tint = PostAuthTextMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = "$activeCarrierName USSD Quick Codes",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 15.sp,
+                        color = CoverTextPrimary
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Action 3: Open SIM Toolkit
                 OutlinedButton(
                     onClick = {
                         val pm = context.packageManager
@@ -444,7 +458,7 @@ fun SimCoverScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp),
+                        .height(52.dp),
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, VColor.OutlineStrong),
                     colors = ButtonDefaults.outlinedButtonColors(
@@ -469,7 +483,7 @@ fun SimCoverScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Action 3: Open Vault (Primary, Refined violet-to-cyan gradient button)
+                // Action 4: Open Vault
                 Button(
                     onClick = {
                         showPostAuthSheet = false
@@ -498,7 +512,7 @@ fun SimCoverScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 TextButton(
                     onClick = { showPostAuthSheet = false },
@@ -516,7 +530,80 @@ fun SimCoverScreen(
         }
     }
 
-    // SIM Toolkit Not Available Dialog (Truthful error message per Spec 10.3)
+    if (showUssdDialog) {
+        val ussdCodes = remember(activeCarrierName) {
+            if (activeCarrierName == "Zong") {
+                listOf(
+                    "*222#" to "Check Remaining Balance",
+                    "*102#" to "Remaining Data / MBs",
+                    "*8#" to "Verify My SIM Number",
+                    "*6464#" to "Packages & Bundles Menu"
+                )
+            } else {
+                listOf(
+                    "*111#" to "Check Remaining Balance",
+                    "*117*47*2#" to "Remaining Internet Data",
+                    "*99#" to "Verify My SIM Number",
+                    "*444#" to "Bundles & Self-Service"
+                )
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showUssdDialog = false },
+            containerColor = PostAuthSheetBackground,
+            title = {
+                Text(
+                    text = "$activeCarrierName USSD Codes",
+                    color = CoverTextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ussdCodes.forEach { (code, desc) ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = PostAuthSheetSurface,
+                            border = BorderStroke(1.dp, VColor.Outline),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    showUssdDialog = false
+                                    launchDialer(code)
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(desc, color = CoverTextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                                Text(
+                                    code,
+                                    color = VaultViolet,
+                                    fontFamily = LocalMonoFontFamily.current,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showUssdDialog = false },
+                    modifier = Modifier.heightIn(min = Dimens.Touch)
+                ) {
+                    Text(stringResource(R.string.close), color = PostAuthTextMuted)
+                }
+            }
+        )
+    }
+
     if (showStkUnavailableDialog) {
         AlertDialog(
             onDismissRequest = { showStkUnavailableDialog = false },
@@ -547,11 +634,6 @@ fun SimCoverScreen(
     }
 }
 
-/**
- * Clean SIM Carrier Row matching Section 8.1:
- * Row height 64 dp, 20 × 24 dp SIM icon with slot numeral, 16 dp gap,
- * 17 sp medium weight text, light gray chevron "›" on far right.
- */
 @Composable
 private fun SimCarrierRow(
     carrierName: String,
@@ -582,7 +664,6 @@ private fun SimCarrierRow(
             },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // SIM Card Icon with numeral in bottom-right corner (20 x 24 dp)
         Icon(
             painter = painterResource(id = simIconRes),
             contentDescription = null,
@@ -592,7 +673,6 @@ private fun SimCarrierRow(
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        // Carrier label (17 sp, medium weight)
         Text(
             text = carrierName,
             color = CoverTextPrimary,
@@ -601,7 +681,6 @@ private fun SimCarrierRow(
             modifier = Modifier.weight(1f)
         )
 
-        // Light-gray chevron "›" (#C7C7CC, 20 dp, right-pointing)
         Icon(
             painter = painterResource(id = R.drawable.ic_chevron_right),
             contentDescription = null,

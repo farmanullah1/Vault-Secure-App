@@ -2,11 +2,14 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -29,21 +32,26 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.VaultMediaItem
 import com.example.ui.components.VaultErrorBanner
 import com.example.ui.theme.Dimens
-import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAmbientBackground
+import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.WindowWidthSizeClass
 import com.example.ui.theme.rememberWindowClass
+import android.content.Intent
+import androidx.compose.ui.platform.LocalContext
+import com.example.security.EphemeralShareBridge
 import com.example.ui.util.Haptics
 import com.example.ui.util.countWords
 import com.example.viewmodel.VaultViewModel
+import kotlinx.coroutines.launch
 
 internal data class ParsedNoteLine(
     val lineIndex: Int,
@@ -163,6 +171,20 @@ private fun AnnotatedString.Builder.appendWithSearchHighlight(
     }
 }
 
+private fun lineStartOffset(text: String, lineIndex: Int): Int {
+    val lines = text.lines()
+    var offset = 0
+    for (i in 0 until lineIndex.coerceAtMost(lines.size)) {
+        offset += lines[i].length + 1
+    }
+    return offset.coerceIn(0, text.length)
+}
+
+private fun lineIndexAtOffset(text: String, offset: Int): Int {
+    val clamped = offset.coerceIn(0, text.length)
+    return text.substring(0, clamped).count { it == '\n' }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoteViewerScreen(
@@ -171,16 +193,23 @@ fun NoteViewerScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val miniAppStore = viewModel.miniAppStateStore
     var title by remember { mutableStateOf(item.fileName.removeSuffix(".txt").removeSuffix(".md")) }
-    var contentField by remember {
-        mutableStateOf(TextFieldValue(item.noteContent, selection = TextRange(item.noteContent.length)))
+    var contentField by remember(item.id) {
+        val unsealed = item.unsealedNoteText()
+        mutableStateOf(TextFieldValue(unsealed, selection = TextRange(unsealed.length)))
     }
     var isDirty by remember { mutableStateOf(false) }
     var showPreview by remember { mutableStateOf(false) }
     var showFindBar by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
-    val errorBanner by viewModel.errorBanner.collectAsState()
+    var activeMatchIdx by remember { mutableIntStateOf(0) }
+    var showOutlineSheet by remember { mutableStateOf(false) }
+    var bookmarkedLines by remember(item.id) { mutableStateOf(miniAppStore.getDocumentBookmarks(item.id)) }
 
+    val errorBanner by viewModel.errorBanner.collectAsState()
     val windowClass = rememberWindowClass()
     val isExpanded = windowClass == WindowWidthSizeClass.Expanded
 
@@ -189,6 +218,12 @@ fun NoteViewerScreen(
             viewModel.updateNote(item.id, title, contentField.text)
             isDirty = false
         }
+    }
+
+    fun jumpToLine(lineIdx: Int) {
+        val offset = lineStartOffset(contentField.text, lineIdx)
+        contentField = contentField.copy(selection = TextRange(offset))
+        showPreview = false
     }
 
     fun insertMarkdownSnippet(prefix: String, suffix: String = "", linePrefix: Boolean = false) {
@@ -218,15 +253,30 @@ fun NoteViewerScreen(
     }
 
     BackHandler {
-        save()
-        onBack()
+        if (showOutlineSheet) {
+            showOutlineSheet = false
+        } else {
+            save()
+            onBack()
+        }
     }
 
     val wordCount = remember(contentField.text) { countWords(contentField.text) }
     val charCount = contentField.text.length
-    val matchCount = remember(contentField.text, findQuery) {
-        if (findQuery.isBlank()) 0
-        else Regex(Regex.escape(findQuery), RegexOption.IGNORE_CASE).findAll(contentField.text).count()
+    val matchRanges = remember(contentField.text, findQuery) {
+        if (findQuery.isBlank()) emptyList()
+        else Regex(Regex.escape(findQuery), RegexOption.IGNORE_CASE).findAll(contentField.text).map { it.range }.toList()
+    }
+    LaunchedEffect(matchRanges) {
+        activeMatchIdx = 0
+    }
+
+    val parsedLines = remember(contentField.text) { parseMarkdownLines(contentField.text) }
+    val headings = remember(parsedLines) {
+        parsedLines.filter { it.kind == ParsedNoteLine.Kind.H1 || it.kind == ParsedNoteLine.Kind.H2 }
+    }
+    val currentLineIdx = remember(contentField.selection, contentField.text) {
+        lineIndexAtOffset(contentField.text, contentField.selection.start)
     }
 
     VaultAmbientBackground(tintColor = VColor.Files, modifier = modifier.fillMaxSize()) {
@@ -269,6 +319,67 @@ fun NoteViewerScreen(
                             }
                         },
                         actions = {
+                            IconButton(
+                                onClick = { showOutlineSheet = true },
+                                modifier = Modifier
+                                    .size(Dimens.Touch)
+                                    .testTag("note_bookmarks_button")
+                            ) {
+                                Icon(
+                                    Icons.Default.Bookmarks,
+                                    contentDescription = "Outline and Bookmarks",
+                                    tint = if (bookmarkedLines.isNotEmpty() || headings.isNotEmpty()) VColor.AccentB else VColor.TextPrimary
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    viewModel.copySensitive("Note content", contentField.text)
+                                },
+                                modifier = Modifier
+                                    .size(Dimens.Touch)
+                                    .testTag("note_copy_button")
+                            ) {
+                                Icon(
+                                    Icons.Default.ContentCopy,
+                                    contentDescription = "Copy Note",
+                                    tint = VColor.TextPrimary
+                                )
+                            }
+                            IconButton(
+                                onClick = {
+                                    save()
+                                    scope.launch {
+                                        val noteSnapshot = item.copy(
+                                            fileName = title.ifBlank { item.fileName },
+                                            noteContent = com.example.security.MasterVaultCipher.sealText(contentField.text)
+                                        )
+                                        val shared = EphemeralShareBridge.prepareShareUri(context, noteSnapshot)
+                                        if (shared != null) {
+                                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                                type = shared.second
+                                                putExtra(Intent.EXTRA_STREAM, shared.first)
+                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                            }
+                                            runCatching {
+                                                context.startActivity(Intent.createChooser(intent, "Share Note"))
+                                            }.onFailure {
+                                                viewModel.messenger.show("Unable to launch share chooser", isError = true)
+                                            }
+                                        } else {
+                                            viewModel.messenger.show("Note is empty or could not prepare share file", isError = true)
+                                        }
+                                    }
+                                },
+                                modifier = Modifier
+                                    .size(Dimens.Touch)
+                                    .testTag("note_share_button")
+                            ) {
+                                Icon(
+                                    Icons.Default.Share,
+                                    contentDescription = "Share Note",
+                                    tint = VColor.TextPrimary
+                                )
+                            }
                             IconButton(
                                 onClick = { showFindBar = !showFindBar },
                                 modifier = Modifier
@@ -340,7 +451,7 @@ fun NoteViewerScreen(
                             .fillMaxWidth()
                             .padding(bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         OutlinedTextField(
                             value = findQuery,
@@ -350,11 +461,12 @@ fun NoteViewerScreen(
                             colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                             trailingIcon = {
                                 if (findQuery.isNotEmpty()) {
+                                    val label = if (matchRanges.isEmpty()) "0" else "${activeMatchIdx + 1}/${matchRanges.size}"
                                     Text(
-                                        "$matchCount",
+                                        label,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = VColor.AccentB,
-                                        modifier = Modifier.padding(end = 10.dp)
+                                        modifier = Modifier.padding(end = 8.dp)
                                     )
                                 }
                             },
@@ -364,6 +476,32 @@ fun NoteViewerScreen(
                                 .heightIn(min = Dimens.Touch)
                                 .testTag("note_find_input")
                         )
+                        IconButton(
+                            onClick = {
+                                if (matchRanges.isNotEmpty()) {
+                                    activeMatchIdx = (activeMatchIdx - 1 + matchRanges.size) % matchRanges.size
+                                    val r = matchRanges[activeMatchIdx]
+                                    contentField = contentField.copy(selection = TextRange(r.first, r.last + 1))
+                                }
+                            },
+                            enabled = matchRanges.isNotEmpty(),
+                            modifier = Modifier.size(Dimens.Touch)
+                        ) {
+                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous match", tint = VColor.TextPrimary)
+                        }
+                        IconButton(
+                            onClick = {
+                                if (matchRanges.isNotEmpty()) {
+                                    activeMatchIdx = (activeMatchIdx + 1) % matchRanges.size
+                                    val r = matchRanges[activeMatchIdx]
+                                    contentField = contentField.copy(selection = TextRange(r.first, r.last + 1))
+                                }
+                            },
+                            enabled = matchRanges.isNotEmpty(),
+                            modifier = Modifier.size(Dimens.Touch)
+                        ) {
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next match", tint = VColor.TextPrimary)
+                        }
                         IconButton(
                             onClick = {
                                 findQuery = ""
@@ -405,7 +543,7 @@ fun NoteViewerScreen(
                         .testTag("note_title_input")
                 )
 
-                // Rich formatting Markdown bar
+                // Rich formatting Markdown bar + Bookmark Line shortcut
                 if (!showPreview || isExpanded) {
                     Row(
                         modifier = Modifier
@@ -417,6 +555,13 @@ fun NoteViewerScreen(
                             .padding(horizontal = 6.dp, vertical = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
+                        val isLineBookmarked = currentLineIdx in bookmarkedLines
+                        FormatChip(if (isLineBookmarked) "★ Line ${currentLineIdx + 1}" else "Bookmark Line") {
+                            val next = if (isLineBookmarked) bookmarkedLines - currentLineIdx else bookmarkedLines + currentLineIdx
+                            bookmarkedLines = next
+                            miniAppStore.saveDocumentBookmarks(item.id, next)
+                            viewModel.messenger.show(if (isLineBookmarked) "Removed bookmark" else "Bookmarked line ${currentLineIdx + 1}")
+                        }
                         FormatChip("H1") { insertMarkdownSnippet("# ", linePrefix = true) }
                         FormatChip("H2") { insertMarkdownSnippet("## ", linePrefix = true) }
                         FormatChip("Bold") { insertMarkdownSnippet("**", "**") }
@@ -429,7 +574,6 @@ fun NoteViewerScreen(
                 }
 
                 if (isExpanded) {
-                    // Tablet Split Editor + Live Interactive Checklist Preview
                     Row(
                         modifier = Modifier.fillMaxSize(),
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -488,6 +632,138 @@ fun NoteViewerScreen(
             }
         }
     }
+
+    if (showOutlineSheet) {
+        val rawLines = remember(contentField.text) { contentField.text.lines() }
+        VaultModalBottomSheet(onDismissRequest = { showOutlineSheet = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Outline & Bookmarks", style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
+                    TextButton(
+                        onClick = {
+                            val next = if (currentLineIdx in bookmarkedLines) bookmarkedLines - currentLineIdx else bookmarkedLines + currentLineIdx
+                            bookmarkedLines = next
+                            miniAppStore.saveDocumentBookmarks(item.id, next)
+                        },
+                        modifier = Modifier.heightIn(min = Dimens.Touch)
+                    ) {
+                        Text(
+                            if (currentLineIdx in bookmarkedLines) "Unbookmark Line ${currentLineIdx + 1}"
+                            else "+ Bookmark Line ${currentLineIdx + 1}",
+                            color = VColor.AccentSolid
+                        )
+                    }
+                }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp)
+                ) {
+                    if (headings.isNotEmpty()) {
+                        item {
+                            Text("HEADINGS OUTLINE", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+                        }
+                        items(headings, key = { "h_${it.lineIndex}" }) { heading ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = VColor.Surface2,
+                                border = BorderStroke(1.dp, VColor.Outline),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        jumpToLine(heading.lineIndex)
+                                        showOutlineSheet = false
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = if (heading.kind == ParsedNoteLine.Kind.H1) "# ${heading.text}" else "  ## ${heading.text}",
+                                        fontWeight = if (heading.kind == ParsedNoteLine.Kind.H1) FontWeight.Bold else FontWeight.Medium,
+                                        color = VColor.TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text("Ln ${heading.lineIndex + 1}", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+                                }
+                            }
+                        }
+                    }
+
+                    if (bookmarkedLines.isNotEmpty()) {
+                        item {
+                            Text("BOOKMARKED LINES", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+                        }
+                        items(bookmarkedLines.sorted(), key = { "b_$it" }) { lineIdx ->
+                            val preview = rawLines.getOrNull(lineIdx).orEmpty().ifBlank { "(Empty line)" }
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = VColor.Surface2,
+                                border = BorderStroke(1.dp, VColor.AccentSolid.copy(alpha = 0.4f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        jumpToLine(lineIdx)
+                                        showOutlineSheet = false
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Default.Bookmark, contentDescription = null, tint = VColor.Warning, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text("Line ${lineIdx + 1}", style = MaterialTheme.typography.labelSmall, color = VColor.AccentSolid)
+                                        Text(preview, maxLines = 1, overflow = TextOverflow.Ellipsis, color = VColor.TextPrimary)
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            val next = bookmarkedLines - lineIdx
+                                            bookmarkedLines = next
+                                            miniAppStore.saveDocumentBookmarks(item.id, next)
+                                        },
+                                        modifier = Modifier.size(Dimens.Touch)
+                                    ) {
+                                        Icon(Icons.Default.Close, contentDescription = "Remove bookmark", tint = VColor.TextSecondary)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (headings.isEmpty() && bookmarkedLines.isEmpty()) {
+                        item {
+                            Text(
+                                text = "Add '# Heading' lines in your note or tap Bookmark Line to navigate quickly here.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = VColor.TextSecondary,
+                                modifier = Modifier.padding(vertical = 16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -495,12 +771,12 @@ private fun FormatChip(label: String, onClick: () -> Unit) {
     Surface(
         color = VColor.Surface1,
         shape = RoundedCornerShape(8.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, VColor.Outline),
+        border = BorderStroke(1.dp, VColor.Outline),
         modifier = Modifier
             .heightIn(min = Dimens.Touch)
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .testTag("note_format_${label.lowercase()}")
+            .testTag("note_format_${label.lowercase().replace(" ", "_")}")
     ) {
         Box(
             contentAlignment = Alignment.Center,

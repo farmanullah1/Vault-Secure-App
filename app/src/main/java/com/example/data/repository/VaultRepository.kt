@@ -14,7 +14,9 @@ import com.example.data.model.MediaType
 import com.example.data.model.OperationJournalEntity
 import com.example.data.model.SourceEntity
 import com.example.data.model.VaultMediaItem
+import com.example.security.MasterVaultCipher
 import com.example.security.PinSecurityManager
+import com.example.security.VaultBlobUri
 import com.example.ui.thumbs.ThumbnailGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -43,12 +45,28 @@ class VaultRepository(
     private val securityManager: PinSecurityManager,
     private val thumbnailGenerator: ThumbnailGenerator
 ) {
+    val encryptedStorage = EncryptedVaultStorageDelegate(context, mediaDao, thumbnailGenerator)
+
+    suspend fun searchFtsIds(rawText: String): Set<Long>? = withContext(Dispatchers.IO) {
+        val tokens = rawText.trim()
+            .split(Regex("\\s+"))
+            .map { it.replace(Regex("[^a-zA-Z0-9_]"), "") }
+            .filter { it.length >= 2 }
+        if (tokens.isEmpty()) return@withContext null
+        val matchExpr = tokens.joinToString(" ") { "$it*" }
+        runCatching {
+            mediaDao.searchMediaFts(matchExpr).map { it.id }.toSet()
+        }.getOrNull()
+    }
 
     val allMedia: Flow<List<VaultMediaItem>> = mediaDao.getAllMedia()
+    val totalActiveCount: Flow<Int> = mediaDao.getTotalActiveCount()
     val trashMedia: Flow<List<VaultMediaItem>> = mediaDao.getTrashMedia()
     val trashCount: Flow<Int> = mediaDao.countTrash()
     val allSources: Flow<List<SourceEntity>> = sourceDao.getAllSources()
     val enabledSources: Flow<List<SourceEntity>> = sourceDao.getEnabledSources()
+
+    fun getMediaWindowed(limit: Int): Flow<List<VaultMediaItem>> = mediaDao.getMediaWindowed(limit)
 
     fun getMediaByType(type: String): Flow<List<VaultMediaItem>> {
         return mediaDao.getMediaByType(type)
@@ -125,6 +143,10 @@ class VaultRepository(
 
     private fun deleteDocumentFromStorage(uriString: String) {
         try {
+            if (VaultBlobUri.isVaultBlob(uriString)) {
+                VaultBlobUri.resolveFile(context, uriString)?.delete()
+                return
+            }
             val uri = Uri.parse(uriString)
             if (uri.scheme == "file") {
                 uri.path?.let { File(it).delete() }
@@ -145,15 +167,17 @@ class VaultRepository(
      */
     private fun shredDocument(item: VaultMediaItem) {
         try {
+            val isBlob = VaultBlobUri.isVaultBlob(item.uriString)
+            val blobFile = if (isBlob) VaultBlobUri.resolveFile(context, item.uriString) else null
             val uri = Uri.parse(item.uriString)
-            val size = item.fileSizeBytes
+            val size = if (blobFile != null && blobFile.exists()) blobFile.length() else item.fileSizeBytes
             if (size <= 0L || uri.scheme.equals("note", ignoreCase = true)) return
 
             fun overwritePass(fillByte: Byte?) {
-                val stream: OutputStream? = if (uri.scheme == "file") {
-                    uri.path?.let { File(it).outputStream() }
-                } else {
-                    context.contentResolver.openOutputStream(uri, "rwt")
+                val stream: OutputStream? = when {
+                    blobFile != null -> blobFile.outputStream()
+                    uri.scheme == "file" -> uri.path?.let { File(it).outputStream() }
+                    else -> context.contentResolver.openOutputStream(uri, "rwt")
                 }
                 stream?.use { out ->
                     val buffer = ByteArray(8192)
@@ -254,12 +278,12 @@ class VaultRepository(
         isMove: Boolean,
         onProgress: (ImportProgress) -> Unit
     ): Int = withContext(Dispatchers.IO) {
-        val folderUri = getVaultFolderUri() ?: throw IllegalStateException("Vault folder not configured")
-        val targetDir = DocumentFile.fromTreeUri(context, folderUri)
-            ?: throw IllegalStateException("Cannot access vault folder")
-
-        // Note: Initial scan & import do NOT auto-create .nomedia per Spec 2.1 Conflict Resolution #2 & Spec 14.8.
-        // Hiding from gallery via .nomedia is an explicit user-confirmed action.
+        val useEncryptedInternal = securityManager.preferEncryptedInternalVault
+        val folderUri = getVaultFolderUri()
+        val targetDir = if (!useEncryptedInternal) {
+            folderUri?.let { DocumentFile.fromTreeUri(context, it) }
+                ?: throw IllegalStateException("Vault folder not configured")
+        } else null
 
         var successCount = 0
         val total = sourceUris.size
@@ -287,18 +311,44 @@ class VaultRepository(
 
             val opId = UUID.randomUUID().toString()
             val opType = if (isMove) OperationJournalEntity.TYPE_IMPORT_MOVE else OperationJournalEntity.TYPE_IMPORT_COPY
-            val journalEntry = OperationJournalEntity(
-                operationId = opId,
-                operationType = opType,
-                sourceUri = sourceUri.toString(),
-                fileSizeBytes = sourceSize,
-                stage = OperationJournalEntity.STAGE_INITIALIZED
+            operationJournalDao.insert(
+                OperationJournalEntity(
+                    operationId = opId,
+                    operationType = opType,
+                    sourceUri = sourceUri.toString(),
+                    fileSizeBytes = sourceSize,
+                    stage = OperationJournalEntity.STAGE_INITIALIZED
+                )
             )
-            operationJournalDao.insert(journalEntry)
 
-            var newDoc: DocumentFile? = null
             try {
-                newDoc = targetDir.createFile(mimeType, fileName)
+                operationJournalDao.updateStage(opId, OperationJournalEntity.STAGE_COPYING, 0L)
+
+                if (useEncryptedInternal) {
+                    val insertedItem = encryptedStorage.importUriToEncryptedBlob(
+                        sourceUri = sourceUri,
+                        fileName = fileName,
+                        mimeType = mimeType,
+                        sourceSize = sourceSize,
+                        directoryGuess = directoryGuess
+                    )
+                    if (insertedItem == null) {
+                        operationJournalDao.updateStage(opId, OperationJournalEntity.STAGE_FAILED, 0L, "Encrypted blob creation failed")
+                        continue
+                    }
+                    operationJournalDao.updateStage(opId, OperationJournalEntity.STAGE_VERIFYING, insertedItem.fileSizeBytes)
+                    if (isMove) {
+                        runCatching { DocumentsContract.deleteDocument(context.contentResolver, sourceUri) }
+                            .onFailure { runCatching { DocumentFile.fromSingleUri(context, sourceUri)?.delete() } }
+                        operationJournalDao.updateStage(opId, OperationJournalEntity.STAGE_SOURCE_DELETED, insertedItem.fileSizeBytes)
+                    }
+                    mediaDao.insert(insertedItem)
+                    operationJournalDao.updateStage(opId, OperationJournalEntity.STAGE_COMPLETED, insertedItem.fileSizeBytes)
+                    successCount++
+                    continue
+                }
+
+                val newDoc = targetDir!!.createFile(mimeType, fileName)
                 if (newDoc == null) {
                     operationJournalDao.updateStage(
                         operationId = opId,
@@ -309,12 +359,6 @@ class VaultRepository(
                     continue
                 }
 
-                operationJournalDao.updateStage(
-                    operationId = opId,
-                    stage = OperationJournalEntity.STAGE_COPYING,
-                    bytesTransferred = 0L
-                )
-
                 var bytesCopied: Long = 0
                 context.contentResolver.openInputStream(sourceUri)?.use { input: InputStream ->
                     context.contentResolver.openOutputStream(newDoc.uri)?.use { output: OutputStream ->
@@ -323,21 +367,14 @@ class VaultRepository(
                     }
                 }
 
-                // Stage: VERIFYING (Spec 14.5: size verify before finalizing or deleting source)
                 operationJournalDao.updateStage(
                     operationId = opId,
                     stage = OperationJournalEntity.STAGE_VERIFYING,
                     bytesTransferred = bytesCopied
                 )
 
-                val verificationPassed = if (sourceSize > 0L) {
-                    bytesCopied == sourceSize
-                } else {
-                    bytesCopied > 0L
-                }
-
+                val verificationPassed = if (sourceSize > 0L) bytesCopied == sourceSize else bytesCopied > 0L
                 if (!verificationPassed) {
-                    // Verification failed: Remove partial destination, never touch source!
                     try { newDoc.delete() } catch (_: Exception) {}
                     operationJournalDao.updateStage(
                         operationId = opId,
@@ -348,23 +385,10 @@ class VaultRepository(
                     continue
                 }
 
-                // Source deletion ONLY after destination is verified (Spec 14.5, PV-STO-002)
                 if (isMove) {
-                    try {
-                        DocumentsContract.deleteDocument(context.contentResolver, sourceUri)
-                    } catch (e: Exception) {
-                        try {
-                            val singleDoc = DocumentFile.fromSingleUri(context, sourceUri)
-                            singleDoc?.delete()
-                        } catch (e2: Exception) {
-                            // Source may be read-only
-                        }
-                    }
-                    operationJournalDao.updateStage(
-                        operationId = opId,
-                        stage = OperationJournalEntity.STAGE_SOURCE_DELETED,
-                        bytesTransferred = bytesCopied
-                    )
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, sourceUri) }
+                        .onFailure { runCatching { DocumentFile.fromSingleUri(context, sourceUri)?.delete() } }
+                    operationJournalDao.updateStage(opId, OperationJournalEntity.STAGE_SOURCE_DELETED, bytesCopied)
                 }
 
                 val mediaType = MediaType.fromMimeType(mimeType)
@@ -379,15 +403,9 @@ class VaultRepository(
                     dateAdded = System.currentTimeMillis()
                 )
                 mediaDao.insert(item)
-
-                operationJournalDao.updateStage(
-                    operationId = opId,
-                    stage = OperationJournalEntity.STAGE_COMPLETED,
-                    bytesTransferred = bytesCopied
-                )
+                operationJournalDao.updateStage(opId, OperationJournalEntity.STAGE_COMPLETED, bytesCopied)
                 successCount++
             } catch (e: Exception) {
-                // Keep source, record sanitized error
                 operationJournalDao.updateStage(
                     operationId = opId,
                     stage = OperationJournalEntity.STAGE_FAILED,
@@ -434,13 +452,9 @@ class VaultRepository(
                 bytesTransferred = 0L
             )
 
-            val sourceUri = Uri.parse(item.uriString)
             var bytesCopied = 0L
-            context.contentResolver.openInputStream(sourceUri)?.use { input ->
-                context.contentResolver.openOutputStream(newFile.uri)?.use { output ->
-                    bytesCopied = input.copyTo(output)
-                    output.flush()
-                }
+            context.contentResolver.openOutputStream(newFile.uri)?.use { output ->
+                bytesCopied = encryptedStorage.copyDecryptedToStream(item.uriString, output)
             }
 
             // Verify before deleting from vault if restore was requested
@@ -684,15 +698,17 @@ class VaultRepository(
 
     suspend fun saveNote(title: String, content: String, folderName: String = "Default"): Long = withContext(Dispatchers.IO) {
         val fileName = if (title.endsWith(".txt") || title.endsWith(".md")) title else "$title.txt"
+        val sealedContent = MasterVaultCipher.sealText(content)
         val noteItem = VaultMediaItem(
             uriString = "note://${System.currentTimeMillis()}",
             fileName = fileName,
             mimeType = "text/plain",
             mediaType = MediaType.NOTE.name,
-            fileSizeBytes = content.toByteArray().size.toLong(),
+            fileSizeBytes = content.toByteArray(Charsets.UTF_8).size.toLong(),
             dateAdded = System.currentTimeMillis(),
             folderName = folderName,
-            noteContent = content
+            noteContent = sealedContent,
+            isEncryptedInternal = true
         )
         mediaDao.insert(noteItem)
     }
@@ -700,12 +716,27 @@ class VaultRepository(
     suspend fun updateNote(id: Long, title: String, content: String) = withContext(Dispatchers.IO) {
         val existing = mediaDao.getMediaById(id) ?: return@withContext
         val fileName = if (title.endsWith(".txt") || title.endsWith(".md")) title else "$title.txt"
+        val sealedContent = MasterVaultCipher.sealText(content)
         val updated = existing.copy(
             fileName = fileName,
-            noteContent = content,
-            fileSizeBytes = content.toByteArray().size.toLong()
+            noteContent = sealedContent,
+            fileSizeBytes = content.toByteArray(Charsets.UTF_8).size.toLong(),
+            isEncryptedInternal = true
         )
         mediaDao.update(updated)
+    }
+
+    suspend fun sealLegacyPlaintextNotes(): Int = withContext(Dispatchers.IO) {
+        val notes = mediaDao.getActiveNotes()
+        var migrated = 0
+        for (note in notes) {
+            if (note.noteContent.isNotEmpty() && !MasterVaultCipher.isSealedText(note.noteContent)) {
+                val sealed = MasterVaultCipher.sealText(note.noteContent)
+                mediaDao.update(note.copy(noteContent = sealed, isEncryptedInternal = true))
+                migrated++
+            }
+        }
+        migrated
     }
 
     suspend fun batchMoveToFolder(ids: List<Long>, folderName: String) = withContext(Dispatchers.IO) {
@@ -729,6 +760,16 @@ class VaultRepository(
         originDir: String = "Private Vault",
         tagsCsv: String = ""
     ): Long = withContext(Dispatchers.IO) {
+        if (securityManager.preferEncryptedInternalVault) {
+            return@withContext encryptedStorage.saveBytesEncrypted(
+                fileName = fileName,
+                mimeType = mimeType,
+                bytes = bytes,
+                folderName = folderName,
+                originDir = originDir,
+                tagsCsv = tagsCsv
+            )
+        }
         val safeName = fileName.replace(Regex("[^a-zA-Z0-9._ -]"), "_").ifBlank { "file_${System.currentTimeMillis()}" }
         val folderUri = getVaultFolderUri()
         val targetDir = folderUri?.let { DocumentFile.fromTreeUri(context, it) }?.takeIf { it.exists() && it.isDirectory }
@@ -824,12 +865,26 @@ class VaultRepository(
     }
 
     suspend fun saveRedactedBitmap(originalItem: VaultMediaItem, bitmap: android.graphics.Bitmap): Long = withContext(Dispatchers.IO) {
-        val folderUri = getVaultFolderUri() ?: throw IllegalStateException("Vault folder not configured")
-        val targetDir = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, folderUri)
-            ?: throw IllegalStateException("Cannot access vault folder")
-
         val baseName = originalItem.fileName.substringBeforeLast(".")
         val newFileName = "${baseName}_redacted_${System.currentTimeMillis() % 10000}.jpg"
+        val folderUri = getVaultFolderUri()
+        if (securityManager.preferEncryptedInternalVault || folderUri == null) {
+            val baos = java.io.ByteArrayOutputStream()
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, baos)
+            return@withContext encryptedStorage.saveBytesEncrypted(
+                fileName = newFileName,
+                mimeType = "image/jpeg",
+                bytes = baos.toByteArray(),
+                folderName = originalItem.folderName,
+                originDir = originalItem.originalDirectory.ifBlank { "Photo Markup" },
+                tagsCsv = "redacted",
+                width = bitmap.width,
+                height = bitmap.height
+            )
+        }
+        val targetDir = DocumentFile.fromTreeUri(context, folderUri)
+            ?: throw IllegalStateException("Cannot access vault folder")
+
         val newDoc = targetDir.createFile("image/jpeg", newFileName)
             ?: throw IllegalStateException("Could not create target redacted file")
 
@@ -855,13 +910,35 @@ class VaultRepository(
     }
 
     suspend fun saveVoiceNote(tempFile: File, title: String): Long = withContext(Dispatchers.IO) {
-        val folderUri = getVaultFolderUri() ?: throw IllegalStateException("Vault folder not configured")
-        val targetDir = DocumentFile.fromTreeUri(context, folderUri)
-            ?: throw IllegalStateException("Cannot access vault folder")
-
         val sanitizedTitle = title.replace(Regex("[^a-zA-Z0-9_ -]"), "_")
         val fileName = if (sanitizedTitle.endsWith(".m4a")) sanitizedTitle else "$sanitizedTitle.m4a"
 
+        val retriever = android.media.MediaMetadataRetriever()
+        var durationMs = 0L
+        try {
+            retriever.setDataSource(tempFile.absolutePath)
+            durationMs = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        } catch (_: Exception) {
+        } finally {
+            try { retriever.release() } catch (_: Exception) {}
+        }
+
+        val folderUri = getVaultFolderUri()
+        if (securityManager.preferEncryptedInternalVault || folderUri == null) {
+            val bytes = tempFile.readBytes()
+            tempFile.delete()
+            return@withContext encryptedStorage.saveBytesEncrypted(
+                fileName = fileName,
+                mimeType = "audio/mp4",
+                bytes = bytes,
+                folderName = "Default",
+                originDir = "Voice Notes",
+                tagsCsv = "voice"
+            )
+        }
+
+        val targetDir = DocumentFile.fromTreeUri(context, folderUri)
+            ?: throw IllegalStateException("Cannot access vault folder")
         val newDoc = targetDir.createFile("audio/mp4", fileName)
             ?: throw IllegalStateException("Could not create audio recording file")
 
@@ -869,16 +946,6 @@ class VaultRepository(
             FileInputStream(tempFile).use { input ->
                 input.copyTo(out)
             }
-        }
-
-        val retriever = android.media.MediaMetadataRetriever()
-        var durationMs = 0L
-        try {
-            retriever.setDataSource(tempFile.absolutePath)
-            durationMs = retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-        } catch (e: Exception) {
-        } finally {
-            try { retriever.release() } catch (e: Exception) {}
         }
 
         val newItem = VaultMediaItem(
@@ -898,6 +965,10 @@ class VaultRepository(
     }
 
     suspend fun sanitizePhotoExif(item: VaultMediaItem): Boolean = withContext(Dispatchers.IO) {
+        if (VaultBlobUri.isVaultBlob(item.uriString) || getVaultFolderUri() == null) {
+            val res = encryptedStorage.batchScrubExif(listOf(item))
+            return@withContext res.scrubbed > 0
+        }
         val folderUri = getVaultFolderUri() ?: return@withContext false
         val targetDir = DocumentFile.fromTreeUri(context, folderUri) ?: return@withContext false
         val baseName = item.fileName.substringBeforeLast(".")

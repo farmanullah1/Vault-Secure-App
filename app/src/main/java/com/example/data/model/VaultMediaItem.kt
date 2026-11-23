@@ -44,8 +44,11 @@ data class VaultMediaItem(
     val lastPlayedPositionMs: Long = 0L,
     val sourceId: String = "new",        // Links item to source "new", "new2", etc.
     val partialHash: String? = null,    // SHA-256 cache of head (1MB) + tail (1MB) + file size
-    val tagsCsv: String = ""            // Comma-separated user-assigned custom tags
+    val tagsCsv: String = "",           // Comma-separated user-assigned custom tags
+    val isEncryptedInternal: Boolean = false // True when stored as AES-256-GCM vblob:// in private storage
 ) {
     fun parsedUserTags(): List<String> =
         tagsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
+    fun unsealedNoteText(): String = com.example.security.MasterVaultCipher.unsealText(noteContent)
 }

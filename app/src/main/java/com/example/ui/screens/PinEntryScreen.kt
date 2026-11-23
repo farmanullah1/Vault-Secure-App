@@ -44,16 +44,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.core.DiagLog
 import com.example.data.model.IntruderEntryPoint
+import com.example.security.BiometricCryptoManager
+import com.example.security.BiometricHardwareMode
 import com.example.security.BiometricHelper
 import com.example.security.PinSecurityManager
 import com.example.ui.theme.CoverBackground
@@ -84,6 +86,7 @@ fun PinEntryScreen(
     var setupStep by remember { mutableStateOf(1) } // 1 = Enter new PIN, 2 = Confirm new PIN
     var firstEnteredPin by remember { mutableStateOf("") }
 
+    val hardwareMode = remember { BiometricHelper.getHardwareMode(context) }
     var enteredPin by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var lockoutMs by remember { mutableLongStateOf(securityManager.getLockoutRemainingMs()) }
@@ -204,6 +207,10 @@ fun PinEntryScreen(
                     // Verification
                     when (val result = securityManager.verifyPin(newPin)) {
                         is PinSecurityManager.VerificationResult.Success -> {
+                            if (hardwareMode == BiometricHardwareMode.INVALIDATED_NEEDS_PIN) {
+                                BiometricCryptoManager.resetKeyAfterPinVerification(context)
+                                viewModel.messenger.show("Biometric Keystore key re-bound")
+                            }
                             if (!securityManager.isFirstTimeSetupDone) {
                                 viewModel.navigateTo(Screen.FirstTimePermissions)
                             } else {
@@ -338,6 +345,8 @@ fun PinEntryScreen(
             val subtitle = when {
                 isSetupMode && setupStep == 1 -> "Choose a 4-digit PIN for your private safe"
                 isSetupMode && setupStep == 2 -> "Re-enter the 4-digit PIN to confirm"
+                hardwareMode == BiometricHardwareMode.INVALIDATED_NEEDS_PIN ->
+                    "Biometric enrollment changed • Enter Master PIN to re-enable"
                 else -> "Authenticate to access your hidden files"
             }
 

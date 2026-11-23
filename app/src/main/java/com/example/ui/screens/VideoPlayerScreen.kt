@@ -7,12 +7,15 @@ import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
@@ -33,11 +36,17 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FastForward
@@ -46,6 +55,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Repeat
@@ -54,10 +64,13 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -87,6 +100,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -96,10 +110,13 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.example.core.DiagLog
@@ -108,8 +125,10 @@ import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.ResumeMode
 import com.example.data.model.ResumePolicy
 import com.example.data.model.VaultMediaItem
+import com.example.security.VaultMediaDataSourceFactory
 import com.example.ui.components.LocalTransientMessenger
 import com.example.ui.components.ResumeChip
+import com.example.ui.player.Cue
 import com.example.ui.player.GestureCallbacks
 import com.example.ui.player.GestureConfig
 import com.example.ui.player.GestureLayer
@@ -120,19 +139,23 @@ import com.example.ui.player.LoopMode
 import com.example.ui.player.PhoneLockGuard
 import com.example.ui.player.PlayerHudView
 import com.example.ui.player.PlayerSeekBar
+import com.example.ui.player.SubtitleParser
 import com.example.ui.player.WindowControls
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.Motion
 import com.example.ui.theme.VColor
+import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.pressable
 import com.example.ui.util.Haptics
 import com.example.ui.util.formatDuration
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class AspectMode(val label: String) {
     FIT("Fit"),
@@ -153,6 +176,7 @@ data class ResumeChipState(val positionMs: Long, val mode: ResumeMode)
  * Pure black AMOLED surfaces, HW/SW decoder switching, LoudnessEnhancer volume boost (+12dB),
  * resume chips with 4s auto-resolve, gestures, loop modes, and zero Toasts.
  */
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
 @OptIn(UnstableApi::class)
 @Composable
 fun VideoPlayerScreen(
@@ -162,7 +186,10 @@ fun VideoPlayerScreen(
     onSavePlaybackPosition: ((Long, Long) -> Unit)? = null,
     onSaveFullPlaybackPosition: ((Long, Long, Long) -> Unit)? = null,
     isWatermarkEnabled: Boolean = false,
-    onSaveTrimmedClip: ((VaultMediaItem, Long, Long, String) -> Unit)? = null
+    onSaveTrimmedClip: ((VaultMediaItem, Long, Long, String) -> Unit)? = null,
+    isInPip: Boolean = false,
+    onPlayingChanged: ((Boolean) -> Unit)? = null,
+    onRequestPip: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
@@ -208,9 +235,36 @@ fun VideoPlayerScreen(
     var aspectMode by remember { mutableStateOf(AspectMode.FIT) }
     var isLocked by remember { mutableStateOf(false) }
     var showTrimDialog by remember { mutableStateOf(false) }
+    var showTrackSheet by remember { mutableStateOf(false) }
+    var currentTracks by remember { mutableStateOf<Tracks>(Tracks.EMPTY) }
+    var externalSubCues by remember { mutableStateOf<List<Cue>>(emptyList()) }
+    var externalSubLabel by remember { mutableStateOf<String?>(null) }
+    var subOffsetMs by remember { mutableLongStateOf(0L) }
     var controlsVisible by remember { mutableStateOf(true) }
     var showEndCard by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val subtitleFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val parsed = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    }.getOrNull()?.let { SubtitleParser.parse(it) }.orEmpty()
+                }
+                if (parsed.isNotEmpty()) {
+                    externalSubCues = parsed
+                    externalSubLabel = uri.lastPathSegment?.substringAfterLast('/') ?: "External Subtitle"
+                    subOffsetMs = 0L
+                    messenger.show("Loaded ${parsed.size} subtitle cue(s)")
+                } else {
+                    messenger.show("No valid SRT/VTT cues found in file", isError = true)
+                }
+            }
+        }
+    }
 
     var resumeChip by remember { mutableStateOf<ResumeChipState?>(null) }
     var hud by remember { mutableStateOf<Hud?>(null) }
@@ -329,6 +383,7 @@ fun VideoPlayerScreen(
 
         val renderersFactory = buildRenderersFactory(decoderMode)
         val player = ExoPlayer.Builder(context, renderersFactory)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(VaultMediaDataSourceFactory(context)))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -398,9 +453,14 @@ fun VideoPlayerScreen(
 
             override fun onIsPlayingChanged(playing: Boolean) {
                 isPlaying = playing
+                onPlayingChanged?.invoke(playing)
                 if (!playing) {
                     persistPosition(player.currentPosition, player.duration)
                 }
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                currentTracks = tracks
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -682,9 +742,9 @@ fun VideoPlayerScreen(
             }
         }
 
-        // Controls Overlay (cutout-safe padding, fades smoothly)
+        // Controls Overlay (cutout-safe padding, fades smoothly; suppressed in PiP)
         AnimatedVisibility(
-            visible = controlsVisible && !isLocked && !isDraggingDismiss,
+            visible = controlsVisible && !isLocked && !isDraggingDismiss && !isInPip,
             enter = fadeIn(tween(180)),
             exit = fadeOut(tween(180))
         ) {
@@ -782,7 +842,27 @@ fun VideoPlayerScreen(
                         )
                     }
 
-                    Spacer(Modifier.width(4.dp))
+                    if (onRequestPip != null) {
+                        Spacer(Modifier.width(4.dp))
+                        IconButton(
+                            onClick = {
+                                Haptics.tick()
+                                exoPlayer?.let { persistPosition(it.currentPosition, it.duration) }
+                                onRequestPip()
+                            },
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("video_pip_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PictureInPictureAlt,
+                                contentDescription = "Picture in Picture",
+                                tint = Color.White
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.width(2.dp))
 
                     // More Menu
                     var showMoreMenu by remember { mutableStateOf(false) }
@@ -834,6 +914,13 @@ fun VideoPlayerScreen(
                                     playbackSpeed = nextSpeed
                                     exoPlayer?.setPlaybackSpeed(nextSpeed)
                                     showHud(Hud.Speed(nextSpeed))
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Audio & Subtitles", color = VColor.TextPrimary) },
+                                onClick = {
+                                    showMoreMenu = false
+                                    showTrackSheet = true
                                 }
                             )
                             DropdownMenuItem(
@@ -1176,39 +1263,88 @@ fun VideoPlayerScreen(
                                 tint = VColor.AccentB
                             )
                         }
+
+                        // Audio & Subtitle Tracks
+                        IconButton(
+                            onClick = {
+                                showTrackSheet = true
+                                pokeControls()
+                            },
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("video_tracks_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Subtitles,
+                                contentDescription = "Audio and Subtitle Tracks",
+                                tint = if (externalSubCues.isNotEmpty()) VColor.AccentB else Color.White.copy(alpha = 0.72f)
+                            )
+                        }
                     }
                 }
             }
         }
 
         // Resume Chip (Code Pack F2: 4s auto-resolve in ASK mode, informational in ALWAYS mode)
-        resumeChip?.let { chip ->
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 140.dp)
-            ) {
-                ResumeChip(
-                    positionMs = chip.positionMs,
-                    mode = chip.mode,
-                    onResume = { resumeChip = null },
-                    onStartOver = {
-                        exoPlayer?.seekTo(0L)
-                        resumeChip = null
-                        messenger.show("Starting over from beginning")
-                    },
-                    onDone = { resumeChip = null }
-                )
+        if (!isInPip) {
+            resumeChip?.let { chip ->
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 140.dp)
+                ) {
+                    ResumeChip(
+                        positionMs = chip.positionMs,
+                        mode = chip.mode,
+                        onResume = { resumeChip = null },
+                        onStartOver = {
+                            exoPlayer?.seekTo(0L)
+                            resumeChip = null
+                            messenger.show("Starting over from beginning")
+                        },
+                        onDone = { resumeChip = null }
+                    )
+                }
+            }
+
+            // External SRT/VTT Subtitle Caption Pill
+            if (externalSubCues.isNotEmpty()) {
+                val activeCue = remember(externalSubCues, currentPosition, subOffsetMs) {
+                    SubtitleParser.activeCue(externalSubCues, currentPosition, subOffsetMs)
+                }
+                if (activeCue != null) {
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.76f),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .windowInsetsPadding(WindowInsets.safeDrawing)
+                            .padding(
+                                start = 24.dp,
+                                end = 24.dp,
+                                bottom = if (controlsVisible && !isLocked) 236.dp else 40.dp
+                            )
+                    ) {
+                        Text(
+                            text = activeCue.text,
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+
+            // Gesture HUD view (Brightness, Volume, Seek, Speed, Zoom)
+            Box(Modifier.align(Alignment.Center)) {
+                PlayerHudView(hud)
             }
         }
 
-        // Gesture HUD view (Brightness, Volume, Seek, Speed, Zoom)
-        Box(Modifier.align(Alignment.Center)) {
-            PlayerHudView(hud)
-        }
-
         // Lock Overlay (requires 1s long-press on lock icon to unlock)
-        if (isLocked) {
+        if (isLocked && !isInPip) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -1424,6 +1560,202 @@ fun VideoPlayerScreen(
                     messenger.show("Clip extracted successfully")
                 }
             )
+        }
+
+        // Audio & Subtitles Track Selector Bottom Sheet
+        if (showTrackSheet) {
+            VaultModalBottomSheet(onDismissRequest = { showTrackSheet = false }) {
+                val audioGroups = remember(currentTracks) {
+                    currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
+                }
+                val textGroups = remember(currentTracks) {
+                    currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "Audio & Subtitles",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = VColor.TextPrimary
+                    )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Default.Audiotrack, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
+                        Text("Audio Tracks", style = MaterialTheme.typography.titleSmall, color = VColor.TextPrimary)
+                    }
+                    if (audioGroups.isEmpty()) {
+                        Text("Default audio stream", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                    } else {
+                        audioGroups.forEachIndexed { gIdx, group ->
+                            for (tIdx in 0 until group.length) {
+                                val fmt = group.getTrackFormat(tIdx)
+                                val lang = fmt.language?.uppercase() ?: "UND"
+                                val label = fmt.label ?: "Audio ${gIdx + 1} ($lang)"
+                                val isSelected = group.isTrackSelected(tIdx)
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isSelected) VColor.AccentContainer else VColor.Surface2,
+                                    border = BorderStroke(1.dp, if (isSelected) VColor.AccentSolid else VColor.Outline),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = Dimens.Touch)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            val p = exoPlayer ?: return@clickable
+                                            p.trackSelectionParameters = p.trackSelectionParameters
+                                                .buildUpon()
+                                                .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, tIdx))
+                                                .build()
+                                            messenger.show("Audio: $label")
+                                            showTrackSheet = false
+                                        }
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(label, color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
+                                        if (isSelected) Icon(Icons.Default.Check, contentDescription = "Selected", tint = VColor.AccentSolid)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = VColor.Outline.copy(alpha = 0.5f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Default.Subtitles, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
+                            Text("Subtitles", style = MaterialTheme.typography.titleSmall, color = VColor.TextPrimary)
+                        }
+                        TextButton(
+                            onClick = { subtitleFileLauncher.launch(arrayOf("*/*")) },
+                            modifier = Modifier.heightIn(min = Dimens.Touch)
+                        ) {
+                            Text("Load .SRT / .VTT", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = VColor.Surface2,
+                        border = BorderStroke(1.dp, VColor.Outline),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Dimens.Touch)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                val p = exoPlayer
+                                if (p != null) {
+                                    p.trackSelectionParameters = p.trackSelectionParameters
+                                        .buildUpon()
+                                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                                        .build()
+                                }
+                                externalSubCues = emptyList()
+                                externalSubLabel = null
+                                messenger.show("Subtitles off")
+                                showTrackSheet = false
+                            }
+                    ) {
+                        Text(
+                            "Off / Disable Subtitles",
+                            color = VColor.TextSecondary,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                        )
+                    }
+
+                    textGroups.forEachIndexed { gIdx, group ->
+                        for (tIdx in 0 until group.length) {
+                            val fmt = group.getTrackFormat(tIdx)
+                            val lang = fmt.language?.uppercase() ?: "CC"
+                            val label = fmt.label ?: "Track ${gIdx + 1} ($lang)"
+                            val isSelected = group.isTrackSelected(tIdx)
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isSelected) VColor.AccentContainer else VColor.Surface2,
+                                border = BorderStroke(1.dp, if (isSelected) VColor.AccentSolid else VColor.Outline),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = Dimens.Touch)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        val p = exoPlayer ?: return@clickable
+                                        externalSubCues = emptyList()
+                                        p.trackSelectionParameters = p.trackSelectionParameters
+                                            .buildUpon()
+                                            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                                            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, tIdx))
+                                            .build()
+                                        messenger.show("Subtitles: $label")
+                                        showTrackSheet = false
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(label, color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
+                                    if (isSelected) Icon(Icons.Default.Check, contentDescription = "Selected", tint = VColor.AccentSolid)
+                                }
+                            }
+                        }
+                    }
+
+                    if (externalSubCues.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = VColor.Surface2,
+                            border = BorderStroke(1.dp, VColor.Outline),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${externalSubLabel ?: "Subtitle"} (${if (subOffsetMs >= 0) "+" else ""}${subOffsetMs}ms)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = VColor.TextPrimary,
+                                    modifier = Modifier.weight(1f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                TextButton(
+                                    onClick = { subOffsetMs -= 500L },
+                                    modifier = Modifier.heightIn(min = Dimens.Touch)
+                                ) { Text("-0.5s", color = VColor.AccentSolid) }
+                                TextButton(
+                                    onClick = { subOffsetMs += 500L },
+                                    modifier = Modifier.heightIn(min = Dimens.Touch)
+                                ) { Text("+0.5s", color = VColor.AccentSolid) }
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
         }
     }
 }

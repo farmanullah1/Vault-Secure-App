@@ -16,6 +16,10 @@ object BiometricHelper {
         return canAuth == BiometricManager.BIOMETRIC_SUCCESS
     }
 
+    fun getHardwareMode(context: Context): BiometricHardwareMode {
+        return BiometricCryptoManager.inspectHardwareMode(context)
+    }
+
     fun showBiometricPrompt(
         activity: FragmentActivity,
         title: String = "Authenticate",
@@ -24,11 +28,29 @@ object BiometricHelper {
         onError: (String) -> Unit,
         onFallbackToPin: () -> Unit
     ) {
+        val mode = BiometricCryptoManager.inspectHardwareMode(activity)
+        if (mode == BiometricHardwareMode.INVALIDATED_NEEDS_PIN) {
+            onError("Biometric enrollment changed. Enter your Master PIN to re-enable biometrics.")
+            onFallbackToPin()
+            return
+        }
+
+        val cryptoObject = BiometricCryptoManager.createCryptoObject(activity)
         val executor = ContextCompat.getMainExecutor(activity)
         val prompt = BiometricPrompt(activity, executor, object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 super.onAuthenticationSucceeded(result)
-                onSuccess()
+                val verified = if (cryptoObject != null) {
+                    BiometricCryptoManager.verifyAuthenticatedCryptoResult(activity, result)
+                } else {
+                    true
+                }
+                if (verified) {
+                    onSuccess()
+                } else {
+                    onError("Hardware biometric key invalidated. Verify with Master PIN.")
+                    onFallbackToPin()
+                }
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -42,16 +64,24 @@ object BiometricHelper {
 
             override fun onAuthenticationFailed() {
                 super.onAuthenticationFailed()
-                // Biometric failed single attempt, system keeps dialog open
             }
         })
 
-        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+        val builder = BiometricPrompt.PromptInfo.Builder()
             .setTitle(title)
-            .setSubtitle(subtitle)
+            .setSubtitle(
+                if (cryptoObject != null) "$subtitle • Keystore Bound" else subtitle
+            )
             .setNegativeButtonText("Use PIN")
-            .build()
+        if (cryptoObject != null) {
+            builder.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
+        }
+        val promptInfo = builder.build()
 
-        prompt.authenticate(promptInfo)
+        if (cryptoObject != null) {
+            prompt.authenticate(promptInfo, cryptoObject)
+        } else {
+            prompt.authenticate(promptInfo)
+        }
     }
 }

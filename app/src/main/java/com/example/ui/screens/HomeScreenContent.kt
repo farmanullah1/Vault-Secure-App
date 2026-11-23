@@ -155,7 +155,7 @@ fun HomeScreenContent(
                     walletCount = walletEntries.size,
                     isDecoy = isDecoy,
                     onOpenWallet = { viewModel.navigateTo(Screen.SecretWallet) },
-                    onOpenCamera = { viewModel.navigateTo(Screen.PrivateCamera) },
+                    onOpenCamera = { viewModel.navigateTo(Screen.PrivateCamera()) },
                     onOpenBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) }
                 )
             }
@@ -278,7 +278,7 @@ fun HomeScreenContent(
                 walletCount = walletEntries.size,
                 isDecoy = isDecoy,
                 onOpenWallet = { viewModel.navigateTo(Screen.SecretWallet) },
-                onOpenCamera = { viewModel.navigateTo(Screen.PrivateCamera) },
+                onOpenCamera = { viewModel.navigateTo(Screen.PrivateCamera()) },
                 onOpenBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) }
             )
         }

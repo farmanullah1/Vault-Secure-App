@@ -2,7 +2,7 @@ package com.example.security
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Base64
+import java.util.Base64
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -68,14 +68,14 @@ object SecretWalletCrypto {
         val combined = ByteArray(iv.size + encrypted.size)
         System.arraycopy(iv, 0, combined, 0, iv.size)
         System.arraycopy(encrypted, 0, combined, iv.size, encrypted.size)
-        return "v1:" + Base64.encodeToString(combined, Base64.NO_WRAP)
+        return "v1:" + Base64.getEncoder().encodeToString(combined)
     }
 
     fun unseal(sealedText: String): String {
         if (sealedText.isEmpty()) return ""
         if (!sealedText.startsWith("v1:")) return sealedText
         return try {
-            val raw = Base64.decode(sealedText.removePrefix("v1:"), Base64.NO_WRAP)
+            val raw = Base64.getDecoder().decode(sealedText.removePrefix("v1:"))
             if (raw.size <= IV_SIZE) return ""
             val iv = raw.copyOfRange(0, IV_SIZE)
             val cipherBytes = raw.copyOfRange(IV_SIZE, raw.size)

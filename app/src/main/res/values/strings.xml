@@ -42,4 +42,12 @@
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
+
+    <!-- Utility Widget & Launcher Shortcuts (zero vault hints) -->
+    <string name="widget_label">Utility Glance</string>
+    <string name="widget_description">Quick status card for your active cover utility</string>
+    <string name="widget_default_subtitle">Carrier tools &amp; utility</string>
+    <string name="widget_default_action">Open</string>
+    <string name="shortcut_open_short">Open Utility</string>
+    <string name="shortcut_open_long">Launch Utility Screen</string>
 </resources>

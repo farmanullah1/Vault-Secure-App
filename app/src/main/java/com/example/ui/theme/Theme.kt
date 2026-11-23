@@ -350,8 +350,6 @@ fun VaultTheme(
         SideEffect {
             val window = (view.context as? Activity)?.window
             if (window != null) {
-                window.statusBarColor = Color.Transparent.toArgb()
-                window.navigationBarColor = Color.Transparent.toArgb()
                 window.setBackgroundDrawable(
                     android.graphics.drawable.ColorDrawable(resolvedColors.bg.toArgb())
                 )

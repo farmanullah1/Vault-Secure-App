@@ -89,6 +89,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.sp
 import com.example.core.DiagLog
 import com.example.data.model.VaultMediaItem
+import com.example.security.EphemeralShareBridge
 import com.example.ui.components.LocalTransientMessenger
 import com.example.ui.player.PhoneLockGuard
 import com.example.ui.theme.LocalMonoFontFamily
@@ -99,6 +100,7 @@ import com.example.ui.util.Haptics
 import com.example.ui.util.formatFileSize
 import com.example.ui.util.formatRelativeTime
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -291,6 +293,7 @@ fun PhotoViewerScreen(
 
     val currentItem = safeList.getOrNull(pagerState.currentPage)
     val mono = LocalMonoFontFamily.current
+    val shareScope = rememberCoroutineScope()
 
     // Slideshow auto-advance (3s)
     LaunchedEffect(isSlideshow, pagerState.currentPage) {
@@ -705,16 +708,25 @@ fun PhotoViewerScreen(
                     TextButton(
                         onClick = {
                             showShareWarning = false
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "image/*"
-                                putExtra(Intent.EXTRA_STREAM, Uri.parse(currentItem.uriString))
-                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                            }
-                            runCatching {
-                                context.startActivity(Intent.createChooser(shareIntent, "Share image"))
-                            }.onFailure { err ->
-                                DiagLog.e("PhotoViewer", "Share intent failed id=${currentItem.id}", err)
-                                messenger.show("Unable to share photo", isError = true)
+                            val targetItem = currentItem
+                            shareScope.launch {
+                                val resolved = EphemeralShareBridge.prepareShareUri(context, targetItem)
+                                if (resolved == null) {
+                                    messenger.show("Could not decrypt or prepare shared copy", isError = true)
+                                    return@launch
+                                }
+                                val (shareUri, mime) = resolved
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = mime.ifBlank { "image/*" }
+                                    putExtra(Intent.EXTRA_STREAM, shareUri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                runCatching {
+                                    context.startActivity(Intent.createChooser(shareIntent, "Share image"))
+                                }.onFailure { err ->
+                                    DiagLog.e("PhotoViewer", "Share intent failed id=${targetItem.id}", err)
+                                    messenger.show("Unable to share photo", isError = true)
+                                }
                             }
                         },
                         modifier = Modifier

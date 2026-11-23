@@ -10,5 +10,12 @@ data class VaultAlbumEntity(
     val iconKey: String = "folder",
     val accentHex: Long = 0xFF10B981L,
     val isPinned: Boolean = false,
-    val updatedAt: Long = System.currentTimeMillis()
-)
+    val updatedAt: Long = System.currentTimeMillis(),
+    val parentFolderName: String = "",
+    val isLocked: Boolean = false,
+    val pinHashHex: String = "",
+    val pinSaltHex: String = "",
+    val pinIterations: Int = 210_000
+) {
+    fun leafName(): String = folderName.substringAfterLast('/')
+}

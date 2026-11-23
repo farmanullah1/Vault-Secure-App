@@ -147,4 +147,29 @@ interface MediaDao {
 
     @Query("UPDATE vault_media SET tagsCsv = :tagsCsv WHERE id IN (:ids)")
     suspend fun updateTagsForIds(ids: List<Long>, tagsCsv: String)
+
+    @Query(
+        """
+        SELECT vault_media.* FROM vault_media
+        JOIN vault_media_fts ON vault_media.rowid = vault_media_fts.rowid
+        WHERE vault_media_fts MATCH :ftsQuery AND vault_media.isTrash = 0
+        ORDER BY vault_media.dateAdded DESC
+        """
+    )
+    suspend fun searchMediaFts(ftsQuery: String): List<VaultMediaItem>
+
+    @Query("UPDATE vault_media SET uriString = :newUriString, fileSizeBytes = :newSizeBytes, isEncryptedInternal = :isEncryptedInternal WHERE id = :id")
+    suspend fun updateStorageLocation(id: Long, newUriString: String, newSizeBytes: Long, isEncryptedInternal: Boolean)
+
+    @Query("SELECT * FROM vault_media WHERE isTrash = 0 AND isEncryptedInternal = 0")
+    suspend fun getUnencryptedActiveMedia(): List<VaultMediaItem>
+
+    @Query("SELECT * FROM vault_media WHERE isTrash = 0 ORDER BY dateAdded DESC LIMIT :limit")
+    fun getMediaWindowed(limit: Int): Flow<List<VaultMediaItem>>
+
+    @Query("SELECT COUNT(*) FROM vault_media WHERE isTrash = 0")
+    fun getTotalActiveCount(): Flow<Int>
+
+    @Query("SELECT * FROM vault_media WHERE mediaType = 'NOTE' AND isTrash = 0")
+    suspend fun getActiveNotes(): List<VaultMediaItem>
 }
