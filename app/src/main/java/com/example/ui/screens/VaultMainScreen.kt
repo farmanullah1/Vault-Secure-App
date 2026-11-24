@@ -4,56 +4,18 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DriveFileMove
-import androidx.compose.material.icons.filled.DriveFileRenameOutline
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Label
-import androidx.compose.material.icons.filled.LocationOff
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -61,17 +23,10 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.R
 import com.example.core.SafeMode
 import com.example.core.SafeModeBanner
 import com.example.data.model.DurationBucket
@@ -80,23 +35,18 @@ import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaItem
 import com.example.data.storage.StorageState
 import com.example.ui.components.VaultErrorBanner
-import com.example.ui.screens.vault.AudioTabPane
 import com.example.ui.screens.vault.CompactFilterBar
-import com.example.ui.screens.vault.DocsNotesTabPane
 import com.example.ui.screens.vault.MiniAudioBar
-import com.example.ui.screens.vault.PhotosTabPane
 import com.example.ui.screens.vault.StorageOfflineBanner
-import com.example.ui.screens.vault.TrashScreenContent
-import com.example.ui.screens.vault.VaultAlbumsPane
 import com.example.ui.screens.vault.VaultFloatingBottomBar
 import com.example.ui.screens.vault.VaultMainModalHost
 import com.example.ui.screens.vault.VaultMainModalState
+import com.example.ui.screens.vault.VaultMainTabContent
+import com.example.ui.screens.vault.VaultMainTopBar
 import com.example.ui.screens.vault.VaultNavigationRail
-import com.example.ui.screens.vault.VideosTabPane
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAmbientBackground
-import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.WindowWidthSizeClass
 import com.example.ui.theme.rememberWindowClass
 import com.example.ui.util.Haptics
@@ -104,7 +54,6 @@ import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultTab
 import com.example.viewmodel.VaultViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VaultMainScreen(
     viewModel: VaultViewModel,
@@ -138,7 +87,6 @@ fun VaultMainScreen(
     val isMasonryGrid by viewModel.isMasonryGrid.collectAsState()
 
     var showSearch by remember { mutableStateOf(false) }
-    var showSelectionMoreMenu by remember { mutableStateOf(false) }
     var showToolsDrawer by remember { mutableStateOf(false) }
     var showUnifiedFilterSheet by remember { mutableStateOf(false) }
     var showQuickThemeSheet by remember { mutableStateOf(false) }
@@ -252,223 +200,33 @@ fun VaultMainScreen(
 
         Scaffold(
             topBar = {
-                TopAppBar(
-                    navigationIcon = {
-                        if (!isSelectionMode && (selectedTab == VaultTab.AUDIO || selectedTab == VaultTab.DOCS_NOTES || selectedTab == VaultTab.TRASH)) {
-                            IconButton(
-                                onClick = { viewModel.selectTab(VaultTab.ALL) },
-                                modifier = Modifier.size(Dimens.Touch).testTag("secondary_tab_back_button")
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Home", tint = VColor.TextPrimary)
-                            }
-                        }
-                    },
-                    title = {
-                        when {
-                            selectedTab == VaultTab.TRASH -> Text(
-                                text = if (isSelectionMode) "${selectedItemIds.size} Selected" else "Recycle Bin",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = VColor.Danger,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            isSelectionMode -> Text(
-                                text = "${selectedItemIds.size} Selected",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 18.sp,
-                                color = VColor.TextPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            showSearch -> OutlinedTextField(
-                                value = searchQuery,
-                                onValueChange = viewModel::setSearchQuery,
-                                placeholder = { Text("Filter this tab...") },
-                                singleLine = true,
-                                trailingIcon = {
-                                    IconButton(
-                                        onClick = {
-                                            viewModel.setSearchQuery("")
-                                            showSearch = false
-                                        },
-                                        modifier = Modifier.size(Dimens.Touch)
-                                    ) {
-                                        Icon(Icons.Default.Close, contentDescription = "Close tab filter", tint = VColor.TextSecondary)
-                                    }
-                                },
-                                colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
-                                modifier = Modifier.fillMaxWidth().testTag("search_input")
-                            )
-                            else -> {
-                                val headerTitle = when (selectedTab) {
-                                    VaultTab.AUDIO -> "Audio & Voice"
-                                    VaultTab.DOCS_NOTES -> "Docs & Notes"
-                                    else -> stringResource(R.string.vault_title)
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(
-                                        imageVector = when (selectedTab) {
-                                            VaultTab.AUDIO -> Icons.Default.Audiotrack
-                                            VaultTab.DOCS_NOTES -> Icons.Default.Description
-                                            else -> Icons.Default.Lock
-                                        },
-                                        contentDescription = null,
-                                        tint = VColor.AccentSolid,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Text(
-                                        text = headerTitle,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 20.sp,
-                                        color = VColor.TextPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    if (isIncognito) {
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(Dimens.RadiusChip))
-                                                .background(VColor.GlassFill)
-                                                .border(1.dp, VColor.GlassBorder, RoundedCornerShape(Dimens.RadiusChip))
-                                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                                                .testTag("incognito_chip")
-                                        ) {
-                                            Text("Incognito", color = VColor.AccentA, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    actions = {
-                        when {
-                            selectedTab == VaultTab.TRASH && isSelectionMode -> {
-                                IconButton(onClick = viewModel::selectAll, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.SelectAll, contentDescription = "Select All", tint = VColor.TextPrimary)
-                                }
-                                IconButton(onClick = viewModel::restoreSelectedFromTrash, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.Restore, contentDescription = "Restore Selected", tint = VColor.AccentSolid)
-                                }
-                                IconButton(onClick = { showPurgeBatchConfirm = true }, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.DeleteForever, contentDescription = "Delete Forever", tint = VColor.Danger)
-                                }
-                                IconButton(onClick = viewModel::clearSelection, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.Close, contentDescription = "Close Selection", tint = VColor.TextPrimary)
-                                }
-                            }
-                            selectedTab == VaultTab.TRASH -> {
-                                IconButton(onClick = { showEmptyTrashConfirm = true }, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.DeleteForever, contentDescription = "Empty Trash", tint = VColor.Danger)
-                                }
-                                IconButton(onClick = { viewModel.selectTab(VaultTab.PHOTOS) }, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.Close, contentDescription = "Exit Trash", tint = VColor.TextPrimary)
-                                }
-                            }
-                            isSelectionMode -> {
-                                if (selectedPhotos.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = { exifScrubTargets = selectedPhotos },
-                                        modifier = Modifier.size(Dimens.Touch).testTag("batch_exif_scrub_button")
-                                    ) {
-                                        Icon(Icons.Default.LocationOff, contentDescription = "Strip EXIF Metadata", tint = VColor.AccentSolid)
-                                    }
-                                }
-                                IconButton(
-                                    onClick = { showBatchTagsDialog = true },
-                                    modifier = Modifier.size(Dimens.Touch).testTag("batch_tags_button")
-                                ) {
-                                    Icon(Icons.Default.Label, contentDescription = "Edit Tags", tint = VColor.AccentSolid)
-                                }
-                                IconButton(onClick = { showBatchDeleteConfirm = true }, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete Selected", tint = VColor.Danger)
-                                }
-                                Box {
-                                    IconButton(onClick = { showSelectionMoreMenu = true }, modifier = Modifier.size(Dimens.Touch)) {
-                                        Icon(Icons.Default.MoreVert, contentDescription = "More Selection Actions", tint = VColor.TextPrimary)
-                                    }
-                                    DropdownMenu(
-                                        expanded = showSelectionMoreMenu,
-                                        onDismissRequest = { showSelectionMoreMenu = false },
-                                        modifier = Modifier.background(VColor.Surface1)
-                                    ) {
-                                        DropdownMenuItem(
-                                            text = { Text("Select All", color = VColor.TextPrimary) },
-                                            leadingIcon = { Icon(Icons.Default.SelectAll, contentDescription = null, tint = VColor.TextPrimary) },
-                                            onClick = { showSelectionMoreMenu = false; viewModel.selectAll() }
-                                        )
-                                        if (selectedPhotos.isNotEmpty()) {
-                                            DropdownMenuItem(
-                                                text = { Text("Strip EXIF Location", color = VColor.TextPrimary) },
-                                                leadingIcon = { Icon(Icons.Default.LocationOff, contentDescription = null, tint = VColor.AccentSolid) },
-                                                onClick = { showSelectionMoreMenu = false; exifScrubTargets = selectedPhotos }
-                                            )
-                                        }
-                                        DropdownMenuItem(
-                                            text = { Text("Batch Rename", color = VColor.TextPrimary) },
-                                            leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, contentDescription = null, tint = VColor.AccentSolid) },
-                                            onClick = { showSelectionMoreMenu = false; showBatchRenameDialog = true }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("Move to Album", color = VColor.TextPrimary) },
-                                            leadingIcon = { Icon(Icons.Default.DriveFileMove, contentDescription = null, tint = VColor.AccentSolid) },
-                                            onClick = { showSelectionMoreMenu = false; showMoveToFolderDialog = true }
-                                        )
-                                        DropdownMenuItem(
-                                            text = { Text("Add to Favorites", color = VColor.TextPrimary) },
-                                            leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null, tint = VColor.Danger) },
-                                            onClick = { showSelectionMoreMenu = false; viewModel.batchFavoriteSelected(true) }
-                                        )
-                                    }
-                                }
-                                IconButton(onClick = viewModel::clearSelection, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.Close, contentDescription = "Close Selection", tint = VColor.TextPrimary)
-                                }
-                            }
-                            else -> {
-                                IconButton(
-                                    onClick = { Haptics.tick(); viewModel.setShowGlobalSearch(true) },
-                                    modifier = Modifier.size(Dimens.Touch).testTag("global_search_button")
-                                ) {
-                                    Icon(Icons.Default.Search, contentDescription = "Global Search", tint = VColor.TextPrimary)
-                                }
-                                IconButton(
-                                    onClick = { Haptics.tick(); showToolsDrawer = true },
-                                    modifier = Modifier.size(Dimens.Touch).testTag("tools_drawer_button")
-                                ) {
-                                    BadgedBox(
-                                        badge = {
-                                            if (trashCount > 0) {
-                                                Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$trashCount") }
-                                            }
-                                        }
-                                    ) {
-                                        Icon(Icons.Default.Apps, contentDescription = "Privacy Tools", tint = VColor.TextPrimary)
-                                    }
-                                }
-                                IconButton(
-                                    onClick = { Haptics.tick(); showQuickThemeSheet = true },
-                                    modifier = Modifier.size(Dimens.Touch).testTag("quick_theme_toggle_button")
-                                ) {
-                                    Icon(Icons.Default.Palette, contentDescription = "Quick Appearance", tint = VColor.AccentSolid)
-                                }
-                                IconButton(
-                                    onClick = viewModel::lockVault,
-                                    modifier = Modifier.size(Dimens.Touch).testTag("lock_vault_button")
-                                ) {
-                                    Icon(Icons.Default.Lock, contentDescription = "Lock Vault", tint = VColor.Danger)
-                                }
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = VColor.Surface1,
-                        titleContentColor = VColor.TextPrimary,
-                        actionIconContentColor = VColor.TextPrimary,
-                        navigationIconContentColor = VColor.TextPrimary
-                    )
+                VaultMainTopBar(
+                    selectedTab = selectedTab,
+                    isSelectionMode = isSelectionMode,
+                    selectedCount = selectedItemIds.size,
+                    hasSelectedPhotos = selectedPhotos.isNotEmpty(),
+                    showSearch = showSearch,
+                    searchQuery = searchQuery,
+                    isIncognito = isIncognito,
+                    trashCount = trashCount,
+                    onSearchQueryChange = viewModel::setSearchQuery,
+                    onCloseSearch = { viewModel.setSearchQuery(""); showSearch = false },
+                    onSelectTab = viewModel::selectTab,
+                    onSelectAll = viewModel::selectAll,
+                    onClearSelection = viewModel::clearSelection,
+                    onRestoreSelected = viewModel::restoreSelectedFromTrash,
+                    onOpenPurgeBatch = { showPurgeBatchConfirm = true },
+                    onEmptyTrash = { showEmptyTrashConfirm = true },
+                    onScrubSelectedExif = { exifScrubTargets = selectedPhotos },
+                    onOpenBatchTags = { showBatchTagsDialog = true },
+                    onOpenBatchDelete = { showBatchDeleteConfirm = true },
+                    onOpenBatchRename = { showBatchRenameDialog = true },
+                    onOpenMoveToFolder = { showMoveToFolderDialog = true },
+                    onBatchFavorite = { viewModel.batchFavoriteSelected(true) },
+                    onOpenGlobalSearch = { viewModel.setShowGlobalSearch(true) },
+                    onOpenToolsDrawer = { showToolsDrawer = true },
+                    onOpenQuickTheme = { showQuickThemeSheet = true },
+                    onLockVault = viewModel::lockVault
                 )
             },
             bottomBar = {
@@ -573,138 +331,45 @@ fun VaultMainScreen(
                         )
                     }
 
-                    AnimatedContent(
-                        targetState = selectedTab,
-                        transitionSpec = { fadeIn(androidx.compose.animation.core.tween(180)) togetherWith fadeOut(androidx.compose.animation.core.tween(140)) },
-                        label = "vault_tab_content",
-                        modifier = Modifier.fillMaxSize()
-                    ) { currentTab ->
-                        when (currentTab) {
-                            VaultTab.ALL -> HomeScreenContent(
-                                viewModel = viewModel,
-                                allMedia = allMedia,
-                                playbackMemory = playbackMemory,
-                                onNavigateTab = viewModel::selectTab,
-                                onOpenMedia = ::openMediaItem,
-                                onImportClick = { showImportChoiceDialog = true }
-                            )
-
-                            VaultTab.PHOTOS -> PhotosTabPane(
-                                filteredMedia = displayedTabMedia,
-                                selectedItemIds = selectedItemIds,
-                                isSelectionMode = isSelectionMode,
-                                showFavoritesOnly = showFavoritesOnly,
-                                isTimelineView = isTimelineView,
-                                isMasonryGrid = isMasonryGrid,
-                                gridColumns = gridColumns,
-                                collapsedMonths = collapsedMonths,
-                                scrollStore = viewModel.scrollStore,
-                                thumbnailGenerator = viewModel.thumbnailGenerator,
-                                onImportPhotos = { isMoveSelected = false; filePicker.launch(arrayOf("image/*")) },
-                                onToggleSelection = viewModel::toggleItemSelection,
-                                onOpenPhoto = { viewModel.navigateTo(Screen.PhotoViewer(it.id)) },
-                                onToggleFavorite = viewModel::toggleFavorite,
-                                onScrubExif = { item -> exifScrubTargets = listOf(item) },
-                                hasMore = hasMoreInTab,
-                                totalCount = filteredMedia.size,
-                                onLoadMore = { viewModel.loadNextMediaPage() }
-                            )
-
-                            VaultTab.VIDEOS -> VideosTabPane(
-                                filteredMedia = displayedTabMedia,
-                                selectedItemIds = selectedItemIds,
-                                isSelectionMode = isSelectionMode,
-                                showFavoritesOnly = showFavoritesOnly,
-                                selectedDurationBucket = selectedDurationBucket,
-                                isGroupByLength = isGroupByLength,
-                                gridColumns = gridColumns,
-                                playbackMemory = playbackMemory,
-                                scrollStore = viewModel.scrollStore,
-                                thumbnailGenerator = viewModel.thumbnailGenerator,
-                                onClearDurationBucket = { viewModel.selectDurationBucket(DurationBucket.ALL) },
-                                onImportVideos = { isMoveSelected = false; filePicker.launch(arrayOf("video/*")) },
-                                onToggleSelection = viewModel::toggleItemSelection,
-                                onOpenVideo = { viewModel.navigateTo(Screen.VideoPlayer(it.id)) },
-                                onToggleFavorite = viewModel::toggleFavorite,
-                                hasMore = hasMoreInTab,
-                                totalCount = filteredMedia.size,
-                                onLoadMore = { viewModel.loadNextMediaPage() }
-                            )
-
-                            VaultTab.AUDIO -> AudioTabPane(
-                                filteredMedia = displayedTabMedia,
-                                selectedItemIds = selectedItemIds,
-                                isSelectionMode = isSelectionMode,
-                                showFavoritesOnly = showFavoritesOnly,
-                                scrollStore = viewModel.scrollStore,
-                                onOpenVoiceRecorder = { showVoiceRecorderDialog = true },
-                                onToggleSelection = viewModel::toggleItemSelection,
-                                onOpenAudio = { item ->
-                                    viewModel.setActiveAudio(item)
-                                    viewModel.navigateTo(Screen.AudioPlayer(item.id))
-                                },
-                                hasMore = hasMoreInTab,
-                                totalCount = filteredMedia.size,
-                                onLoadMore = { viewModel.loadNextMediaPage() }
-                            )
-
-                            VaultTab.DOCS_NOTES -> DocsNotesTabPane(
-                                filteredMedia = displayedTabMedia,
-                                selectedItemIds = selectedItemIds,
-                                isSelectionMode = isSelectionMode,
-                                showFavoritesOnly = showFavoritesOnly,
-                                scrollStore = viewModel.scrollStore,
-                                onCreateNote = { showCreateNoteDialog = true },
-                                onToggleSelection = viewModel::toggleItemSelection,
-                                onOpenDocOrNote = ::openMediaItem,
-                                hasMore = hasMoreInTab,
-                                totalCount = filteredMedia.size,
-                                onLoadMore = { viewModel.loadNextMediaPage() }
-                            )
-
-                            VaultTab.ALBUMS -> VaultAlbumsPane(
-                                allMedia = allMedia,
-                                allFolders = allFolders,
-                                selectedFolder = selectedFolder,
-                                currentAlbumPath = currentAlbumPath,
-                                selectedAlbumPreview = selectedAlbumPreview,
-                                albumMetadata = albumMetadata,
-                                unlockedAlbumFolders = unlockedAlbumFolders,
-                                thumbnailGenerator = viewModel.thumbnailGenerator,
-                                scrollStore = viewModel.scrollStore,
-                                onNavigateAlbumPath = { path -> currentAlbumPath = path; selectedAlbumPreview = path },
-                                onSelectAlbumPreview = { selectedAlbumPreview = it },
-                                onRequestUnlockAlbum = { album, afterUnlock -> pendingUnlockRequest = album to afterUnlock },
-                                onRequestCustomizeAlbum = { albumToCustomize = it },
-                                onRequestPinConfig = { albumToPinConfig = it },
-                                onLockAlbumNow = viewModel::lockAlbumNow,
-                                onCreateSubfolderClick = { showCreateFolderDialog = true },
-                                onOpenFolderInPhotos = { folder ->
-                                    viewModel.selectFolder(folder)
-                                    viewModel.selectTab(VaultTab.PHOTOS)
-                                },
-                                onOpenMedia = ::openMediaItem,
-                                onNavigateTab = viewModel::selectTab,
-                                onToggleFavorites = viewModel::toggleFavoritesOnly,
-                                onSearchRedacted = { viewModel.setSearchQuery("redacted") },
-                                onSelectLongVideos = { viewModel.selectDurationBucket(DurationBucket.M20_60) }
-                            )
-
-                            VaultTab.TRASH -> TrashScreenContent(
-                                trashList = filteredMedia,
-                                retentionDays = trashRetentionDays,
-                                selectedItemIds = selectedItemIds,
-                                isSelectionMode = isSelectionMode,
-                                thumbnailGenerator = viewModel.thumbnailGenerator,
-                                onToggleSelection = viewModel::toggleItemSelection,
-                                onRestoreItem = viewModel::restoreItemFromTrash,
-                                onDeleteItem = { itemToPurge = it; showPurgeConfirm = true },
-                                onEmptyTrashClick = { showEmptyTrashConfirm = true }
-                            )
-
-                            VaultTab.SETTINGS -> SettingsScreen(viewModel = viewModel)
-                        }
-                    }
+                    VaultMainTabContent(
+                        selectedTab = selectedTab,
+                        viewModel = viewModel,
+                        allMedia = allMedia,
+                        filteredMedia = filteredMedia,
+                        displayedTabMedia = displayedTabMedia,
+                        hasMoreInTab = hasMoreInTab,
+                        selectedItemIds = selectedItemIds,
+                        isSelectionMode = isSelectionMode,
+                        showFavoritesOnly = showFavoritesOnly,
+                        selectedDurationBucket = selectedDurationBucket,
+                        isGroupByLength = isGroupByLength,
+                        isTimelineView = isTimelineView,
+                        isMasonryGrid = isMasonryGrid,
+                        gridColumns = gridColumns,
+                        collapsedMonths = collapsedMonths,
+                        playbackMemory = playbackMemory,
+                        trashRetentionDays = trashRetentionDays,
+                        allFolders = allFolders,
+                        selectedFolder = selectedFolder,
+                        currentAlbumPath = currentAlbumPath,
+                        selectedAlbumPreview = selectedAlbumPreview,
+                        albumMetadata = albumMetadata,
+                        unlockedAlbumFolders = unlockedAlbumFolders,
+                        onOpenMedia = ::openMediaItem,
+                        onRequestImportChoice = { showImportChoiceDialog = true },
+                        onLaunchMediaPicker = { mime -> isMoveSelected = false; filePicker.launch(arrayOf(mime)) },
+                        onScrubExifItem = { item -> exifScrubTargets = listOf(item) },
+                        onOpenVoiceRecorder = { showVoiceRecorderDialog = true },
+                        onOpenCreateNote = { showCreateNoteDialog = true },
+                        onNavigateAlbumPath = { path -> currentAlbumPath = path; selectedAlbumPreview = path },
+                        onSelectAlbumPreview = { selectedAlbumPreview = it },
+                        onRequestUnlockAlbum = { album, afterUnlock -> pendingUnlockRequest = album to afterUnlock },
+                        onRequestCustomizeAlbum = { albumToCustomize = it },
+                        onRequestPinConfig = { albumToPinConfig = it },
+                        onCreateSubfolderClick = { showCreateFolderDialog = true },
+                        onRequestPurgeItem = { item -> itemToPurge = item; showPurgeConfirm = true },
+                        onRequestEmptyTrash = { showEmptyTrashConfirm = true }
+                    )
                 }
             }
         }

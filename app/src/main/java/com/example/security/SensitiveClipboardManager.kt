@@ -36,6 +36,9 @@ object SensitiveClipboardManager {
     private val _remainingClearSeconds = MutableStateFlow(0)
     val remainingClearSeconds: StateFlow<Int> = _remainingClearSeconds.asStateFlow()
 
+    private val _totalClearSeconds = MutableStateFlow(30)
+    val totalClearSeconds: StateFlow<Int> = _totalClearSeconds.asStateFlow()
+
     fun copySensitive(
         context: Context,
         label: String,
@@ -72,6 +75,7 @@ object SensitiveClipboardManager {
             return
         }
 
+        _totalClearSeconds.value = timeoutSeconds
         _remainingClearSeconds.value = timeoutSeconds
         clearJob = scope.launch {
             var remaining = timeoutSeconds

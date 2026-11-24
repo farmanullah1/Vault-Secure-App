@@ -2,10 +2,6 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,41 +11,37 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.R
 import com.example.data.model.SecretWalletEntry
 import com.example.data.model.WalletCategory
 import com.example.security.SensitiveClipboardManager
+import com.example.security.TotpConfig
+import com.example.security.TotpGenerator
 import com.example.security.WalletHealthAnalyzer
 import com.example.ui.components.VaultErrorBanner
+import com.example.ui.screens.wallet.BatchTotpMigrationDialog
+import com.example.ui.screens.wallet.SecretWalletClipboardBanner
+import com.example.ui.screens.wallet.SecretWalletEmptyState
+import com.example.ui.screens.wallet.SecretWalletFilterHeader
+import com.example.ui.screens.wallet.SecretWalletHealthBanner
 import com.example.ui.screens.wallet.SecretWalletHealthSheet
 import com.example.ui.screens.wallet.WalletDetailPane
 import com.example.ui.screens.wallet.WalletEditorDialog
 import com.example.ui.screens.wallet.WalletEntryCard
-import com.example.ui.screens.wallet.walletCategoryIcon
 import com.example.ui.theme.Dimens
-import com.example.ui.theme.PrimaryButton
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAmbientBackground
 import com.example.ui.theme.VaultModalBottomSheet
-import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.WindowWidthSizeClass
 import com.example.ui.theme.rememberWindowClass
 import com.example.ui.util.Haptics
@@ -82,6 +74,7 @@ fun SecretWalletScreen(
     var showEditorSheet by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<SecretWalletEntry?>(null) }
     var showHealthSheet by remember { mutableStateOf(false) }
+    var batchMigrationConfigs by remember { mutableStateOf<List<TotpConfig>?>(null) }
 
     // 1-second ticker shared for live TOTP authenticator cards
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -94,6 +87,14 @@ fun SecretWalletScreen(
 
     val healthReport = remember(entries) {
         WalletHealthAnalyzer.analyze(entries)
+    }
+
+    val totpConfigsByEntryId = remember(entries) {
+        entries.mapNotNull { entry ->
+            val rawTotp = runCatching { entry.unsealPayload().totpSecret }.getOrNull().orEmpty()
+            val cfg = if (rawTotp.isNotBlank()) TotpGenerator.parseInput(rawTotp) else null
+            if (cfg != null) entry.id to cfg else null
+        }.toMap()
     }
 
     val filteredEntries = remember(entries, searchQuery, selectedCategory, filterNeedsAttention, healthReport) {
@@ -229,219 +230,47 @@ fun SecretWalletScreen(
 
                 // Live Auto-Clear Clipboard Countdown Bar
                 if (clipboardCountdown > 0) {
-                    Surface(
-                        color = VColor.AccentContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, VColor.AccentSolid.copy(alpha = 0.4f)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .testTag("wallet_clipboard_banner")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(Icons.Filled.Timer, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(16.dp))
-                                Text(
-                                    text = "Clipboard auto-clears in ${clipboardCountdown}s",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = VColor.TextPrimary
-                                )
-                            }
-                            TextButton(
-                                onClick = { SensitiveClipboardManager.clearNow(context) },
-                                modifier = Modifier.heightIn(min = Dimens.Touch)
-                            ) {
-                                Text("Clear Now", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
+                    SecretWalletClipboardBanner(
+                        clipboardCountdown = clipboardCountdown,
+                        onClearNow = { SensitiveClipboardManager.clearNow(context) }
+                    )
                 }
 
                 // Password Health Audit Pill (opens Health Dashboard sheet on tap)
                 if (healthReport.issueCount > 0) {
-                    Surface(
-                        color = if (filterNeedsAttention) VColor.Warning.copy(alpha = 0.20f) else VColor.Surface1,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(
-                            1.dp,
-                            if (filterNeedsAttention) VColor.Warning else VColor.Warning.copy(alpha = 0.45f)
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { showHealthSheet = true }
-                            .testTag("wallet_health_audit_banner")
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Filled.HealthAndSafety, contentDescription = null, tint = VColor.Warning, modifier = Modifier.size(18.dp))
-                                Text(
-                                    text = "Health ${healthReport.scorePercent}% • ${healthReport.weakIds.size} weak • ${healthReport.reusedIds.size} reused",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = VColor.TextPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (healthReport.flaggedIds.isNotEmpty()) {
-                                    TextButton(
-                                        onClick = { filterNeedsAttention = !filterNeedsAttention },
-                                        modifier = Modifier.heightIn(min = Dimens.Touch)
-                                    ) {
-                                        Text(
-                                            text = if (filterNeedsAttention) "All" else "Filter",
-                                            color = VColor.Warning,
-                                            fontWeight = FontWeight.SemiBold
-                                        )
-                                    }
-                                }
-                                TextButton(
-                                    onClick = { showHealthSheet = true },
-                                    modifier = Modifier.heightIn(min = Dimens.Touch)
-                                ) {
-                                    Text("Audit", color = VColor.AccentB, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
+                    SecretWalletHealthBanner(
+                        healthReport = healthReport,
+                        filterNeedsAttention = filterNeedsAttention,
+                        onToggleFilterNeedsAttention = { filterNeedsAttention = !filterNeedsAttention },
+                        onOpenAuditSheet = { showHealthSheet = true }
+                    )
                 }
 
                 // Search & Category filter row
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search passwords, 2FA, cards, Wi-Fi...", color = VColor.TextTertiary) },
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = VColor.TextSecondary) },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(
-                                onClick = { searchQuery = "" },
-                                modifier = Modifier.size(Dimens.Touch)
-                            ) {
-                                Icon(Icons.Filled.Close, contentDescription = "Clear", tint = VColor.TextSecondary)
-                            }
-                        }
+                SecretWalletFilterHeader(
+                    searchQuery = searchQuery,
+                    entries = entries,
+                    selectedCategory = selectedCategory,
+                    filterNeedsAttention = filterNeedsAttention,
+                    onSearchQueryChange = { searchQuery = it },
+                    onSelectAll = {
+                        selectedCategory = null
+                        filterNeedsAttention = false
                     },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                        .testTag("wallet_search_input")
+                    onToggleCategory = { cat ->
+                        selectedCategory = if (selectedCategory == cat) null else cat
+                    }
                 )
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(
-                        selected = selectedCategory == null && !filterNeedsAttention,
-                        onClick = {
-                            selectedCategory = null
-                            filterNeedsAttention = false
-                        },
-                        label = { Text("All (${entries.size})") },
-                        colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface1),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selectedCategory == null && !filterNeedsAttention,
-                            borderColor = VColor.Outline,
-                            selectedBorderColor = VColor.AccentSolid
-                        ),
-                        modifier = Modifier.heightIn(min = Dimens.Touch)
-                    )
-                    WalletCategory.entries.forEach { cat ->
-                        val count = entries.count { it.category == cat.id }
-                        val isSelected = selectedCategory == cat
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { selectedCategory = if (isSelected) null else cat },
-                            label = { Text("${cat.label} ($count)") },
-                            leadingIcon = {
-                                Icon(walletCategoryIcon(cat), contentDescription = null, modifier = Modifier.size(16.dp))
-                            },
-                            colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface1),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelected,
-                                borderColor = VColor.Outline,
-                                selectedBorderColor = VColor.AccentSolid
-                            ),
-                            modifier = Modifier.heightIn(min = Dimens.Touch)
-                        )
-                    }
-                }
-
                 if (filteredEntries.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.widthIn(max = 420.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.img_empty_wallet),
-                                contentDescription = "Empty Secret Wallet",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(180.dp)
-                                    .clip(RoundedCornerShape(24.dp))
-                                    .border(Dimens.Border, VColor.Outline, RoundedCornerShape(24.dp))
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Text(
-                                if (entries.isEmpty()) "Your Secret Wallet is empty" else "No matching credentials",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = VColor.TextPrimary,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                "Store encrypted passwords, 2FA authenticator codes, payment cards, and Wi-Fi keys offline with AES-256-GCM sealing.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = VColor.TextSecondary
-                            )
-                            if (!isDecoy && entries.isEmpty()) {
-                                Spacer(Modifier.height(18.dp))
-                                PrimaryButton(
-                                    text = "Add First Credential",
-                                    onClick = {
-                                        editingEntry = null
-                                        showEditorSheet = true
-                                    }
-                                )
-                            }
+                    SecretWalletEmptyState(
+                        hasAnyEntries = entries.isNotEmpty(),
+                        isDecoy = isDecoy,
+                        onAddFirstCredential = {
+                            editingEntry = null
+                            showEditorSheet = true
                         }
-                    }
+                    )
                 } else if (isExpanded) {
                     Row(
                         modifier = Modifier
@@ -455,10 +284,15 @@ fun SecretWalletScreen(
                             contentPadding = PaddingValues(bottom = 84.dp)
                         ) {
                             items(filteredEntries, key = { it.id }) { entry ->
+                                val totpState = totpConfigsByEntryId[entry.id]?.let { TotpGenerator.generate(it, nowMillis) }
                                 WalletEntryCard(
                                     entry = entry,
                                     isSelected = selectedEntry?.id == entry.id,
                                     isFlagged = entry.id in healthReport.flaggedIds,
+                                    totpState = totpState,
+                                    onQuickCopyTotp = { code ->
+                                        viewModel.copySensitive("${entry.title} 2FA Code", code)
+                                    },
                                     onClick = { selectedEntryId = entry.id },
                                     onToggleFavorite = { viewModel.toggleWalletFavorite(entry) }
                                 )
@@ -507,10 +341,15 @@ fun SecretWalletScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         items(filteredEntries, key = { it.id }) { entry ->
+                            val totpState = totpConfigsByEntryId[entry.id]?.let { TotpGenerator.generate(it, nowMillis) }
                             WalletEntryCard(
                                 entry = entry,
                                 isSelected = false,
                                 isFlagged = entry.id in healthReport.flaggedIds,
+                                totpState = totpState,
+                                onQuickCopyTotp = { code ->
+                                    viewModel.copySensitive("${entry.title} 2FA Code", code)
+                                },
                                 onClick = { selectedEntryId = entry.id },
                                 onToggleFavorite = { viewModel.toggleWalletFavorite(entry) }
                             )
@@ -580,6 +419,10 @@ fun SecretWalletScreen(
                 showEditorSheet = false
                 viewModel.navigateTo(Screen.PrivateCamera(CameraCaptureMode.QR_2FA))
             },
+            onDetectedMigrationBatch = { configs ->
+                showEditorSheet = false
+                batchMigrationConfigs = configs
+            },
             onDismiss = { showEditorSheet = false },
             onSave = { title, cat, hint, payload, fav ->
                 viewModel.saveWalletEntry(
@@ -592,6 +435,17 @@ fun SecretWalletScreen(
                 )
                 showEditorSheet = false
             }
+        )
+    }
+
+    batchMigrationConfigs?.let { configs ->
+        BatchTotpMigrationDialog(
+            configs = configs,
+            onImportSelected = { chosen ->
+                batchMigrationConfigs = null
+                viewModel.saveBatchTotpEntries(chosen)
+            },
+            onDismiss = { batchMigrationConfigs = null }
         )
     }
 }

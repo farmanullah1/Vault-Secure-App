@@ -3,18 +3,24 @@ package com.example
 import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import coil.request.CachePolicy
 import com.example.data.background.VaultMaintenanceScheduler
 import com.example.security.VaultBlobCoilFetcher
+import com.example.ui.thumbs.ThumbnailGenerator
 
 class VaultApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        // Immediately scrub any legacy plaintext thumbnail cache remnants on boot
+        runCatching { ThumbnailGenerator(this).purgeAllLegacyPlaintextThumbs() }
         VaultMaintenanceScheduler.schedule(this)
     }
 
     override fun newImageLoader(): ImageLoader {
         return ImageLoader.Builder(this)
+            .diskCachePolicy(CachePolicy.DISABLED)
+            .respectCacheHeaders(false)
             .components {
                 add(VaultBlobCoilFetcher.Factory(this@VaultApplication))
             }

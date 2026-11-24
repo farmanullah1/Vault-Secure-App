@@ -42,6 +42,8 @@ import androidx.compose.material.icons.filled.WifiPassword
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -57,6 +59,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -77,14 +80,18 @@ import com.example.core.DiagLog
 import com.example.data.model.SecretWalletEntry
 import com.example.data.model.SecretWalletPayload
 import com.example.data.model.WalletCategory
+import com.example.security.OtpMigrationParser
 import com.example.security.PasswordStrength
 import com.example.security.QrCodeDecoder
 import com.example.security.SecretWalletCrypto
+import com.example.security.TotpCodeState
+import com.example.security.TotpConfig
 import com.example.security.TotpGenerator
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.util.Haptics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -94,6 +101,8 @@ internal fun WalletEntryCard(
     entry: SecretWalletEntry,
     isSelected: Boolean,
     isFlagged: Boolean,
+    totpState: TotpCodeState? = null,
+    onQuickCopyTotp: ((String) -> Unit)? = null,
     onClick: () -> Unit,
     onToggleFavorite: () -> Unit
 ) {
@@ -156,6 +165,41 @@ internal fun WalletEntryCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+            }
+            if (totpState != null && onQuickCopyTotp != null) {
+                Surface(
+                    color = VColor.AccentSolid.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, VColor.AccentSolid.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            Haptics.tick()
+                            onQuickCopyTotp(totpState.code)
+                        }
+                        .testTag("wallet_quick_totp_${entry.id}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = totpState.formattedCode,
+                            fontFamily = LocalMonoFontFamily.current,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = if (totpState.remainingSeconds <= 5) VColor.Danger else VColor.AccentB
+                        )
+                        Icon(
+                            imageVector = Icons.Filled.ContentCopy,
+                            contentDescription = "Quick Copy 2FA",
+                            tint = VColor.AccentSolid,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.width(4.dp))
             }
             IconButton(
                 onClick = onToggleFavorite,
@@ -481,6 +525,7 @@ private fun SecretFieldRow(
 internal fun WalletEditorDialog(
     initialEntry: SecretWalletEntry?,
     onScanQrWithCamera: () -> Unit,
+    onDetectedMigrationBatch: ((List<TotpConfig>) -> Unit)? = null,
     onDismiss: () -> Unit,
     onSave: (String, WalletCategory, String, SecretWalletPayload, Boolean) -> Unit
 ) {
@@ -508,7 +553,7 @@ internal fun WalletEditorDialog(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val parsedPair = withContext(Dispatchers.IO) {
+                val decodedRaw = withContext(Dispatchers.IO) {
                     runCatching {
                         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
                         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -519,18 +564,34 @@ internal fun WalletEditorDialog(
                             ?: return@runCatching null
                         val decoded = QrCodeDecoder.decodeBitmap(bmp)
                         bmp.recycle()
-                        decoded?.let { raw -> raw to TotpGenerator.parseInput(raw) }
+                        decoded
                     }.getOrNull()
                 }
-                if (parsedPair != null && parsedPair.second != null) {
-                    val (raw, cfg) = parsedPair
-                    totpSecret = raw
-                    if (title.isBlank()) title = cfg!!.issuer.ifBlank { cfg.accountLabel }
-                    if (username.isBlank() && cfg!!.accountLabel.isNotBlank()) username = cfg.accountLabel
-                    if (websiteIssuer.isBlank() && cfg!!.issuer.isNotBlank()) websiteIssuer = cfg.issuer
-                    qrFeedback = true to "2FA QR imported (${cfg!!.issuer.ifBlank { "TOTP" }})"
+                if (decodedRaw != null && OtpMigrationParser.isMigrationUri(decodedRaw)) {
+                    val batch = OtpMigrationParser.parseUri(decodedRaw)
+                    if (batch.isNotEmpty() && onDetectedMigrationBatch != null) {
+                        onDetectedMigrationBatch(batch)
+                    } else if (batch.isNotEmpty()) {
+                        val first = batch.first()
+                        totpSecret = first.toOtpAuthUri()
+                        if (title.isBlank()) title = first.issuer.ifBlank { first.accountLabel }
+                        if (username.isBlank()) username = first.accountLabel
+                        if (websiteIssuer.isBlank()) websiteIssuer = first.issuer
+                        qrFeedback = true to "Imported first account from migration QR"
+                    } else {
+                        qrFeedback = false to "Migration QR contained no readable TOTP tokens"
+                    }
                 } else {
-                    qrFeedback = false to "No readable 2FA QR code found in image"
+                    val cfg = decodedRaw?.let { TotpGenerator.parseInput(it) }
+                    if (decodedRaw != null && cfg != null) {
+                        totpSecret = decodedRaw
+                        if (title.isBlank()) title = cfg.issuer.ifBlank { cfg.accountLabel }
+                        if (username.isBlank() && cfg.accountLabel.isNotBlank()) username = cfg.accountLabel
+                        if (websiteIssuer.isBlank() && cfg.issuer.isNotBlank()) websiteIssuer = cfg.issuer
+                        qrFeedback = true to "2FA QR imported (${cfg.issuer.ifBlank { "TOTP" }})"
+                    } else {
+                        qrFeedback = false to "No readable 2FA QR code found in image"
+                    }
                 }
             }
         }
@@ -749,3 +810,109 @@ internal fun walletCategoryIcon(category: WalletCategory): ImageVector = when (c
     WalletCategory.WIFI -> Icons.Filled.WifiPassword
     WalletCategory.SECRET_NOTE -> Icons.Filled.Shield
 }
+
+@Composable
+fun BatchTotpMigrationDialog(
+    configs: List<TotpConfig>,
+    onImportSelected: (List<TotpConfig>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val selectedIndices = remember(configs) {
+        mutableStateListOf<Int>().apply { addAll(configs.indices) }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = VColor.Surface1,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Filled.QrCodeScanner, contentDescription = null, tint = VColor.AccentSolid)
+                Text("2FA Batch QR Migration (${configs.size})", color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 380.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Select the authenticator accounts decoded from the migration QR code to seal into Secret Wallet:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = VColor.TextSecondary
+                )
+                configs.forEachIndexed { idx, cfg ->
+                    val checked = idx in selectedIndices
+                    Surface(
+                        color = VColor.Surface2,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                Haptics.tick()
+                                if (checked) selectedIndices.remove(idx) else selectedIndices.add(idx)
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = { isOn ->
+                                    if (isOn) {
+                                        if (idx !in selectedIndices) selectedIndices.add(idx)
+                                    } else {
+                                        selectedIndices.remove(idx)
+                                    }
+                                },
+                                colors = CheckboxDefaults.colors(checkedColor = VColor.AccentSolid)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = cfg.issuer.ifBlank { cfg.accountLabel }.ifBlank { "2FA Account" },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = VColor.TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                val detail = listOfNotNull(
+                                    cfg.accountLabel.takeIf { it.isNotBlank() },
+                                    "${cfg.digits}-digit ${cfg.algorithm}"
+                                ).joinToString(" • ")
+                                Text(
+                                    text = detail,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = VColor.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val chosen = configs.filterIndexed { i, _ -> i in selectedIndices }
+            Button(
+                onClick = { onImportSelected(chosen) },
+                enabled = chosen.isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                modifier = Modifier.heightIn(min = Dimens.Touch).testTag("confirm_batch_totp_import_button")
+            ) {
+                Text("Import ${chosen.size} Account(s)", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text("Cancel", color = VColor.TextSecondary)
+            }
+        }
+    )
+}
+

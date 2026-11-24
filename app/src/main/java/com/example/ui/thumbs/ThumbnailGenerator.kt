@@ -14,8 +14,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileOutputStream
 import java.security.MessageDigest
 
 data class MediaMetadataResult(
@@ -51,13 +51,19 @@ class ThumbnailGenerator(private val context: Context) {
         memoryCache.get(uriString)?.let { return@withContext it }
 
         val diskFile = getDiskCacheFile(uriString)
+        purgeLegacyPlaintextVariant(diskFile)
         if (diskFile.exists()) {
             try {
-                val cached = BitmapFactory.decodeFile(diskFile.absolutePath)
+                val decrypted = MasterVaultCipher.decryptToBytes(diskFile)
+                val cached = if (decrypted.isNotEmpty()) {
+                    BitmapFactory.decodeByteArray(decrypted, 0, decrypted.size)
+                } else null
                 if (cached != null) {
                     diskFile.setLastModified(System.currentTimeMillis())
                     memoryCache.put(uriString, cached)
                     return@withContext cached
+                } else {
+                    diskFile.delete()
                 }
             } catch (_: Exception) {
                 diskFile.delete()
@@ -93,9 +99,9 @@ class ThumbnailGenerator(private val context: Context) {
                 if (bitmap != null) {
                     memoryCache.put(uriString, bitmap)
                     try {
-                        FileOutputStream(diskFile).use { out ->
-                            bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
-                        }
+                        val baos = ByteArrayOutputStream()
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 85, baos)
+                        MasterVaultCipher.encryptBytes(baos.toByteArray(), diskFile)
                         enforceDiskCacheCap()
                     } catch (_: Exception) {}
                     return@withPermit bitmap
@@ -154,6 +160,7 @@ class ThumbnailGenerator(private val context: Context) {
     }
 
     fun enforceDiskCacheCap(maxBytes: Long = MAX_DISK_CACHE_BYTES): Int {
+        purgeAllLegacyPlaintextThumbs()
         val files = diskCacheDir.listFiles()?.toList().orEmpty()
         var total = files.sumOf { it.length() }
         if (total <= maxBytes) return 0
@@ -169,11 +176,31 @@ class ThumbnailGenerator(private val context: Context) {
         return deleted
     }
 
+    fun purgeAllLegacyPlaintextThumbs(): Int {
+        var removed = 0
+        diskCacheDir.listFiles()?.forEach { f ->
+            if (f.isFile && !f.name.endsWith(".vthumb", ignoreCase = true)) {
+                if (f.delete()) removed++
+            }
+        }
+        return removed
+    }
+
     fun getDiskCacheBytes(): Long = diskCacheDir.listFiles()?.sumOf { it.length() } ?: 0L
+
+    fun clearMemoryCache() {
+        memoryCache.evictAll()
+    }
 
     fun clearCache() {
         memoryCache.evictAll()
         diskCacheDir.listFiles()?.forEach { it.delete() }
+    }
+
+    private fun purgeLegacyPlaintextVariant(vthumbFile: File) {
+        val base = vthumbFile.nameWithoutExtension
+        val legacy = File(diskCacheDir, "$base.jpg")
+        if (legacy.exists()) legacy.delete()
     }
 
     private fun getDiskCacheFile(key: String): File {
@@ -183,6 +210,6 @@ class ThumbnailGenerator(private val context: Context) {
         } catch (_: Exception) {
             key.hashCode().toString()
         }
-        return File(diskCacheDir, "$hash.jpg")
+        return File(diskCacheDir, "$hash.vthumb")
     }
 }

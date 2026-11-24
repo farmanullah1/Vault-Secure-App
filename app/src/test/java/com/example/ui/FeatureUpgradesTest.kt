@@ -5,8 +5,8 @@ import com.example.data.model.DurationBucket
 import com.example.data.model.MediaType
 import com.example.data.model.VaultMediaItem
 import com.example.ui.player.SleepTimerManager
-import com.example.ui.screens.RedactionArea
-import com.example.ui.screens.RedactionTool
+import com.example.ui.screens.markup.RedactionArea
+import com.example.ui.screens.markup.RedactionTool
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope

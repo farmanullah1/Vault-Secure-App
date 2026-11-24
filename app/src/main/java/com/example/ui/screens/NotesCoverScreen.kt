@@ -28,15 +28,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,11 +41,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -64,17 +57,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import com.example.data.prefs.SavedDecoyNote
 import com.example.security.BiometricHelper
+import com.example.ui.screens.cover.DecoyNoteCard
+import com.example.ui.screens.cover.DecoyNoteEditorDialog
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
@@ -381,91 +374,19 @@ fun NotesCoverScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 items(filteredNotes, key = { it.id }) { note ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable {
-                                isEditingNewNote = false
-                                activeNote = note
-                            },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
-                        border = CardDefaults.outlinedCardBorder().copy(
-                            brush = SolidColor(
-                                if (note.isPinned) VColor.AccentSolid.copy(alpha = 0.45f) else VColor.Outline
-                            )
-                        )
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = note.title.ifBlank { "Untitled" },
-                                    color = VColor.TextPrimary,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                IconButton(
-                                    onClick = {
-                                        vibrate()
-                                        persistNotes(notes.map {
-                                            if (it.id == note.id) it.copy(isPinned = !it.isPinned) else it
-                                        })
-                                    },
-                                    modifier = Modifier.size(Dimens.Touch)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.PushPin,
-                                        contentDescription = if (note.isPinned) "Unpin" else "Pin",
-                                        tint = if (note.isPinned) VColor.AccentSolid else VColor.TextTertiary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            Text(
-                                text = note.snippet,
-                                color = VColor.TextSecondary,
-                                fontSize = 13.sp,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                                lineHeight = 18.sp
-                            )
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = note.category,
-                                    color = VColor.TextTertiary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = note.date,
-                                    color = VColor.TextTertiary,
-                                    fontSize = 11.sp
-                                )
-                            }
+                    DecoyNoteCard(
+                        note = note,
+                        onOpen = {
+                            isEditingNewNote = false
+                            activeNote = note
+                        },
+                        onTogglePin = {
+                            vibrate()
+                            persistNotes(notes.map {
+                                if (it.id == note.id) it.copy(isPinned = !it.isPinned) else it
+                            })
                         }
-                    }
+                    )
                 }
             }
         }
@@ -473,138 +394,39 @@ fun NotesCoverScreen(
 
     // Persistent Decoy Note Editor Dialog
     activeNote?.let { note ->
-        var noteTitle by remember(note.id) { mutableStateOf(note.title) }
-        var noteBody by remember(note.id) { mutableStateOf(note.snippet) }
-        var noteCategory by remember(note.id) { mutableStateOf(note.category) }
-        var notePinned by remember(note.id) { mutableStateOf(note.isPinned) }
-
-        AlertDialog(
-            onDismissRequest = {
+        DecoyNoteEditorDialog(
+            note = note,
+            isEditingNewNote = isEditingNewNote,
+            onDelete = {
+                persistNotes(notes.filterNot { it.id == note.id })
+                activeNote = null
+            },
+            onSave = { title, body, category, isPinned ->
+                val trimmedTitle = title.trim()
+                val trimmedBody = body.trim()
+                if (trimmedTitle.isNotEmpty() || trimmedBody.isNotEmpty()) {
+                    val updatedNote = note.copy(
+                        title = trimmedTitle.ifBlank { "Untitled" },
+                        snippet = trimmedBody,
+                        category = category,
+                        isPinned = isPinned,
+                        date = "Today",
+                        updatedAt = System.currentTimeMillis()
+                    )
+                    val updatedList = if (notes.any { it.id == note.id }) {
+                        notes.map { if (it.id == note.id) updatedNote else it }
+                    } else {
+                        listOf(updatedNote) + notes
+                    }
+                    persistNotes(updatedList)
+                }
                 activeNote = null
                 isEditingNewNote = false
             },
-            title = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    OutlinedTextField(
-                        value = noteTitle,
-                        onValueChange = { noteTitle = it },
-                        placeholder = { Text("Note title", color = VColor.TextTertiary) },
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = VColor.TextPrimary,
-                            unfocusedTextColor = VColor.TextPrimary,
-                            cursorColor = VColor.AccentSolid,
-                            focusedPlaceholderColor = VColor.TextTertiary,
-                            unfocusedPlaceholderColor = VColor.TextTertiary,
-                            focusedBorderColor = Color.Transparent,
-                            unfocusedBorderColor = Color.Transparent
-                        ),
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(
-                        onClick = { notePinned = !notePinned },
-                        modifier = Modifier.size(Dimens.Touch)
-                    ) {
-                        Icon(
-                            Icons.Default.PushPin,
-                            contentDescription = "Pin note",
-                            tint = if (notePinned) VColor.AccentSolid else VColor.TextTertiary
-                        )
-                    }
-                    if (!isEditingNewNote) {
-                        IconButton(
-                            onClick = {
-                                persistNotes(notes.filterNot { it.id == note.id })
-                                activeNote = null
-                            },
-                            modifier = Modifier.size(Dimens.Touch)
-                        ) {
-                            Icon(
-                                Icons.Default.DeleteOutline,
-                                contentDescription = "Delete note",
-                                tint = VColor.Danger
-                            )
-                        }
-                    }
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(listOf("Personal", "Work", "Ideas")) { cat ->
-                            FilterChip(
-                                selected = noteCategory == cat,
-                                onClick = { noteCategory = cat },
-                                label = { Text(cat, fontSize = 11.sp) },
-                                colors = VaultThemeDefaults.filterChipColors()
-                            )
-                        }
-                    }
-                    OutlinedTextField(
-                        value = noteBody,
-                        onValueChange = { noteBody = it },
-                        placeholder = { Text("Write note...", color = VColor.TextTertiary) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = VColor.TextPrimary,
-                            unfocusedTextColor = VColor.TextPrimary,
-                            cursorColor = VColor.AccentSolid,
-                            focusedPlaceholderColor = VColor.TextTertiary,
-                            unfocusedPlaceholderColor = VColor.TextTertiary,
-                            focusedBorderColor = VColor.Outline,
-                            unfocusedBorderColor = VColor.Outline
-                        ),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(190.dp)
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val trimmedTitle = noteTitle.trim()
-                        val trimmedBody = noteBody.trim()
-                        if (trimmedTitle.isNotEmpty() || trimmedBody.isNotEmpty()) {
-                            val updatedNote = note.copy(
-                                title = trimmedTitle.ifBlank { "Untitled" },
-                                snippet = trimmedBody,
-                                category = noteCategory,
-                                isPinned = notePinned,
-                                date = "Today",
-                                updatedAt = System.currentTimeMillis()
-                            )
-                            val updatedList = if (notes.any { it.id == note.id }) {
-                                notes.map { if (it.id == note.id) updatedNote else it }
-                            } else {
-                                listOf(updatedNote) + notes
-                            }
-                            persistNotes(updatedList)
-                        }
-                        activeNote = null
-                        isEditingNewNote = false
-                    },
-                    modifier = Modifier.heightIn(min = Dimens.Touch)
-                ) {
-                    Text("Save", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        activeNote = null
-                        isEditingNewNote = false
-                    },
-                    modifier = Modifier.heightIn(min = Dimens.Touch)
-                ) {
-                    Text("Close", color = VColor.TextSecondary)
-                }
-            },
-            containerColor = VColor.Surface1
+            onDismiss = {
+                activeNote = null
+                isEditingNewNote = false
+            }
         )
     }
 }

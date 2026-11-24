@@ -50,4 +50,9 @@
     <string name="widget_default_action">Open</string>
     <string name="shortcut_open_short">Open Utility</string>
     <string name="shortcut_open_long">Launch Utility Screen</string>
+    <string name="shortcut_panic_short">Quick Reset</string>
+    <string name="shortcut_panic_long">Wipe Clipboard &amp; Reset Session</string>
+    <string name="qs_tile_lock_label">Quick Lock</string>
+    <string name="qs_tile_lock_subtitle">Lock &amp; scrub clipboard</string>
+    <string name="qs_tile_clipboard_active">Wipe secret clipboard</string>
 </resources>

@@ -172,4 +172,7 @@ interface MediaDao {
 
     @Query("SELECT * FROM vault_media WHERE mediaType = 'NOTE' AND isTrash = 0")
     suspend fun getActiveNotes(): List<VaultMediaItem>
+
+    @Query("UPDATE vault_media SET originalPathOrUri = '' WHERE id IN (:ids)")
+    suspend fun clearOriginalSourceUris(ids: List<Long>)
 }

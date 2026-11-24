@@ -25,8 +25,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Backspace
-import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
@@ -58,9 +56,9 @@ import com.example.security.BiometricCryptoManager
 import com.example.security.BiometricHardwareMode
 import com.example.security.BiometricHelper
 import com.example.security.PinSecurityManager
+import com.example.ui.screens.pin.PinEntryKeypad
 import com.example.ui.theme.CoverBackground
 import com.example.ui.theme.Dimens
-import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
@@ -413,108 +411,41 @@ fun PinEntryScreen(
 
             // Keypad
             val isLockedOut = lockoutMs > 0
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                for (row in keys) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        for (key in row) {
-                            when (key) {
-                                "bio" -> {
-                                    if (!isSetupMode && securityManager.isBiometricEnabled) {
-                                        IconButton(
-                                            onClick = {
-                                                performHaptic()
-                                                val activity = context as? FragmentActivity
-                                                if (activity != null) {
-                                                    BiometricHelper.showBiometricPrompt(
-                                                        activity = activity,
-                                                        title = context.getString(R.string.auth_confirm_title),
-                                                        subtitle = context.getString(R.string.auth_confirm_subtitle),
-                                                        onSuccess = {
-                                                            if (!securityManager.isFirstTimeSetupDone) {
-                                                                viewModel.navigateTo(Screen.FirstTimePermissions)
-                                                            } else {
-                                                                viewModel.unlockVault()
-                                                            }
-                                                        },
-                                                        onError = { /* stay on keypad */ },
-                                                        onFallbackToPin = { /* stay on keypad */ }
-                                                    )
-                                                }
-                                            },
-                                            enabled = !isLockedOut,
-                                            modifier = Modifier
-                                                .size(72.dp)
-                                                .testTag("pin_biometric_button")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Fingerprint,
-                                                contentDescription = "Biometric Unlock",
-                                                tint = if (!isLockedOut) VColor.AccentSolid else VColor.TextSecondary,
-                                                modifier = Modifier.size(36.dp)
-                                            )
-                                        }
-                                    } else {
-                                        Spacer(modifier = Modifier.size(72.dp))
-                                    }
+            PinEntryKeypad(
+                keys = keys,
+                isSetupMode = isSetupMode,
+                isBiometricEnabled = securityManager.isBiometricEnabled,
+                isLockedOut = isLockedOut,
+                canBackspace = enteredPin.isNotEmpty(),
+                onDigitPress = ::handleDigitPress,
+                onBiometricClick = {
+                    performHaptic()
+                    val activity = context as? FragmentActivity
+                    if (activity != null) {
+                        BiometricHelper.showBiometricPrompt(
+                            activity = activity,
+                            title = context.getString(R.string.auth_confirm_title),
+                            subtitle = context.getString(R.string.auth_confirm_subtitle),
+                            onSuccess = {
+                                if (!securityManager.isFirstTimeSetupDone) {
+                                    viewModel.navigateTo(Screen.FirstTimePermissions)
+                                } else {
+                                    viewModel.unlockVault()
                                 }
-                                "del" -> {
-                                    IconButton(
-                                        onClick = {
-                                            performHaptic()
-                                            if (enteredPin.isNotEmpty()) {
-                                                enteredPin = enteredPin.dropLast(1)
-                                                errorMessage = null
-                                            }
-                                        },
-                                        enabled = !isLockedOut && enteredPin.isNotEmpty(),
-                                        modifier = Modifier
-                                            .size(72.dp)
-                                            .testTag("pin_backspace_button")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Backspace,
-                                            contentDescription = "Delete",
-                                            tint = if (enteredPin.isNotEmpty()) VColor.TextPrimary else VColor.TextTertiary,
-                                            modifier = Modifier.size(26.dp)
-                                        )
-                                    }
-                                }
-                                else -> {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(72.dp)
-                                            .clip(CircleShape)
-                                            .background(VColor.Surface1)
-                                            .border(1.dp, VColor.Outline, CircleShape)
-                                            .clickable(enabled = !isLockedOut) {
-                                                handleDigitPress(key)
-                                            }
-                                            .testTag("pin_screen_key_$key"),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = key,
-                                            fontSize = 26.sp,
-                                            fontFamily = LocalMonoFontFamily.current,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = if (isLockedOut) VColor.TextTertiary else VColor.TextPrimary
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                            },
+                            onError = { /* stay on keypad */ },
+                            onFallbackToPin = { /* stay on keypad */ }
+                        )
+                    }
+                },
+                onBackspaceClick = {
+                    performHaptic()
+                    if (enteredPin.isNotEmpty()) {
+                        enteredPin = enteredPin.dropLast(1)
+                        errorMessage = null
                     }
                 }
-            }
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
         }

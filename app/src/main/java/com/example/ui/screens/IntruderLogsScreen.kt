@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Card
@@ -84,6 +85,8 @@ fun IntruderLogsScreen(
     val db = remember { VaultDatabase.getInstance(context) }
 
     var selectedPhotoForEnlarge by remember { mutableStateOf<String?>(null) }
+    var showSecurityTimeline by remember { mutableStateOf(false) }
+    val securityAuditEvents by viewModel.securityAuditEvents.collectAsState()
 
     BackHandler {
         if (selectedPhotoForEnlarge != null) {
@@ -101,6 +104,18 @@ fun IntruderLogsScreen(
         onRetryError = viewModel::retryLastError,
         onDismissError = viewModel::dismissError,
         topActions = {
+            IconButton(
+                onClick = { showSecurityTimeline = true },
+                modifier = Modifier
+                    .size(Dimens.Touch)
+                    .testTag("intruder_security_timeline_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.History,
+                    contentDescription = "Offline Security Timeline",
+                    tint = VColor.AccentSolid
+                )
+            }
             if (events.isNotEmpty()) {
                 IconButton(
                     onClick = { viewModel.deleteIntruderPhotos() },
@@ -243,6 +258,14 @@ fun IntruderLogsScreen(
                 }
             }
         }
+    }
+
+    if (showSecurityTimeline) {
+        com.example.ui.screens.settings.SecurityTimelineSheet(
+            events = securityAuditEvents,
+            onClearTimeline = { viewModel.clearSecurityAuditTimeline() },
+            onDismiss = { showSecurityTimeline = false }
+        )
     }
 }
 

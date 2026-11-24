@@ -10,7 +10,6 @@ import com.example.ui.components.AlbumCustomizeDialog
 import com.example.ui.components.BatchRenameDialog
 import com.example.ui.components.BatchTagsDialog
 import com.example.ui.components.FirstTimeSetupDialog
-import com.example.ui.components.GlobalSearchModalSheet
 import com.example.ui.components.ImportProgressDialog
 import com.example.ui.components.PrivacyToolsDrawerSheet
 import com.example.ui.components.QuickAppearanceSheet
@@ -100,6 +99,8 @@ internal fun VaultMainModalHost(
     val allUserTags by viewModel.allUserTags.collectAsState()
     val showGlobalSearch by viewModel.showGlobalSearch.collectAsState()
     val globalSearchQuery by viewModel.globalSearchQuery.collectAsState()
+    val notePlaintextCache by viewModel.notePlaintextCache.collectAsState()
+    val browserBookmarks by viewModel.browserBookmarks.collectAsState()
     val walletEntries by viewModel.walletEntries.collectAsState()
     val isDecoyActive by viewModel.isDecoyActive.collectAsState()
     val activeFilterChip by viewModel.activeFilterChip.collectAsState()
@@ -399,10 +400,12 @@ internal fun VaultMainModalHost(
             query = globalSearchQuery,
             onQueryChange = viewModel::setGlobalSearchQuery,
             allMedia = allMedia,
+            notePlaintextCache = notePlaintextCache,
             allFolders = allFolders,
             albumMetadata = albumMetadata,
             allUserTags = allUserTags,
             walletEntries = walletEntries,
+            browserBookmarks = browserBookmarks,
             isDecoyActive = isDecoyActive,
             onOpenMedia = { item ->
                 viewModel.setShowGlobalSearch(false)
@@ -431,6 +434,13 @@ internal fun VaultMainModalHost(
             onOpenWallet = {
                 viewModel.setShowGlobalSearch(false)
                 viewModel.navigateTo(Screen.SecretWallet)
+            },
+            onCopyWalletSecret = { entry, payload ->
+                viewModel.copySensitive("${entry.title} Secret", payload.primarySecret)
+            },
+            onOpenBookmark = { bookmark ->
+                viewModel.setShowGlobalSearch(false)
+                viewModel.openUrlInPrivateBrowser(bookmark.url)
             },
             onDismiss = { viewModel.setShowGlobalSearch(false) }
         )

@@ -4,7 +4,7 @@ import com.example.data.model.MediaClipUri
 import com.example.data.model.MediaType
 import com.example.data.model.VaultMediaItem
 import com.example.ui.components.AudioProfile
-import com.example.ui.screens.PhotoFilter
+import com.example.ui.screens.markup.PhotoFilter
 import com.example.ui.theme.VaultPalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

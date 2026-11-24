@@ -108,6 +108,12 @@ class MainActivity : FragmentActivity() {
 
     private fun processLaunchIntent(launchIntent: Intent?) {
         if (launchIntent == null) return
+        if (launchIntent.action == com.example.security.VaultLockTileService.ACTION_PANIC_LOCK) {
+            com.example.security.SensitiveClipboardManager.clearNow(this)
+            viewModel.triggerPanicLock(this)
+            launchIntent.action = null
+            return
+        }
         val coverAction = launchIntent.getStringExtra(DisguiseShortcutSync.EXTRA_COVER_ACTION)
         if (!coverAction.isNullOrBlank()) {
             viewModel.setPendingCoverAction(coverAction)
@@ -249,6 +255,8 @@ class MainActivity : FragmentActivity() {
                         color = com.example.ui.theme.VColor.Bg,
                         contentColor = com.example.ui.theme.VColor.TextPrimary
                     ) {
+                        val isUnlocked by viewModel.isUnlocked.collectAsState()
+                        val isDecoyActive by viewModel.isDecoyActive.collectAsState()
                         androidx.compose.foundation.layout.Box(
                             modifier = Modifier.fillMaxSize()
                         ) {
@@ -257,6 +265,9 @@ class MainActivity : FragmentActivity() {
                                 isInPip = isInPip,
                                 onVideoPlayingChanged = { isVideoPlaying = it },
                                 onRequestPip = { tryEnterPipMode() }
+                            )
+                            com.example.ui.components.ClipboardGuardPill(
+                                visible = isUnlocked && !isDecoyActive
                             )
                             com.example.ui.components.TransientHost(messenger = viewModel.messenger)
                             if (oledExtraDimPercent > 0.01f) {
@@ -497,6 +508,12 @@ fun AppNavigation(
                     onSaveFullPlaybackPosition = { id, pos, dur ->
                         viewModel.savePlaybackPosition(id, pos, dur)
                     },
+                    onSavePlaybackState = { id, pos, dur, speed, loopMode ->
+                        viewModel.savePlaybackState(id, pos, dur, speed, loopMode)
+                    },
+                    observeBookmarks = { id -> viewModel.observeMediaBookmarks(id) },
+                    onAddBookmark = { id, pos, label -> viewModel.addMediaBookmark(id, pos, label) },
+                    onDeleteBookmark = { bmId -> viewModel.deleteMediaBookmark(bmId) },
                     isWatermarkEnabled = viewModel.securityManager.isWatermarkEnabled,
                     onSaveTrimmedClip = { clipItem, startMs, endMs, clipName ->
                         viewModel.saveTrimmedVideoClip(clipItem, startMs, endMs, clipName)
@@ -516,6 +533,12 @@ fun AppNavigation(
             AudioPlayerScreen(
                 mediaList = listToUse,
                 initialMediaId = screen.mediaId,
+                observeBookmarks = { id -> viewModel.observeMediaBookmarks(id) },
+                onAddBookmark = { id, pos, label -> viewModel.addMediaBookmark(id, pos, label) },
+                onDeleteBookmark = { bmId -> viewModel.deleteMediaBookmark(bmId) },
+                onSavePlaybackState = { id, pos, dur, speed, loopMode ->
+                    viewModel.savePlaybackState(id, pos, dur, speed, loopMode)
+                },
                 onBack = { viewModel.navigateTo(Screen.VaultMain) }
             )
         }

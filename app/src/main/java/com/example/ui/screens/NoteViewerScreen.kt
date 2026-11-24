@@ -1,175 +1,83 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.model.VaultMediaItem
+import com.example.security.EphemeralShareBridge
+import com.example.security.MasterVaultCipher
 import com.example.ui.components.VaultErrorBanner
+import com.example.ui.screens.notes.NoteEditorPane
+import com.example.ui.screens.notes.NoteFindBarRow
+import com.example.ui.screens.notes.NoteFormatChip
+import com.example.ui.screens.notes.NoteMarkdownPreviewPane
+import com.example.ui.screens.notes.NoteOutlineBookmarksSheet
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAmbientBackground
-import com.example.ui.theme.VaultModalBottomSheet
-import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.WindowWidthSizeClass
 import com.example.ui.theme.rememberWindowClass
-import android.content.Intent
-import androidx.compose.ui.platform.LocalContext
-import com.example.security.EphemeralShareBridge
 import com.example.ui.util.Haptics
 import com.example.ui.util.countWords
 import com.example.viewmodel.VaultViewModel
 import kotlinx.coroutines.launch
-
-internal data class ParsedNoteLine(
-    val lineIndex: Int,
-    val rawLine: String,
-    val kind: Kind,
-    val text: String,
-    val checked: Boolean = false
-) {
-    enum class Kind { H1, H2, CHECKBOX, BULLET, DIVIDER, BODY }
-}
-
-internal fun parseMarkdownLines(markdown: String): List<ParsedNoteLine> {
-    if (markdown.isEmpty()) return emptyList()
-    return markdown.lines().mapIndexed { index, raw ->
-        val trimmed = raw.trimStart()
-        when {
-            trimmed == "---" || trimmed == "***" ->
-                ParsedNoteLine(index, raw, ParsedNoteLine.Kind.DIVIDER, "")
-            trimmed.startsWith("## ") ->
-                ParsedNoteLine(index, raw, ParsedNoteLine.Kind.H2, trimmed.removePrefix("## ").trim())
-            trimmed.startsWith("# ") ->
-                ParsedNoteLine(index, raw, ParsedNoteLine.Kind.H1, trimmed.removePrefix("# ").trim())
-            trimmed.startsWith("- [x] ", ignoreCase = true) ->
-                ParsedNoteLine(index, raw, ParsedNoteLine.Kind.CHECKBOX, trimmed.drop(6), checked = true)
-            trimmed.startsWith("- [ ] ") ->
-                ParsedNoteLine(index, raw, ParsedNoteLine.Kind.CHECKBOX, trimmed.drop(6), checked = false)
-            trimmed.startsWith("- ") || trimmed.startsWith("* ") ->
-                ParsedNoteLine(index, raw, ParsedNoteLine.Kind.BULLET, trimmed.drop(2))
-            else ->
-                ParsedNoteLine(index, raw, ParsedNoteLine.Kind.BODY, raw)
-        }
-    }
-}
-
-internal fun toggleChecklistLine(markdown: String, lineIndex: Int): String {
-    val lines = markdown.lines().toMutableList()
-    if (lineIndex !in lines.indices) return markdown
-    val raw = lines[lineIndex]
-    val leading = raw.takeWhile { it == ' ' || it == '\t' }
-    val trimmed = raw.drop(leading.length)
-    lines[lineIndex] = when {
-        trimmed.startsWith("- [ ] ") -> leading + "- [x] " + trimmed.drop(6)
-        trimmed.startsWith("- [x] ", ignoreCase = true) -> leading + "- [ ] " + trimmed.drop(6)
-        else -> raw
-    }
-    return lines.joinToString("\n")
-}
-
-internal fun buildStyledInlineMarkdown(
-    text: String,
-    highlightBg: Color,
-    searchQuery: String,
-    searchHighlightBg: Color
-): AnnotatedString {
-    val tokenRegex = Regex("(\\*\\*.+?\\*\\*|==.+?==|`.+?`|_.+?_)")
-    return buildAnnotatedString {
-        var cursor = 0
-        for (match in tokenRegex.findAll(text)) {
-            if (match.range.first > cursor) {
-                appendWithSearchHighlight(text.substring(cursor, match.range.first), searchQuery, searchHighlightBg)
-            }
-            val token = match.value
-            when {
-                token.startsWith("**") && token.endsWith("**") -> {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                        appendWithSearchHighlight(token.drop(2).dropLast(2), searchQuery, searchHighlightBg)
-                    }
-                }
-                token.startsWith("==") && token.endsWith("==") -> {
-                    withStyle(SpanStyle(background = highlightBg, fontWeight = FontWeight.Medium)) {
-                        appendWithSearchHighlight(token.drop(2).dropLast(2), searchQuery, searchHighlightBg)
-                    }
-                }
-                token.startsWith("`") && token.endsWith("`") -> {
-                    withStyle(SpanStyle(background = highlightBg.copy(alpha = 0.25f))) {
-                        appendWithSearchHighlight(token.drop(1).dropLast(1), searchQuery, searchHighlightBg)
-                    }
-                }
-                token.startsWith("_") && token.endsWith("_") -> {
-                    withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
-                        appendWithSearchHighlight(token.drop(1).dropLast(1), searchQuery, searchHighlightBg)
-                    }
-                }
-                else -> appendWithSearchHighlight(token, searchQuery, searchHighlightBg)
-            }
-            cursor = match.range.last + 1
-        }
-        if (cursor < text.length) {
-            appendWithSearchHighlight(text.substring(cursor), searchQuery, searchHighlightBg)
-        }
-    }
-}
-
-private fun AnnotatedString.Builder.appendWithSearchHighlight(
-    segment: String,
-    query: String,
-    searchHighlightBg: Color
-) {
-    if (query.isBlank()) {
-        append(segment)
-        return
-    }
-    var idx = 0
-    val lowerSeg = segment.lowercase()
-    val lowerQ = query.lowercase()
-    while (idx < segment.length) {
-        val hit = lowerSeg.indexOf(lowerQ, idx)
-        if (hit < 0) {
-            append(segment.substring(idx))
-            break
-        }
-        if (hit > idx) append(segment.substring(idx, hit))
-        withStyle(SpanStyle(background = searchHighlightBg, fontWeight = FontWeight.Bold)) {
-            append(segment.substring(hit, hit + query.length))
-        }
-        idx = hit + query.length
-    }
-}
 
 private fun lineStartOffset(text: String, lineIndex: Int): Int {
     val lines = text.lines()
@@ -253,12 +161,8 @@ fun NoteViewerScreen(
     }
 
     BackHandler {
-        if (showOutlineSheet) {
-            showOutlineSheet = false
-        } else {
-            save()
-            onBack()
-        }
+        if (showOutlineSheet) showOutlineSheet = false
+        else { save(); onBack() }
     }
 
     val wordCount = remember(contentField.text) { countWords(contentField.text) }
@@ -267,9 +171,7 @@ fun NoteViewerScreen(
         if (findQuery.isBlank()) emptyList()
         else Regex(Regex.escape(findQuery), RegexOption.IGNORE_CASE).findAll(contentField.text).map { it.range }.toList()
     }
-    LaunchedEffect(matchRanges) {
-        activeMatchIdx = 0
-    }
+    LaunchedEffect(matchRanges) { activeMatchIdx = 0 }
 
     val parsedLines = remember(contentField.text) { parseMarkdownLines(contentField.text) }
     val headings = remember(parsedLines) {
@@ -283,21 +185,14 @@ fun NoteViewerScreen(
         Scaffold(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding(),
+            modifier = Modifier.fillMaxSize().imePadding(),
             topBar = {
                 Column {
                     TopAppBar(
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = VColor.Bg.copy(alpha = 0.94f)),
                         title = {
                             Column {
-                                Text(
-                                    text = "Encrypted Note",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = VColor.TextPrimary,
-                                    fontWeight = FontWeight.Bold
-                                )
+                                Text("Encrypted Note", style = MaterialTheme.typography.titleMedium, color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
                                 Text(
                                     text = "$wordCount words • $charCount chars" + if (isDirty) " • Unsaved" else "",
                                     style = MaterialTheme.typography.labelSmall,
@@ -307,13 +202,8 @@ fun NoteViewerScreen(
                         },
                         navigationIcon = {
                             IconButton(
-                                onClick = {
-                                    save()
-                                    onBack()
-                                },
-                                modifier = Modifier
-                                    .size(Dimens.Touch)
-                                    .testTag("note_back_button")
+                                onClick = { save(); onBack() },
+                                modifier = Modifier.size(Dimens.Touch).testTag("note_back_button")
                             ) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = VColor.TextPrimary)
                             }
@@ -321,9 +211,7 @@ fun NoteViewerScreen(
                         actions = {
                             IconButton(
                                 onClick = { showOutlineSheet = true },
-                                modifier = Modifier
-                                    .size(Dimens.Touch)
-                                    .testTag("note_bookmarks_button")
+                                modifier = Modifier.size(Dimens.Touch).testTag("note_bookmarks_button")
                             ) {
                                 Icon(
                                     Icons.Default.Bookmarks,
@@ -332,18 +220,10 @@ fun NoteViewerScreen(
                                 )
                             }
                             IconButton(
-                                onClick = {
-                                    viewModel.copySensitive("Note content", contentField.text)
-                                },
-                                modifier = Modifier
-                                    .size(Dimens.Touch)
-                                    .testTag("note_copy_button")
+                                onClick = { viewModel.copySensitive("Note content", contentField.text) },
+                                modifier = Modifier.size(Dimens.Touch).testTag("note_copy_button")
                             ) {
-                                Icon(
-                                    Icons.Default.ContentCopy,
-                                    contentDescription = "Copy Note",
-                                    tint = VColor.TextPrimary
-                                )
+                                Icon(Icons.Default.ContentCopy, contentDescription = "Copy Note", tint = VColor.TextPrimary)
                             }
                             IconButton(
                                 onClick = {
@@ -351,7 +231,7 @@ fun NoteViewerScreen(
                                     scope.launch {
                                         val noteSnapshot = item.copy(
                                             fileName = title.ifBlank { item.fileName },
-                                            noteContent = com.example.security.MasterVaultCipher.sealText(contentField.text)
+                                            noteContent = MasterVaultCipher.sealText(contentField.text)
                                         )
                                         val shared = EphemeralShareBridge.prepareShareUri(context, noteSnapshot)
                                         if (shared != null) {
@@ -360,44 +240,27 @@ fun NoteViewerScreen(
                                                 putExtra(Intent.EXTRA_STREAM, shared.first)
                                                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                             }
-                                            runCatching {
-                                                context.startActivity(Intent.createChooser(intent, "Share Note"))
-                                            }.onFailure {
-                                                viewModel.messenger.show("Unable to launch share chooser", isError = true)
-                                            }
+                                            runCatching { context.startActivity(Intent.createChooser(intent, "Share Note")) }
+                                                .onFailure { viewModel.messenger.show("Unable to launch share chooser", isError = true) }
                                         } else {
                                             viewModel.messenger.show("Note is empty or could not prepare share file", isError = true)
                                         }
                                     }
                                 },
-                                modifier = Modifier
-                                    .size(Dimens.Touch)
-                                    .testTag("note_share_button")
+                                modifier = Modifier.size(Dimens.Touch).testTag("note_share_button")
                             ) {
-                                Icon(
-                                    Icons.Default.Share,
-                                    contentDescription = "Share Note",
-                                    tint = VColor.TextPrimary
-                                )
+                                Icon(Icons.Default.Share, contentDescription = "Share Note", tint = VColor.TextPrimary)
                             }
                             IconButton(
                                 onClick = { showFindBar = !showFindBar },
-                                modifier = Modifier
-                                    .size(Dimens.Touch)
-                                    .testTag("note_find_toggle")
+                                modifier = Modifier.size(Dimens.Touch).testTag("note_find_toggle")
                             ) {
-                                Icon(
-                                    Icons.Default.Search,
-                                    contentDescription = "Find in note",
-                                    tint = if (showFindBar) VColor.AccentB else VColor.TextPrimary
-                                )
+                                Icon(Icons.Default.Search, contentDescription = "Find in note", tint = if (showFindBar) VColor.AccentB else VColor.TextPrimary)
                             }
                             if (!isExpanded) {
                                 IconButton(
                                     onClick = { showPreview = !showPreview },
-                                    modifier = Modifier
-                                        .size(Dimens.Touch)
-                                        .testTag("note_preview_toggle")
+                                    modifier = Modifier.size(Dimens.Touch).testTag("note_preview_toggle")
                                 ) {
                                     Icon(
                                         if (showPreview) Icons.Default.Edit else Icons.Default.Visibility,
@@ -407,23 +270,13 @@ fun NoteViewerScreen(
                                 }
                             }
                             if (isDirty) {
-                                IconButton(
-                                    onClick = { save() },
-                                    modifier = Modifier
-                                        .size(Dimens.Touch)
-                                        .testTag("note_save_button")
-                                ) {
+                                IconButton(onClick = { save() }, modifier = Modifier.size(Dimens.Touch).testTag("note_save_button")) {
                                     Icon(Icons.Default.Check, contentDescription = "Save", tint = VColor.Success)
                                 }
                             }
                             IconButton(
-                                onClick = {
-                                    viewModel.deleteItem(item)
-                                    onBack()
-                                },
-                                modifier = Modifier
-                                    .size(Dimens.Touch)
-                                    .testTag("note_delete_button")
+                                onClick = { viewModel.deleteItem(item); onBack() },
+                                modifier = Modifier.size(Dimens.Touch).testTag("note_delete_button")
                             ) {
                                 Icon(Icons.Default.Delete, contentDescription = "Delete", tint = VColor.Danger)
                             }
@@ -439,94 +292,38 @@ fun NoteViewerScreen(
                     .padding(padding)
                     .padding(horizontal = Dimens.EdgeMargin, vertical = 6.dp)
             ) {
-                VaultErrorBanner(
-                    error = errorBanner,
-                    onRetry = { viewModel.retryLastError() },
-                    onDismiss = { viewModel.dismissError() }
-                )
+                VaultErrorBanner(error = errorBanner, onRetry = { viewModel.retryLastError() }, onDismiss = { viewModel.dismissError() })
 
                 AnimatedVisibility(visible = showFindBar) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = findQuery,
-                            onValueChange = { findQuery = it },
-                            placeholder = { Text("Find inside note...", color = VColor.TextTertiary) },
-                            singleLine = true,
-                            colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
-                            trailingIcon = {
-                                if (findQuery.isNotEmpty()) {
-                                    val label = if (matchRanges.isEmpty()) "0" else "${activeMatchIdx + 1}/${matchRanges.size}"
-                                    Text(
-                                        label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = VColor.AccentB,
-                                        modifier = Modifier.padding(end = 8.dp)
-                                    )
-                                }
-                            },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = Dimens.Touch)
-                                .testTag("note_find_input")
-                        )
-                        IconButton(
-                            onClick = {
-                                if (matchRanges.isNotEmpty()) {
-                                    activeMatchIdx = (activeMatchIdx - 1 + matchRanges.size) % matchRanges.size
-                                    val r = matchRanges[activeMatchIdx]
-                                    contentField = contentField.copy(selection = TextRange(r.first, r.last + 1))
-                                }
-                            },
-                            enabled = matchRanges.isNotEmpty(),
-                            modifier = Modifier.size(Dimens.Touch)
-                        ) {
-                            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous match", tint = VColor.TextPrimary)
-                        }
-                        IconButton(
-                            onClick = {
-                                if (matchRanges.isNotEmpty()) {
-                                    activeMatchIdx = (activeMatchIdx + 1) % matchRanges.size
-                                    val r = matchRanges[activeMatchIdx]
-                                    contentField = contentField.copy(selection = TextRange(r.first, r.last + 1))
-                                }
-                            },
-                            enabled = matchRanges.isNotEmpty(),
-                            modifier = Modifier.size(Dimens.Touch)
-                        ) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next match", tint = VColor.TextPrimary)
-                        }
-                        IconButton(
-                            onClick = {
-                                findQuery = ""
-                                showFindBar = false
-                            },
-                            modifier = Modifier.size(Dimens.Touch)
-                        ) {
-                            Icon(Icons.Default.Close, contentDescription = "Close find bar", tint = VColor.TextSecondary)
-                        }
-                    }
+                    NoteFindBarRow(
+                        findQuery = findQuery,
+                        activeMatchIdx = activeMatchIdx,
+                        matchCount = matchRanges.size,
+                        onQueryChange = { findQuery = it },
+                        onPrevMatch = {
+                            if (matchRanges.isNotEmpty()) {
+                                activeMatchIdx = (activeMatchIdx - 1 + matchRanges.size) % matchRanges.size
+                                val r = matchRanges[activeMatchIdx]
+                                contentField = contentField.copy(selection = TextRange(r.first, r.last + 1))
+                            }
+                        },
+                        onNextMatch = {
+                            if (matchRanges.isNotEmpty()) {
+                                activeMatchIdx = (activeMatchIdx + 1) % matchRanges.size
+                                val r = matchRanges[activeMatchIdx]
+                                contentField = contentField.copy(selection = TextRange(r.first, r.last + 1))
+                            }
+                        },
+                        onClose = { findQuery = ""; showFindBar = false }
+                    )
                 }
 
-                // Title input
                 OutlinedTextField(
                     value = title,
-                    onValueChange = {
-                        title = it
-                        isDirty = true
-                    },
+                    onValueChange = { title = it; isDirty = true },
                     placeholder = { Text("Note Title", color = VColor.TextTertiary) },
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.headlineMedium.copy(
-                        color = VColor.TextPrimary,
-                        fontWeight = FontWeight.Bold
-                    ),
+                    textStyle = MaterialTheme.typography.headlineMedium.copy(color = VColor.TextPrimary, fontWeight = FontWeight.Bold),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Color.Transparent,
                         unfocusedBorderColor = Color.Transparent,
@@ -538,12 +335,9 @@ fun NoteViewerScreen(
                         focusedPlaceholderColor = VColor.TextTertiary,
                         unfocusedPlaceholderColor = VColor.TextTertiary
                     ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("note_title_input")
+                    modifier = Modifier.fillMaxWidth().testTag("note_title_input")
                 )
 
-                // Rich formatting Markdown bar + Bookmark Line shortcut
                 if (!showPreview || isExpanded) {
                     Row(
                         modifier = Modifier
@@ -556,42 +350,35 @@ fun NoteViewerScreen(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         val isLineBookmarked = currentLineIdx in bookmarkedLines
-                        FormatChip(if (isLineBookmarked) "★ Line ${currentLineIdx + 1}" else "Bookmark Line") {
+                        NoteFormatChip(if (isLineBookmarked) "★ Line ${currentLineIdx + 1}" else "Bookmark Line") {
                             val next = if (isLineBookmarked) bookmarkedLines - currentLineIdx else bookmarkedLines + currentLineIdx
                             bookmarkedLines = next
                             miniAppStore.saveDocumentBookmarks(item.id, next)
                             viewModel.messenger.show(if (isLineBookmarked) "Removed bookmark" else "Bookmarked line ${currentLineIdx + 1}")
                         }
-                        FormatChip("H1") { insertMarkdownSnippet("# ", linePrefix = true) }
-                        FormatChip("H2") { insertMarkdownSnippet("## ", linePrefix = true) }
-                        FormatChip("Bold") { insertMarkdownSnippet("**", "**") }
-                        FormatChip("Highlight") { insertMarkdownSnippet("==", "==") }
-                        FormatChip("Checklist") { insertMarkdownSnippet("- [ ] ", linePrefix = true) }
-                        FormatChip("Bullet") { insertMarkdownSnippet("- ", linePrefix = true) }
-                        FormatChip("Divider") { insertMarkdownSnippet("---\n", linePrefix = true) }
+                        NoteFormatChip("H1") { insertMarkdownSnippet("# ", linePrefix = true) }
+                        NoteFormatChip("H2") { insertMarkdownSnippet("## ", linePrefix = true) }
+                        NoteFormatChip("Bold") { insertMarkdownSnippet("**", "**") }
+                        NoteFormatChip("Highlight") { insertMarkdownSnippet("==", "==") }
+                        NoteFormatChip("Checklist") { insertMarkdownSnippet("- [ ] ", linePrefix = true) }
+                        NoteFormatChip("Bullet") { insertMarkdownSnippet("- ", linePrefix = true) }
+                        NoteFormatChip("Divider") { insertMarkdownSnippet("---\n", linePrefix = true) }
                     }
                     Spacer(Modifier.height(10.dp))
                 }
 
                 if (isExpanded) {
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
+                    Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         NoteEditorPane(
                             contentField = contentField,
-                            onValueChange = {
-                                contentField = it
-                                isDirty = true
-                            },
+                            onValueChange = { contentField = it; isDirty = true },
                             modifier = Modifier.weight(1f).fillMaxHeight()
                         )
                         NoteMarkdownPreviewPane(
                             markdown = contentField.text,
                             findQuery = findQuery,
                             onToggleChecklist = { lineIdx ->
-                                val toggled = toggleChecklistLine(contentField.text, lineIdx)
-                                contentField = contentField.copy(text = toggled)
+                                contentField = contentField.copy(text = toggleChecklistLine(contentField.text, lineIdx))
                                 isDirty = true
                             },
                             modifier = Modifier
@@ -608,8 +395,7 @@ fun NoteViewerScreen(
                         markdown = contentField.text,
                         findQuery = findQuery,
                         onToggleChecklist = { lineIdx ->
-                            val toggled = toggleChecklistLine(contentField.text, lineIdx)
-                            contentField = contentField.copy(text = toggled)
+                            contentField = contentField.copy(text = toggleChecklistLine(contentField.text, lineIdx))
                             isDirty = true
                         },
                         modifier = Modifier
@@ -622,10 +408,7 @@ fun NoteViewerScreen(
                 } else {
                     NoteEditorPane(
                         contentField = contentField,
-                        onValueChange = {
-                            contentField = it
-                            isDirty = true
-                        },
+                        onValueChange = { contentField = it; isDirty = true },
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -634,285 +417,23 @@ fun NoteViewerScreen(
     }
 
     if (showOutlineSheet) {
-        val rawLines = remember(contentField.text) { contentField.text.lines() }
-        VaultModalBottomSheet(onDismissRequest = { showOutlineSheet = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Outline & Bookmarks", style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
-                    TextButton(
-                        onClick = {
-                            val next = if (currentLineIdx in bookmarkedLines) bookmarkedLines - currentLineIdx else bookmarkedLines + currentLineIdx
-                            bookmarkedLines = next
-                            miniAppStore.saveDocumentBookmarks(item.id, next)
-                        },
-                        modifier = Modifier.heightIn(min = Dimens.Touch)
-                    ) {
-                        Text(
-                            if (currentLineIdx in bookmarkedLines) "Unbookmark Line ${currentLineIdx + 1}"
-                            else "+ Bookmark Line ${currentLineIdx + 1}",
-                            color = VColor.AccentSolid
-                        )
-                    }
-                }
-
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 360.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 16.dp)
-                ) {
-                    if (headings.isNotEmpty()) {
-                        item {
-                            Text("HEADINGS OUTLINE", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
-                        }
-                        items(headings, key = { "h_${it.lineIndex}" }) { heading ->
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = VColor.Surface2,
-                                border = BorderStroke(1.dp, VColor.Outline),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        jumpToLine(heading.lineIndex)
-                                        showOutlineSheet = false
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(12.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = if (heading.kind == ParsedNoteLine.Kind.H1) "# ${heading.text}" else "  ## ${heading.text}",
-                                        fontWeight = if (heading.kind == ParsedNoteLine.Kind.H1) FontWeight.Bold else FontWeight.Medium,
-                                        color = VColor.TextPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    Text("Ln ${heading.lineIndex + 1}", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
-                                }
-                            }
-                        }
-                    }
-
-                    if (bookmarkedLines.isNotEmpty()) {
-                        item {
-                            Text("BOOKMARKED LINES", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
-                        }
-                        items(bookmarkedLines.sorted(), key = { "b_$it" }) { lineIdx ->
-                            val preview = rawLines.getOrNull(lineIdx).orEmpty().ifBlank { "(Empty line)" }
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = VColor.Surface2,
-                                border = BorderStroke(1.dp, VColor.AccentSolid.copy(alpha = 0.4f)),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        jumpToLine(lineIdx)
-                                        showOutlineSheet = false
-                                    }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(Icons.Default.Bookmark, contentDescription = null, tint = VColor.Warning, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("Line ${lineIdx + 1}", style = MaterialTheme.typography.labelSmall, color = VColor.AccentSolid)
-                                        Text(preview, maxLines = 1, overflow = TextOverflow.Ellipsis, color = VColor.TextPrimary)
-                                    }
-                                    IconButton(
-                                        onClick = {
-                                            val next = bookmarkedLines - lineIdx
-                                            bookmarkedLines = next
-                                            miniAppStore.saveDocumentBookmarks(item.id, next)
-                                        },
-                                        modifier = Modifier.size(Dimens.Touch)
-                                    ) {
-                                        Icon(Icons.Default.Close, contentDescription = "Remove bookmark", tint = VColor.TextSecondary)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (headings.isEmpty() && bookmarkedLines.isEmpty()) {
-                        item {
-                            Text(
-                                text = "Add '# Heading' lines in your note or tap Bookmark Line to navigate quickly here.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = VColor.TextSecondary,
-                                modifier = Modifier.padding(vertical = 16.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FormatChip(label: String, onClick: () -> Unit) {
-    Surface(
-        color = VColor.Surface1,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, VColor.Outline),
-        modifier = Modifier
-            .heightIn(min = Dimens.Touch)
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick)
-            .testTag("note_format_${label.lowercase().replace(" ", "_")}")
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = VColor.TextPrimary
-            )
-        }
-    }
-}
-
-@Composable
-private fun NoteEditorPane(
-    contentField: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    OutlinedTextField(
-        value = contentField,
-        onValueChange = onValueChange,
-        placeholder = {
-            Text(
-                "Write notes with # Headers, **bold**, ==highlight==, or - [ ] checklists...",
-                color = VColor.TextTertiary
-            )
-        },
-        textStyle = TextStyle(
-            color = VColor.TextPrimary,
-            fontSize = 16.sp,
-            lineHeight = 24.sp
-        ),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Color.Transparent,
-            unfocusedBorderColor = Color.Transparent,
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
-            focusedTextColor = VColor.TextPrimary,
-            unfocusedTextColor = VColor.TextPrimary,
-            cursorColor = VColor.AccentSolid,
-            focusedPlaceholderColor = VColor.TextTertiary,
-            unfocusedPlaceholderColor = VColor.TextTertiary
-        ),
-        modifier = modifier.testTag("note_content_input")
-    )
-}
-
-@Composable
-private fun NoteMarkdownPreviewPane(
-    markdown: String,
-    findQuery: String,
-    onToggleChecklist: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val lines = remember(markdown) { parseMarkdownLines(markdown) }
-    val highlightBg = VColor.Warning.copy(alpha = 0.28f)
-    val searchBg = VColor.AccentB.copy(alpha = 0.35f)
-
-    Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        if (lines.isEmpty()) {
-            Text(
-                "Nothing written yet. Switch to Edit or start typing.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = VColor.TextTertiary
-            )
-        } else {
-            lines.forEach { parsed ->
-                when (parsed.kind) {
-                    ParsedNoteLine.Kind.DIVIDER -> HorizontalDivider(color = VColor.Outline)
-                    ParsedNoteLine.Kind.H1 -> Text(
-                        text = buildStyledInlineMarkdown(parsed.text, highlightBg, findQuery, searchBg),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = VColor.TextPrimary,
-                        fontWeight = FontWeight.Bold
-                    )
-                    ParsedNoteLine.Kind.H2 -> Text(
-                        text = buildStyledInlineMarkdown(parsed.text, highlightBg, findQuery, searchBg),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = VColor.AccentB,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    ParsedNoteLine.Kind.CHECKBOX -> {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = Dimens.Touch)
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable {
-                                    Haptics.tick()
-                                    onToggleChecklist(parsed.lineIndex)
-                                }
-                                .padding(vertical = 4.dp, horizontal = 4.dp)
-                                .testTag("note_checkbox_${parsed.lineIndex}")
-                        ) {
-                            Checkbox(
-                                checked = parsed.checked,
-                                onCheckedChange = {
-                                    Haptics.tick()
-                                    onToggleChecklist(parsed.lineIndex)
-                                },
-                                colors = VaultThemeDefaults.checkboxColors()
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = buildStyledInlineMarkdown(parsed.text, highlightBg, findQuery, searchBg),
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    textDecoration = if (parsed.checked) TextDecoration.LineThrough else TextDecoration.None
-                                ),
-                                color = if (parsed.checked) VColor.TextTertiary else VColor.TextPrimary
-                            )
-                        }
-                    }
-                    ParsedNoteLine.Kind.BULLET -> Row(
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("•", color = VColor.AccentB, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            text = buildStyledInlineMarkdown(parsed.text, highlightBg, findQuery, searchBg),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = VColor.TextPrimary
-                        )
-                    }
-                    ParsedNoteLine.Kind.BODY -> Text(
-                        text = buildStyledInlineMarkdown(parsed.text, highlightBg, findQuery, searchBg),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = VColor.TextPrimary
-                    )
-                }
-            }
-        }
+        NoteOutlineBookmarksSheet(
+            noteText = contentField.text,
+            currentLineIdx = currentLineIdx,
+            headings = headings,
+            bookmarkedLines = bookmarkedLines,
+            onToggleCurrentLineBookmark = {
+                val next = if (currentLineIdx in bookmarkedLines) bookmarkedLines - currentLineIdx else bookmarkedLines + currentLineIdx
+                bookmarkedLines = next
+                miniAppStore.saveDocumentBookmarks(item.id, next)
+            },
+            onJumpToLine = ::jumpToLine,
+            onRemoveBookmark = { lineIdx ->
+                val next = bookmarkedLines - lineIdx
+                bookmarkedLines = next
+                miniAppStore.saveDocumentBookmarks(item.id, next)
+            },
+            onDismiss = { showOutlineSheet = false }
+        )
     }
 }

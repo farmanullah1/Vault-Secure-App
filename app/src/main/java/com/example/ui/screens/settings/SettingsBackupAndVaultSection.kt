@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.EnhancedEncryption
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Sync
@@ -44,6 +45,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,8 +103,11 @@ fun SettingsStorageAndBackupContent(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showExportDialog by remember { mutableStateOf(false) }
+    var showSecurityTimelineSheet by remember { mutableStateOf(false) }
+    var showSourceCleanupSheet by remember { mutableStateOf(false) }
     var lastMaintenanceAt by remember { mutableStateOf(viewModel.securityManager.lastMaintenanceTimestamp) }
     var isRunningMaintenance by remember { mutableStateOf(false) }
+    val securityAuditEvents by viewModel.securityAuditEvents.collectAsState()
 
     if (matchFolder) {
         if (!isDecoyActive) {
@@ -264,6 +269,20 @@ fun SettingsStorageAndBackupContent(
         )
 
         if (!isDecoyActive) {
+            SettingsActionRow(
+                title = "Verified Original Source Cleanup",
+                subtitle = "Safely remove leftover unencrypted originals after verifying AES-256 vault copies",
+                icon = Icons.Default.CleaningServices,
+                buttonLabel = "Scan",
+                onClick = { showSourceCleanupSheet = true }
+            )
+            SettingsActionRow(
+                title = "Offline Security Timeline",
+                subtitle = "${securityAuditEvents.size} recorded unlock, backup & hygiene event(s)",
+                icon = Icons.Default.History,
+                buttonLabel = "View",
+                onClick = { showSecurityTimelineSheet = true }
+            )
             SettingsNavigationButton(
                 label = "System Diagnostics & Logs",
                 icon = Icons.Default.BugReport,
@@ -413,6 +432,21 @@ fun SettingsStorageAndBackupContent(
                 showExportDialog = false
                 onStartEncryptedExport(passphrase, includeWallet, portablePack)
             }
+        )
+    }
+
+    if (showSecurityTimelineSheet) {
+        SecurityTimelineSheet(
+            events = securityAuditEvents,
+            onClearTimeline = { viewModel.clearSecurityAuditTimeline() },
+            onDismiss = { showSecurityTimelineSheet = false }
+        )
+    }
+
+    if (showSourceCleanupSheet) {
+        VerifiedSourceCleanupSheet(
+            viewModel = viewModel,
+            onDismiss = { showSourceCleanupSheet = false }
         )
     }
 }

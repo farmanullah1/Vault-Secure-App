@@ -11,4 +11,15 @@
             android:targetClass="com.example.MainActivity"
             android:targetPackage="com.aistudio.simvault.pzxyvw" />
     </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="quick_reset_lock"
+        android:shortcutLongLabel="@string/shortcut_panic_long"
+        android:shortcutShortLabel="@string/shortcut_panic_short">
+        <intent
+            android:action="com.example.ACTION_PANIC_LOCK"
+            android:targetClass="com.example.MainActivity"
+            android:targetPackage="com.aistudio.simvault.pzxyvw" />
+    </shortcut>
 </shortcuts>

@@ -125,6 +125,40 @@ class VaultNotesAndMiniAppsDelegate(
         }
     }
 
+    fun saveBatchTotpEntries(configs: List<com.example.security.TotpConfig>) {
+        if (isDecoyActive.value || configs.isEmpty()) return
+        scope.launch {
+            try {
+                var savedCount = 0
+                configs.forEach { cfg ->
+                    val entryTitle = cfg.issuer.ifBlank { cfg.accountLabel }.ifBlank { "2FA Account" }
+                    val sealed = SecretWalletEntry.createSealed(
+                        id = 0L,
+                        title = entryTitle,
+                        category = WalletCategory.LOGIN,
+                        usernameOrHint = cfg.accountLabel,
+                        payload = SecretWalletPayload(
+                            websiteOrIssuer = cfg.issuer,
+                            totpSecret = cfg.toOtpAuthUri()
+                        ),
+                        isFavorite = false
+                    )
+                    database.secretWalletDao().upsert(sealed)
+                    savedCount++
+                }
+                messenger.show("Imported $savedCount 2FA authenticator account(s)")
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                reportError(
+                    "2FA batch import failed",
+                    e.message ?: "Could not seal imported 2FA accounts.",
+                    ErrorCategory.STORAGE
+                ) { saveBatchTotpEntries(configs) }
+            }
+        }
+    }
+
     fun rotateWalletPassword(entry: SecretWalletEntry, newSecret: String) {
         if (isDecoyActive.value || newSecret.isBlank()) return
         scope.launch {

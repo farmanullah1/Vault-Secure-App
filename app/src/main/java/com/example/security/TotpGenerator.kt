@@ -14,7 +14,33 @@ data class TotpConfig(
     val algorithm: String = "SHA1",
     val digits: Int = 6,
     val periodSeconds: Int = 30
-)
+) {
+    fun toOtpAuthUri(): String {
+        val labelPart = when {
+            issuer.isNotBlank() && accountLabel.isNotBlank() -> "$issuer:$accountLabel"
+            issuer.isNotBlank() -> issuer
+            accountLabel.isNotBlank() -> accountLabel
+            else -> "Account"
+        }
+        val encLabel = java.net.URLEncoder.encode(labelPart, "UTF-8").replace("+", "%20")
+        val sb = StringBuilder("otpauth://totp/")
+            .append(encLabel)
+            .append("?secret=").append(secretBase32)
+        if (issuer.isNotBlank()) {
+            sb.append("&issuer=").append(java.net.URLEncoder.encode(issuer, "UTF-8").replace("+", "%20"))
+        }
+        if (algorithm != "SHA1") {
+            sb.append("&algorithm=").append(algorithm)
+        }
+        if (digits != 6) {
+            sb.append("&digits=").append(digits)
+        }
+        if (periodSeconds != 30) {
+            sb.append("&period=").append(periodSeconds)
+        }
+        return sb.toString()
+    }
+}
 
 data class TotpCodeState(
     val code: String,

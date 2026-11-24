@@ -9,18 +9,22 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.dao.AlbumDao
 import com.example.data.dao.BrowserBookmarkDao
 import com.example.data.dao.IntruderEventDao
+import com.example.data.dao.MediaBookmarkDao
 import com.example.data.dao.MediaDao
 import com.example.data.dao.OperationJournalDao
 import com.example.data.dao.PlaybackMemoryDao
 import com.example.data.dao.SavedFilterViewDao
 import com.example.data.dao.SecretWalletDao
+import com.example.data.dao.SecurityAuditDao
 import com.example.data.dao.SourceDao
 import com.example.data.model.BrowserBookmarkEntity
 import com.example.data.model.IntruderEventEntity
+import com.example.data.model.MediaBookmarkEntity
 import com.example.data.model.OperationJournalEntity
 import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.SavedFilterViewEntity
 import com.example.data.model.SecretWalletEntry
+import com.example.data.model.SecurityAuditEventEntity
 import com.example.data.model.SourceEntity
 import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaFts
@@ -37,9 +41,11 @@ import com.example.data.model.VaultMediaItem
         VaultAlbumEntity::class,
         SecretWalletEntry::class,
         SavedFilterViewEntity::class,
-        BrowserBookmarkEntity::class
+        BrowserBookmarkEntity::class,
+        SecurityAuditEventEntity::class,
+        MediaBookmarkEntity::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = false
 )
 abstract class VaultDatabase : RoomDatabase() {
@@ -53,6 +59,8 @@ abstract class VaultDatabase : RoomDatabase() {
     abstract fun secretWalletDao(): SecretWalletDao
     abstract fun savedFilterViewDao(): SavedFilterViewDao
     abstract fun browserBookmarkDao(): BrowserBookmarkDao
+    abstract fun securityAuditDao(): SecurityAuditDao
+    abstract fun mediaBookmarkDao(): MediaBookmarkDao
 
     companion object {
         @Volatile
@@ -223,6 +231,39 @@ abstract class VaultDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS security_audit_events (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        timestamp INTEGER NOT NULL DEFAULT 0,
+                        category TEXT NOT NULL DEFAULT 'UNLOCK',
+                        severity TEXT NOT NULL DEFAULT 'INFO',
+                        title TEXT NOT NULL,
+                        detail TEXT NOT NULL DEFAULT ''
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_security_audit_events_timestamp ON security_audit_events(timestamp)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_security_audit_events_category ON security_audit_events(category)")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS media_bookmarks (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        mediaId INTEGER NOT NULL,
+                        positionMs INTEGER NOT NULL,
+                        label TEXT NOT NULL,
+                        createdAt INTEGER NOT NULL DEFAULT 0
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_media_bookmarks_mediaId ON media_bookmarks(mediaId)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_media_bookmarks_positionMs ON media_bookmarks(positionMs)")
+            }
+        }
+
         fun getInstance(context: Context): VaultDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -230,7 +271,7 @@ abstract class VaultDatabase : RoomDatabase() {
                     VaultDatabase::class.java,
                     "sim_vault_database.db"
                 )
-                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
+                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15)
                     .fallbackToDestructiveMigration(dropAllTables = false)
                     .build()
                 INSTANCE = instance
