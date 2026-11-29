@@ -27,6 +27,12 @@ interface PlaybackMemoryDao {
     @Query("UPDATE playback_memory SET finished = :f, positionMs = CASE WHEN :f = 1 THEN 0 ELSE positionMs END WHERE mediaId = :id")
     suspend fun setFinished(id: Long, f: Boolean)
 
+    @Query("UPDATE playback_memory SET lastPdfPage = :page, pdfPageCount = :pageCount, updatedAt = :updatedAt WHERE mediaId = :id")
+    suspend fun updatePdfPage(id: Long, page: Int, pageCount: Int, updatedAt: Long = System.currentTimeMillis()): Int
+
+    @Query("SELECT * FROM playback_memory WHERE pdfPageCount > 1 AND lastPdfPage < (pdfPageCount - 1) ORDER BY updatedAt DESC LIMIT :limit")
+    fun observeInProgressPdfs(limit: Int = 10): Flow<List<PlaybackMemoryEntity>>
+
     @Query("DELETE FROM playback_memory WHERE mediaId = :id")
     suspend fun delete(id: Long)
 

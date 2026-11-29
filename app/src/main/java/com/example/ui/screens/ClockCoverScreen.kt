@@ -350,7 +350,8 @@ fun ClockCoverScreen(
                             stopwatchLaps = emptyList()
                         }
                     },
-                    onToggleRun = { isStopwatchRunning = !isStopwatchRunning }
+                    onToggleRun = { isStopwatchRunning = !isStopwatchRunning },
+                    onClearLaps = { stopwatchLaps = emptyList() }
                 )
             }
 

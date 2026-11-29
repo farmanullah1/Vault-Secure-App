@@ -1,5 +1,6 @@
 package com.example.ui.screens.markup
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.BlurOn
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LayersClear
@@ -34,12 +36,15 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,6 +64,8 @@ fun PhotoMarkupTopBar(
     hasEdits: Boolean,
     canSave: Boolean,
     isSaving: Boolean,
+    isComparingOriginal: Boolean = false,
+    onCompareHoldChanged: (Boolean) -> Unit = {},
     onBack: () -> Unit,
     onUndo: () -> Unit,
     onClearAll: () -> Unit,
@@ -103,6 +110,32 @@ fun PhotoMarkupTopBar(
                     color = VColor.TextSecondary,
                     fontSize = 11.sp
                 )
+            }
+
+            if (canSave || hasEdits) {
+                Surface(
+                    shape = RoundedCornerShape(Dimens.RadiusChip),
+                    color = if (isComparingOriginal) VColor.AccentSolid else VColor.Surface2,
+                    modifier = Modifier
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onPress = {
+                                    onCompareHoldChanged(true)
+                                    tryAwaitRelease()
+                                    onCompareHoldChanged(false)
+                                }
+                            )
+                        }
+                        .testTag("markup_compare_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Compare,
+                        contentDescription = "Hold to compare original",
+                        tint = if (isComparingOriginal) Color.White else VColor.AccentB,
+                        modifier = Modifier.padding(12.dp).size(20.dp)
+                    )
+                }
             }
 
             IconButton(
@@ -167,6 +200,7 @@ fun PhotoMarkupBottomPanel(
     cropAspect: CropAspectPreset,
     activeFilter: PhotoFilter,
     activeTool: RedactionTool,
+    redactionStrength: Float = 0.85f,
     hasBitmap: Boolean,
     onSelectCropPreset: (CropAspectPreset) -> Unit,
     onCancelCrop: () -> Unit,
@@ -175,6 +209,7 @@ fun PhotoMarkupBottomPanel(
     onEnterCrop: () -> Unit,
     onSelectFilter: (PhotoFilter) -> Unit,
     onSelectTool: (RedactionTool) -> Unit,
+    onRedactionStrengthChange: (Float) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -404,6 +439,31 @@ fun PhotoMarkupBottomPanel(
                             .weight(1f)
                             .heightIn(min = Dimens.Touch)
                             .testTag("tool_tape_mask")
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "STRENGTH ${(redactionStrength * 100).toInt()}%",
+                        color = VColor.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Slider(
+                        value = redactionStrength,
+                        onValueChange = onRedactionStrengthChange,
+                        valueRange = 0.25f..1.0f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = VColor.AccentSolid,
+                            activeTrackColor = VColor.AccentSolid
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("markup_strength_slider")
                     )
                 }
             }

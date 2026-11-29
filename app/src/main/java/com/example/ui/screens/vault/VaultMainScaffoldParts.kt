@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
@@ -35,8 +34,6 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -76,7 +73,6 @@ import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
-import com.example.ui.theme.pressable
 import com.example.ui.util.Haptics
 import com.example.viewmodel.VaultTab
 
@@ -267,46 +263,6 @@ internal fun VaultFloatingBottomBar(
                     colors = navColors,
                     modifier = Modifier.testTag("tab_settings")
                 )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun MiniAudioBar(
-    fileName: String,
-    isPlaying: Boolean,
-    onOpen: () -> Unit,
-    onTogglePlay: () -> Unit,
-    onClose: () -> Unit
-) {
-    GlassPanel(
-        radius = Dimens.radiusMiniPlayer,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = Dimens.EdgeMargin, vertical = 4.dp)
-            .pressable(onClick = onOpen)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier.size(38.dp).clip(CircleShape).background(VColor.AccentSolid.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Audiotrack, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(20.dp))
-            }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(fileName, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = VColor.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Now Playing • Tap for full player", fontSize = 11.sp, color = VColor.TextSecondary)
-            }
-            IconButton(onClick = onTogglePlay) {
-                Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = "Toggle Play", tint = VColor.AccentSolid)
-            }
-            IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "Close Audio", tint = VColor.TextSecondary, modifier = Modifier.size(18.dp))
             }
         }
     }

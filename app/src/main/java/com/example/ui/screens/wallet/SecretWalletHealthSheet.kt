@@ -1,6 +1,7 @@
 package com.example.ui.screens.wallet
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -281,7 +283,10 @@ private fun HealthActionCard(
         shape = RoundedCornerShape(14.dp),
         color = VColor.Surface2,
         border = BorderStroke(1.dp, badgeColor.copy(alpha = 0.45f)),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled, onClick = onInspect)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),

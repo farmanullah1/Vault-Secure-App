@@ -1,64 +1,36 @@
 package com.example.ui.components
 
-import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Flight
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -75,40 +47,21 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.model.MediaType
-import com.example.data.model.SecretWalletEntry
-import com.example.data.model.SmartTagEngine
 import com.example.data.model.VaultAlbumEntity
-import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
-import com.example.ui.theme.PrimaryButton
 import com.example.ui.theme.VColor
-import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.util.Haptics
-import com.example.ui.util.formatRelativeTime
-import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.roundToInt
 
 fun albumIconVector(iconKey: String): ImageVector = when (iconKey.lowercase()) {
     "lock" -> Icons.Default.Lock
@@ -451,174 +404,4 @@ fun AlbumCustomizeDialog(
         },
         containerColor = VColor.Surface2
     )
-}
-
-@Composable
-fun GalleryEdgeScrubBar(
-    items: List<VaultMediaItem>,
-    gridState: LazyGridState,
-    modifier: Modifier = Modifier
-) {
-    if (items.size < 9) return
-
-    val scope = rememberCoroutineScope()
-    val monthFormat = remember { SimpleDateFormat("MMM yyyy", Locale.getDefault()) }
-    var isDragging by remember { mutableStateOf(false) }
-    var activeFraction by remember { mutableStateOf(0f) }
-    var lastIndex by remember { mutableStateOf(-1) }
-
-    val targetIndex = ((activeFraction * (items.size - 1)).roundToInt()).coerceIn(0, items.lastIndex)
-    val currentLabel = remember(targetIndex, items) {
-        monthFormat.format(Date(items[targetIndex].dateAdded))
-    }
-
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxHeight()
-            .width(34.dp)
-            .padding(vertical = 18.dp, horizontal = 4.dp)
-            .testTag("gallery_scrub_bar")
-    ) {
-        val trackHeightPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-        val thumbOffsetPx = (activeFraction * (trackHeightPx - 48f)).roundToInt().coerceAtLeast(0)
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(items.size, trackHeightPx) {
-                    detectTapGestures { offset ->
-                        val frac = (offset.y / trackHeightPx).coerceIn(0f, 1f)
-                        activeFraction = frac
-                        val idx = (frac * (items.size - 1)).roundToInt().coerceIn(0, items.lastIndex)
-                        Haptics.tick()
-                        scope.launch { gridState.scrollToItem(idx) }
-                    }
-                }
-                .pointerInput(items.size, trackHeightPx) {
-                    detectVerticalDragGestures(
-                        onDragStart = { offset ->
-                            isDragging = true
-                            activeFraction = (offset.y / trackHeightPx).coerceIn(0f, 1f)
-                        },
-                        onDragEnd = { isDragging = false },
-                        onDragCancel = { isDragging = false },
-                        onVerticalDrag = { change, _ ->
-                            change.consume()
-                            val frac = (change.position.y / trackHeightPx).coerceIn(0f, 1f)
-                            activeFraction = frac
-                            val idx = (frac * (items.size - 1)).roundToInt().coerceIn(0, items.lastIndex)
-                            if (idx != lastIndex) {
-                                lastIndex = idx
-                                Haptics.tick()
-                                scope.launch { gridState.scrollToItem(idx) }
-                            }
-                        }
-                    )
-                }
-        ) {
-            // Subtle track rail
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(4.dp)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(VColor.Outline.copy(alpha = if (isDragging) 0.55f else 0.22f))
-            )
-
-            // Thumb pill
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset { IntOffset(0, thumbOffsetPx) }
-                    .width(10.dp)
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(if (isDragging) VColor.AccentSolid else VColor.AccentSolid.copy(alpha = 0.72f))
-            )
-        }
-
-        // Floating Date Bubble while scrubbing
-        AnimatedVisibility(
-            visible = isDragging,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset { IntOffset(-132, thumbOffsetPx) }
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(VColor.Surface2)
-                    .border(1.dp, VColor.AccentSolid.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = currentLabel,
-                    color = VColor.TextPrimary,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun EmptyArtworkVaultState(
-    title: String,
-    subtitle: String,
-    @DrawableRes artworkResId: Int,
-    actionText: String? = null,
-    onAction: (() -> Unit)? = null
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.widthIn(max = 420.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Image(
-                painter = painterResource(id = artworkResId),
-                contentDescription = title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(164.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .border(1.dp, VColor.Outline, RoundedCornerShape(24.dp))
-            )
-            Spacer(modifier = Modifier.height(18.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                color = VColor.TextPrimary,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = VColor.TextSecondary,
-                modifier = Modifier.padding(top = 6.dp),
-                textAlign = TextAlign.Center
-            )
-            if (actionText != null && onAction != null) {
-                Spacer(modifier = Modifier.height(22.dp))
-                PrimaryButton(
-                    text = actionText,
-                    onClick = {
-                        Haptics.tick()
-                        onAction()
-                    },
-                    modifier = Modifier.widthIn(min = 180.dp)
-                )
-            }
-        }
-    }
 }

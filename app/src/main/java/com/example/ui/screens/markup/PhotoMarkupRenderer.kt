@@ -35,7 +35,8 @@ data class RedactionArea(
     val normalizedTop: Float,
     val normalizedRight: Float,
     val normalizedBottom: Float,
-    val tool: RedactionTool
+    val tool: RedactionTool,
+    val strength: Float = 1.0f
 ) {
     fun toScreenRect(bounds: Rect): Rect {
         val left = bounds.left + normalizedLeft * bounds.width
@@ -159,9 +160,10 @@ fun DrawScope.drawRedactionOverlays(
 ) {
     for (area in redactions) {
         val screenRect = area.toScreenRect(imgBounds)
+        val s = area.strength.coerceIn(0.25f, 1.0f)
         when (area.tool) {
             RedactionTool.BLACKOUT -> {
-                drawRect(color = Color.Black, topLeft = screenRect.topLeft, size = screenRect.size)
+                drawRect(color = Color.Black.copy(alpha = s), topLeft = screenRect.topLeft, size = screenRect.size)
                 drawRect(
                     color = Color.White.copy(alpha = 0.4f),
                     topLeft = screenRect.topLeft,
@@ -171,11 +173,11 @@ fun DrawScope.drawRedactionOverlays(
             }
             RedactionTool.PIXEL_BLUR -> {
                 drawRect(
-                    color = Color(0xFF202630).copy(alpha = 0.92f),
+                    color = Color(0xFF202630).copy(alpha = (0.55f + s * 0.41f).coerceAtMost(0.96f)),
                     topLeft = screenRect.topLeft,
                     size = screenRect.size
                 )
-                val step = 14.dp.toPx()
+                val step = (8f + s * 10f).dp.toPx()
                 var x = screenRect.left
                 while (x < screenRect.right) {
                     var y = screenRect.top
@@ -201,7 +203,7 @@ fun DrawScope.drawRedactionOverlays(
             }
             RedactionTool.TAPE_YELLOW -> {
                 drawRect(
-                    color = Color(0xFFFFD54F).copy(alpha = 0.88f),
+                    color = Color(0xFFFFD54F).copy(alpha = (0.45f + s * 0.50f).coerceAtMost(0.95f)),
                     topLeft = screenRect.topLeft,
                     size = screenRect.size
                 )
@@ -351,10 +353,15 @@ fun renderFinalRedactedBitmap(
         val rectWidth = (right - left).toInt()
         val rectHeight = (bottom - top).toInt()
         if (rectWidth <= 0 || rectHeight <= 0) continue
+        val s = area.strength.coerceIn(0.25f, 1.0f)
 
         when (area.tool) {
-            RedactionTool.BLACKOUT -> canvas.drawRect(left, top, right, bottom, blackoutPaint)
+            RedactionTool.BLACKOUT -> {
+                blackoutPaint.alpha = (s * 255f).toInt().coerceIn(70, 255)
+                canvas.drawRect(left, top, right, bottom, blackoutPaint)
+            }
             RedactionTool.TAPE_YELLOW -> {
+                tapePaint.alpha = ((0.45f + s * 0.50f) * 255f).toInt().coerceIn(115, 245)
                 canvas.drawRect(left, top, right, bottom, tapePaint)
                 canvas.drawRect(left, top, right, bottom, tapeBorder)
             }
@@ -366,7 +373,8 @@ fun renderFinalRedactedBitmap(
                     val cropH = rectHeight.coerceAtMost(result.height - cropTop)
                     if (cropW > 4 && cropH > 4) {
                         val sub = Bitmap.createBitmap(result, cropLeft, cropTop, cropW, cropH)
-                        val pixelFactor = max(4, (cropW / 14))
+                        val divisor = (22f - s * 12f).coerceIn(8f, 20f)
+                        val pixelFactor = max(4, (cropW / divisor).toInt())
                         val smallW = max(1, cropW / pixelFactor)
                         val smallH = max(1, cropH / pixelFactor)
                         val small = Bitmap.createScaledBitmap(sub, smallW, smallH, false)
@@ -376,10 +384,12 @@ fun renderFinalRedactedBitmap(
                         small.recycle()
                         pixelated.recycle()
                     } else {
+                        blackoutPaint.alpha = 255
                         canvas.drawRect(left, top, right, bottom, blackoutPaint)
                     }
                 } catch (e: Exception) {
                     DiagLog.w("PhotoMarkup", "Pixelate redaction fallback: ${e.javaClass.simpleName}")
+                    blackoutPaint.alpha = 255
                     canvas.drawRect(left, top, right, bottom, blackoutPaint)
                 }
             }

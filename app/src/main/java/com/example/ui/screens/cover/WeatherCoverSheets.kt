@@ -21,6 +21,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddLocationAlt
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -51,7 +54,77 @@ import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultThemeDefaults
+import java.util.Calendar
+import java.util.Locale
 import kotlin.math.abs
+
+internal fun weatherConditionIcon(condition: String): ImageVector {
+    val c = condition.lowercase(Locale.ROOT)
+    return when {
+        "rain" in c || "shower" in c || "storm" in c || "drizzle" in c -> Icons.Default.WaterDrop
+        "cloud" in c || "overcast" in c || "breez" in c -> Icons.Default.Cloud
+        else -> Icons.Default.WbSunny
+    }
+}
+
+internal fun buildHourlyForecast(
+    activeCity: SavedWeatherCity,
+    currentTempC: Int,
+    formatTemp: (Int) -> String
+): List<HourlyForecast> {
+    val offsets = listOf(0, 1, 2, 1, -1, -3, -4)
+    val baseHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    val c = activeCity.condition.lowercase(Locale.ROOT)
+    val icons: List<ImageVector>
+    val pops: List<String>
+    when {
+        "rain" in c || "shower" in c || "storm" in c -> {
+            icons = listOf(
+                Icons.Default.WaterDrop,
+                Icons.Default.WaterDrop,
+                Icons.Default.Cloud,
+                Icons.Default.WaterDrop,
+                Icons.Default.Cloud,
+                Icons.Default.Cloud,
+                Icons.Default.WbSunny
+            )
+            pops = listOf("70%", "65%", "45%", "55%", "30%", "20%", "10%")
+        }
+        "cloud" in c || "breez" in c -> {
+            icons = listOf(
+                Icons.Default.Cloud,
+                Icons.Default.Cloud,
+                Icons.Default.WbSunny,
+                Icons.Default.Cloud,
+                Icons.Default.WaterDrop,
+                Icons.Default.Cloud,
+                Icons.Default.WbSunny
+            )
+            pops = listOf("15%", "20%", "10%", "20%", "30%", "15%", "0%")
+        }
+        else -> {
+            icons = listOf(
+                Icons.Default.WbSunny,
+                Icons.Default.WbSunny,
+                Icons.Default.WbSunny,
+                Icons.Default.Cloud,
+                Icons.Default.Cloud,
+                Icons.Default.WbSunny,
+                Icons.Default.WbSunny
+            )
+            pops = listOf("0%", "0%", "5%", "10%", "10%", "0%", "0%")
+        }
+    }
+    return offsets.indices.map { i ->
+        val label = if (i == 0) "Now" else String.format(Locale.US, "%02d:00", (baseHour + i) % 24)
+        HourlyForecast(
+            time = label,
+            temp = formatTemp(currentTempC + offsets[i]),
+            icon = icons[i],
+            pop = pops[i]
+        )
+    }
+}
 
 @Composable
 internal fun WeatherHourlyForecastCard(

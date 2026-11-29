@@ -396,6 +396,41 @@ object SettingsRegistry {
         testVerification = "QuickSpeedsTest"
     )
 
+    val PRIVACY_CURTAIN_ENABLED = SettingDefinition(
+        key = "security.privacyCurtainEnabled",
+        type = SettingType.BOOLEAN,
+        defaultValue = true,
+        title = "App-Switcher Privacy Curtain",
+        description = "Masks unlocked content immediately with a blur/cover veil whenever focus leaves the task.",
+        effect = "Overlays PrivacyCurtainOverlay when unlocked window loses focus outside PiP or pickers.",
+        securityImpact = true,
+        testVerification = "PrivacyCurtainPolicyTest"
+    )
+
+    val BACKUP_REMINDER_INTERVAL = SettingDefinition(
+        key = "backup.reminderIntervalDays",
+        type = SettingType.INT,
+        defaultValue = BackupReminderPolicy.INTERVAL_OFF,
+        allowedValues = BackupReminderPolicy.SUPPORTED_INTERVALS,
+        title = "Encrypted Backup Reminder Schedule",
+        description = "Local offline cadence for reminding you to refresh your encrypted backup.",
+        effect = "Shows Home Cockpit reminder banner and optional local notification when overdue.",
+        securityImpact = false,
+        testVerification = "BackupReminderPolicyTest"
+    )
+
+    val BACKUP_REMINDER_NOTIFICATIONS = SettingDefinition(
+        key = "backup.reminderNotifications",
+        type = SettingType.BOOLEAN,
+        defaultValue = false,
+        title = "Offline Backup Alert Notifications",
+        description = "Posts a discreet local notification when your backup schedule becomes overdue.",
+        effect = "Allows VaultMaintenanceJobService to notify when BackupReminderPolicy detects overdue schedule.",
+        securityImpact = false,
+        requiredPermission = "android.permission.POST_NOTIFICATIONS",
+        testVerification = "BackupReminderNotificationTest"
+    )
+
     // Complete list of registered settings for inspection and validation
     val ALL_SETTINGS: List<SettingDefinition<*>> = listOf(
         AUTO_LOCK_MODE,
@@ -428,6 +463,9 @@ object SettingsRegistry {
         USE_CUTOUT_AREA,
         SKIP_INTRO_SEC,
         AUTO_PLAY_NEXT,
-        QUICK_SPEEDS
+        QUICK_SPEEDS,
+        PRIVACY_CURTAIN_ENABLED,
+        BACKUP_REMINDER_INTERVAL,
+        BACKUP_REMINDER_NOTIFICATIONS
     )
 }

@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Air
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocationOn
@@ -72,6 +71,8 @@ import com.example.security.BiometricHelper
 import com.example.ui.screens.cover.WeatherCityPickerSheet
 import com.example.ui.screens.cover.WeatherHourlyForecastCard
 import com.example.ui.screens.cover.WeatherMetricCard
+import com.example.ui.screens.cover.buildHourlyForecast
+import com.example.ui.screens.cover.weatherConditionIcon
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.LocalVaultColors
@@ -153,26 +154,7 @@ fun WeatherCoverScreen(
 
     val currentTempC = activeCity.baseTempC + refreshDelta
     val hourlyList = remember(activeCity, useFahrenheit, refreshDelta) {
-        val offsets = listOf(0, 1, 2, 1, -1, -3, -4)
-        val times = listOf("Now", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00")
-        val icons = listOf(
-            Icons.Default.WbSunny,
-            Icons.Default.WbSunny,
-            Icons.Default.Cloud,
-            Icons.Default.Cloud,
-            Icons.Default.WaterDrop,
-            Icons.Default.Cloud,
-            Icons.Default.WbSunny
-        )
-        val pops = listOf("0%", "0%", "10%", "20%", "35%", "15%", "0%")
-        times.indices.map { i ->
-            HourlyForecast(
-                time = times[i],
-                temp = formatTemp(currentTempC + offsets[i]),
-                icon = icons[i],
-                pop = pops[i]
-            )
-        }
+        buildHourlyForecast(activeCity, currentTempC, ::formatTemp)
     }
 
     val isDark = LocalVaultColors.current.isDark
@@ -361,8 +343,8 @@ fun WeatherCoverScreen(
                         )
                 )
                 Icon(
-                    imageVector = Icons.Default.WbSunny,
-                    contentDescription = null,
+                    imageVector = weatherConditionIcon(activeCity.condition),
+                    contentDescription = activeCity.condition,
                     tint = sunColor,
                     modifier = Modifier.size(72.dp)
                 )

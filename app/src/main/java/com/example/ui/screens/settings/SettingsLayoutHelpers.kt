@@ -113,7 +113,7 @@ fun evaluateSettingsFilter(searchQuery: String, isDecoyActive: Boolean): Setting
     val matchChangePin = matches("pin", "password", "passcode", "master")
     val matchDecoyPin = !isDecoyActive && matches("decoy", "duress", "pin", "safe")
     val matchBiometric = matches("biometric", "fingerprint", "face", "unlock")
-    val matchFlagSecure = matches("flag_secure", "screen privacy", "screenshot", "recents")
+    val matchFlagSecure = matches("flag_secure", "screen privacy", "screenshot", "recents", "curtain", "blur", "switcher")
     val matchWatermark = matches("watermark", "leak", "stamp")
     val matchAutoWipe = matches("wipe", "auto-wipe", "inactivity", "erase")
     val matchScreenOff = matches("screen-off", "power", "lock")
@@ -147,7 +147,7 @@ fun evaluateSettingsFilter(searchQuery: String, isDecoyActive: Boolean): Setting
     val matchFolder = matches("folder", "nomedia", "storage", "saf", "encrypt", "aes", "gcm", "blob", "legacy")
     val matchTools = matches("checklist", "duplicate", "sync", "rescan", "diagnostic", "logs", "maintenance", "cache", "trash")
     val matchPermissions = matches("permission", "notification", "biometric", "wizard")
-    val matchBackup = !isDecoyActive && matches("backup", "export", "restore", "metadata", "passphrase", "vbk")
+    val matchBackup = !isDecoyActive && matches("backup", "export", "restore", "metadata", "passphrase", "vbk", "verify", "dry", "reminder", "schedule")
     val matchPrivacyReset = matches("privacy", "disclosure", "encryption", "reset", "wipe")
     val showStorageHub = matchFolder || matchTools || matchPermissions || matchBackup || matchPrivacyReset
 

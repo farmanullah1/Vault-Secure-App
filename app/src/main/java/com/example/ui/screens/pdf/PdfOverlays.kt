@@ -38,9 +38,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,6 +51,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -295,107 +299,4 @@ internal fun PdfBookmarksSheet(
             }
         }
     }
-}
-
-@Composable
-internal fun PdfJumpPageDialog(
-    currentPage: Int,
-    pageCount: Int,
-    onDismiss: () -> Unit,
-    onJumpToPage: (Int) -> Unit
-) {
-    var sliderVal by remember(currentPage) { mutableFloatStateOf(currentPage.toFloat()) }
-    var pageInput by remember(currentPage) { mutableStateOf(currentPage.toString()) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = VColor.Surface1,
-        title = { Text("Jump to Page (1–$pageCount)", color = VColor.TextPrimary) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = pageInput,
-                    onValueChange = { raw ->
-                        val clean = raw.filter { it.isDigit() }
-                        pageInput = clean
-                        clean.toIntOrNull()?.let { n ->
-                            sliderVal = n.coerceIn(1, pageCount).toFloat()
-                        }
-                    },
-                    label = { Text("Page number") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    colors = VaultThemeDefaults.outlinedTextFieldColors(),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (pageCount > 1) {
-                    Slider(
-                        value = sliderVal,
-                        onValueChange = {
-                            sliderVal = it
-                            pageInput = it.roundToInt().toString()
-                        },
-                        valueRange = 1f..pageCount.toFloat()
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val target = (pageInput.toIntOrNull() ?: sliderVal.roundToInt()).coerceIn(1, pageCount)
-                    onJumpToPage(target - 1)
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
-                modifier = Modifier.heightIn(min = Dimens.Touch)
-            ) {
-                Text("Go", color = Color.White)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
-            }
-        }
-    )
-}
-
-@Composable
-internal fun PdfPageNoteDialog(
-    currentPage: Int,
-    initialNote: String,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit
-) {
-    var noteDraft by remember(currentPage, initialNote) { mutableStateOf(initialNote) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = VColor.Surface1,
-        title = { Text("Note on Page $currentPage", color = VColor.TextPrimary) },
-        text = {
-            OutlinedTextField(
-                value = noteDraft,
-                onValueChange = { noteDraft = it },
-                placeholder = { Text("Write a note for page $currentPage...") },
-                minLines = 3,
-                maxLines = 6,
-                colors = VaultThemeDefaults.outlinedTextFieldColors(),
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(noteDraft) },
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
-                modifier = Modifier.heightIn(min = Dimens.Touch)
-            ) {
-                Text("Save", color = Color.White)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
-            }
-        }
-    )
 }

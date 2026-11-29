@@ -23,40 +23,28 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.TipsAndUpdates
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.VaultMediaItem
-import com.example.security.PinSecurityManager
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.LocalMonoFontFamily
@@ -68,9 +56,6 @@ import com.example.ui.util.Haptics
 import com.example.ui.util.formatDuration
 import com.example.ui.util.formatFileSize
 import com.example.ui.util.formatRelativeTime
-import com.example.viewmodel.Screen
-import com.example.viewmodel.VaultTab
-import com.example.viewmodel.VaultViewModel
 
 @Composable
 fun VaultStorageHeroCard(
@@ -212,7 +197,7 @@ fun ContinueWatchingCarousel(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Continue Watching",
+                text = "Continue Watching & Reading",
                 color = VColor.TextPrimary,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
@@ -230,11 +215,16 @@ fun ContinueWatchingCarousel(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(horizontal = 2.dp)
         ) {
-            items(continueVideos, key = { it.id }) { videoItem ->
-                val mem = playbackMemory[videoItem.id]
+            items(continueVideos, key = { it.id }) { mediaItem ->
+                val mem = playbackMemory[mediaItem.id]
+                val isPdf = mediaItem.fileName.endsWith(".pdf", ignoreCase = true) || mediaItem.mimeType == "application/pdf"
                 val pos = mem?.positionMs ?: 0L
-                val dur = if ((mem?.durationMs ?: 0L) > 0) mem!!.durationMs else videoItem.durationMs
-                val progressFrac = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
+                val dur = if ((mem?.durationMs ?: 0L) > 0) mem!!.durationMs else mediaItem.durationMs
+                val progressFrac = if (isPdf && (mem?.pdfPageCount ?: 0) > 0) {
+                    ((mem!!.lastPdfPage + 1).toFloat() / mem.pdfPageCount.toFloat()).coerceIn(0f, 1f)
+                } else if (dur > 0) {
+                    (pos.toFloat() / dur).coerceIn(0f, 1f)
+                } else 0f
 
                 Box(
                     modifier = Modifier
@@ -244,7 +234,7 @@ fun ContinueWatchingCarousel(
                         .border(Dimens.Border, VColor.Outline, RoundedCornerShape(Dimens.RadiusCard))
                         .pressable(onClick = {
                             Haptics.tick()
-                            onOpenMedia(videoItem)
+                            onOpenMedia(mediaItem)
                         })
                 ) {
                     Column {
@@ -256,7 +246,7 @@ fun ContinueWatchingCarousel(
                                 .background(VColor.Surface2)
                         ) {
                             ThumbnailImage(
-                                item = videoItem,
+                                item = mediaItem,
                                 thumbnailGenerator = thumbnailGenerator,
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -269,7 +259,7 @@ fun ContinueWatchingCarousel(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.PlayArrow,
+                                    imageVector = if (isPdf) Icons.Default.PictureAsPdf else Icons.Default.PlayArrow,
                                     contentDescription = null,
                                     tint = Color.White,
                                     modifier = Modifier.size(18.dp)
@@ -288,7 +278,7 @@ fun ContinueWatchingCarousel(
 
                         Column(modifier = Modifier.padding(10.dp)) {
                             Text(
-                                text = videoItem.fileName,
+                                text = mediaItem.fileName,
                                 color = VColor.TextPrimary,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Medium,
@@ -305,7 +295,11 @@ fun ContinueWatchingCarousel(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "Resume ${formatDuration(pos)}",
+                                    text = if (isPdf && (mem?.pdfPageCount ?: 0) > 0) {
+                                        "Page ${mem!!.lastPdfPage + 1}/${mem.pdfPageCount}"
+                                    } else {
+                                        "Resume ${formatDuration(pos)}"
+                                    },
                                     color = VColor.AccentSolid,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontFamily = LocalMonoFontFamily.current,
@@ -441,373 +435,6 @@ fun CategoryCard(
                         fontFeatureSettings = "tnum"
                     )
                 )
-            }
-        }
-    }
-}
-
-private data class ChecklistStep(
-    val id: Int,
-    val title: String,
-    val description: String,
-    val isCompleted: Boolean,
-    val onClick: () -> Unit
-)
-
-@Composable
-fun FirstRunChecklistCard(
-    viewModel: VaultViewModel,
-    allMedia: List<VaultMediaItem>,
-    onImportClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val sec = viewModel.securityManager
-    var isDismissed by remember { mutableStateOf(sec.isChecklistDismissed) }
-
-    val isPinSet = sec.isPinSetup
-    val isBiometricEnabled = sec.isBiometricEnabled
-    val isFolderPicked = !sec.vaultFolderUri.isNullOrBlank()
-    val isFirstScanDone = allMedia.isNotEmpty()
-    val isResumeConfigured = sec.isShowResumeBannerEnabled || sec.isAutoResumeAfterUnlockEnabled
-
-    val steps = listOf(
-        ChecklistStep(1, "Set Access PIN", "Protect your safe with a master unlock code", isPinSet) {
-            viewModel.navigateTo(Screen.PinEntry)
-        },
-        ChecklistStep(2, "Enable Fingerprint Unlock", "Unlock quickly with fingerprint or face scan", isBiometricEnabled) {
-            viewModel.selectTab(VaultTab.SETTINGS)
-        },
-        ChecklistStep(3, "Pick Vault Folder", "Choose where your private media stays hidden", isFolderPicked, onImportClick),
-        ChecklistStep(4, "Import Your First Files", "Securely store photos, videos, audio, or notes", isFirstScanDone) {
-            if (isFolderPicked) viewModel.syncFolder() else onImportClick()
-        },
-        ChecklistStep(5, "Headphone & Resume Guard", "Auto-pause when unplugged and resume neatly", isResumeConfigured) {
-            viewModel.selectTab(VaultTab.SETTINGS)
-        }
-    )
-
-    val completedCount = steps.count { it.isCompleted }
-    if (isDismissed || completedCount == steps.size) return
-
-    GlassPanel(
-        radius = Dimens.RadiusCard,
-        modifier = modifier
-            .fillMaxWidth()
-            .border(Dimens.Border, VColor.AccentA.copy(alpha = 0.4f), RoundedCornerShape(Dimens.RadiusCard))
-            .testTag("first_run_checklist_card")
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Setup Checklist",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = VColor.TextPrimary
-                    )
-                    Text(
-                        text = "$completedCount of 5 steps completed",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = VColor.TextSecondary
-                    )
-                }
-                TextButton(
-                    onClick = {
-                        sec.isChecklistDismissed = true
-                        isDismissed = true
-                    },
-                    modifier = Modifier.testTag("dismiss_checklist_button")
-                ) {
-                    Text("Dismiss", color = VColor.TextTertiary, fontSize = 12.sp)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            LinearProgressIndicator(
-                progress = { completedCount / 5f },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
-                color = VColor.AccentA,
-                trackColor = VColor.Surface2
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            steps.forEach { step ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(Dimens.RadiusButton))
-                        .clickable(enabled = !step.isCompleted, onClick = step.onClick)
-                        .padding(vertical = 8.dp, horizontal = 4.dp)
-                        .testTag("checklist_step_${step.id}"),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (step.isCompleted) {
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Completed",
-                            tint = VColor.AccentA,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(20.dp)
-                                .border(2.dp, VColor.TextTertiary, CircleShape)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = step.title,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (step.isCompleted) VColor.TextSecondary else VColor.TextPrimary,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = step.description,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = VColor.TextTertiary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    if (!step.isCompleted) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = VColor.TextTertiary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun HomeGreetingBanner(
-    greeting: String,
-    statusLabel: String,
-    autoLockSeconds: Int,
-    onCycleAutoLock: () -> Unit,
-    onGlobalSearchClick: () -> Unit
-) {
-    val timerLabel = when (autoLockSeconds) {
-        PinSecurityManager.AUTO_LOCK_IMMEDIATE -> "Lock: Now"
-        PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE -> "Lock: Exit"
-        in 1..59 -> "Lock: ${autoLockSeconds}s"
-        else -> "Lock: ${autoLockSeconds / 60}m"
-    }
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = greeting.ifBlank { "Private Safe" },
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = VColor.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("home_greeting_title")
-                )
-                Text(
-                    text = statusLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = VColor.AccentB
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .heightIn(min = Dimens.Touch)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(VColor.Surface2)
-                    .border(Dimens.Border, VColor.Outline, RoundedCornerShape(999.dp))
-                    .pressable(onClick = { Haptics.tick(); onCycleAutoLock() })
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-                    .testTag("home_lock_timer_pill")
-            ) {
-                Text(
-                    text = timerLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = VColor.AccentSolid
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(VColor.Surface1)
-                .border(Dimens.Border, VColor.Outline, RoundedCornerShape(14.dp))
-                .pressable(onClick = {
-                    Haptics.tick()
-                    onGlobalSearchClick()
-                })
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-                .testTag("home_global_search_trigger"),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(Icons.Default.Search, contentDescription = null, tint = VColor.TextSecondary, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = "Search files, notes, tags & Secret Wallet...",
-                style = MaterialTheme.typography.bodyMedium,
-                color = VColor.TextTertiary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
-}
-
-@Composable
-fun QuickPrivacyToolsGrid(
-    walletCount: Int,
-    isDecoy: Boolean,
-    onOpenWallet: () -> Unit,
-    onOpenCamera: () -> Unit,
-    onOpenBrowser: () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = "Privacy Suite Tools",
-            color = VColor.TextPrimary,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            PrivacyToolMiniCard(
-                title = "Secret Wallet",
-                subtitle = if (isDecoy) "0 items" else "$walletCount sealed",
-                icon = Icons.Default.Key,
-                tint = VColor.AccentB,
-                onClick = { Haptics.tick(); onOpenWallet() },
-                modifier = Modifier.weight(1f).testTag("tool_secret_wallet")
-            )
-            PrivacyToolMiniCard(
-                title = "Camera & Scan",
-                subtitle = "Photo / PDF",
-                icon = Icons.Default.CameraAlt,
-                tint = VColor.Photos,
-                onClick = { Haptics.tick(); onOpenCamera() },
-                modifier = Modifier.weight(1f).testTag("tool_private_camera")
-            )
-            PrivacyToolMiniCard(
-                title = "Private Web",
-                subtitle = "Incognito",
-                icon = Icons.Default.Public,
-                tint = VColor.Audio,
-                onClick = { Haptics.tick(); onOpenBrowser() },
-                modifier = Modifier.weight(1f).testTag("tool_private_browser")
-            )
-        }
-    }
-}
-
-@Composable
-fun PrivacyToolMiniCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    tint: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    GlassPanel(
-        radius = Dimens.RadiusCard,
-        modifier = modifier.pressable(onClick = onClick)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(CircleShape)
-                    .background(tint.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = title, tint = tint, modifier = Modifier.size(20.dp))
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = VColor.TextPrimary,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = VColor.TextSecondary,
-                maxLines = 1
-            )
-        }
-    }
-}
-
-@Composable
-fun FeatureCoachCard(
-    title: String,
-    description: String,
-    onDismiss: () -> Unit
-) {
-    GlassPanel(
-        radius = Dimens.RadiusCard,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(Dimens.Border, VColor.AccentB.copy(alpha = 0.45f), RoundedCornerShape(Dimens.RadiusCard))
-            .testTag("feature_coach_card")
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Default.TipsAndUpdates,
-                contentDescription = null,
-                tint = VColor.AccentB,
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
-            }
-            TextButton(onClick = onDismiss, modifier = Modifier.testTag("coach_tip_dismiss")) {
-                Text("Got it", color = VColor.AccentB)
             }
         }
     }

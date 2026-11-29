@@ -24,12 +24,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,75 +36,56 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.ExoPlayer
-import com.example.data.db.VaultDatabase
 import com.example.data.model.MediaBookmarkEntity
 import com.example.data.model.VaultMediaItem
-import com.example.data.prefs.MiniAppStateStore
-import com.example.security.PinSecurityManager
 import com.example.ui.components.AudioWaveformCanvas
 import com.example.ui.components.LocalTransientMessenger
 import com.example.ui.player.AbLoopControlPill
+import com.example.ui.player.AudioPlaybackController
 import com.example.ui.player.AudioPlaybackErrorCard
 import com.example.ui.player.AudioPlayerModalsHost
 import com.example.ui.player.AudioPlayerTopBar
 import com.example.ui.player.AudioQuickControlsBar
 import com.example.ui.player.AudioTransportRow
 import com.example.ui.player.AudioVinylArtwork
-import com.example.ui.player.HeadphoneGuard
-import com.example.ui.player.LoopController
-import com.example.ui.player.LoopMode
-import com.example.ui.player.PlayerEqualizerManager
 import com.example.ui.player.PlayerSeekBar
-import com.example.ui.player.SleepTimerManager
-import com.example.ui.player.createVaultAudioPlayer
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAmbientBackground
 import com.example.ui.util.formatDuration
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
 @Composable
 fun AudioPlayerScreen(
+    controller: AudioPlaybackController,
     mediaList: List<VaultMediaItem>,
     initialMediaId: Long,
     observeBookmarks: ((Long) -> Flow<List<MediaBookmarkEntity>>)? = null,
     onAddBookmark: ((Long, Long, String) -> Unit)? = null,
     onDeleteBookmark: ((Long) -> Unit)? = null,
-    onSavePlaybackState: ((Long, Long, Long, Float, Int) -> Unit)? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
-    val scope = rememberCoroutineScope()
     val messenger = LocalTransientMessenger.current
-    val miniAppStore = remember(context) { MiniAppStateStore(context) }
-    val securityManager = remember(context) { PinSecurityManager(context) }
-    val memoryDao = remember(context) { VaultDatabase.getInstance(context).playbackMemoryDao() }
+    val state by controller.state.collectAsState()
 
-    var queueList by remember(mediaList, initialMediaId) {
-        val byId = mediaList.associateBy { it.id }
-        val savedIds = miniAppStore.getAudioQueueIds()
-        val ordered = if (savedIds.isNotEmpty()) {
-            val restored = savedIds.mapNotNull { byId[it] }
-            val remaining = mediaList.filter { item -> restored.none { it.id == item.id } }
-            val combined = (restored + remaining).ifEmpty { mediaList }
-            if (combined.any { it.id == initialMediaId }) combined else mediaList
-        } else mediaList
-        mutableStateOf(ordered)
+    LaunchedEffect(initialMediaId, mediaList) {
+        controller.playFromQueue(mediaList, initialMediaId)
     }
 
-    var currentIndex by remember(initialMediaId) {
-        val idx = queueList.indexOfFirst { it.id == initialMediaId }
-        mutableIntStateOf(if (idx >= 0) idx else 0)
+    DisposableEffect(Unit) {
+        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose {
+            activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            controller.persistCurrentState()
+        }
     }
-    val currentItem = queueList.getOrNull(currentIndex)
+
+    val currentItem = state.activeItem
     val bookmarksFlow = remember(currentItem?.id, observeBookmarks) {
         val id = currentItem?.id
         if (id != null && observeBookmarks != null) observeBookmarks(id) else flowOf(emptyList())
@@ -120,142 +97,6 @@ fun AudioPlayerScreen(
     var showEqualizerSheet by remember { mutableStateOf(false) }
     var showBookmarksSheet by remember { mutableStateOf(false) }
 
-    fun updateQueue(newQueue: List<VaultMediaItem>, activeId: Long? = currentItem?.id) {
-        queueList = newQueue
-        miniAppStore.saveAudioQueueIds(newQueue.map { it.id })
-        currentIndex = if (activeId != null) newQueue.indexOfFirst { it.id == activeId }.coerceAtLeast(0)
-        else currentIndex.coerceIn(0, (newQueue.size - 1).coerceAtLeast(0))
-    }
-
-    var exoPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
-    var loopController by remember { mutableStateOf<LoopController?>(null) }
-    val eqManager = remember { PlayerEqualizerManager() }
-    var eqUiState by remember { mutableStateOf(eqManager.currentState) }
-
-    var isPlaying by remember { mutableStateOf(false) }
-    var currentPosition by remember { mutableLongStateOf(0L) }
-    var totalDuration by remember { mutableLongStateOf(0L) }
-    var bufferedPosition by remember { mutableLongStateOf(0L) }
-    var repeatMode by remember {
-        mutableIntStateOf(
-            when (securityManager.defaultLoopMode) {
-                1 -> Player.REPEAT_MODE_ONE
-                2 -> Player.REPEAT_MODE_ALL
-                else -> Player.REPEAT_MODE_OFF
-            }
-        )
-    }
-    var abLoopEnabled by remember { mutableStateOf(false) }
-    var loopA by remember { mutableLongStateOf(-1L) }
-    var loopB by remember { mutableLongStateOf(-1L) }
-    var isShuffle by remember { mutableStateOf(false) }
-    var playbackSpeed by remember { mutableFloatStateOf(1.0f) }
-    var playbackError by remember { mutableStateOf<String?>(null) }
-
-    val sleepTimer = remember(scope) { SleepTimerManager(scope) }
-    val sleepTimerActive by sleepTimer.isActive.collectAsState()
-    val sleepTimerRemainingSeconds by sleepTimer.remainingSeconds.collectAsState()
-
-    fun persistTrackState() {
-        val item = currentItem ?: return
-        val pos = exoPlayer?.currentPosition ?: currentPosition
-        val dur = exoPlayer?.duration?.coerceAtLeast(0L) ?: totalDuration
-        onSavePlaybackState?.invoke(item.id, pos, dur, playbackSpeed, repeatMode)
-    }
-
-    fun startSleepTimer(minutes: Int) {
-        if (minutes <= 0) {
-            sleepTimer.cancel(exoPlayer)
-            messenger.show("Sleep timer cancelled")
-        } else {
-            sleepTimer.start(minutes, exoPlayer) { messenger.show("Sleep timer finished: playback paused") }
-            messenger.show("Sleep timer set for $minutes minutes")
-        }
-    }
-
-    fun prepareAudioPlayer() {
-        val item = currentItem ?: return
-        playbackError = null
-        abLoopEnabled = false
-        loopA = -1L
-        loopB = -1L
-        exoPlayer?.release()
-        eqManager.release()
-
-        val player = createVaultAudioPlayer(
-            context = context,
-            item = item,
-            repeatMode = repeatMode,
-            isShuffle = isShuffle,
-            loopControllerOut = { loopController = it },
-            onReady = { readyPlayer, duration ->
-                totalDuration = duration
-                playbackError = null
-                eqManager.attachToSession(readyPlayer.audioSessionId)
-                eqUiState = eqManager.currentState
-            },
-            onEnded = {
-                if (!abLoopEnabled && repeatMode != Player.REPEAT_MODE_ONE && currentIndex < queueList.lastIndex) {
-                    currentIndex++
-                }
-            },
-            onIsPlayingChanged = { playing, _, _ ->
-                isPlaying = playing
-                if (!playing) persistTrackState()
-            },
-            onError = { err ->
-                playbackError = err
-                isPlaying = false
-            }
-        )
-        exoPlayer = player
-
-        scope.launch {
-            val saved = memoryDao.get(item.id)
-            if (saved != null && saved.speed in 0.25f..3.0f) {
-                playbackSpeed = saved.speed
-            }
-            player.setPlaybackSpeed(playbackSpeed)
-            player.playWhenReady = true
-        }
-    }
-
-    LaunchedEffect(currentItem?.id) {
-        if (currentItem != null) prepareAudioPlayer()
-    }
-
-    DisposableEffect(Unit) {
-        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val headphoneGuard = HeadphoneGuard(
-            ctx = context,
-            playerProvider = { exoPlayer },
-            messenger = messenger,
-            enabled = { securityManager.isStopOnHeadphoneDisconnectEnabled },
-            onResetBoost = { eqUiState = eqManager.disableBoostOnDisconnect() }
-        ).also { it.start() }
-
-        onDispose {
-            headphoneGuard.stop()
-            activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            persistTrackState()
-            sleepTimer.cancel(exoPlayer)
-            eqManager.release()
-            exoPlayer?.release()
-        }
-    }
-
-    LaunchedEffect(isPlaying, abLoopEnabled) {
-        while (isActive) {
-            exoPlayer?.let { player ->
-                currentPosition = player.currentPosition
-                totalDuration = player.duration.coerceAtLeast(0L)
-                bufferedPosition = player.bufferedPosition
-                loopController?.onTick(currentPosition)
-            }
-            delay(if (abLoopEnabled) 250 else 500)
-        }
-    }
-
     BackHandler {
         when {
             showBookmarksSheet -> showBookmarksSheet = false
@@ -263,7 +104,7 @@ fun AudioPlayerScreen(
             showQueueSheet -> showQueueSheet = false
             showSleepTimerDialog -> showSleepTimerDialog = false
             else -> {
-                persistTrackState()
+                controller.persistCurrentState()
                 onBack()
             }
         }
@@ -277,33 +118,22 @@ fun AudioPlayerScreen(
                 .padding(horizontal = 24.dp)
         ) {
             AudioPlayerTopBar(
-                sleepTimerActive = sleepTimerActive,
-                sleepTimerFormatted = sleepTimer.formatRemainingTime(),
+                sleepTimerActive = state.sleepTimerActive,
+                sleepTimerFormatted = controller.formatSleepRemaining(),
                 hasBookmarks = bookmarks.isNotEmpty(),
-                eqUiState = eqUiState,
-                abLoopEnabled = abLoopEnabled,
-                onBack = { persistTrackState(); onBack() },
+                eqUiState = state.eqUiState,
+                abLoopEnabled = state.abLoopEnabled,
+                onBack = { controller.persistCurrentState(); onBack() },
                 onOpenBookmarks = { showBookmarksSheet = true },
                 onOpenQueue = { showQueueSheet = true },
                 onOpenSleepTimer = { showSleepTimerDialog = true },
                 onOpenEqualizer = { showEqualizerSheet = true },
-                onToggleVolumeBoost = {
-                    exoPlayer?.let { eqManager.attachToSession(it.audioSessionId) }
-                    eqUiState = eqManager.setLoudnessBoost(!eqUiState.loudnessBoostEnabled)
-                },
-                onToggleAbLoop = {
-                    abLoopEnabled = !abLoopEnabled
-                    if (abLoopEnabled) {
-                        loopController?.mode = LoopMode.AB
-                    } else {
-                        loopA = -1L; loopB = -1L
-                        loopController?.a = -1L; loopController?.b = -1L; loopController?.mode = LoopMode.OFF
-                    }
-                }
+                onToggleVolumeBoost = { controller.setLoudnessBoost(!state.eqUiState.loudnessBoostEnabled) },
+                onToggleAbLoop = { controller.toggleAbLoop() }
             )
 
             Spacer(Modifier.weight(0.3f))
-            AudioVinylArtwork(isPlaying = isPlaying, modifier = Modifier.align(Alignment.CenterHorizontally))
+            AudioVinylArtwork(isPlaying = state.isPlaying, modifier = Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(22.dp))
 
             Text(
@@ -318,11 +148,11 @@ fun AudioPlayerScreen(
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "${currentItem?.folderName ?: "Vault Audio"} • Track ${currentIndex + 1}/${queueList.size.coerceAtLeast(1)}",
+                    text = "${currentItem?.folderName ?: "Vault Audio"} • Track ${state.currentIndex + 1}/${state.queue.size.coerceAtLeast(1)}",
                     color = VColor.TextSecondary,
                     style = MaterialTheme.typography.bodyMedium
                 )
-                if (eqUiState.loudnessBoostEnabled) {
+                if (state.eqUiState.loudnessBoostEnabled) {
                     Spacer(Modifier.width(8.dp))
                     GlassPanel(radius = 8.dp) {
                         Text("+12dB Boost", color = VColor.AccentB, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
@@ -332,110 +162,86 @@ fun AudioPlayerScreen(
 
             Spacer(Modifier.height(14.dp))
 
-            val currentPlaybackError = playbackError
+            val currentPlaybackError = state.errorMessage
             if (currentPlaybackError != null) {
                 AudioPlaybackErrorCard(
                     errorMessage = currentPlaybackError,
-                    onRetry = { prepareAudioPlayer() }
+                    onRetry = { controller.retryCurrent() }
                 )
             } else {
-                AudioWaveformCanvas(isPlaying = isPlaying, barCount = 38, height = 54.dp, modifier = Modifier.padding(horizontal = 4.dp))
+                AudioWaveformCanvas(isPlaying = state.isPlaying, barCount = 38, height = 54.dp, modifier = Modifier.padding(horizontal = 4.dp))
             }
 
-            if (abLoopEnabled) {
+            if (state.abLoopEnabled) {
                 Spacer(Modifier.height(8.dp))
                 AbLoopControlPill(
-                    aMs = loopA,
-                    bMs = loopB,
-                    onSetA = {
-                        loopA = currentPosition
-                        loopController?.a = currentPosition
-                        if (loopB <= loopA) { loopB = -1L; loopController?.b = -1L }
-                    },
-                    onSetB = {
-                        if (loopA < 0L) { loopA = 0L; loopController?.a = 0L }
-                        if (currentPosition > loopA) { loopB = currentPosition; loopController?.b = currentPosition }
-                    },
-                    onClear = {
-                        abLoopEnabled = false; loopA = -1L; loopB = -1L
-                        loopController?.a = -1L; loopController?.b = -1L; loopController?.mode = LoopMode.OFF
-                    },
+                    aMs = state.loopA,
+                    bMs = state.loopB,
+                    onSetA = { controller.setLoopA() },
+                    onSetB = { controller.setLoopB() },
+                    onClear = { controller.clearAbLoop() },
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
             }
 
             Spacer(Modifier.height(10.dp))
             PlayerSeekBar(
-                positionMs = currentPosition,
-                durationMs = totalDuration,
-                bufferedMs = bufferedPosition,
-                a = loopA,
-                b = loopB,
+                positionMs = state.positionMs,
+                durationMs = state.durationMs,
+                bufferedMs = state.bufferedMs,
+                a = state.loopA,
+                b = state.loopB,
                 bookmarks = bookmarks.map { it.positionMs },
-                onSeekEnd = { exoPlayer?.seekTo(it) }
+                onSeekEnd = { controller.seekTo(it) }
             )
 
             val mono = LocalMonoFontFamily.current
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(formatDuration(currentPosition), color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall.copy(fontFamily = mono, fontFeatureSettings = "tnum"))
-                Text(formatDuration(totalDuration), color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall.copy(fontFamily = mono, fontFeatureSettings = "tnum"))
+                Text(formatDuration(state.positionMs), color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall.copy(fontFamily = mono, fontFeatureSettings = "tnum"))
+                Text(formatDuration(state.durationMs), color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall.copy(fontFamily = mono, fontFeatureSettings = "tnum"))
             }
 
             Spacer(Modifier.height(12.dp))
             AudioQuickControlsBar(
-                playbackSpeed = playbackSpeed,
-                eqUiState = eqUiState,
+                playbackSpeed = state.playbackSpeed,
+                eqUiState = state.eqUiState,
                 bookmarkCount = bookmarks.size,
-                abLoopEnabled = abLoopEnabled,
-                sleepTimerActive = sleepTimerActive,
-                sleepTimerFormatted = sleepTimer.formatRemainingTime(),
+                abLoopEnabled = state.abLoopEnabled,
+                sleepTimerActive = state.sleepTimerActive,
+                sleepTimerFormatted = controller.formatSleepRemaining(),
                 onCycleSpeed = {
-                    val next = when (playbackSpeed) { 1.0f -> 1.25f; 1.25f -> 1.5f; 1.5f -> 0.75f; else -> 1.0f }
-                    playbackSpeed = next
-                    exoPlayer?.setPlaybackSpeed(next)
-                    persistTrackState()
+                    val next = controller.cycleSpeed()
                     messenger.show("Playback speed ${next}×")
                 },
                 onOpenEqualizer = { showEqualizerSheet = true },
                 onOpenBookmarks = { showBookmarksSheet = true },
-                onToggleAbLoop = {
-                    abLoopEnabled = !abLoopEnabled
-                    if (abLoopEnabled) loopController?.mode = LoopMode.AB
-                    else {
-                        loopA = -1L; loopB = -1L
-                        loopController?.a = -1L; loopController?.b = -1L; loopController?.mode = LoopMode.OFF
-                    }
-                },
+                onToggleAbLoop = { controller.toggleAbLoop() },
                 onOpenSleepTimer = { showSleepTimerDialog = true }
             )
 
             Spacer(Modifier.height(16.dp))
             AudioTransportRow(
-                isPlaying = isPlaying,
-                isShuffle = isShuffle,
-                repeatMode = repeatMode,
-                canPrevious = currentIndex > 0,
-                canNext = currentIndex < queueList.lastIndex,
+                isPlaying = state.isPlaying,
+                isShuffle = state.isShuffle,
+                repeatMode = state.repeatMode,
+                canPrevious = state.currentIndex > 0,
+                canNext = state.currentIndex < state.queue.lastIndex,
                 onToggleShuffle = {
-                    isShuffle = !isShuffle
-                    exoPlayer?.shuffleModeEnabled = isShuffle
-                    messenger.show(if (isShuffle) "Shuffle ON" else "Shuffle OFF")
+                    val next = controller.toggleShuffle()
+                    messenger.show(if (next) "Shuffle ON" else "Shuffle OFF")
                 },
-                onPrevious = { if (currentIndex > 0) { persistTrackState(); currentIndex-- } },
-                onTogglePlayPause = {
-                    val player = exoPlayer ?: return@AudioTransportRow
-                    if (player.isPlaying) player.pause() else player.play()
-                },
-                onNext = { if (currentIndex < queueList.lastIndex) { persistTrackState(); currentIndex++ } },
+                onPrevious = { controller.playPrevious() },
+                onTogglePlayPause = { controller.togglePlayPause() },
+                onNext = { controller.playNext() },
                 onCycleRepeat = {
-                    val nextRepeat = when (repeatMode) {
-                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
-                        Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL
-                        else -> Player.REPEAT_MODE_OFF
-                    }
-                    repeatMode = nextRepeat
-                    exoPlayer?.repeatMode = nextRepeat
-                    messenger.show(when (nextRepeat) { Player.REPEAT_MODE_ONE -> "Repeat: Track"; Player.REPEAT_MODE_ALL -> "Repeat: All"; else -> "Repeat: Off" })
+                    val nextRepeat = controller.cycleRepeatMode()
+                    messenger.show(
+                        when (nextRepeat) {
+                            Player.REPEAT_MODE_ONE -> "Repeat: Track"
+                            Player.REPEAT_MODE_ALL -> "Repeat: All"
+                            else -> "Repeat: Off"
+                        }
+                    )
                 }
             )
             Spacer(Modifier.height(24.dp))
@@ -444,38 +250,29 @@ fun AudioPlayerScreen(
 
     AudioPlayerModalsHost(
         currentItem = currentItem,
-        currentPosition = currentPosition,
-        queueList = queueList,
-        currentIndex = currentIndex,
+        currentPosition = state.positionMs,
+        queueList = state.queue,
+        currentIndex = state.currentIndex,
         showQueueSheet = showQueueSheet,
-        onResetOrder = { updateQueue(mediaList, currentItem?.id) },
-        onSelectQueueIndex = { persistTrackState(); currentIndex = it },
-        onUpdateQueue = { list, activeId -> updateQueue(list, activeId) },
+        onResetOrder = { controller.updateQueue(mediaList, currentItem?.id) },
+        onSelectQueueIndex = { controller.selectQueueIndex(it) },
+        onUpdateQueue = { list, activeId -> controller.updateQueue(list, activeId) },
         onDismissQueue = { showQueueSheet = false },
         showSleepTimerDialog = showSleepTimerDialog,
-        sleepTimerActive = sleepTimerActive,
-        sleepTimerRemainingSeconds = sleepTimerRemainingSeconds.toLong(),
-        onSelectSleepMinutes = { startSleepTimer(it) },
+        sleepTimerActive = state.sleepTimerActive,
+        sleepTimerRemainingSeconds = state.sleepTimerRemainingSeconds.toLong(),
+        onSelectSleepMinutes = { controller.setSleepTimerMinutes(it) },
         onDismissSleepTimer = { showSleepTimerDialog = false },
         showEqualizerSheet = showEqualizerSheet,
-        eqUiState = eqUiState,
-        onSelectEqPreset = { preset ->
-            exoPlayer?.let { eqManager.attachToSession(it.audioSessionId) }
-            eqUiState = eqManager.selectPreset(preset)
-        },
-        onEqBandChange = { idx, value ->
-            exoPlayer?.let { eqManager.attachToSession(it.audioSessionId) }
-            eqUiState = eqManager.setBandLevel(idx, value)
-        },
-        onToggleLoudnessBoost = { enable ->
-            exoPlayer?.let { eqManager.attachToSession(it.audioSessionId) }
-            eqUiState = eqManager.setLoudnessBoost(enable)
-        },
+        eqUiState = state.eqUiState,
+        onSelectEqPreset = { controller.selectEqPreset(it) },
+        onEqBandChange = { idx, value -> controller.setEqBandLevel(idx, value) },
+        onToggleLoudnessBoost = { enable -> controller.setLoudnessBoost(enable) },
         onDismissEqualizer = { showEqualizerSheet = false },
         showBookmarksSheet = showBookmarksSheet,
         bookmarks = bookmarks,
         onAddBookmark = { pos, label -> currentItem?.let { onAddBookmark?.invoke(it.id, pos, label) } },
-        onSeekToBookmark = { target -> exoPlayer?.seekTo(target); currentPosition = target },
+        onSeekToBookmark = { target -> controller.seekTo(target) },
         onDeleteBookmark = { id -> onDeleteBookmark?.invoke(id) },
         onDismissBookmarks = { showBookmarksSheet = false }
     )

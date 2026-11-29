@@ -62,6 +62,7 @@ class VaultMaintenanceJobService : JobService() {
 
                 val prunedThumbs = ThumbnailGenerator(ctx).enforceDiskCacheCap()
                 security.lastMaintenanceTimestamp = System.currentTimeMillis()
+                checkAndNotifyBackupDue(ctx, security)
                 DiagLog.i(
                     "maintenance",
                     "Background maintenance complete: purgedTrash=${expired.size}, prunedThumbs=$prunedThumbs"
@@ -78,6 +79,47 @@ class VaultMaintenanceJobService : JobService() {
     override fun onStopJob(params: JobParameters?): Boolean {
         jobScope?.cancel()
         return true
+    }
+
+    private fun checkAndNotifyBackupDue(context: Context, security: PinSecurityManager) {
+        if (!security.isBackupReminderNotificationsEnabled) return
+        val intervalDays = security.backupReminderIntervalDays
+        if (!com.example.security.BackupReminderPolicy.isBackupOverdue(security.lastBackupTimestampMs, intervalDays)) return
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.POST_NOTIFICATIONS
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!granted) return
+        }
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager ?: return
+        val channelId = "vault_backup_reminders"
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val channel = android.app.NotificationChannel(
+                channelId,
+                "Maintenance Reminders",
+                android.app.NotificationManager.IMPORTANCE_LOW
+            )
+            nm.createNotificationChannel(channel)
+        }
+        val intent = android.content.Intent(context, com.example.MainActivity::class.java).apply {
+            flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pending = android.app.PendingIntent.getActivity(
+            context,
+            44020,
+            intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = androidx.core.app.NotificationCompat.Builder(context, channelId)
+            .setSmallIcon(com.example.R.mipmap.ic_launcher)
+            .setContentTitle("Configuration backup due")
+            .setContentText(com.example.security.BackupReminderPolicy.reminderSummary(security.lastBackupTimestampMs, intervalDays))
+            .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PRIVATE)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+        nm.notify(44020, notification)
     }
 }
 

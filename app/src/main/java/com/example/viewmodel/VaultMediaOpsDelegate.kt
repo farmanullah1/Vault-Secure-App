@@ -30,8 +30,7 @@ class VaultMediaOpsDelegate(
     private val selectedItemIds: MutableStateFlow<Set<Long>>,
     private val hasNoMedia: MutableStateFlow<Boolean>,
     private val importProgress: MutableStateFlow<ImportProgress?>,
-    private val activeAudioItem: MutableStateFlow<VaultMediaItem?>,
-    private val isAudioPlaying: MutableStateFlow<Boolean>,
+    private val onItemDeleted: (Long) -> Unit = {},
     private val reportError: (title: String, message: String, category: ErrorCategory, showHealth: Boolean, retry: (() -> Unit)?) -> Unit
 ) {
     fun savePlaybackPosition(mediaId: Long, positionMs: Long, durationMs: Long) {
@@ -74,6 +73,7 @@ class VaultMediaOpsDelegate(
             try {
                 val itemsToDelete = allMedia.filter { idsToDelete.contains(it.id) }
                 repository.moveToTrashBatch(itemsToDelete)
+                itemsToDelete.forEach { onItemDeleted(it.id) }
                 selectedItemIds.value = emptySet()
             } catch (e: Exception) {
                 reportError(
@@ -158,6 +158,33 @@ class VaultMediaOpsDelegate(
                     ErrorCategory.STORAGE,
                     false
                 ) { batchFavoriteSelected(isFav) }
+            }
+        }
+    }
+
+    fun batchExportSelected(allMedia: List<VaultMediaItem>, destinationTreeUri: Uri) {
+        val ids = selectedItemIds.value
+        val targets = allMedia.filter { ids.contains(it.id) }
+        if (targets.isEmpty()) return
+        scope.launch {
+            var exported = 0
+            try {
+                for (item in targets) {
+                    if (repository.restoreOrExportMedia(item, destinationTreeUri, deleteFromVault = false)) {
+                        exported++
+                    }
+                }
+                selectedItemIds.value = emptySet()
+                messenger.show("Exported $exported of ${targets.size} item(s)")
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                reportError(
+                    "Batch export failed",
+                    e.message ?: "Could not export selected items.",
+                    ErrorCategory.STORAGE,
+                    true
+                ) { batchExportSelected(allMedia, destinationTreeUri) }
             }
         }
     }
@@ -315,10 +342,7 @@ class VaultMediaOpsDelegate(
         scope.launch {
             try {
                 repository.moveToTrash(item)
-                if (activeAudioItem.value?.id == item.id) {
-                    activeAudioItem.value = null
-                    isAudioPlaying.value = false
-                }
+                onItemDeleted(item.id)
             } catch (e: Exception) {
                 reportError(
                     "Could not move to Trash",

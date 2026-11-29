@@ -12,8 +12,6 @@ import com.example.security.MasterVaultCipher
 import com.example.security.VaultBlobUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.ByteArrayInputStream
@@ -36,75 +34,6 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
-enum class BackupFormat {
-    V1_LEGACY_GZIP,
-    V2_ENCRYPTED_METADATA,
-    V3_PORTABLE_VAULTPACK
-}
-
-data class BackupWalletRecord(
-    val title: String,
-    val category: String,
-    val usernameOrHint: String,
-    val primarySecret: String,
-    val secondarySecret: String,
-    val expiryOrMeta: String,
-    val websiteOrIssuer: String,
-    val notes: String,
-    val totpSecret: String,
-    val isFavorite: Boolean
-)
-
-data class BackupBookmarkRecord(
-    val title: String,
-    val url: String
-)
-
-data class BackupMediaRecord(
-    val archiveEntryPath: String,
-    val fileName: String,
-    val mimeType: String,
-    val mediaType: String,
-    val fileSizeBytes: Long,
-    val durationMs: Long,
-    val dateAdded: Long,
-    val width: Int,
-    val height: Int,
-    val isFavorite: Boolean,
-    val folderName: String,
-    val tagsCsv: String,
-    val originalDirectory: String,
-    val notePlaintext: String = ""
-)
-
-data class BackupData(
-    val version: Int = 2,
-    val createdAt: Long = System.currentTimeMillis(),
-    val favorites: List<String> = emptyList(),
-    val folders: List<String> = emptyList(),
-    val playbackPositions: List<PlaybackPositionRecord> = emptyList(),
-    val settings: Map<String, Any> = emptyMap(),
-    val walletRecords: List<BackupWalletRecord> = emptyList(),
-    val browserBookmarks: List<BackupBookmarkRecord> = emptyList(),
-    val mediaRecords: List<BackupMediaRecord> = emptyList(),
-    val miniAppStateJson: String? = null
-)
-
-data class PlaybackPositionRecord(
-    val id: Long,
-    val positionMs: Long,
-    val durationMs: Long
-)
-
-data class ImportSummary(
-    val favoriteCount: Int,
-    val folderCount: Int,
-    val playbackRecordCount: Int,
-    val settingsCount: Int,
-    val walletCount: Int = 0,
-    val bookmarkCount: Int = 0,
-    val mediaCount: Int = 0
-)
 
 /**
  * BackupManager supporting:
@@ -127,9 +56,9 @@ class BackupManager(
     private val resolver: ContentResolver?
 ) {
     companion object {
-        private val MAGIC_V2 = byteArrayOf(0x56, 0x42, 0x4B, 0x32) // "VBK2"
-        private val MAGIC_V3 = byteArrayOf(0x56, 0x42, 0x4B, 0x33) // "VBK3"
-        private const val HEADER_BYTES = 36
+        internal val MAGIC_V2 = byteArrayOf(0x56, 0x42, 0x4B, 0x32) // "VBK2"
+        internal val MAGIC_V3 = byteArrayOf(0x56, 0x42, 0x4B, 0x33) // "VBK3"
+        internal const val HEADER_BYTES = 36
         private const val V3_FIXED_HEADER_BYTES = 40
         private const val SALT_LEN = 16
         private const val IV_LEN = 12
@@ -546,207 +475,7 @@ class BackupManager(
 
     suspend fun importBackup(src: Uri): Outcome<BackupData> = importEncryptedBackup(src, null)
 
-    fun serializeBackupData(data: BackupData): String {
-        val root = JSONObject().apply {
-            put("version", data.version)
-            put("createdAt", data.createdAt)
+    fun serializeBackupData(data: BackupData): String = BackupJsonSerializer.serialize(data)
 
-            put("favorites", JSONArray().apply { data.favorites.forEach { put(it) } })
-            put("folders", JSONArray().apply { data.folders.forEach { put(it) } })
-
-            put("playbackPositions", JSONArray().apply {
-                data.playbackPositions.forEach { pos ->
-                    put(JSONObject().apply {
-                        put("id", pos.id)
-                        put("pos", pos.positionMs)
-                        put("dur", pos.durationMs)
-                    })
-                }
-            })
-
-            put("settings", JSONObject().apply {
-                data.settings.forEach { (k, v) ->
-                    val lower = k.lowercase()
-                    if (!lower.contains("pin") && !lower.contains("hash") && !lower.contains("salt") && !lower.contains("secret")) {
-                        put(k, v)
-                    }
-                }
-            })
-
-            if (data.walletRecords.isNotEmpty()) {
-                put("walletRecords", JSONArray().apply {
-                    data.walletRecords.forEach { w ->
-                        put(JSONObject().apply {
-                            put("title", w.title)
-                            put("category", w.category)
-                            put("usernameOrHint", w.usernameOrHint)
-                            put("primarySecret", w.primarySecret)
-                            put("secondarySecret", w.secondarySecret)
-                            put("expiryOrMeta", w.expiryOrMeta)
-                            put("websiteOrIssuer", w.websiteOrIssuer)
-                            put("notes", w.notes)
-                            put("totpSecret", w.totpSecret)
-                            put("isFavorite", w.isFavorite)
-                        })
-                    }
-                })
-            }
-
-            if (data.browserBookmarks.isNotEmpty()) {
-                put("browserBookmarks", JSONArray().apply {
-                    data.browserBookmarks.forEach { b ->
-                        put(JSONObject().apply {
-                            put("title", b.title)
-                            put("url", b.url)
-                        })
-                    }
-                })
-            }
-
-            if (data.mediaRecords.isNotEmpty()) {
-                put("mediaRecords", JSONArray().apply {
-                    data.mediaRecords.forEach { m ->
-                        put(JSONObject().apply {
-                            put("archiveEntryPath", m.archiveEntryPath)
-                            put("fileName", m.fileName)
-                            put("mimeType", m.mimeType)
-                            put("mediaType", m.mediaType)
-                            put("fileSizeBytes", m.fileSizeBytes)
-                            put("durationMs", m.durationMs)
-                            put("dateAdded", m.dateAdded)
-                            put("width", m.width)
-                            put("height", m.height)
-                            put("isFavorite", m.isFavorite)
-                            put("folderName", m.folderName)
-                            put("tagsCsv", m.tagsCsv)
-                            put("originalDirectory", m.originalDirectory)
-                            if (m.notePlaintext.isNotEmpty()) put("notePlaintext", m.notePlaintext)
-                        })
-                    }
-                })
-            }
-
-            if (!data.miniAppStateJson.isNullOrBlank()) {
-                put("miniAppStateJson", data.miniAppStateJson)
-            }
-        }
-        return root.toString()
-    }
-
-    fun deserializeBackupData(jsonString: String): BackupData {
-        val root = JSONObject(jsonString)
-        val version = root.optInt("version", 1)
-        require(version in 1..3) { "Unsupported backup version: $version" }
-        val createdAt = root.optLong("createdAt", System.currentTimeMillis())
-
-        val favorites = mutableListOf<String>()
-        root.optJSONArray("favorites")?.let { arr ->
-            for (i in 0 until arr.length()) favorites.add(arr.getString(i))
-        }
-
-        val folders = mutableListOf<String>()
-        root.optJSONArray("folders")?.let { arr ->
-            for (i in 0 until arr.length()) folders.add(arr.getString(i))
-        }
-
-        val playbackPositions = mutableListOf<PlaybackPositionRecord>()
-        root.optJSONArray("playbackPositions")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val item = arr.getJSONObject(i)
-                playbackPositions.add(
-                    PlaybackPositionRecord(
-                        id = item.getLong("id"),
-                        positionMs = item.getLong("pos"),
-                        durationMs = item.optLong("dur", 0L)
-                    )
-                )
-            }
-        }
-
-        val settings = mutableMapOf<String, Any>()
-        root.optJSONObject("settings")?.let { settingsObj ->
-            val keys = settingsObj.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                val lower = k.lowercase()
-                if (!lower.contains("pin") && !lower.contains("hash") && !lower.contains("salt") && !lower.contains("secret")) {
-                    settings[k] = settingsObj.get(k)
-                }
-            }
-        }
-
-        val walletRecords = mutableListOf<BackupWalletRecord>()
-        root.optJSONArray("walletRecords")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                walletRecords.add(
-                    BackupWalletRecord(
-                        title = obj.optString("title", ""),
-                        category = obj.optString("category", "LOGIN"),
-                        usernameOrHint = obj.optString("usernameOrHint", ""),
-                        primarySecret = obj.optString("primarySecret", ""),
-                        secondarySecret = obj.optString("secondarySecret", ""),
-                        expiryOrMeta = obj.optString("expiryOrMeta", ""),
-                        websiteOrIssuer = obj.optString("websiteOrIssuer", ""),
-                        notes = obj.optString("notes", ""),
-                        totpSecret = obj.optString("totpSecret", ""),
-                        isFavorite = obj.optBoolean("isFavorite", false)
-                    )
-                )
-            }
-        }
-
-        val browserBookmarks = mutableListOf<BackupBookmarkRecord>()
-        root.optJSONArray("browserBookmarks")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                browserBookmarks.add(
-                    BackupBookmarkRecord(
-                        title = obj.optString("title", ""),
-                        url = obj.optString("url", "")
-                    )
-                )
-            }
-        }
-
-        val mediaRecords = mutableListOf<BackupMediaRecord>()
-        root.optJSONArray("mediaRecords")?.let { arr ->
-            for (i in 0 until arr.length()) {
-                val obj = arr.getJSONObject(i)
-                mediaRecords.add(
-                    BackupMediaRecord(
-                        archiveEntryPath = obj.optString("archiveEntryPath", ""),
-                        fileName = obj.optString("fileName", "restored_item"),
-                        mimeType = obj.optString("mimeType", "application/octet-stream"),
-                        mediaType = obj.optString("mediaType", "OTHER"),
-                        fileSizeBytes = obj.optLong("fileSizeBytes", 0L),
-                        durationMs = obj.optLong("durationMs", 0L),
-                        dateAdded = obj.optLong("dateAdded", System.currentTimeMillis()),
-                        width = obj.optInt("width", 0),
-                        height = obj.optInt("height", 0),
-                        isFavorite = obj.optBoolean("isFavorite", false),
-                        folderName = obj.optString("folderName", "Default"),
-                        tagsCsv = obj.optString("tagsCsv", ""),
-                        originalDirectory = obj.optString("originalDirectory", "Restored Backup"),
-                        notePlaintext = obj.optString("notePlaintext", "")
-                    )
-                )
-            }
-        }
-
-        val miniAppState = root.optString("miniAppStateJson", "").ifBlank { null }
-
-        return BackupData(
-            version = version,
-            createdAt = createdAt,
-            favorites = favorites,
-            folders = folders,
-            playbackPositions = playbackPositions,
-            settings = settings,
-            walletRecords = walletRecords,
-            browserBookmarks = browserBookmarks,
-            mediaRecords = mediaRecords,
-            miniAppStateJson = miniAppState
-        )
-    }
+    fun deserializeBackupData(jsonString: String): BackupData = BackupJsonSerializer.deserialize(jsonString)
 }

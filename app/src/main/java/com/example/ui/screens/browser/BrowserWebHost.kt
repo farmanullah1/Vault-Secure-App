@@ -101,20 +101,25 @@ object BrowserPageHelper {
 fun BrowserWebHost(
     initialUrl: String,
     adBlockEnabled: Boolean,
+    httpsOnlyEnabled: Boolean,
+    allowOnceHosts: Set<String>,
     isDarkPagesEnabled: Boolean,
     modifier: Modifier = Modifier,
     onWebViewReady: (WebView) -> Unit,
-    onBlockedTracker: () -> Unit,
+    onBlockedTracker: (hostOrUrl: String) -> Unit,
+    onHttpsUpgradeAttempted: (originalHttpUrl: String, upgradedHttpsUrl: String) -> Unit,
     onProgressChanged: (Int) -> Unit,
     onTitleChanged: (String) -> Unit,
     onPageFinished: (url: String?, title: String?, canGoBack: Boolean, canGoForward: Boolean) -> Unit,
-    onLoadError: (description: String) -> Unit,
-    onSslError: () -> Unit,
+    onLoadError: (failingUrl: String?, description: String) -> Unit,
+    onSslError: (failingUrl: String?) -> Unit,
     onInvalidDownloadScheme: () -> Unit,
     onDownloadRequest: (PendingBrowserDownload) -> Unit,
     onFindMatchesChanged: (activeOrdinal: Int, count: Int) -> Unit
 ) {
     val latestAdBlock by rememberUpdatedState(adBlockEnabled)
+    val latestHttpsOnly by rememberUpdatedState(httpsOnlyEnabled)
+    val latestAllowOnce by rememberUpdatedState(allowOnceHosts)
     val latestDarkPages by rememberUpdatedState(isDarkPagesEnabled)
 
     AndroidView(
@@ -138,6 +143,29 @@ fun BrowserWebHost(
                     }
                 }
                 webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(
+                        view: WebView?,
+                        request: WebResourceRequest?
+                    ): Boolean {
+                        if (request?.isForMainFrame != true) return false
+                        val target = request.url?.toString().orEmpty()
+                        val lower = target.lowercase()
+                        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
+                            return true
+                        }
+                        val (upgraded, didUpgrade) = BrowserAdBlocker.upgradeToHttpsIfNeeded(
+                            url = target,
+                            httpsOnlyEnabled = latestHttpsOnly,
+                            allowOnceHosts = latestAllowOnce
+                        )
+                        if (didUpgrade) {
+                            onHttpsUpgradeAttempted(target, upgraded)
+                            view?.loadUrl(upgraded)
+                            return true
+                        }
+                        return false
+                    }
+
                     override fun shouldInterceptRequest(
                         view: WebView?,
                         request: WebResourceRequest?
@@ -145,7 +173,8 @@ fun BrowserWebHost(
                         if (latestAdBlock) {
                             val reqUrl = request?.url?.toString()
                             if (!reqUrl.isNullOrBlank() && BrowserAdBlocker.shouldBlock(reqUrl)) {
-                                view?.post { onBlockedTracker() }
+                                val host = BrowserAdBlocker.extractHost(reqUrl) ?: reqUrl
+                                view?.post { onBlockedTracker(host) }
                                 return BrowserAdBlocker.emptyBlockedResponse()
                             }
                         }
@@ -172,7 +201,7 @@ fun BrowserWebHost(
                             DiagLog.w("PrivateBrowser", "Page load error code=$code")
                             val msg = error?.description?.toString()?.takeIf { it.isNotBlank() }
                                 ?: "Network connection unavailable or host unreachable."
-                            onLoadError(msg)
+                            onLoadError(request.url?.toString() ?: view?.url, msg)
                         }
                     }
 
@@ -184,7 +213,7 @@ fun BrowserWebHost(
                         handler?.cancel()
                         val code = error?.primaryError ?: -1
                         DiagLog.w("PrivateBrowser", "Blocked invalid SSL certificate code=$code")
-                        onSslError()
+                        onSslError(error?.url ?: view?.url)
                     }
                 }
                 webChromeClient = object : WebChromeClient() {

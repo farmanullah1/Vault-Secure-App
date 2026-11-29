@@ -88,6 +88,35 @@ object SensitiveClipboardManager {
         }
     }
 
+    fun cycleTimerPreset(context: Context? = appContext): Int {
+        val currentTotal = _totalClearSeconds.value
+        val nextPreset = when (currentTotal) {
+            30 -> 15
+            15 -> 5
+            else -> 30
+        }
+        setTimerSeconds(nextPreset, context)
+        return nextPreset
+    }
+
+    fun setTimerSeconds(seconds: Int, context: Context? = appContext) {
+        val secret = lastSensitiveText ?: return
+        val ctx = (context ?: appContext)?.applicationContext ?: return
+        val safeSec = seconds.coerceIn(1, 120)
+        clearJob?.cancel()
+        _totalClearSeconds.value = safeSec
+        _remainingClearSeconds.value = safeSec
+        clearJob = scope.launch {
+            var remaining = safeSec
+            while (remaining > 0) {
+                delay(1000L)
+                remaining--
+                _remainingClearSeconds.value = remaining
+            }
+            clearIfMatches(ctx, secret)
+        }
+    }
+
     fun clearNow(context: Context? = appContext) {
         clearJob?.cancel()
         clearJob = null

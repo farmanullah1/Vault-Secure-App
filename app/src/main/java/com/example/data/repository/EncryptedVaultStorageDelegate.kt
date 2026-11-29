@@ -11,18 +11,16 @@ import com.example.data.dao.MediaDao
 import com.example.data.model.MediaType
 import com.example.data.model.VaultMediaItem
 import com.example.security.ExifSanitizer
+import com.example.security.ExifSummary
 import com.example.security.MasterVaultCipher
 import com.example.security.VaultBlobUri
 import com.example.ui.thumbs.ThumbnailGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.io.InputStream
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -31,7 +29,8 @@ import kotlin.coroutines.coroutineContext
 data class BatchExifInspection(
     val totalPhotos: Int,
     val photosWithGps: Int,
-    val photosWithCameraTags: Int
+    val photosWithCameraTags: Int,
+    val sampleDetails: List<Pair<String, ExifSummary>> = emptyList()
 )
 
 data class BatchExifScrubResult(
@@ -315,30 +314,20 @@ class EncryptedVaultStorageDelegate(
         val photos = items.filter { it.mediaType == MediaType.PHOTO.name }
         var withGps = 0
         var withCamera = 0
+        val samples = mutableListOf<Pair<String, ExifSummary>>()
         for (photo in photos) {
-            val summary = if (VaultBlobUri.isVaultBlob(photo.uriString)) {
-                val bytes = openDecryptedByteArray(photo.uriString)
-                if (bytes != null) {
-                    runCatching {
-                        val exif = ExifInterface(ByteArrayInputStream(bytes))
-                        val latLong = FloatArray(2)
-                        val gps = exif.getLatLong(latLong)
-                        val hasCam = !exif.getAttribute(ExifInterface.TAG_MAKE).isNullOrBlank() ||
-                            !exif.getAttribute(ExifInterface.TAG_MODEL).isNullOrBlank()
-                        gps to hasCam
-                    }.getOrDefault(false to false)
-                } else (false to false)
-            } else {
-                val summary = ExifSanitizer.inspectExif(context, Uri.parse(photo.uriString))
-                summary.hasGps to (!summary.cameraMakeModel.isNullOrBlank())
+            val summary = ExifSanitizer.inspectVaultPhoto(context, photo.uriString)
+            if (summary.hasGps) withGps++
+            if (!summary.cameraMakeModel.isNullOrBlank()) withCamera++
+            if ((summary.hasGps || !summary.cameraMakeModel.isNullOrBlank() || !summary.dateTime.isNullOrBlank()) && samples.size < 4) {
+                samples.add(photo.fileName to summary)
             }
-            if (summary.first) withGps++
-            if (summary.second) withCamera++
         }
         BatchExifInspection(
             totalPhotos = photos.size,
             photosWithGps = withGps,
-            photosWithCameraTags = withCamera
+            photosWithCameraTags = withCamera,
+            sampleDetails = samples
         )
     }
 

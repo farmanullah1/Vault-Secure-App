@@ -40,13 +40,17 @@ import com.example.R
 import com.example.data.model.MediaType
 import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.VaultMediaItem
+import com.example.security.BackupReminderPolicy
 import com.example.security.PinSecurityManager
 import com.example.ui.components.StorageAnalyzerCard
+import com.example.ui.screens.vault.BackupOverduePill
 import com.example.ui.screens.vault.CategoryCard
 import com.example.ui.screens.vault.ContinueWatchingCarousel
+import com.example.ui.screens.vault.FavoritesQuickStrip
 import com.example.ui.screens.vault.FeatureCoachCard
 import com.example.ui.screens.vault.FirstRunChecklistCard
 import com.example.ui.screens.vault.HomeGreetingBanner
+import com.example.ui.screens.vault.PinnedAlbumsStrip
 import com.example.ui.screens.vault.QuickPrivacyToolsGrid
 import com.example.ui.screens.vault.RecentlyAddedCarousel
 import com.example.ui.screens.vault.VaultStorageHeroCard
@@ -75,6 +79,17 @@ fun HomeScreenContent(
     val isDecoy by viewModel.isDecoyActive.collectAsState()
     val storageBreakdown by viewModel.storageBreakdown.collectAsState()
     val autoLockSeconds by viewModel.autoLockSecondsFlow.collectAsState()
+    val typeCountsAndBytes by viewModel.typeCountsAndBytes.collectAsState()
+    val favoriteMediaWindow by viewModel.favoriteMediaWindow.collectAsState()
+    val recentMediaWindow by viewModel.recentMediaWindow.collectAsState()
+    val albumMetadata by viewModel.albumMetadata.collectAsState()
+    val unlockedAlbumFolders by viewModel.unlockedAlbumFolders.collectAsState()
+    val lastBackupTs by viewModel.lastBackupTimestampMs.collectAsState()
+    val backupIntervalDays by viewModel.backupReminderIntervalDays.collectAsState()
+    val showFavoritesOnly by viewModel.showFavoritesOnly.collectAsState()
+    val isBackupOverdue = remember(lastBackupTs, backupIntervalDays, isDecoy) {
+        !isDecoy && BackupReminderPolicy.isBackupOverdue(lastBackupTs, backupIntervalDays)
+    }
 
     val cycleAutoLock = {
         val order = listOf(
@@ -163,21 +178,33 @@ fun HomeScreenContent(
     val usedSpace = (totalSpace - availableSpace).coerceAtLeast(0L)
     val usedRatio = (usedSpace.toFloat() / totalSpace.coerceAtLeast(1L)).coerceIn(0f, 1f)
 
-    val photoCount = remember(allMedia) { allMedia.count { it.mediaType == MediaType.PHOTO.name } }
-    val videoCount = remember(allMedia) { allMedia.count { it.mediaType == MediaType.VIDEO.name } }
-    val audioCount = remember(allMedia) { allMedia.count { it.mediaType == MediaType.AUDIO.name } }
-    val docCount = remember(allMedia) {
-        allMedia.count { it.mediaType == MediaType.DOCUMENT.name || it.mediaType == MediaType.NOTE.name }
+    val statsByType = remember(typeCountsAndBytes) { typeCountsAndBytes.associateBy { it.mediaType } }
+    val photoCount = statsByType[MediaType.PHOTO.name]?.itemCount ?: remember(allMedia) { allMedia.count { it.mediaType == MediaType.PHOTO.name } }
+    val videoCount = statsByType[MediaType.VIDEO.name]?.itemCount ?: remember(allMedia) { allMedia.count { it.mediaType == MediaType.VIDEO.name } }
+    val audioCount = statsByType[MediaType.AUDIO.name]?.itemCount ?: remember(allMedia) { allMedia.count { it.mediaType == MediaType.AUDIO.name } }
+    val docCount = if (statsByType.isNotEmpty()) {
+        (statsByType[MediaType.DOCUMENT.name]?.itemCount ?: 0) + (statsByType[MediaType.NOTE.name]?.itemCount ?: 0)
+    } else {
+        remember(allMedia) { allMedia.count { it.mediaType == MediaType.DOCUMENT.name || it.mediaType == MediaType.NOTE.name } }
     }
+    val totalMediaCount = if (statsByType.isNotEmpty()) statsByType.values.sumOf { it.itemCount } else allMedia.size
 
-    val continueVideos = remember(allMedia, playbackMemory) {
+    val continueResumeItems = remember(allMedia, playbackMemory) {
         allMedia.filter { item ->
-            if (item.mediaType != MediaType.VIDEO.name) return@filter false
-            val mem = playbackMemory[item.id]
-            mem != null && !mem.finished && mem.positionMs >= 10_000L
+            val mem = playbackMemory[item.id] ?: return@filter false
+            val isVideoResume = item.mediaType == MediaType.VIDEO.name && !mem.finished && mem.positionMs >= 10_000L
+            val isPdfResume = (item.fileName.endsWith(".pdf", ignoreCase = true) || item.mimeType == "application/pdf") &&
+                mem.lastPdfPage > 0 && mem.pdfPageCount > 1 && mem.lastPdfPage < mem.pdfPageCount - 1
+            isVideoResume || isPdfResume
         }.sortedByDescending { playbackMemory[it.id]?.updatedAt ?: 0L }
     }
-    val recentItems = remember(allMedia) { allMedia.sortedByDescending { it.dateAdded }.take(10) }
+    val pinnedAlbums = remember(albumMetadata) {
+        albumMetadata.values.filter { it.isPinned }.sortedBy { it.folderName }
+    }
+    val itemCountByFolder = remember(allMedia) { allMedia.groupingBy { it.folderName }.eachCount() }
+    val recentItems = remember(recentMediaWindow, allMedia) {
+        recentMediaWindow.ifEmpty { allMedia.sortedByDescending { it.dateAdded }.take(10) }
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag("home_screen_content"),
@@ -187,11 +214,19 @@ fun HomeScreenContent(
         item {
             HomeGreetingBanner(
                 greeting = greeting,
-                statusLabel = "Encrypted • ${themeMode.label} • ${allMedia.size} item(s)",
+                statusLabel = "Encrypted • ${themeMode.label} • $totalMediaCount item(s)",
                 autoLockSeconds = autoLockSeconds,
                 onCycleAutoLock = cycleAutoLock,
                 onGlobalSearchClick = { viewModel.setShowGlobalSearch(true) }
             )
+        }
+        if (isBackupOverdue) {
+            item {
+                BackupOverduePill(
+                    summaryText = BackupReminderPolicy.reminderSummary(lastBackupTs, backupIntervalDays),
+                    onOpenSettings = { onNavigateTab(VaultTab.SETTINGS) }
+                )
+            }
         }
         item {
             StorageAnalyzerCard(
@@ -217,12 +252,30 @@ fun HomeScreenContent(
                 onOpenBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) }
             )
         }
+        if (pinnedAlbums.isNotEmpty()) {
+            item {
+                PinnedAlbumsStrip(
+                    pinnedAlbums = pinnedAlbums,
+                    unlockedAlbumFolders = unlockedAlbumFolders,
+                    itemCountByFolder = itemCountByFolder,
+                    onOpenAlbum = { album ->
+                        val isLocked = (album.isLocked || album.pinHashHex.isNotBlank()) && album.folderName !in unlockedAlbumFolders
+                        if (isLocked) {
+                            onNavigateTab(VaultTab.ALBUMS)
+                        } else {
+                            viewModel.selectFolder(album.folderName)
+                            onNavigateTab(VaultTab.PHOTOS)
+                        }
+                    }
+                )
+            }
+        }
         item {
             FirstRunChecklistCard(viewModel = viewModel, allMedia = allMedia, onImportClick = onImportClick)
         }
         item {
             VaultStorageHeroCard(
-                totalCount = allMedia.size,
+                totalCount = totalMediaCount,
                 photoCount = photoCount,
                 videoCount = videoCount,
                 audioCount = audioCount,
@@ -233,13 +286,27 @@ fun HomeScreenContent(
                 onOpenDuplicates = { viewModel.navigateTo(Screen.Duplicates) }
             )
         }
-        if (continueVideos.isNotEmpty()) {
+        if (continueResumeItems.isNotEmpty()) {
             item {
                 ContinueWatchingCarousel(
-                    continueVideos = continueVideos,
+                    continueVideos = continueResumeItems,
                     playbackMemory = playbackMemory,
                     thumbnailGenerator = viewModel.thumbnailGenerator,
                     onOpenMedia = onOpenMedia
+                )
+            }
+        }
+        if (favoriteMediaWindow.isNotEmpty()) {
+            item {
+                FavoritesQuickStrip(
+                    favoriteItems = favoriteMediaWindow,
+                    thumbnailGenerator = viewModel.thumbnailGenerator,
+                    onOpenMedia = onOpenMedia,
+                    onSeeAllFavorites = {
+                        viewModel.resetAllFilters()
+                        if (!showFavoritesOnly) viewModel.toggleFavoritesOnly()
+                        onNavigateTab(VaultTab.PHOTOS)
+                    }
                 )
             }
         }

@@ -175,4 +175,39 @@ interface MediaDao {
 
     @Query("UPDATE vault_media SET originalPathOrUri = '' WHERE id IN (:ids)")
     suspend fun clearOriginalSourceUris(ids: List<Long>)
+
+    @Query(
+        """
+        SELECT mediaType, COUNT(*) AS itemCount, COALESCE(SUM(fileSizeBytes), 0) AS totalBytes
+        FROM vault_media
+        WHERE isTrash = 0
+        GROUP BY mediaType
+        """
+    )
+    fun observeTypeCountsAndBytes(): Flow<List<TypeCountBytes>>
+
+    @Query("SELECT * FROM vault_media WHERE mediaType = :type AND isTrash = 0 ORDER BY dateAdded DESC LIMIT :limit OFFSET :offset")
+    suspend fun getPagedMediaByType(type: String, limit: Int, offset: Int): List<VaultMediaItem>
+
+    @Query("SELECT * FROM vault_media WHERE isTrash = 0 AND isFavorite = 1 ORDER BY dateAdded DESC LIMIT :limit")
+    fun getFavoriteMediaWindow(limit: Int = 12): Flow<List<VaultMediaItem>>
+
+    @Query("SELECT * FROM vault_media WHERE isTrash = 0 ORDER BY dateAdded DESC LIMIT :limit")
+    fun getRecentMediaWindow(limit: Int = 12): Flow<List<VaultMediaItem>>
+
+    @Query(
+        """
+        SELECT * FROM vault_media
+        WHERE isTrash = 0 AND lastPlayedPositionMs > 0 AND mediaType IN ('VIDEO', 'AUDIO')
+        ORDER BY dateAdded DESC
+        LIMIT :limit
+        """
+    )
+    fun getContinuePlayingWindow(limit: Int = 10): Flow<List<VaultMediaItem>>
 }
+
+data class TypeCountBytes(
+    val mediaType: String,
+    val itemCount: Int,
+    val totalBytes: Long
+)

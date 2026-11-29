@@ -2,12 +2,16 @@ package com.example.viewmodel
 
 import android.content.Context
 import android.net.Uri
+import com.example.core.DefaultDispatcherProvider
+import com.example.core.DispatcherProvider
 import com.example.core.Outcome
 import com.example.data.backup.BackupBookmarkRecord
 import com.example.data.backup.BackupData
+import com.example.data.backup.BackupDryRunVerifier
 import com.example.data.backup.BackupFormat
 import com.example.data.backup.BackupManager
 import com.example.data.backup.BackupWalletRecord
+import com.example.data.backup.DryRunVerificationState
 import com.example.data.backup.PlaybackPositionRecord
 import com.example.data.db.VaultDatabase
 import com.example.data.health.ErrorCategory
@@ -47,11 +51,16 @@ class VaultBackupDelegate(
     private val repository: VaultRepository,
     private val backupManager: BackupManager,
     private val messenger: com.example.ui.components.TransientMessenger,
+    private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
+    private val onBackupExported: () -> Unit = {},
     private val reportError: (title: String, message: String, category: ErrorCategory, retry: (() -> Unit)?) -> Unit
 ) {
     private val _backupProgress = MutableStateFlow<BackupProgressState?>(null)
     val backupProgress: StateFlow<BackupProgressState?> = _backupProgress.asStateFlow()
+    private val _dryRunState = MutableStateFlow<DryRunVerificationState>(DryRunVerificationState.Idle)
+    val dryRunState: StateFlow<DryRunVerificationState> = _dryRunState.asStateFlow()
     private var backupJob: Job? = null
+    private var dryRunJob: Job? = null
 
     suspend fun inspectBackupNeedsPassphrase(srcUri: Uri): Boolean {
         return when (val res = backupManager.inspectNeedsPassphrase(srcUri)) {
@@ -72,6 +81,43 @@ class VaultBackupDelegate(
         backupJob = null
         _backupProgress.value = null
         messenger.show("Backup transfer cancelled")
+    }
+
+    fun dismissDryRunVerification() {
+        dryRunJob?.cancel()
+        dryRunJob = null
+        _dryRunState.value = DryRunVerificationState.Idle
+    }
+
+    fun verifyBackupArchiveDryRun(srcUri: Uri, passphrase: String?) {
+        dryRunJob?.cancel()
+        dryRunJob = scope.launch {
+            _dryRunState.value = DryRunVerificationState.Verifying("Inspecting archive header...")
+            try {
+                when (
+                    val res = BackupDryRunVerifier.verifyUriDryRun(
+                        context = context,
+                        src = srcUri,
+                        passphrase = passphrase?.toCharArray(),
+                        dispatcherProvider = dispatchers
+                    ) { stage ->
+                        _dryRunState.value = DryRunVerificationState.Verifying(stage)
+                    }
+                ) {
+                    is Outcome.Ok -> {
+                        _dryRunState.value = DryRunVerificationState.Verified(res.value)
+                    }
+                    is Outcome.Fail -> {
+                        _dryRunState.value = DryRunVerificationState.Failed(res.error.userMessage)
+                    }
+                }
+            } catch (ce: CancellationException) {
+                _dryRunState.value = DryRunVerificationState.Idle
+                throw ce
+            } catch (e: Exception) {
+                _dryRunState.value = DryRunVerificationState.Failed(e.message ?: "Unable to verify archive")
+            }
+        }
     }
 
     private fun collectWalletRecords(
@@ -126,7 +172,10 @@ class VaultBackupDelegate(
                     browserBookmarks = bookmarkRecords
                 )
                 when (val res = backupManager.exportEncryptedBackup(destUri, passphrase.toCharArray(), data)) {
-                    is Outcome.Ok -> messenger.show("Encrypted backup exported (${favs.size} favs, ${walletRecords.size} wallet)")
+                    is Outcome.Ok -> {
+                        onBackupExported()
+                        messenger.show("Encrypted backup exported (${favs.size} favs, ${walletRecords.size} wallet)")
+                    }
                     is Outcome.Fail -> reportError("Backup export failed", res.error.userMessage, ErrorCategory.BACKUP, null)
                 }
             } catch (ce: CancellationException) {
@@ -178,7 +227,10 @@ class VaultBackupDelegate(
                 }
                 _backupProgress.value = null
                 when (res) {
-                    is Outcome.Ok -> messenger.show("Portable .vaultpack exported (${res.value} item(s) + ${walletRecords.size} wallet)")
+                    is Outcome.Ok -> {
+                        onBackupExported()
+                        messenger.show("Portable .vaultpack exported (${res.value} item(s) + ${walletRecords.size} wallet)")
+                    }
                     is Outcome.Fail -> reportError("Portable backup failed", res.error.userMessage, ErrorCategory.BACKUP, null)
                 }
             } catch (ce: CancellationException) {

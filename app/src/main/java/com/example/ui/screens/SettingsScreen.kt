@@ -98,6 +98,7 @@ fun SettingsScreen(
     val migrationProgress by viewModel.encryptedMigrationProgress.collectAsState()
     val allMedia by viewModel.allMedia.collectAsState()
     val backupProgress by viewModel.backupProgress.collectAsState()
+    val privacyCurtainEnabled by viewModel.privacyCurtainEnabled.collectAsState()
 
     val unencryptedCount = remember(allMedia) {
         allMedia.count { !it.isEncryptedInternal && !VaultBlobUri.isVaultBlob(it.uriString) }
@@ -224,16 +225,7 @@ fun SettingsScreen(
         PinSecurityManager.AUTO_LOCK_30_MIN to stringResource(R.string.auto_lock_30_min),
         PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE to stringResource(R.string.auto_lock_until_closed)
     )
-
-    fun getAutoLockLabel(seconds: Int): String = when (seconds) {
-        PinSecurityManager.AUTO_LOCK_IMMEDIATE -> context.getString(R.string.auto_lock_immediate)
-        PinSecurityManager.AUTO_LOCK_1_MIN -> context.getString(R.string.auto_lock_1_min)
-        PinSecurityManager.AUTO_LOCK_2_MIN -> context.getString(R.string.auto_lock_2_min)
-        PinSecurityManager.AUTO_LOCK_5_MIN -> context.getString(R.string.auto_lock_5_min)
-        PinSecurityManager.AUTO_LOCK_30_MIN -> context.getString(R.string.auto_lock_30_min)
-        PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE -> context.getString(R.string.auto_lock_until_closed)
-        else -> "$seconds seconds"
-    }
+    fun getAutoLockLabel(seconds: Int): String = autoLockOptions.firstOrNull { it.first == seconds }?.second ?: "$seconds seconds"
 
     val filters = remember(searchQuery, isDecoyActive) { evaluateSettingsFilter(searchQuery, isDecoyActive) }
 
@@ -257,6 +249,7 @@ fun SettingsScreen(
         currentAutoLockLabel = getAutoLockLabel(currentAutoLock),
         biometricEnabled = biometricEnabled, onBiometricChange = { biometricEnabled = it },
         flagSecureEnabled = flagSecureEnabled, onFlagSecureChange = { flagSecureEnabled = it },
+        privacyCurtainEnabled = privacyCurtainEnabled, onPrivacyCurtainChange = viewModel::setPrivacyCurtainEnabled,
         watermarkEnabled = watermarkEnabled, onWatermarkChange = { watermarkEnabled = it },
         lockOnScreenOff = lockOnScreenOff, onLockOnScreenOffChange = { lockOnScreenOff = it },
         flipToLockEnabled = flipToLockEnabled, onFlipToLockChange = { flipToLockEnabled = it },

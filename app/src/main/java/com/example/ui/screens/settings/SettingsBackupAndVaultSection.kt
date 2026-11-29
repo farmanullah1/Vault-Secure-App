@@ -1,7 +1,5 @@
 package com.example.ui.screens.settings
 
-import android.Manifest
-import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,21 +25,14 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,15 +49,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.repository.EncryptedMigrationProgress
 import com.example.security.BiometricHardwareMode
 import com.example.security.BiometricHelper
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
-import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.util.Haptics
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
@@ -328,59 +316,13 @@ fun SettingsStorageAndBackupContent(
     }
 
     if (matchBackup) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("backup_card"),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = VColor.Surface2),
-            border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
-        ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text("Encrypted Vault Backup (v2 & v3 .vaultpack)", style = MaterialTheme.typography.titleMedium, color = VColor.TextPrimary)
-                Text(
-                    "Export PBKDF2 + AES-256-GCM passphrase-locked metadata (VBK2) or full Portable .vaultpack (VBK3) bundling your encrypted photos, videos, notes, wallet & bookmarks.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = VColor.TextSecondary
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Button(
-                        onClick = {
-                            Haptics.tick()
-                            showExportDialog = true
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = VColor.Surface3),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("export_backup_button")
-                    ) {
-                        Text("Export", color = VColor.TextPrimary, style = MaterialTheme.typography.labelLarge)
-                    }
-                    Button(
-                        onClick = {
-                            Haptics.tick()
-                            onLaunchImportBackup()
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("restore_backup_button")
-                    ) {
-                        Text("Restore", color = Color.White, style = MaterialTheme.typography.labelLarge)
-                    }
-                }
-            }
-        }
+        SettingsBackupSection(
+            viewModel = viewModel,
+            hasNotificationPermission = hasNotificationPermission,
+            onRequestNotificationPermission = onRequestNotificationPermission,
+            onShowExportDialog = { showExportDialog = true },
+            onLaunchImportBackup = onLaunchImportBackup
+        )
     }
 
     if (matchPrivacyReset) {
@@ -449,205 +391,4 @@ fun SettingsStorageAndBackupContent(
             onDismiss = { showSourceCleanupSheet = false }
         )
     }
-}
-
-@Composable
-fun PassphraseExportDialog(
-    onDismiss: () -> Unit,
-    onConfirmExport: (passphrase: String?, includeWalletAndBookmarks: Boolean, portableMediaPack: Boolean) -> Unit
-) {
-    var passphrase by remember { mutableStateOf("") }
-    var confirmPassphrase by remember { mutableStateOf("") }
-    var encryptWithPassphrase by remember { mutableStateOf(true) }
-    var portableMediaPack by remember { mutableStateOf(true) }
-    var includeWallet by remember { mutableStateOf(true) }
-    var revealPassphrase by remember { mutableStateOf(false) }
-
-    val canSubmit = if (encryptWithPassphrase) {
-        passphrase.length >= 6 && passphrase == confirmPassphrase
-    } else {
-        true
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = VColor.Surface1,
-        title = { Text("Export Vault Backup", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Passphrase-Lock (PBKDF2 + AES-256)", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
-                        Text("Protects archive with user passphrase", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
-                    }
-                    Switch(
-                        checked = encryptWithPassphrase,
-                        onCheckedChange = {
-                            encryptWithPassphrase = it
-                            if (!it) portableMediaPack = false
-                        },
-                        colors = VaultThemeDefaults.switchColors()
-                    )
-                }
-
-                if (encryptWithPassphrase) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Portable .vaultpack (VBK3)", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
-                            Text("Bundles encrypted photos, videos, audio, docs & notes for transfer", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
-                        }
-                        Switch(
-                            checked = portableMediaPack,
-                            onCheckedChange = { portableMediaPack = it },
-                            colors = VaultThemeDefaults.switchColors(),
-                            modifier = Modifier.testTag("portable_vaultpack_switch")
-                        )
-                    }
-
-                    OutlinedTextField(
-                        value = passphrase,
-                        onValueChange = { passphrase = it },
-                        label = { Text("Backup Passphrase (min 6 chars)") },
-                        singleLine = true,
-                        visualTransformation = if (revealPassphrase) VisualTransformation.None else PasswordVisualTransformation(),
-                        trailingIcon = {
-                            IconButton(
-                                onClick = { revealPassphrase = !revealPassphrase },
-                                modifier = Modifier.size(Dimens.Touch)
-                            ) {
-                                Icon(
-                                    imageVector = if (revealPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = "Toggle visibility",
-                                    tint = VColor.TextSecondary
-                                )
-                            }
-                        },
-                        colors = VaultThemeDefaults.outlinedTextFieldColors(),
-                        modifier = Modifier.fillMaxWidth().testTag("backup_passphrase_input")
-                    )
-                    OutlinedTextField(
-                        value = confirmPassphrase,
-                        onValueChange = { confirmPassphrase = it },
-                        label = { Text("Confirm Passphrase") },
-                        singleLine = true,
-                        visualTransformation = if (revealPassphrase) VisualTransformation.None else PasswordVisualTransformation(),
-                        isError = confirmPassphrase.isNotEmpty() && confirmPassphrase != passphrase,
-                        colors = VaultThemeDefaults.outlinedTextFieldColors(),
-                        modifier = Modifier.fillMaxWidth().testTag("backup_passphrase_confirm_input")
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Include Wallet & Bookmarks", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
-                            Text("Safely re-seals TOTP, logins & notes under this passphrase", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
-                        }
-                        Switch(
-                            checked = includeWallet,
-                            onCheckedChange = { includeWallet = it },
-                            colors = VaultThemeDefaults.switchColors()
-                        )
-                    }
-                } else {
-                    Text(
-                        "Unencrypted backup excludes Secret Wallet credentials for safety.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = VColor.Warning
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onConfirmExport(
-                        if (encryptWithPassphrase) passphrase else null,
-                        encryptWithPassphrase && includeWallet,
-                        encryptWithPassphrase && portableMediaPack
-                    )
-                },
-                enabled = canSubmit,
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
-                modifier = Modifier.heightIn(min = Dimens.Touch)
-            ) {
-                Text("Choose File")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
-            }
-        }
-    )
-}
-
-@Composable
-fun PassphraseImportDialog(
-    pendingUri: Uri,
-    onDismiss: () -> Unit,
-    onConfirmRestore: (uri: Uri, passphrase: String) -> Unit
-) {
-    var passphrase by remember(pendingUri) { mutableStateOf("") }
-    var revealPassphrase by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = VColor.Surface1,
-        title = { Text("Unlock Encrypted Backup", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "This backup is locked with a PBKDF2 + AES-256-GCM passphrase. Enter it below to decrypt and restore.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = VColor.TextSecondary
-                )
-                OutlinedTextField(
-                    value = passphrase,
-                    onValueChange = { passphrase = it },
-                    label = { Text("Backup Passphrase") },
-                    singleLine = true,
-                    visualTransformation = if (revealPassphrase) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(
-                            onClick = { revealPassphrase = !revealPassphrase },
-                            modifier = Modifier.size(Dimens.Touch)
-                        ) {
-                            Icon(
-                                imageVector = if (revealPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = "Toggle visibility",
-                                tint = VColor.TextSecondary
-                            )
-                        }
-                    },
-                    colors = VaultThemeDefaults.outlinedTextFieldColors(),
-                    modifier = Modifier.fillMaxWidth().testTag("restore_passphrase_input")
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirmRestore(pendingUri, passphrase) },
-                enabled = passphrase.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
-                modifier = Modifier.heightIn(min = Dimens.Touch)
-            ) {
-                Text("Decrypt & Restore")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
-            }
-        }
-    )
 }

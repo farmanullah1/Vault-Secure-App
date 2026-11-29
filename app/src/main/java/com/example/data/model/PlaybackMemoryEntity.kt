@@ -20,6 +20,8 @@ data class PlaybackMemoryEntity(
     val subtitleTrackId: String? = null,
     val subtitleOffsetMs: Long = 0,
     val loopMode: Int = 0,
+    val lastPdfPage: Int = 0,
+    val pdfPageCount: Int = 0,
     val updatedAt: Long = System.currentTimeMillis()
 )
 

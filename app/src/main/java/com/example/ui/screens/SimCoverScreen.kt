@@ -231,6 +231,7 @@ fun SimCoverScreen(
                     simIconRes = R.drawable.ic_sim_slot_1,
                     talkBackDescription = stringResource(R.string.sim_1_talkback),
                     testTag = "carrier_row_jazz",
+                    slotSubtitle = "SIM 1 • Active Standby",
                     onClick = {
                         triggerAuthentication("Jazz", securityManager.jazzHelpline)
                     }
@@ -248,6 +249,7 @@ fun SimCoverScreen(
                     simIconRes = R.drawable.ic_sim_slot_2,
                     talkBackDescription = stringResource(R.string.sim_2_talkback),
                     testTag = "carrier_row_zong",
+                    slotSubtitle = "SIM 2 • Active Standby",
                     onClick = {
                         triggerAuthentication("Zong", securityManager.zongHelpline)
                     }

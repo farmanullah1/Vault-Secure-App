@@ -131,6 +131,11 @@ class VideoPlayerSessionState(
 
     fun persistPosition(mediaId: Long, pos: Long, dur: Long) {
         if (dur <= 0) return
+        val finished = ResumePolicy.shouldMarkFinished(pos, dur)
+        val savedPos = if (finished) 0L else pos.coerceAtLeast(0L)
+        onSavePlaybackPosition?.invoke(mediaId, savedPos)
+        onSaveFullPlaybackPosition?.invoke(mediaId, savedPos, dur)
+        onSavePlaybackState?.invoke(mediaId, savedPos, dur, playbackSpeed, loopModeState.ordinal)
         scope.launch {
             saveVideoPlaybackMemory(
                 memoryDao = memoryDao,
@@ -140,9 +145,9 @@ class VideoPlayerSessionState(
                 playbackSpeed = playbackSpeed,
                 aspectMode = aspectMode,
                 loopMode = loopModeState,
-                onSavePlaybackPosition = onSavePlaybackPosition,
-                onSaveFullPlaybackPosition = onSaveFullPlaybackPosition,
-                onSavePlaybackState = onSavePlaybackState
+                onSavePlaybackPosition = null,
+                onSaveFullPlaybackPosition = null,
+                onSavePlaybackState = null
             )
         }
     }
@@ -189,13 +194,10 @@ class VideoPlayerSessionState(
             } else if (startPosition >= 0) {
                 player.seekTo(startPosition)
             }
-            savedMemory?.let { mem ->
-                if (mem.speed in 0.25f..3f) {
-                    playbackSpeed = mem.speed
-                    player.setPlaybackSpeed(mem.speed)
-                }
-                AspectMode.entries.getOrNull(mem.aspectMode)?.let { aspectMode = it }
-            }
+            val restoredSpeed = savedMemory?.speed?.takeIf { it in 0.25f..3f } ?: 1f
+            playbackSpeed = restoredSpeed
+            player.setPlaybackSpeed(restoredSpeed)
+            aspectMode = savedMemory?.aspectMode?.let { AspectMode.entries.getOrNull(it) } ?: AspectMode.FIT
             player.playWhenReady = playWhenReady
         }
     }

@@ -8,6 +8,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Rational
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -15,8 +19,6 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,34 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
-import com.example.security.EphemeralShareBridge
 import com.example.security.DisguiseShortcutSync
+import com.example.security.EphemeralShareBridge
 import com.example.security.PinSecurityManager
-import com.example.ui.screens.AudioPlayerScreen
-import com.example.ui.screens.GalleryChecklistScreen
-import com.example.ui.screens.PhotoViewerScreen
-import com.example.ui.screens.SimCoverScreen
-import com.example.ui.screens.VaultMainScreen
-import com.example.ui.screens.VideoPlayerScreen
-import com.example.ui.theme.MyApplicationTheme
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
-
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import com.example.ui.screens.CalculatorCoverScreen
-import com.example.ui.screens.DiagnosticsScreen
-import com.example.ui.screens.DuplicatesScreen
-import com.example.ui.screens.IntruderLogsScreen
-import com.example.ui.screens.NoteViewerScreen
-import com.example.ui.screens.NotesCoverScreen
-import com.example.ui.screens.PdfViewerScreen
-import com.example.ui.screens.PhotoMarkupScreen
-import com.example.ui.screens.ClockCoverScreen
-import com.example.ui.screens.PhotoSlideshowScreen
-import com.example.ui.screens.WeatherCoverScreen
 
 class MainActivity : FragmentActivity() {
 
@@ -61,6 +40,8 @@ class MainActivity : FragmentActivity() {
     private var accelerometer: Sensor? = null
     private var isInPip by mutableStateOf(false)
     private var isVideoPlaying by mutableStateOf(false)
+    private var hasWindowFocus by mutableStateOf(true)
+    private var isLifecyclePaused by mutableStateOf(false)
 
     private val screenOffReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
@@ -257,6 +238,12 @@ class MainActivity : FragmentActivity() {
                     ) {
                         val isUnlocked by viewModel.isUnlocked.collectAsState()
                         val isDecoyActive by viewModel.isDecoyActive.collectAsState()
+                        val privacyCurtainEnabled by viewModel.privacyCurtainEnabled.collectAsState()
+                        val showPrivacyCurtain = privacyCurtainEnabled &&
+                            isUnlocked &&
+                            !isCoverScreen &&
+                            !isInPip &&
+                            (!hasWindowFocus || isLifecyclePaused)
                         androidx.compose.foundation.layout.Box(
                             modifier = Modifier.fillMaxSize()
                         ) {
@@ -277,6 +264,9 @@ class MainActivity : FragmentActivity() {
                                         .background(Color.Black.copy(alpha = oledExtraDimPercent.coerceIn(0f, 0.65f)))
                                 )
                             }
+                            com.example.ui.components.PrivacyCurtainOverlay(
+                                visible = showPrivacyCurtain
+                            )
                         }
                     }
                 }
@@ -310,8 +300,14 @@ class MainActivity : FragmentActivity() {
         isInPip = isInPictureInPictureMode
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        hasWindowFocus = hasFocus
+    }
+
     override fun onResume() {
         super.onResume()
+        isLifecyclePaused = false
         applySecurityFlags()
         checkAutoLockTimeout()
         accelerometer?.let {
@@ -321,6 +317,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onPause() {
         super.onPause()
+        isLifecyclePaused = true
         sensorManager?.unregisterListener(sensorListener)
     }
 
@@ -373,262 +370,5 @@ class MainActivity : FragmentActivity() {
         try {
             unregisterReceiver(screenOffReceiver)
         } catch (e: Exception) {}
-    }
-}
-
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-@Composable
-fun AppNavigation(
-    viewModel: VaultViewModel,
-    isInPip: Boolean = false,
-    onVideoPlayingChanged: ((Boolean) -> Unit)? = null,
-    onRequestPip: (() -> Unit)? = null
-) {
-    val currentScreen by viewModel.currentScreen.collectAsState()
-    val allMedia by viewModel.allMedia.collectAsState()
-    val allFolders by viewModel.allFolders.collectAsState()
-    val isUnlocked by viewModel.isUnlocked.collectAsState()
-    val isDecoyActive by viewModel.isDecoyActive.collectAsState()
-    val pendingShareImport by viewModel.pendingShareImport.collectAsState()
-    val showSecurityAlertSheet by viewModel.showSecurityAlertSheet.collectAsState()
-    val unseenEventsForAlert by viewModel.unseenEventsForAlert.collectAsState()
-
-    LaunchedEffect(isUnlocked, isDecoyActive, pendingShareImport) {
-        if (isUnlocked && isDecoyActive && pendingShareImport != null) {
-            viewModel.dismissPendingShare()
-        }
-    }
-
-    if (showSecurityAlertSheet && unseenEventsForAlert.isNotEmpty()) {
-        com.example.ui.components.SecurityAlertSheet(
-            unseenEvents = unseenEventsForAlert,
-            onDismiss = { viewModel.dismissSecurityAlert() },
-            onViewLog = { viewModel.navigateTo(Screen.IntruderLogs) },
-            onDeletePhotos = { viewModel.deleteIntruderPhotos() }
-        )
-    }
-
-    if (isUnlocked && !isDecoyActive) {
-        pendingShareImport?.let { pending ->
-            com.example.ui.components.VaultShareImportSheet(
-                pending = pending,
-                availableFolders = allFolders,
-                onConfirm = { folderName, stripExifPhotos ->
-                    viewModel.commitPendingShare(folderName, stripExifPhotos)
-                },
-                onDismiss = { viewModel.dismissPendingShare() }
-            )
-        }
-    }
-
-    when (val screen = currentScreen) {
-        is Screen.PinEntry -> {
-            com.example.ui.screens.PinEntryScreen(
-                viewModel = viewModel,
-                onBackToCover = { viewModel.lockVault() }
-            )
-        }
-
-        is Screen.FirstTimePermissions -> {
-            com.example.ui.screens.FirstTimePermissionsScreen(viewModel = viewModel)
-        }
-
-        is Screen.SimCover -> {
-            SimCoverScreen(viewModel = viewModel)
-        }
-
-        is Screen.CalculatorCover -> {
-            CalculatorCoverScreen(viewModel = viewModel)
-        }
-
-        is Screen.NotesCover -> {
-            NotesCoverScreen(viewModel = viewModel)
-        }
-
-        is Screen.WeatherCover -> {
-            WeatherCoverScreen(viewModel = viewModel)
-        }
-
-        is Screen.ClockCover -> {
-            ClockCoverScreen(
-                viewModel = viewModel,
-                onNavigateToPin = { viewModel.navigateTo(Screen.PinEntry) }
-            )
-        }
-
-        is Screen.PhotoSlideshow -> {
-            PhotoSlideshowScreen(
-                initialMediaId = screen.mediaId,
-                viewModel = viewModel,
-                onClose = { viewModel.navigateTo(Screen.VaultMain) }
-            )
-        }
-
-        is Screen.VaultMain -> {
-            VaultMainScreen(viewModel = viewModel)
-        }
-
-        is Screen.PhotoViewer -> {
-            val photos = allMedia.filter { it.mediaType == com.example.data.model.MediaType.PHOTO.name }
-            val listToUse = if (photos.any { it.id == screen.mediaId }) photos else allMedia
-            PhotoViewerScreen(
-                mediaList = listToUse,
-                initialMediaId = screen.mediaId,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) },
-                onDelete = { viewModel.deleteItem(it) },
-                onToggleFavorite = { viewModel.toggleFavorite(it) },
-                onRestore = { mediaItem, treeUri ->
-                    viewModel.restoreMedia(mediaItem, treeUri, deleteFromVault = false)
-                },
-                onMarkupPhoto = { item ->
-                    viewModel.navigateTo(Screen.PhotoMarkup(item.id))
-                },
-                onSanitizeExif = { item ->
-                    viewModel.sanitizePhoto(item) {}
-                },
-                onStartSlideshow = { mediaId ->
-                    viewModel.navigateTo(Screen.PhotoSlideshow(mediaId))
-                },
-                isWatermarkEnabled = viewModel.securityManager.isWatermarkEnabled
-            )
-        }
-
-        is Screen.VideoPlayer -> {
-            val videos = allMedia.filter { it.mediaType == com.example.data.model.MediaType.VIDEO.name }
-            val listToUse = if (videos.any { it.id == screen.mediaId }) videos else allMedia
-            val item = allMedia.find { it.id == screen.mediaId }
-            if (item != null) {
-                VideoPlayerScreen(
-                    item = item,
-                    mediaList = listToUse,
-                    onBack = { viewModel.navigateTo(Screen.VaultMain) },
-                    onSavePlaybackPosition = { id, pos ->
-                        viewModel.updatePlaybackPosition(id, pos)
-                    },
-                    onSaveFullPlaybackPosition = { id, pos, dur ->
-                        viewModel.savePlaybackPosition(id, pos, dur)
-                    },
-                    onSavePlaybackState = { id, pos, dur, speed, loopMode ->
-                        viewModel.savePlaybackState(id, pos, dur, speed, loopMode)
-                    },
-                    observeBookmarks = { id -> viewModel.observeMediaBookmarks(id) },
-                    onAddBookmark = { id, pos, label -> viewModel.addMediaBookmark(id, pos, label) },
-                    onDeleteBookmark = { bmId -> viewModel.deleteMediaBookmark(bmId) },
-                    isWatermarkEnabled = viewModel.securityManager.isWatermarkEnabled,
-                    onSaveTrimmedClip = { clipItem, startMs, endMs, clipName ->
-                        viewModel.saveTrimmedVideoClip(clipItem, startMs, endMs, clipName)
-                    },
-                    isInPip = isInPip,
-                    onPlayingChanged = onVideoPlayingChanged,
-                    onRequestPip = onRequestPip
-                )
-            } else {
-                viewModel.navigateTo(Screen.VaultMain)
-            }
-        }
-
-        is Screen.AudioPlayer -> {
-            val audios = allMedia.filter { it.mediaType == com.example.data.model.MediaType.AUDIO.name }
-            val listToUse = if (audios.any { it.id == screen.mediaId }) audios else allMedia
-            AudioPlayerScreen(
-                mediaList = listToUse,
-                initialMediaId = screen.mediaId,
-                observeBookmarks = { id -> viewModel.observeMediaBookmarks(id) },
-                onAddBookmark = { id, pos, label -> viewModel.addMediaBookmark(id, pos, label) },
-                onDeleteBookmark = { bmId -> viewModel.deleteMediaBookmark(bmId) },
-                onSavePlaybackState = { id, pos, dur, speed, loopMode ->
-                    viewModel.savePlaybackState(id, pos, dur, speed, loopMode)
-                },
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
-            )
-        }
-
-        is Screen.NoteViewer -> {
-            val item = allMedia.find { it.id == screen.mediaId }
-            if (item != null) {
-                NoteViewerScreen(
-                    item = item,
-                    viewModel = viewModel,
-                    onBack = { viewModel.navigateTo(Screen.VaultMain) }
-                )
-            } else {
-                viewModel.navigateTo(Screen.VaultMain)
-            }
-        }
-
-        is Screen.PdfViewer -> {
-            val item = allMedia.find { it.id == screen.mediaId }
-            PdfViewerScreen(
-                item = item,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
-            )
-        }
-
-        is Screen.PhotoMarkup -> {
-            val item = allMedia.find { it.id == screen.mediaId }
-            PhotoMarkupScreen(
-                item = item,
-                onBack = { viewModel.navigateTo(Screen.PhotoViewer(screen.mediaId)) },
-                onSaveRedacted = { original, bitmap ->
-                    viewModel.saveRedactedPhoto(original, bitmap) { newId ->
-                        viewModel.navigateTo(Screen.PhotoViewer(newId))
-                    }
-                }
-            )
-        }
-
-        is Screen.GalleryChecklist -> {
-            GalleryChecklistScreen(
-                viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
-            )
-        }
-
-        is Screen.IntruderLogs -> {
-            IntruderLogsScreen(
-                viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
-            )
-        }
-
-        is Screen.Duplicates -> {
-            DuplicatesScreen(
-                viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
-            )
-        }
-
-        is Screen.Diagnostics -> {
-            DiagnosticsScreen(
-                viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
-            )
-        }
-
-        is Screen.SecretWallet -> {
-            com.example.ui.screens.SecretWalletScreen(
-                viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
-            )
-        }
-
-        is Screen.PrivateCamera -> {
-            com.example.ui.screens.PrivateCameraScreen(
-                viewModel = viewModel,
-                initialMode = screen.initialMode,
-                onBack = {
-                    if (!viewModel.popBackStack()) {
-                        viewModel.navigateTo(Screen.VaultMain, addToBackStack = false)
-                    }
-                }
-            )
-        }
-
-        is Screen.PrivateBrowser -> {
-            com.example.ui.screens.PrivateBrowserScreen(
-                viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
-            )
-        }
     }
 }

@@ -14,9 +14,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -109,17 +112,41 @@ internal fun DecoyNoteCard(
 
             Spacer(modifier = Modifier.height(10.dp))
 
+            val lines = note.snippet.lines()
+            val taskTotal = lines.count { it.trimStart().startsWith("- [ ]") || it.trimStart().startsWith("- [x]", ignoreCase = true) }
+            val taskDone = lines.count { it.trimStart().startsWith("- [x]", ignoreCase = true) }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = note.category,
-                    color = VColor.TextTertiary,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = note.category,
+                        color = VColor.TextTertiary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (taskTotal > 0) {
+                        Text(
+                            text = "✓ $taskDone/$taskTotal",
+                            color = VColor.AccentSolid,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    if (note.isPinned) {
+                        Text(
+                            text = "PINNED",
+                            color = VColor.AccentSolid,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
                 Text(
                     text = note.date,
                     color = VColor.TextTertiary,
@@ -200,6 +227,19 @@ internal fun DecoyNoteEditorDialog(
                             onClick = { noteCategory = cat },
                             label = { Text(cat, fontSize = 11.sp) },
                             colors = VaultThemeDefaults.filterChipColors()
+                        )
+                    }
+                    item {
+                        AssistChip(
+                            onClick = {
+                                val prefix = if (noteBody.isEmpty() || noteBody.endsWith("\n")) "" else "\n"
+                                noteBody = "$noteBody$prefix- [ ] "
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.AddTask, contentDescription = null, modifier = Modifier.size(14.dp), tint = VColor.AccentSolid)
+                            },
+                            label = { Text("Checklist", fontSize = 11.sp, color = VColor.TextPrimary) },
+                            colors = AssistChipDefaults.assistChipColors(containerColor = VColor.Surface2)
                         )
                     }
                 }

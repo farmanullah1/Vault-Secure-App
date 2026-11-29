@@ -1,0 +1,301 @@
+package com.example.viewmodel
+
+import android.app.Application
+import com.example.core.CrashGuard
+import com.example.data.backup.BackupManager
+import com.example.data.db.DbGuard
+import com.example.data.db.VaultDatabase
+import com.example.data.health.ErrorCategory
+import com.example.data.health.StorageAnalyzerCalculator
+import com.example.data.health.StorageBreakdown
+import com.example.data.health.VaultHealthAuditor
+import com.example.data.model.BrowserBookmarkEntity
+import com.example.data.model.PlaybackMemoryEntity
+import com.example.data.model.SavedFilterViewEntity
+import com.example.data.model.SecretWalletEntry
+import com.example.data.model.SourceEntity
+import com.example.data.model.VaultAlbumEntity
+import com.example.data.model.VaultMediaItem
+import com.example.data.prefs.MiniAppStateStore
+import com.example.data.repository.ImportProgress
+import com.example.data.repository.VaultRepository
+import com.example.security.PinSecurityManager
+import com.example.ui.components.ScrollStore
+import com.example.ui.components.TransientMessenger
+import com.example.ui.player.AudioPlaybackController
+import com.example.ui.thumbs.ThumbnailGenerator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+internal class VaultViewModelDelegates(
+    private val application: Application,
+    private val scope: CoroutineScope,
+    private val database: VaultDatabase,
+    private val repository: VaultRepository,
+    private val securityManager: PinSecurityManager,
+    private val miniAppStateStore: MiniAppStateStore,
+    private val messenger: TransientMessenger,
+    private val scrollStore: ScrollStore,
+    private val thumbnailGenerator: ThumbnailGenerator,
+    private val healthAuditor: VaultHealthAuditor,
+    private val dbGuard: DbGuard,
+    private val crashGuard: CrashGuard,
+    private val backupManager: BackupManager,
+    private val selectedItemIds: MutableStateFlow<Set<Long>>,
+    private val hasNoMedia: MutableStateFlow<Boolean>,
+    private val importProgress: MutableStateFlow<ImportProgress?>
+) {
+
+    val session: VaultSessionDelegate = VaultSessionDelegate(
+        application = application,
+        scope = scope,
+        database = database,
+        securityManager = securityManager,
+        messenger = messenger,
+        scrollStore = scrollStore,
+        thumbnailGenerator = thumbnailGenerator,
+        miniAppStateStore = miniAppStateStore,
+        onUnlockedRefresh = { isDecoy ->
+            if (!isDecoy) notesAndMiniApps.refreshUnlockedNoteIndex()
+            else notesAndMiniApps.clearUnlockedNoteIndex()
+            mediaOps.refreshNoMediaStatus()
+            mediaOps.syncFolder()
+        },
+        onLogAuditEvent = { cat, sev, title, detail ->
+            settingsAndAudit.logAuditEvent(cat, sev, title, detail)
+        },
+        onLockCleanup = {
+            filter.clearOnLock()
+            securityAndBackup.lockAllAlbums()
+            securityAndBackup.resetAllBrowserDownloadHistory()
+            notesAndMiniApps.clearUnlockedNoteIndex()
+            audioController.stopAndClear()
+            selectedItemIds.value = emptySet()
+        },
+        onAutoWipeReset = { healthAndDb.safeResetApp { session.lockVault() } }
+    )
+
+    val audioController: AudioPlaybackController by lazy {
+        AudioPlaybackController(
+            application = application,
+            scope = scope,
+            database = database,
+            miniAppStateStore = miniAppStateStore,
+            securityManager = securityManager,
+            messenger = messenger
+        ) { mediaId, pos, dur, speed, loopMode ->
+            settingsAndAudit.savePlaybackState(mediaId, pos, dur, speed, loopMode, filter.isIncognito.value)
+        }
+    }
+
+    val settingsAndAudit: VaultSettingsAndAuditDelegate by lazy {
+        VaultSettingsAndAuditDelegate(
+            context = application,
+            scope = scope,
+            database = database,
+            repository = repository,
+            securityManager = securityManager,
+            messenger = messenger,
+            isDecoyActive = session.isDecoyActive,
+            reportError = { title, msg, cat, retry ->
+                session.reportError(title = title, message = msg, category = cat, retryAction = retry)
+            }
+        )
+    }
+
+    val healthAndDb: VaultHealthAndDbDelegate by lazy {
+        VaultHealthAndDbDelegate(
+            scope = scope,
+            database = database,
+            repository = repository,
+            healthAuditor = healthAuditor,
+            dbGuard = dbGuard,
+            crashGuard = crashGuard,
+            backupManager = backupManager,
+            messenger = messenger,
+            isDecoyActive = session.isDecoyActive,
+            hasNoMedia = hasNoMedia,
+            reportError = { title, msg, cat, showHealth, retry ->
+                session.reportError(title = title, message = msg, category = cat, showHealthShortcut = showHealth, retryAction = retry)
+            }
+        )
+    }
+
+    val mediaOps: VaultMediaOpsDelegate by lazy {
+        VaultMediaOpsDelegate(
+            scope = scope,
+            database = database,
+            repository = repository,
+            messenger = messenger,
+            isDecoyActive = session.isDecoyActive,
+            isIncognito = filter.isIncognito,
+            selectedItemIds = selectedItemIds,
+            hasNoMedia = hasNoMedia,
+            importProgress = importProgress,
+            onItemDeleted = { deletedId ->
+                if (audioController.state.value.activeItem?.id == deletedId) {
+                    audioController.stopAndClear()
+                }
+            },
+            reportError = { title, msg, cat, showHealth, retry ->
+                session.reportError(title = title, message = msg, category = cat, showHealthShortcut = showHealth, retryAction = retry)
+            }
+        )
+    }
+
+    val backup: VaultBackupDelegate by lazy {
+        VaultBackupDelegate(
+            context = application,
+            scope = scope,
+            database = database,
+            repository = repository,
+            backupManager = backupManager,
+            messenger = messenger,
+            onBackupExported = { settingsAndAudit.recordBackupExportedNow() },
+            reportError = { title, msg, cat, retry ->
+                session.reportError(title = title, message = msg, category = cat, retryAction = retry)
+            }
+        )
+    }
+
+    val securityAndBackup: VaultSecurityAndBackupDelegate by lazy {
+        VaultSecurityAndBackupDelegate(
+            scope = scope,
+            database = database,
+            repository = repository,
+            messenger = messenger,
+            reportError = { title, msg, cat, retry ->
+                session.reportError(title = title, message = msg, category = cat, retryAction = retry)
+            }
+        )
+    }
+
+    val mediaLibrary: VaultMediaLibraryDelegate by lazy {
+        VaultMediaLibraryDelegate(
+            context = application,
+            scope = scope,
+            database = database,
+            repository = repository,
+            securityManager = securityManager,
+            messenger = messenger,
+            isDecoyActive = session.isDecoyActive,
+            reportError = { title, msg, cat, showHealth, retry ->
+                session.reportError(title = title, message = msg, category = cat, showHealthShortcut = showHealth, retryAction = retry)
+            }
+        )
+    }
+
+    val notesAndMiniApps: VaultNotesAndMiniAppsDelegate by lazy {
+        VaultNotesAndMiniAppsDelegate(
+            scope = scope,
+            database = database,
+            repository = repository,
+            messenger = messenger,
+            isDecoyActive = session.isDecoyActive,
+            reportError = { title, msg, cat, retry ->
+                session.reportError(title = title, message = msg, category = cat, retryAction = retry)
+            }
+        )
+    }
+
+    val allSources: StateFlow<List<SourceEntity>> = repository.allSources
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val enabledSources: StateFlow<List<SourceEntity>> = repository.enabledSources
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allFolders: StateFlow<List<String>> = combine(repository.allFolders, session.isDecoyActive) { folders, isDecoy ->
+        if (isDecoy) listOf("Default") else folders
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val typeCountsAndBytes: StateFlow<List<com.example.data.dao.TypeCountBytes>> = combine(
+        database.mediaDao().observeTypeCountsAndBytes(),
+        session.isDecoyActive
+    ) { stats, isDecoy -> if (isDecoy) emptyList() else stats }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val favoriteMediaWindow: StateFlow<List<VaultMediaItem>> = combine(
+        database.mediaDao().getFavoriteMediaWindow(16),
+        session.isDecoyActive
+    ) { items, isDecoy -> if (isDecoy) emptyList() else items }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val recentMediaWindow: StateFlow<List<VaultMediaItem>> = combine(
+        database.mediaDao().getRecentMediaWindow(12),
+        session.isDecoyActive
+    ) { items, isDecoy -> if (isDecoy) emptyList() else items }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allMedia: StateFlow<List<VaultMediaItem>> = combine(repository.allMedia, session.isDecoyActive) { media, isDecoy ->
+        if (isDecoy) emptyList() else media
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val trashMedia: StateFlow<List<VaultMediaItem>> = combine(repository.trashMedia, session.isDecoyActive) { media, isDecoy ->
+        if (isDecoy) emptyList() else media
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val trashCount: StateFlow<Int> = combine(repository.trashCount, session.isDecoyActive) { count, isDecoy ->
+        if (isDecoy) 0 else count
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), 0)
+    val savedFilterViews: StateFlow<List<SavedFilterViewEntity>> = combine(
+        database.savedFilterViewDao().getAllViews(), session.isDecoyActive
+    ) { list, isDecoy -> if (isDecoy) emptyList() else list }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val walletEntries: StateFlow<List<SecretWalletEntry>> = combine(
+        database.secretWalletDao().getAllEntries(), session.isDecoyActive
+    ) { entries, isDecoy -> if (isDecoy) emptyList() else entries }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val albumMetadata: StateFlow<Map<String, VaultAlbumEntity>> = combine(
+        database.albumDao().getAllAlbums(), session.isDecoyActive
+    ) { albums, isDecoy -> if (isDecoy) emptyMap() else albums.associateBy { it.folderName } }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    val allUserTags: StateFlow<List<String>> = combine(repository.allMedia, session.isDecoyActive) { media, isDecoy ->
+        if (isDecoy) emptyList() else media.flatMap { it.parsedUserTags() }.distinct().sorted()
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val browserBookmarks: StateFlow<List<BrowserBookmarkEntity>> = combine(
+        database.browserBookmarkDao().getAllBookmarks(), session.isDecoyActive
+    ) { list, isDecoy -> if (isDecoy) emptyList() else list }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val playbackMemory: StateFlow<Map<Long, PlaybackMemoryEntity>> = database.playbackMemoryDao().getAllFlow()
+        .map { list -> list.associateBy { it.mediaId } }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    val storageBreakdown: StateFlow<StorageBreakdown> = combine(allMedia, trashMedia) { active, trash ->
+        val (freeBytes, totalBytes) = VaultHealthAuditor.readDeviceStorageStats()
+        StorageAnalyzerCalculator.compute(active, trash, freeBytes, totalBytes)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), StorageBreakdown())
+
+    val filter: VaultFilterAndSearchDelegate by lazy {
+        VaultFilterAndSearchDelegate(
+            scope = scope,
+            database = database,
+            repository = repository,
+            scrollStore = scrollStore,
+            messenger = messenger,
+            isDecoyActive = session.isDecoyActive,
+            allMedia = allMedia,
+            trashMedia = trashMedia,
+            notePlaintextCache = notesAndMiniApps.notePlaintextCache,
+            onTabChanged = { selectedItemIds.value = emptySet() },
+            reportError = { title, msg, cat, retry ->
+                session.reportError(title = title, message = msg, category = cat, retryAction = retry)
+            }
+        )
+    }
+
+    fun runStartupMaintenance() {
+        scope.launch {
+            try {
+                repository.reconcilePendingOperations()
+                repository.purgeOldTrash(settingsAndAudit.trashRetentionDays.value)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                session.reportError(
+                    title = "Startup maintenance failed",
+                    message = e.message ?: "Could not finish background vault housekeeping.",
+                    category = ErrorCategory.STORAGE,
+                    showHealthShortcut = true
+                )
+            }
+        }
+    }
+}

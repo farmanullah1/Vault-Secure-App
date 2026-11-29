@@ -6,13 +6,14 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -32,13 +33,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.security.SensitiveClipboardManager
+import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
+import com.example.ui.util.Haptics
 
 /**
  * Floating live clipboard auto-wipe countdown pill rendered globally while a copied
@@ -84,16 +88,42 @@ fun ClipboardGuardPill(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Clipboard wipes in ${remaining}s",
+                        text = "${remaining}s",
                         style = MaterialTheme.typography.labelMedium,
                         fontFamily = LocalMonoFontFamily.current,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = VColor.TextPrimary
                     )
-                    Spacer(modifier = Modifier.width(2.dp))
+                    Surface(
+                        color = VColor.Surface2,
+                        shape = RoundedCornerShape(999.dp),
+                        border = BorderStroke(1.dp, VColor.Outline),
+                        modifier = Modifier
+                            .heightIn(min = 36.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable {
+                                Haptics.tick()
+                                SensitiveClipboardManager.cycleTimerPreset(context)
+                            }
+                            .testTag("clipboard_timer_preset_button")
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+                            Text(
+                                text = "${total}s timer",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = LocalMonoFontFamily.current,
+                                color = VColor.AccentB
+                            )
+                        }
+                    }
                     TextButton(
-                        onClick = { SensitiveClipboardManager.clearNow(context) },
-                        modifier = Modifier.testTag("clipboard_wipe_now_button")
+                        onClick = {
+                            Haptics.tick()
+                            SensitiveClipboardManager.clearNow(context)
+                        },
+                        modifier = Modifier
+                            .heightIn(min = Dimens.Touch)
+                            .testTag("clipboard_wipe_now_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.CleaningServices,

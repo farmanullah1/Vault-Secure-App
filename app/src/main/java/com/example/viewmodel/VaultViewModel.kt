@@ -26,6 +26,7 @@ import com.example.data.model.AuditSeverity
 import com.example.data.model.BrowserBookmarkEntity
 import com.example.data.model.DurationBucket
 import com.example.data.model.IntruderEventEntity
+import com.example.data.model.MediaType
 import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.SavedFilterViewEntity
 import com.example.data.model.SecretWalletEntry
@@ -49,6 +50,8 @@ import com.example.security.SourceCleanupCandidate
 import com.example.security.TotpConfig
 import com.example.ui.components.ScrollStore
 import com.example.ui.components.TransientMessenger
+import com.example.ui.player.AudioMiniPlayerState
+import com.example.ui.player.AudioPlaybackController
 import com.example.ui.thumbs.ThumbnailGenerator
 import com.example.ui.theme.CoverThemePolicy
 import com.example.ui.theme.DarkSurfaceStyle
@@ -57,67 +60,10 @@ import com.example.ui.theme.TextScalePreset
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.TypographyStyle
 import com.example.ui.theme.VaultPalette
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import java.io.File
-
-enum class CameraCaptureMode {
-    PHOTO,
-    SCAN_PDF,
-    QR_2FA
-}
-
-sealed class Screen {
-    object SimCover : Screen()
-    object CalculatorCover : Screen()
-    object NotesCover : Screen()
-    object WeatherCover : Screen()
-    object ClockCover : Screen()
-    object PinEntry : Screen()
-    object FirstTimePermissions : Screen()
-    object VaultMain : Screen()
-    data class PhotoViewer(val mediaId: Long) : Screen()
-    data class PhotoSlideshow(val mediaId: Long) : Screen()
-    data class VideoPlayer(val mediaId: Long) : Screen()
-    data class AudioPlayer(val mediaId: Long) : Screen()
-    data class NoteViewer(val mediaId: Long) : Screen()
-    data class PdfViewer(val mediaId: Long) : Screen()
-    data class PhotoMarkup(val mediaId: Long) : Screen()
-    object GalleryChecklist : Screen()
-    object IntruderLogs : Screen()
-    object Duplicates : Screen()
-    object Diagnostics : Screen()
-    object SecretWallet : Screen()
-    data class PrivateCamera(val initialMode: CameraCaptureMode = CameraCaptureMode.PHOTO) : Screen()
-    object PrivateBrowser : Screen()
-}
-
-enum class VaultTab {
-    ALL,
-    PHOTOS,
-    VIDEOS,
-    AUDIO,
-    DOCS_NOTES,
-    ALBUMS,
-    TRASH,
-    SETTINGS
-}
-
-enum class SortOption {
-    DATE_DESC,
-    DATE_ASC,
-    NAME_ASC,
-    SIZE_DESC,
-    DURATION_DESC,
-    DURATION_ASC
-}
 
 class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -165,150 +111,38 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val _importProgress = MutableStateFlow<ImportProgress?>(null)
     val importProgress: StateFlow<ImportProgress?> = _importProgress.asStateFlow()
 
-    private val _activeAudioItem = MutableStateFlow<VaultMediaItem?>(null)
-    val activeAudioItem: StateFlow<VaultMediaItem?> = _activeAudioItem.asStateFlow()
-
-    private val _isAudioPlaying = MutableStateFlow(false)
-    val isAudioPlaying: StateFlow<Boolean> = _isAudioPlaying.asStateFlow()
-
     private val _selectedItemIds = MutableStateFlow<Set<Long>>(emptySet())
     val selectedItemIds: StateFlow<Set<Long>> = _selectedItemIds.asStateFlow()
 
-    private val sessionDelegate = VaultSessionDelegate(
+    private val delegates = VaultViewModelDelegates(
         application = application,
         scope = viewModelScope,
         database = database,
+        repository = repository,
         securityManager = securityManager,
+        miniAppStateStore = miniAppStateStore,
         messenger = messenger,
         scrollStore = scrollStore,
         thumbnailGenerator = thumbnailGenerator,
-        miniAppStateStore = miniAppStateStore,
-        onUnlockedRefresh = { isDecoy ->
-            if (!isDecoy) notesAndMiniAppsDelegate.refreshUnlockedNoteIndex()
-            else notesAndMiniAppsDelegate.clearUnlockedNoteIndex()
-            refreshNoMediaStatus()
-            syncFolder()
-        },
-        onLogAuditEvent = { cat, sev, title, detail ->
-            settingsAndAuditDelegate.logAuditEvent(cat, sev, title, detail)
-        },
-        onLockCleanup = {
-            filterDelegate.clearOnLock()
-            securityAndBackupDelegate.lockAllAlbums()
-            securityAndBackupDelegate.resetAllBrowserDownloadHistory()
-            notesAndMiniAppsDelegate.clearUnlockedNoteIndex()
-            _activeAudioItem.value = null
-            _isAudioPlaying.value = false
-            _selectedItemIds.value = emptySet()
-        },
-        onAutoWipeReset = { safeResetApp() }
+        healthAuditor = healthAuditor,
+        dbGuard = dbGuard,
+        crashGuard = crashGuard,
+        backupManager = backupManager,
+        selectedItemIds = _selectedItemIds,
+        hasNoMedia = _hasNoMedia,
+        importProgress = _importProgress
     )
-
-    val settingsAndAuditDelegate by lazy {
-        VaultSettingsAndAuditDelegate(
-            context = getApplication(),
-            scope = viewModelScope,
-            database = database,
-            repository = repository,
-            securityManager = securityManager,
-            messenger = messenger,
-            isDecoyActive = isDecoyActive,
-            reportError = { title, msg, cat, retry ->
-                reportError(title = title, message = msg, category = cat, retryAction = retry)
-            }
-        )
-    }
-
-    val healthAndDbDelegate by lazy {
-        VaultHealthAndDbDelegate(
-            scope = viewModelScope,
-            database = database,
-            repository = repository,
-            healthAuditor = healthAuditor,
-            dbGuard = dbGuard,
-            crashGuard = crashGuard,
-            backupManager = backupManager,
-            messenger = messenger,
-            isDecoyActive = isDecoyActive,
-            hasNoMedia = _hasNoMedia,
-            reportError = { title, msg, cat, showHealth, retry ->
-                reportError(title = title, message = msg, category = cat, showHealthShortcut = showHealth, retryAction = retry)
-            }
-        )
-    }
-
-    val mediaOpsDelegate by lazy {
-        VaultMediaOpsDelegate(
-            scope = viewModelScope,
-            database = database,
-            repository = repository,
-            messenger = messenger,
-            isDecoyActive = isDecoyActive,
-            isIncognito = isIncognito,
-            selectedItemIds = _selectedItemIds,
-            hasNoMedia = _hasNoMedia,
-            importProgress = _importProgress,
-            activeAudioItem = _activeAudioItem,
-            isAudioPlaying = _isAudioPlaying,
-            reportError = { title, msg, cat, showHealth, retry ->
-                reportError(title = title, message = msg, category = cat, showHealthShortcut = showHealth, retryAction = retry)
-            }
-        )
-    }
-
-    val backupDelegate by lazy {
-        VaultBackupDelegate(
-            context = getApplication(),
-            scope = viewModelScope,
-            database = database,
-            repository = repository,
-            backupManager = backupManager,
-            messenger = messenger,
-            reportError = { title, msg, cat, retry ->
-                reportError(title = title, message = msg, category = cat, retryAction = retry)
-            }
-        )
-    }
-
-    val securityAndBackupDelegate by lazy {
-        VaultSecurityAndBackupDelegate(
-            scope = viewModelScope,
-            database = database,
-            repository = repository,
-            messenger = messenger,
-            reportError = { title, msg, cat, retry ->
-                reportError(title = title, message = msg, category = cat, retryAction = retry)
-            }
-        )
-    }
-
-    val mediaLibraryDelegate by lazy {
-        VaultMediaLibraryDelegate(
-            context = getApplication(),
-            scope = viewModelScope,
-            database = database,
-            repository = repository,
-            securityManager = securityManager,
-            messenger = messenger,
-            isDecoyActive = isDecoyActive,
-            reportError = { title, msg, cat, showHealth, retry ->
-                reportError(title = title, message = msg, category = cat, showHealthShortcut = showHealth, retryAction = retry)
-            }
-        )
-    }
-
-    val notesAndMiniAppsDelegate by lazy {
-        VaultNotesAndMiniAppsDelegate(
-            scope = viewModelScope,
-            database = database,
-            repository = repository,
-            messenger = messenger,
-            isDecoyActive = isDecoyActive,
-            reportError = { title, msg, cat, retry ->
-                reportError(title = title, message = msg, category = cat, retryAction = retry)
-            }
-        )
-    }
+    val audioController: AudioPlaybackController get() = delegates.audioController
+    val audioMiniState: StateFlow<AudioMiniPlayerState> get() = delegates.audioController.state
+    private val sessionDelegate: VaultSessionDelegate get() = delegates.session
+    private val settingsAndAuditDelegate: VaultSettingsAndAuditDelegate get() = delegates.settingsAndAudit
+    private val healthAndDbDelegate: VaultHealthAndDbDelegate get() = delegates.healthAndDb
+    private val mediaOpsDelegate: VaultMediaOpsDelegate get() = delegates.mediaOps
+    private val backupDelegate: VaultBackupDelegate get() = delegates.backup
+    private val securityAndBackupDelegate: VaultSecurityAndBackupDelegate get() = delegates.securityAndBackup
+    private val mediaLibraryDelegate: VaultMediaLibraryDelegate get() = delegates.mediaLibrary
+    private val notesAndMiniAppsDelegate: VaultNotesAndMiniAppsDelegate get() = delegates.notesAndMiniApps
+    private val filterDelegate: VaultFilterAndSearchDelegate get() = delegates.filter
 
     val isDecoyActive: StateFlow<Boolean> get() = sessionDelegate.isDecoyActive
     val errorBanner: StateFlow<VaultBannerError?> get() = sessionDelegate.errorBanner
@@ -326,91 +160,34 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val pendingBrowserCredential: StateFlow<BrowserCredentialFill?> get() = sessionDelegate.pendingBrowserCredential
     val pendingCoverAction: StateFlow<String?> get() = sessionDelegate.pendingCoverAction
 
-    val allSources: StateFlow<List<SourceEntity>> = repository.allSources
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val enabledSources: StateFlow<List<SourceEntity>> = repository.enabledSources
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val allFolders: StateFlow<List<String>> = combine(repository.allFolders, isDecoyActive) { folders, isDecoy ->
-        if (isDecoy) listOf("Default") else folders
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val allMedia: StateFlow<List<VaultMediaItem>> = combine(repository.allMedia, isDecoyActive) { media, isDecoy ->
-        if (isDecoy) emptyList() else media
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val trashMedia: StateFlow<List<VaultMediaItem>> = combine(repository.trashMedia, isDecoyActive) { media, isDecoy ->
-        if (isDecoy) emptyList() else media
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val trashCount: StateFlow<Int> = combine(repository.trashCount, isDecoyActive) { count, isDecoy ->
-        if (isDecoy) 0 else count
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
-    val savedFilterViews: StateFlow<List<SavedFilterViewEntity>> = combine(
-        database.savedFilterViewDao().getAllViews(), isDecoyActive
-    ) { list, isDecoy -> if (isDecoy) emptyList() else list }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val walletEntries: StateFlow<List<SecretWalletEntry>> = combine(
-        database.secretWalletDao().getAllEntries(), isDecoyActive
-    ) { entries, isDecoy -> if (isDecoy) emptyList() else entries }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val albumMetadata: StateFlow<Map<String, VaultAlbumEntity>> = combine(
-        database.albumDao().getAllAlbums(), isDecoyActive
-    ) { albums, isDecoy -> if (isDecoy) emptyMap() else albums.associateBy { it.folderName } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
-    val allUserTags: StateFlow<List<String>> = combine(repository.allMedia, isDecoyActive) { media, isDecoy ->
-        if (isDecoy) emptyList() else media.flatMap { it.parsedUserTags() }.distinct().sorted()
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val browserBookmarks: StateFlow<List<BrowserBookmarkEntity>> = combine(
-        database.browserBookmarkDao().getAllBookmarks(), isDecoyActive
-    ) { list, isDecoy -> if (isDecoy) emptyList() else list }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val playbackMemory: StateFlow<Map<Long, PlaybackMemoryEntity>> = database.playbackMemoryDao().getAllFlow()
-        .map { list -> list.associateBy { it.mediaId } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
-    val storageBreakdown: StateFlow<StorageBreakdown> = combine(allMedia, trashMedia) { active, trash ->
-        val (freeBytes, totalBytes) = VaultHealthAuditor.readDeviceStorageStats()
-        StorageAnalyzerCalculator.compute(active, trash, freeBytes, totalBytes)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StorageBreakdown())
-
-    val filterDelegate by lazy {
-        VaultFilterAndSearchDelegate(
-            scope = viewModelScope,
-            database = database,
-            repository = repository,
-            scrollStore = scrollStore,
-            messenger = messenger,
-            isDecoyActive = isDecoyActive,
-            allMedia = allMedia,
-            trashMedia = trashMedia,
-            notePlaintextCache = notesAndMiniAppsDelegate.notePlaintextCache,
-            onTabChanged = { _selectedItemIds.value = emptySet() },
-            reportError = { title, msg, cat, retry ->
-                reportError(title = title, message = msg, category = cat, retryAction = retry)
-            }
-        )
-    }
+    val allSources: StateFlow<List<SourceEntity>> get() = delegates.allSources
+    val enabledSources: StateFlow<List<SourceEntity>> get() = delegates.enabledSources
+    val allFolders: StateFlow<List<String>> get() = delegates.allFolders
+    val typeCountsAndBytes: StateFlow<List<com.example.data.dao.TypeCountBytes>> get() = delegates.typeCountsAndBytes
+    val favoriteMediaWindow: StateFlow<List<VaultMediaItem>> get() = delegates.favoriteMediaWindow
+    val recentMediaWindow: StateFlow<List<VaultMediaItem>> get() = delegates.recentMediaWindow
+    val allMedia: StateFlow<List<VaultMediaItem>> get() = delegates.allMedia
+    val trashMedia: StateFlow<List<VaultMediaItem>> get() = delegates.trashMedia
+    val trashCount: StateFlow<Int> get() = delegates.trashCount
+    val savedFilterViews: StateFlow<List<SavedFilterViewEntity>> get() = delegates.savedFilterViews
+    val walletEntries: StateFlow<List<SecretWalletEntry>> get() = delegates.walletEntries
+    val albumMetadata: StateFlow<Map<String, VaultAlbumEntity>> get() = delegates.albumMetadata
+    val allUserTags: StateFlow<List<String>> get() = delegates.allUserTags
+    val browserBookmarks: StateFlow<List<BrowserBookmarkEntity>> get() = delegates.browserBookmarks
+    val playbackMemory: StateFlow<Map<Long, PlaybackMemoryEntity>> get() = delegates.playbackMemory
+    val storageBreakdown: StateFlow<StorageBreakdown> get() = delegates.storageBreakdown
 
     init {
         EphemeralShareBridge.purgeAll(getApplication())
         storageWatcher.start()
         refreshNoMediaStatus()
-        viewModelScope.launch {
-            try {
-                repository.reconcilePendingOperations()
-                repository.purgeOldTrash(trashRetentionDays.value)
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    title = "Startup maintenance failed",
-                    message = e.message ?: "Could not finish background vault housekeeping.",
-                    category = ErrorCategory.STORAGE,
-                    showHealthShortcut = true
-                )
-            }
-        }
+        delegates.runStartupMaintenance()
     }
 
     override fun onCleared() {
         super.onCleared()
         storageWatcher.stop()
+        delegates.audioController.stopAndClear()
     }
 
     // Session, error, navigation & cover actions
@@ -526,6 +303,15 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteMediaBookmark(bookmarkId: Long) = settingsAndAuditDelegate.deleteMediaBookmark(bookmarkId)
     fun savePlaybackState(mediaId: Long, positionMs: Long, durationMs: Long, speed: Float, loopMode: Int) =
         settingsAndAuditDelegate.savePlaybackState(mediaId, positionMs, durationMs, speed, loopMode, isIncognito.value)
+    fun savePdfPageProgress(mediaId: Long, pageIndex: Int, pageCount: Int) =
+        settingsAndAuditDelegate.savePdfPageProgress(mediaId, pageIndex, pageCount, isIncognito.value)
+    val privacyCurtainEnabled: StateFlow<Boolean> get() = settingsAndAuditDelegate.privacyCurtainEnabled
+    fun setPrivacyCurtainEnabled(enabled: Boolean) = settingsAndAuditDelegate.setPrivacyCurtainEnabled(enabled)
+    val backupReminderIntervalDays: StateFlow<Int> get() = settingsAndAuditDelegate.backupReminderIntervalDays
+    fun setBackupReminderIntervalDays(days: Int) = settingsAndAuditDelegate.setBackupReminderIntervalDays(days)
+    val lastBackupTimestampMs: StateFlow<Long> get() = settingsAndAuditDelegate.lastBackupTimestampMs
+    val backupReminderNotifications: StateFlow<Boolean> get() = settingsAndAuditDelegate.backupReminderNotifications
+    fun setBackupReminderNotifications(enabled: Boolean) = settingsAndAuditDelegate.setBackupReminderNotifications(enabled)
 
     // Health, DB diagnostics, reset & metadata backup v1
     val healthReport: StateFlow<VaultHealthReport?> get() = healthAndDbDelegate.healthReport
@@ -540,6 +326,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun exportMetadataBackup(destUri: Uri) {
         val playRecords = playbackMemory.value.values.map { PlaybackPositionRecord(it.mediaId, it.positionMs, it.durationMs) }
         healthAndDbDelegate.exportMetadataBackup(destUri, allMedia.value, allFolders.value, playRecords, settingsAndAuditDelegate.currentSettingsSnapshot())
+        settingsAndAuditDelegate.recordBackupExportedNow()
     }
     fun importMetadataBackup(srcUri: Uri) = healthAndDbDelegate.importMetadataBackup(srcUri, allMedia.value, settingsAndAuditDelegate)
 
@@ -556,9 +343,20 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun permanentlyDeleteSelected(secureShred: Boolean = false) = mediaOpsDelegate.permanentlyDeleteSelected(trashMedia.value, secureShred)
     fun batchMoveSelected(folderName: String) = mediaOpsDelegate.batchMoveSelected(folderName)
     fun batchFavoriteSelected(isFav: Boolean) = mediaOpsDelegate.batchFavoriteSelected(isFav)
+    fun batchExportSelected(destinationTreeUri: Uri) {
+        mediaOpsDelegate.batchExportSelected(allMedia.value, destinationTreeUri)
+        if (!isDecoyActive.value) {
+            logSecurityEvent(AuditCategory.HYGIENE, title = "Exported selected items", detail = "Decrypted copy written to external folder")
+        }
+    }
     fun saveRedactedPhoto(originalItem: VaultMediaItem, bitmap: Bitmap, onSaved: (Long) -> Unit) = mediaOpsDelegate.saveRedactedPhoto(originalItem, bitmap, onSaved)
     fun saveVoiceNote(file: File, title: String) = mediaOpsDelegate.saveVoiceNote(file, title)
-    fun sanitizePhoto(item: VaultMediaItem, onDone: (Boolean) -> Unit) = mediaOpsDelegate.sanitizePhoto(item, onDone)
+    fun sanitizePhoto(item: VaultMediaItem, onDone: (Boolean) -> Unit) = mediaOpsDelegate.sanitizePhoto(item) { ok ->
+        if (ok && !isDecoyActive.value) {
+            logSecurityEvent(AuditCategory.HYGIENE, title = "Stripped EXIF location tags", detail = item.fileName)
+        }
+        onDone(ok)
+    }
     fun batchRenameSelected(pairs: List<Pair<VaultMediaItem, String>>) = mediaOpsDelegate.batchRenameSelected(pairs)
     fun savePlaybackPosition(mediaId: Long, positionMs: Long, durationMs: Long) = mediaOpsDelegate.savePlaybackPosition(mediaId, positionMs, durationMs)
     fun clearPlaybackPosition(mediaId: Long) = mediaOpsDelegate.clearPlaybackPosition(mediaId)
@@ -577,8 +375,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun updatePlaybackPosition(id: Long, positionMs: Long) = mediaOpsDelegate.updatePlaybackPosition(id, positionMs)
     fun updateItemTags(itemId: Long, tags: List<String>) = mediaOpsDelegate.updateItemTags(itemId, tags)
     fun updateTagsForSelected(tags: List<String>) = mediaOpsDelegate.updateTagsForSelected(tags)
-    fun setActiveAudio(item: VaultMediaItem?) { _activeAudioItem.value = item; _isAudioPlaying.value = item != null }
-    fun toggleAudioPlayback() { _isAudioPlaying.value = !_isAudioPlaying.value }
+    fun setActiveAudio(item: VaultMediaItem?) {
+        if (item == null) {
+            audioController.stopAndClear()
+        } else {
+            val tracks = allMedia.value.filter { it.mediaType == MediaType.AUDIO.name }
+            audioController.startSingleOrOpen(item, tracks)
+        }
+    }
+    fun toggleAudioPlayback() = audioController.togglePlayPause()
+    fun stopAudioPlayback() = audioController.stopAndClear()
 
     // Albums, Downloads, EXIF, Migration & Passphrase Backups
     val unlockedAlbumFolders: StateFlow<Set<String>> get() = securityAndBackupDelegate.unlockedAlbumFolders
@@ -586,6 +392,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val browserDownloadHistory: StateFlow<List<BrowserDownloadHistoryItem>> get() = securityAndBackupDelegate.browserDownloadHistory
     val encryptedMigrationProgress: StateFlow<EncryptedMigrationProgress?> get() = securityAndBackupDelegate.encryptedMigrationProgress
     val backupProgress: StateFlow<BackupProgressState?> get() = backupDelegate.backupProgress
+    val dryRunVerificationState: StateFlow<com.example.data.backup.DryRunVerificationState> get() = backupDelegate.dryRunState
+    fun verifyBackupArchiveDryRun(srcUri: Uri, passphrase: String?) = backupDelegate.verifyBackupArchiveDryRun(srcUri, passphrase)
+    fun dismissDryRunVerification() = backupDelegate.dismissDryRunVerification()
     fun clearBrowserDownloadHistory() = securityAndBackupDelegate.clearBrowserDownloadHistory()
     fun setPreferEncryptedInternalVault(enabled: Boolean) {
         securityManager.preferEncryptedInternalVault = enabled

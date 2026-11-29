@@ -89,7 +89,90 @@ object BrowserAdBlocker {
         return false
     }
 
+    fun isCleartextHttp(url: String): Boolean {
+        return url.trim().lowercase(Locale.US).startsWith("http://")
+    }
+
+    fun upgradeToHttpsIfNeeded(
+        url: String,
+        httpsOnlyEnabled: Boolean,
+        allowOnceHosts: Set<String> = emptySet()
+    ): Pair<String, Boolean> {
+        val trimmed = url.trim()
+        if (!httpsOnlyEnabled || !isCleartextHttp(trimmed)) return trimmed to false
+        val host = extractHost(trimmed)
+        if (host != null && host in allowOnceHosts) return trimmed to false
+        val upgraded = "https://" + trimmed.substring(7)
+        return upgraded to true
+    }
+
     fun emptyBlockedResponse(): WebResourceResponse {
         return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
     }
 }
+
+data class BlockedHostHit(
+    val host: String,
+    val count: Int
+)
+
+data class BrowserShieldTelemetry(
+    val httpsOnlyEnabled: Boolean = true,
+    val upgradedCount: Int = 0,
+    val blockedTotal: Int = 0,
+    val blockedByHost: List<BlockedHostHit> = emptyList()
+)
+
+class BrowserSessionTracker {
+    private val hostCounts = LinkedHashMap<String, Int>()
+    private val upgradedUrlMap = LinkedHashMap<String, String>()
+    private var totalBlocked = 0
+    private var upgradedCount = 0
+
+    @Synchronized
+    fun recordBlockedUrl(urlOrHost: String) {
+        val host = BrowserAdBlocker.extractHost(urlOrHost)
+            ?: urlOrHost.lowercase(Locale.US).trim().ifBlank { "unknown" }
+        totalBlocked++
+        hostCounts[host] = (hostCounts[host] ?: 0) + 1
+    }
+
+    @Synchronized
+    fun recordHttpsUpgrade(originalHttpUrl: String, upgradedHttpsUrl: String) {
+        upgradedCount++
+        upgradedUrlMap[upgradedHttpsUrl] = originalHttpUrl
+        BrowserAdBlocker.extractHost(upgradedHttpsUrl)?.let { host ->
+            upgradedUrlMap["host:$host"] = originalHttpUrl
+        }
+    }
+
+    @Synchronized
+    fun findUpgradedOriginHttp(failingUrl: String?): String? {
+        if (failingUrl.isNullOrBlank()) return null
+        upgradedUrlMap[failingUrl]?.let { return it }
+        val host = BrowserAdBlocker.extractHost(failingUrl) ?: return null
+        return upgradedUrlMap["host:$host"]
+    }
+
+    @Synchronized
+    fun snapshot(httpsOnlyEnabled: Boolean): BrowserShieldTelemetry {
+        val sortedHosts = hostCounts.entries
+            .sortedByDescending { it.value }
+            .map { BlockedHostHit(it.key, it.value) }
+        return BrowserShieldTelemetry(
+            httpsOnlyEnabled = httpsOnlyEnabled,
+            upgradedCount = upgradedCount,
+            blockedTotal = totalBlocked,
+            blockedByHost = sortedHosts
+        )
+    }
+
+    @Synchronized
+    fun reset() {
+        hostCounts.clear()
+        upgradedUrlMap.clear()
+        totalBlocked = 0
+        upgradedCount = 0
+    }
+}
+

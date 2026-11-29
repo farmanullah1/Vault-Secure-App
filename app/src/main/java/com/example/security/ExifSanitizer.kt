@@ -6,9 +6,11 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.InputStream
 
 data class ExifSummary(
     val hasGps: Boolean,
@@ -45,30 +47,66 @@ object ExifSanitizer {
         ExifInterface.TAG_SUBSEC_TIME
     )
 
-    suspend fun inspectExif(context: Context, uri: Uri): ExifSummary = withContext(Dispatchers.IO) {
-        try {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                val exif = ExifInterface(stream)
-                val latLong = FloatArray(2)
-                val hasGps = exif.getLatLong(latLong)
-                val make = exif.getAttribute(ExifInterface.TAG_MAKE)
-                val model = exif.getAttribute(ExifInterface.TAG_MODEL)
-                val makeModel = listOfNotNull(make, model).joinToString(" ").ifBlank { null }
-                val dt = exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL) ?: exif.getAttribute(ExifInterface.TAG_DATETIME)
-                val soft = exif.getAttribute(ExifInterface.TAG_SOFTWARE)
+    fun parseExifStream(stream: InputStream): ExifSummary {
+        return try {
+            val exif = ExifInterface(stream)
+            val latLong = FloatArray(2)
+            val hasGps = exif.getLatLong(latLong)
+            val make = exif.getAttribute(ExifInterface.TAG_MAKE)?.trim()
+            val model = exif.getAttribute(ExifInterface.TAG_MODEL)?.trim()
+            val makeModel = listOfNotNull(make, model)
+                .filter { it.isNotBlank() }
+                .distinct()
+                .joinToString(" ")
+                .ifBlank { null }
+            val dt = (exif.getAttribute(ExifInterface.TAG_DATETIME_ORIGINAL)
+                ?: exif.getAttribute(ExifInterface.TAG_DATETIME))?.trim()?.ifBlank { null }
+            val soft = exif.getAttribute(ExifInterface.TAG_SOFTWARE)?.trim()?.ifBlank { null }
 
-                ExifSummary(
-                    hasGps = hasGps,
-                    latitude = if (hasGps) latLong[0].toDouble() else null,
-                    longitude = if (hasGps) latLong[1].toDouble() else null,
-                    cameraMakeModel = makeModel,
-                    dateTime = dt,
-                    software = soft
-                )
-            } ?: ExifSummary(false, null, null, null, null, null)
-        } catch (e: Exception) {
+            ExifSummary(
+                hasGps = hasGps,
+                latitude = if (hasGps) latLong[0].toDouble() else null,
+                longitude = if (hasGps) latLong[1].toDouble() else null,
+                cameraMakeModel = makeModel,
+                dateTime = dt,
+                software = soft
+            )
+        } catch (_: Exception) {
             ExifSummary(false, null, null, null, null, null)
         }
+    }
+
+    fun inspectBytes(bytes: ByteArray): ExifSummary {
+        return ByteArrayInputStream(bytes).use { parseExifStream(it) }
+    }
+
+    suspend fun inspectExif(context: Context, uri: Uri): ExifSummary = withContext(Dispatchers.IO) {
+        try {
+            if (uri.scheme == "file") {
+                val file = uri.path?.let { File(it) }
+                if (file != null && file.exists()) {
+                    return@withContext FileInputStream(file).use { parseExifStream(it) }
+                }
+            }
+            context.contentResolver.openInputStream(uri)?.use { stream ->
+                parseExifStream(stream)
+            } ?: ExifSummary(false, null, null, null, null, null)
+        } catch (_: Exception) {
+            ExifSummary(false, null, null, null, null, null)
+        }
+    }
+
+    suspend fun inspectVaultPhoto(context: Context, uriString: String): ExifSummary = withContext(Dispatchers.IO) {
+        if (VaultBlobUri.isVaultBlob(uriString)) {
+            val blobFile = VaultBlobUri.resolveFile(context, uriString)
+                ?: return@withContext ExifSummary(false, null, null, null, null, null)
+            if (!blobFile.exists()) return@withContext ExifSummary(false, null, null, null, null, null)
+            return@withContext runCatching {
+                val bytes = MasterVaultCipher.decryptToBytes(blobFile)
+                inspectBytes(bytes)
+            }.getOrElse { ExifSummary(false, null, null, null, null, null) }
+        }
+        inspectExif(context, Uri.parse(uriString))
     }
 
     suspend fun sanitizePhotoFile(file: File): Boolean = withContext(Dispatchers.IO) {

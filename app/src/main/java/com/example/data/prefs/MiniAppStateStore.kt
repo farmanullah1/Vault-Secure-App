@@ -80,6 +80,7 @@ class MiniAppStateStore(context: Context) {
         private const val KEY_WEATHER_CUSTOM_CITIES = "weather_custom_cities_v1"
         private const val KEY_AUDIO_QUEUE_IDS = "audio_queue_ids_v1"
         private const val KEY_BROWSER_ADBLOCK = "browser_adblock_enabled"
+        private const val KEY_BROWSER_HTTPS_ONLY = "browser_https_only_enabled"
         private const val KEY_BROWSER_TABS = "browser_tabs_v1"
         private const val KEY_BROWSER_SAVE_TABS = "browser_save_tabs_enabled"
 
@@ -375,6 +376,10 @@ class MiniAppStateStore(context: Context) {
     var isBrowserAdBlockEnabled: Boolean
         get() = prefs.getBoolean(KEY_BROWSER_ADBLOCK, true)
         set(value) = prefs.edit().putBoolean(KEY_BROWSER_ADBLOCK, value).apply()
+
+    var isBrowserHttpsOnlyEnabled: Boolean
+        get() = prefs.getBoolean(KEY_BROWSER_HTTPS_ONLY, true)
+        set(value) = prefs.edit().putBoolean(KEY_BROWSER_HTTPS_ONLY, value).apply()
 
     var isBrowserSaveTabsEnabled: Boolean
         get() = prefs.getBoolean(KEY_BROWSER_SAVE_TABS, true)

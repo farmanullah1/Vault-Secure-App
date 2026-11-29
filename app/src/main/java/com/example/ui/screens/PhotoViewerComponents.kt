@@ -190,11 +190,20 @@ internal fun PhotoDetailsBottomSheet(
     onSanitizeExif: (VaultMediaItem) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var exifSummary by remember(item.id, item.uriString, item.fileSizeBytes) {
+        mutableStateOf<com.example.security.ExifSummary?>(null)
+    }
+    androidx.compose.runtime.LaunchedEffect(item.id, item.uriString, item.fileSizeBytes) {
+        exifSummary = com.example.security.ExifSanitizer.inspectVaultPhoto(context, item.uriString)
+    }
+
     VaultModalBottomSheet(onDismissRequest = onDismiss, containerColor = VColor.Surface1) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp, vertical = 12.dp)
+                .testTag("photo_details_sheet")
         ) {
             Text("Photo Details", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(14.dp))
@@ -204,7 +213,36 @@ internal fun PhotoDetailsBottomSheet(
             val relTime = formatRelativeTime(item.dateAdded)
             PhotoDetailRow("Added", "$dateFormatted ($relTime)")
             PhotoDetailRow("Folder", item.folderName)
-            PhotoDetailRow("Source", item.sourceId)
+            PhotoDetailRow("Storage", if (item.isEncryptedInternal) "AES-256-GCM Sealed" else item.sourceId)
+
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.material3.Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = VColor.Surface2,
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (exifSummary?.hasGps == true) VColor.Danger.copy(alpha = 0.45f) else VColor.Outline
+                ),
+                modifier = Modifier.fillMaxWidth().testTag("exif_privacy_preview_card")
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    val summary = exifSummary
+                    if (summary == null) {
+                        Text("Inspecting embedded EXIF tags...", color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        val gpsLabel = if (summary.hasGps && summary.latitude != null && summary.longitude != null) {
+                            String.format(Locale.US, "GPS %.5f, %.5f", summary.latitude, summary.longitude)
+                        } else {
+                            "No GPS coordinates embedded"
+                        }
+                        PhotoDetailRow("GPS Privacy", gpsLabel)
+                        summary.cameraMakeModel?.let { PhotoDetailRow("Camera", it) }
+                        summary.dateTime?.let { PhotoDetailRow("Captured", it) }
+                        summary.software?.let { PhotoDetailRow("Software", it) }
+                    }
+                }
+            }
+
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = {

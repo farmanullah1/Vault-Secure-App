@@ -388,6 +388,39 @@ class VaultSettingsAndAuditDelegate(
         }
     }
 
+    private val _privacyCurtainEnabled = MutableStateFlow(securityManager.isPrivacyCurtainEnabled)
+    val privacyCurtainEnabled: StateFlow<Boolean> = _privacyCurtainEnabled.asStateFlow()
+
+    fun setPrivacyCurtainEnabled(enabled: Boolean) {
+        _privacyCurtainEnabled.value = enabled
+        securityManager.isPrivacyCurtainEnabled = enabled
+    }
+
+    private val _backupReminderIntervalDays = MutableStateFlow(securityManager.backupReminderIntervalDays)
+    val backupReminderIntervalDays: StateFlow<Int> = _backupReminderIntervalDays.asStateFlow()
+
+    fun setBackupReminderIntervalDays(days: Int) {
+        securityManager.backupReminderIntervalDays = days
+        _backupReminderIntervalDays.value = securityManager.backupReminderIntervalDays
+    }
+
+    private val _lastBackupTimestampMs = MutableStateFlow(securityManager.lastBackupTimestampMs)
+    val lastBackupTimestampMs: StateFlow<Long> = _lastBackupTimestampMs.asStateFlow()
+
+    fun recordBackupExportedNow() {
+        val now = System.currentTimeMillis()
+        securityManager.lastBackupTimestampMs = now
+        _lastBackupTimestampMs.value = now
+    }
+
+    private val _backupReminderNotifications = MutableStateFlow(securityManager.isBackupReminderNotificationsEnabled)
+    val backupReminderNotifications: StateFlow<Boolean> = _backupReminderNotifications.asStateFlow()
+
+    fun setBackupReminderNotifications(enabled: Boolean) {
+        securityManager.isBackupReminderNotificationsEnabled = enabled
+        _backupReminderNotifications.value = enabled
+    }
+
     fun savePlaybackState(
         mediaId: Long,
         positionMs: Long,
@@ -414,9 +447,39 @@ class VaultSettingsAndAuditDelegate(
                         subtitleTrackId = existing?.subtitleTrackId,
                         subtitleOffsetMs = existing?.subtitleOffsetMs ?: 0L,
                         loopMode = loopMode,
+                        lastPdfPage = existing?.lastPdfPage ?: 0,
+                        pdfPageCount = existing?.pdfPageCount ?: 0,
                         updatedAt = System.currentTimeMillis()
                     )
                 )
+            }
+        }
+    }
+
+    fun savePdfPageProgress(mediaId: Long, pageIndex: Int, pageCount: Int, isIncognito: Boolean) {
+        if (isIncognito || mediaId <= 0L || pageCount <= 0) return
+        scope.launch {
+            runCatching {
+                val clampedPage = pageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+                val updatedRows = database.playbackMemoryDao().updatePdfPage(
+                    id = mediaId,
+                    page = clampedPage,
+                    pageCount = pageCount,
+                    updatedAt = System.currentTimeMillis()
+                )
+                if (updatedRows == 0) {
+                    database.playbackMemoryDao().upsert(
+                        PlaybackMemoryEntity(
+                            mediaId = mediaId,
+                            positionMs = 0L,
+                            durationMs = 0L,
+                            finished = clampedPage >= pageCount - 1,
+                            lastPdfPage = clampedPage,
+                            pdfPageCount = pageCount,
+                            updatedAt = System.currentTimeMillis()
+                        )
+                    )
+                }
             }
         }
     }

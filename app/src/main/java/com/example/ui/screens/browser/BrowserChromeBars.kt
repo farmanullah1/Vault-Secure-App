@@ -122,6 +122,7 @@ fun BrowserTopToolbar(
     tabCount: Int,
     progress: Int,
     adBlockEnabled: Boolean,
+    httpsOnlyEnabled: Boolean,
     blockedCount: Int,
     isDarkPagesEnabled: Boolean,
     isReaderActive: Boolean,
@@ -134,7 +135,7 @@ fun BrowserTopToolbar(
     onCloseBrowser: () -> Unit,
     onOpenTabs: () -> Unit,
     onBurnSession: () -> Unit,
-    onToggleAdBlock: () -> Unit,
+    onOpenShieldSheet: () -> Unit,
     onToggleDarkPages: () -> Unit,
     onOpenReader: () -> Unit,
     onToggleFindBar: () -> Unit,
@@ -198,10 +199,13 @@ fun BrowserTopToolbar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             FilterChip(
-                selected = adBlockEnabled,
-                onClick = onToggleAdBlock,
+                selected = adBlockEnabled || httpsOnlyEnabled,
+                onClick = onOpenShieldSheet,
                 leadingIcon = { Icon(Icons.Filled.Shield, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                label = { Text(if (adBlockEnabled) "Shield ($blockedCount)" else "Shield Off") },
+                label = {
+                    val httpsPrefix = if (httpsOnlyEnabled) "HTTPS · " else ""
+                    Text(if (adBlockEnabled) "${httpsPrefix}Shield ($blockedCount)" else "${httpsPrefix}Shield Off")
+                },
                 colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2),
                 modifier = Modifier.heightIn(min = Dimens.Touch).testTag("browser_shield_toggle")
             )

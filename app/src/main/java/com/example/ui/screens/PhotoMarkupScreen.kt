@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -108,6 +109,8 @@ fun PhotoMarkupScreen(
     var isSaving by remember { mutableStateOf(false) }
     var activeTool by remember { mutableStateOf(RedactionTool.PIXEL_BLUR) }
     var activeFilter by remember { mutableStateOf(PhotoFilter.ORIGINAL) }
+    var redactionStrength by remember { mutableFloatStateOf(0.85f) }
+    var isComparingOriginal by remember { mutableStateOf(false) }
 
     val redactions = remember { mutableStateListOf<RedactionArea>() }
     val transformHistory = remember { mutableStateListOf<MarkupHistorySnapshot>() }
@@ -242,17 +245,18 @@ fun PhotoMarkupScreen(
                 }
             }
         } else {
-            val bmp = workingBitmap!!
+            val working = workingBitmap!!
+            val displayBmp = if (isComparingOriginal) (sourceBitmap ?: working) else working
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(top = 68.dp, bottom = 212.dp)
+                    .padding(top = 68.dp, bottom = 252.dp)
             ) {
                 val viewportWidth = constraints.maxWidth.toFloat().coerceAtLeast(1f)
                 val viewportHeight = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-                val bmpRatio = bmp.width.toFloat() / bmp.height.toFloat().coerceAtLeast(1f)
+                val bmpRatio = displayBmp.width.toFloat() / displayBmp.height.toFloat().coerceAtLeast(1f)
                 val containerRatio = viewportWidth / viewportHeight
 
                 val (drawW, drawH, drawLeft, drawTop) = if (containerRatio > bmpRatio) {
@@ -270,7 +274,7 @@ fun PhotoMarkupScreen(
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(bmp, activeTool, isCropMode, cropAspect) {
+                        .pointerInput(working, activeTool, redactionStrength, isCropMode, cropAspect) {
                             detectDragGestures(
                                 onDragStart = { startOffset ->
                                     Haptics.tick()
@@ -296,7 +300,7 @@ fun PhotoMarkupScreen(
                                                     if (ratio == null) {
                                                         cropNormRect = Rect(normL, normT, normR, normB)
                                                     } else {
-                                                        val bmpAspect = bmp.width.toFloat() / bmp.height.toFloat().coerceAtLeast(1f)
+                                                        val bmpAspect = working.width.toFloat() / working.height.toFloat().coerceAtLeast(1f)
                                                         val normRatio = ratio / bmpAspect
                                                         val w = (normR - normL).coerceAtLeast(0.08f)
                                                         val h = (w / normRatio).coerceAtMost(1f - normT)
@@ -306,7 +310,7 @@ fun PhotoMarkupScreen(
                                                     Haptics.tick()
                                                 }
                                             } else if (normR > normL && normB > normT) {
-                                                redactions.add(RedactionArea(normL, normT, normR, normB, activeTool))
+                                                redactions.add(RedactionArea(normL, normT, normR, normB, activeTool, redactionStrength))
                                                 Haptics.tick()
                                             }
                                         }
@@ -327,24 +331,26 @@ fun PhotoMarkupScreen(
                 ) {
                     val imgBounds = Rect(drawLeft, drawTop, drawLeft + drawW, drawTop + drawH)
                     drawImage(
-                        image = bmp.asImageBitmap(),
+                        image = displayBmp.asImageBitmap(),
                         dstOffset = IntOffset(drawLeft.toInt(), drawTop.toInt()),
                         dstSize = IntSize(drawW.toInt(), drawH.toInt()),
-                        colorFilter = photoFilterColorFilter(activeFilter)
+                        colorFilter = if (isComparingOriginal) null else photoFilterColorFilter(activeFilter)
                     )
-                    drawRedactionOverlays(redactions, imgBounds, accentSolidColor)
-                    drawCropAndDragOverlay(
-                        isCropMode = isCropMode,
-                        cropNormRect = cropNormRect,
-                        drawLeft = drawLeft,
-                        drawTop = drawTop,
-                        drawW = drawW,
-                        drawH = drawH,
-                        accentSolidColor = accentSolidColor,
-                        activeTool = activeTool,
-                        dragStart = currentDragStart,
-                        dragCurr = currentDragCurrent
-                    )
+                    if (!isComparingOriginal) {
+                        drawRedactionOverlays(redactions, imgBounds, accentSolidColor)
+                        drawCropAndDragOverlay(
+                            isCropMode = isCropMode,
+                            cropNormRect = cropNormRect,
+                            drawLeft = drawLeft,
+                            drawTop = drawTop,
+                            drawW = drawW,
+                            drawH = drawH,
+                            accentSolidColor = accentSolidColor,
+                            activeTool = activeTool,
+                            dragStart = currentDragStart,
+                            dragCurr = currentDragCurrent
+                        )
+                    }
                 }
             }
         }
@@ -359,6 +365,8 @@ fun PhotoMarkupScreen(
             hasEdits = redactions.isNotEmpty() || hasTransformEdits,
             canSave = redactions.isNotEmpty() || activeFilter != PhotoFilter.ORIGINAL || hasTransformEdits,
             isSaving = isSaving,
+            isComparingOriginal = isComparingOriginal,
+            onCompareHoldChanged = { isComparingOriginal = it },
             onBack = onBack,
             onUndo = {
                 when {
@@ -415,6 +423,7 @@ fun PhotoMarkupScreen(
             cropAspect = cropAspect,
             activeFilter = activeFilter,
             activeTool = activeTool,
+            redactionStrength = redactionStrength,
             hasBitmap = workingBitmap != null,
             onSelectCropPreset = { preset -> workingBitmap?.let { applyAspectPreset(preset, it) } },
             onCancelCrop = { isCropMode = false },
@@ -427,6 +436,7 @@ fun PhotoMarkupScreen(
             },
             onSelectFilter = { activeFilter = it },
             onSelectTool = { activeTool = it },
+            onRedactionStrengthChange = { redactionStrength = it },
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }

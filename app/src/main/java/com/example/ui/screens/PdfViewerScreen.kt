@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,6 +24,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +48,7 @@ import com.example.ui.screens.pdf.PdfTopControlBar
 import com.example.ui.theme.VColor
 import com.example.ui.util.Haptics
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -59,6 +62,8 @@ private const val MAX_PDF_CACHED_PAGES = 8
 @Composable
 fun PdfViewerScreen(
     item: VaultMediaItem?,
+    initialPageIndex: Int = 0,
+    onSavePageProgress: ((pageIndex: Int, pageCount: Int) -> Unit)? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -188,6 +193,35 @@ fun PdfViewerScreen(
     }
 
     val currentPageIndex = (currentPage - 1).coerceAtLeast(0)
+    val latestPageIndex by rememberUpdatedState(currentPageIndex)
+    val latestPageCount by rememberUpdatedState(pageCount)
+    val latestSaveCallback by rememberUpdatedState(onSavePageProgress)
+    var restoredInitialPage by remember(docKey) { mutableStateOf(false) }
+
+    LaunchedEffect(pageCount, initialPageIndex) {
+        if (!restoredInitialPage && pageCount > 0) {
+            restoredInitialPage = true
+            if (initialPageIndex in 1 until pageCount) {
+                listState.scrollToItem(initialPageIndex)
+            }
+        }
+    }
+
+    LaunchedEffect(currentPageIndex, pageCount, restoredInitialPage) {
+        if (restoredInitialPage && pageCount > 0) {
+            delay(400L)
+            latestSaveCallback?.invoke(currentPageIndex, pageCount)
+        }
+    }
+
+    DisposableEffect(docKey) {
+        onDispose {
+            if (latestPageCount > 0) {
+                latestSaveCallback?.invoke(latestPageIndex, latestPageCount)
+            }
+        }
+    }
+
     val isCurrentBookmarked = currentPageIndex in bookmarkedPages
     val hasCurrentNote = !pageNotes[currentPageIndex].isNullOrBlank()
 
@@ -292,6 +326,8 @@ fun PdfViewerScreen(
         PdfJumpPageDialog(
             currentPage = currentPage,
             pageCount = pageCount,
+            bookmarkedPages = bookmarkedPages,
+            pageNotes = pageNotes,
             onDismiss = { showJumpDialog = false },
             onJumpToPage = { idx ->
                 showJumpDialog = false

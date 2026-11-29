@@ -28,19 +28,15 @@ import com.example.data.health.ErrorCategory
 import com.example.data.model.WalletCategory
 import com.example.ui.components.VaultErrorBanner
 import com.example.ui.screens.browser.BrowserAutofillPromptBanner
-import com.example.ui.screens.browser.BrowserAutofillSheet
 import com.example.ui.screens.browser.BrowserBottomNavBar
-import com.example.ui.screens.browser.BrowserDownloadConfirmDialog
 import com.example.ui.screens.browser.BrowserDownloadProgressBanner
-import com.example.ui.screens.browser.BrowserDownloadsQueueSheet
 import com.example.ui.screens.browser.BrowserFindInPageBar
 import com.example.ui.screens.browser.BrowserPageHelper
-import com.example.ui.screens.browser.BrowserReaderModeDialog
 import com.example.ui.screens.browser.BrowserTabState
-import com.example.ui.screens.browser.BrowserTabsSheet
 import com.example.ui.screens.browser.BrowserTopToolbar
 import com.example.ui.screens.browser.BrowserWebHost
 import com.example.ui.screens.browser.PendingBrowserDownload
+import com.example.ui.screens.browser.PrivateBrowserModalHost
 import com.example.ui.screens.browser.ReaderArticleState
 import com.example.ui.screens.browser.buildBrowserAutofillJs
 import com.example.ui.screens.browser.wipeIncognitoWebSession
@@ -90,9 +86,14 @@ fun PrivateBrowserScreen(
     var canGoForward by remember { mutableStateOf(false) }
 
     var adBlockEnabled by remember { mutableStateOf(miniAppStore.isBrowserAdBlockEnabled) }
+    var httpsOnlyEnabled by remember { mutableStateOf(miniAppStore.isBrowserHttpsOnlyEnabled) }
     var saveTabsEnabled by remember { mutableStateOf(miniAppStore.isBrowserSaveTabsEnabled) }
     var isDarkPagesEnabled by remember { mutableStateOf(true) }
-    var blockedCount by remember { mutableIntStateOf(0) }
+    val shieldTracker = remember { com.example.security.BrowserSessionTracker() }
+    var shieldTelemetry by remember { mutableStateOf(shieldTracker.snapshot(httpsOnlyEnabled)) }
+    var allowOnceHttpHosts by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var pendingHttpProceedUrl by remember { mutableStateOf<String?>(null) }
+    var showShieldSheet by remember { mutableStateOf(false) }
 
     var showTabsSheet by remember { mutableStateOf(false) }
     var showAutofillSheet by remember { mutableStateOf(false) }
@@ -134,10 +135,17 @@ fun PrivateBrowserScreen(
             )
             return
         }
-        val target = when {
+        val rawTarget = when {
             lower.startsWith("http://") || lower.startsWith("https://") -> trimmed
             trimmed.contains(".") && !trimmed.contains(" ") -> "https://$trimmed"
             else -> "https://duckduckgo.com/?q=${java.net.URLEncoder.encode(trimmed, "UTF-8")}"
+        }
+        val (target, didUpgrade) = com.example.security.BrowserAdBlocker.upgradeToHttpsIfNeeded(
+            rawTarget, httpsOnlyEnabled, allowOnceHttpHosts
+        )
+        if (didUpgrade) {
+            shieldTracker.recordHttpsUpgrade(rawTarget, target)
+            shieldTelemetry = shieldTracker.snapshot(httpsOnlyEnabled)
         }
         viewModel.dismissError()
         addressInput = target
@@ -183,14 +191,14 @@ fun PrivateBrowserScreen(
 
     BackHandler {
         when {
+            pendingHttpProceedUrl != null -> pendingHttpProceedUrl = null
+            showShieldSheet -> showShieldSheet = false
             readerArticle != null -> readerArticle = null
             showDownloadsQueueSheet -> showDownloadsQueueSheet = false
             showTabsSheet -> showTabsSheet = false
             showAutofillSheet -> showAutofillSheet = false
             showFindBar -> {
-                showFindBar = false
-                findQuery = ""
-                webViewRef?.clearMatches()
+                showFindBar = false; findQuery = ""; webViewRef?.clearMatches()
             }
             webViewRef?.canGoBack() == true -> webViewRef?.goBack()
             else -> {
@@ -225,7 +233,8 @@ fun PrivateBrowserScreen(
                     tabCount = tabs.size,
                     progress = progress,
                     adBlockEnabled = adBlockEnabled,
-                    blockedCount = blockedCount,
+                    httpsOnlyEnabled = httpsOnlyEnabled,
+                    blockedCount = shieldTelemetry.blockedTotal,
                     isDarkPagesEnabled = isDarkPagesEnabled,
                     isReaderActive = readerArticle != null,
                     showFindBar = showFindBar,
@@ -239,21 +248,15 @@ fun PrivateBrowserScreen(
                     onBurnSession = {
                         Haptics.tap()
                         wipeIncognitoWebSession(webViewRef)
-                        blockedCount = 0
+                        shieldTracker.reset()
+                        allowOnceHttpHosts = emptySet()
+                        shieldTelemetry = shieldTracker.snapshot(httpsOnlyEnabled)
                         val homeTab = BrowserTabState(id = System.currentTimeMillis(), title = "DuckDuckGo", url = "https://duckduckgo.com/")
-                        tabs = listOf(homeTab)
-                        activeTabId = homeTab.id
-                        miniAppStore.clearSavedBrowserTabs()
-                        currentUrl = homeTab.url
-                        addressInput = homeTab.url
-                        webViewRef?.loadUrl(homeTab.url)
+                        tabs = listOf(homeTab); activeTabId = homeTab.id; miniAppStore.clearSavedBrowserTabs()
+                        currentUrl = homeTab.url; addressInput = homeTab.url; webViewRef?.loadUrl(homeTab.url)
                         viewModel.messenger.show("Burned cookies, tabs & history")
                     },
-                    onToggleAdBlock = {
-                        adBlockEnabled = !adBlockEnabled
-                        miniAppStore.isBrowserAdBlockEnabled = adBlockEnabled
-                        viewModel.messenger.show(if (adBlockEnabled) "Tracker Shield ON" else "Tracker Shield OFF")
-                    },
+                    onOpenShieldSheet = { showShieldSheet = true },
                     onToggleDarkPages = {
                         isDarkPagesEnabled = !isDarkPagesEnabled
                         BrowserPageHelper.applyDarkPagesStyle(webViewRef, isDarkPagesEnabled)
@@ -359,122 +362,108 @@ fun PrivateBrowserScreen(
                 BrowserWebHost(
                     initialUrl = currentUrl,
                     adBlockEnabled = adBlockEnabled,
+                    httpsOnlyEnabled = httpsOnlyEnabled,
+                    allowOnceHosts = allowOnceHttpHosts,
                     isDarkPagesEnabled = isDarkPagesEnabled,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     onWebViewReady = { webViewRef = it },
-                    onBlockedTracker = { blockedCount++ },
+                    onBlockedTracker = { host ->
+                        shieldTracker.recordBlockedUrl(host)
+                        shieldTelemetry = shieldTracker.snapshot(httpsOnlyEnabled)
+                    },
+                    onHttpsUpgradeAttempted = { httpUrl, httpsUrl ->
+                        shieldTracker.recordHttpsUpgrade(httpUrl, httpsUrl)
+                        shieldTelemetry = shieldTracker.snapshot(httpsOnlyEnabled)
+                    },
                     onProgressChanged = { progress = it },
-                    onTitleChanged = { title ->
-                        pageTitle = title
-                        updateActiveTabMeta(newTitle = title)
-                    },
+                    onTitleChanged = { title -> pageTitle = title; updateActiveTabMeta(newTitle = title) },
                     onPageFinished = { url, title, back, fwd ->
-                        if (!url.isNullOrBlank()) {
-                            currentUrl = url
-                            addressInput = url
-                            updateActiveTabMeta(newTitle = title, newUrl = url)
-                        }
-                        canGoBack = back
-                        canGoForward = fwd
-                        if (showFindBar && findQuery.isNotBlank()) {
-                            webViewRef?.findAllAsync(findQuery)
+                        if (!url.isNullOrBlank()) { currentUrl = url; addressInput = url; updateActiveTabMeta(newTitle = title, newUrl = url) }
+                        canGoBack = back; canGoForward = fwd
+                        if (showFindBar && findQuery.isNotBlank()) webViewRef?.findAllAsync(findQuery)
+                    },
+                    onLoadError = { failingUrl, msg ->
+                        val fallbackHttp = shieldTracker.findUpgradedOriginHttp(failingUrl)
+                        if (httpsOnlyEnabled && fallbackHttp != null) {
+                            pendingHttpProceedUrl = fallbackHttp
+                        } else {
+                            viewModel.reportError("Page Failed to Load", msg, ErrorCategory.BROWSER) { webViewRef?.reload() }
                         }
                     },
-                    onLoadError = { msg ->
-                        viewModel.reportError("Page Failed to Load", msg, ErrorCategory.BROWSER) { webViewRef?.reload() }
-                    },
-                    onSslError = {
-                        viewModel.reportError("Untrusted Connection Blocked", "This site failed HTTPS certificate validation and was blocked for your safety.", ErrorCategory.SECURITY) { webViewRef?.reload() }
+                    onSslError = { failingUrl ->
+                        val fallbackHttp = shieldTracker.findUpgradedOriginHttp(failingUrl)
+                        if (httpsOnlyEnabled && fallbackHttp != null) {
+                            pendingHttpProceedUrl = fallbackHttp
+                        } else {
+                            viewModel.reportError("Untrusted Connection Blocked", "This site failed HTTPS certificate validation and was blocked for your safety.", ErrorCategory.SECURITY) { webViewRef?.reload() }
+                        }
                     },
                     onInvalidDownloadScheme = {
                         viewModel.reportError("Download Blocked", "Only HTTP/HTTPS downloads can be saved directly to the vault.", ErrorCategory.BROWSER)
                     },
                     onDownloadRequest = { pendingDownload = it },
-                    onFindMatchesChanged = { activeOrd, total ->
-                        findActiveOrdinal = activeOrd
-                        findTotalMatches = total
-                    }
+                    onFindMatchesChanged = { activeOrd, total -> findActiveOrdinal = activeOrd; findTotalMatches = total }
                 )
             }
         }
     }
 
-    readerArticle?.let { article ->
-        BrowserReaderModeDialog(
-            article = article,
-            onSaveArticle = {
-                val safeTitle = article.title.ifBlank { "Reader_Article" }.take(28)
-                val body = buildString {
-                    appendLine(article.title)
-                    appendLine(article.url)
-                    appendLine()
-                    article.paragraphs.forEach { appendLine(it); appendLine() }
-                }
-                viewModel.saveBrowserDownloadToVault(
-                    fileName = "${safeTitle}_${System.currentTimeMillis() % 10000}.txt",
-                    mimeType = "text/plain",
-                    bytes = body.toByteArray(Charsets.UTF_8)
-                )
-            },
-            onDismiss = { readerArticle = null }
-        )
-    }
-
-    if (showDownloadsQueueSheet) {
-        BrowserDownloadsQueueSheet(
-            activeDownload = downloadState,
-            history = downloadHistory,
-            onCancelActive = { viewModel.cancelStreamingBrowserDownload() },
-            onClearCompleted = { viewModel.clearBrowserDownloadHistory() },
-            onDismiss = { showDownloadsQueueSheet = false }
-        )
-    }
-
-    if (showTabsSheet) {
-        BrowserTabsSheet(
-            tabs = tabs,
-            activeTabId = activeTabId,
-            saveTabsEnabled = saveTabsEnabled,
-            onToggleSaveTabs = { checked ->
-                saveTabsEnabled = checked
-                miniAppStore.isBrowserSaveTabsEnabled = checked
-                if (checked) miniAppStore.saveBrowserTabs(tabs.map { it.title to it.url })
-                else miniAppStore.clearSavedBrowserTabs()
-            },
-            onCreateTab = {
-                val newId = (tabs.maxOfOrNull { it.id } ?: 0L) + 1L
-                val created = BrowserTabState(id = newId, title = "New Tab", url = "https://duckduckgo.com/")
-                persistTabs(tabs + created)
-                switchToTab(created)
-            },
-            onSwitchTab = { switchToTab(it) },
-            onCloseTab = { tab ->
-                val remaining = tabs.filterNot { it.id == tab.id }
-                persistTabs(remaining)
-                if (tab.id == activeTabId && remaining.isNotEmpty()) switchToTab(remaining.first())
-            },
-            onDismiss = { showTabsSheet = false }
-        )
-    }
-
-    if (showAutofillSheet) {
-        BrowserAutofillSheet(
-            loginEntries = loginEntries,
-            onSelectCredential = { user, pass -> injectWalletCredential(user, pass) },
-            onDismiss = { showAutofillSheet = false }
-        )
-    }
-
-    pendingDownload?.let { dlReq ->
-        BrowserDownloadConfirmDialog(
-            dlReq = dlReq,
-            allFolders = allFolders,
-            preferEncrypted = preferEncrypted,
-            onConfirm = { finalName, dlFolder, dlEncrypt, dlScrubExif ->
-                pendingDownload = null
-                viewModel.startStreamingBrowserDownload(dlReq.url, finalName, dlReq.mimeType, dlFolder, dlEncrypt, dlScrubExif)
-            },
-            onDismiss = { pendingDownload = null }
-        )
-    }
+    PrivateBrowserModalHost(
+        viewModel = viewModel,
+        miniAppStore = miniAppStore,
+        showShieldSheet = showShieldSheet,
+        adBlockEnabled = adBlockEnabled,
+        shieldTelemetry = shieldTelemetry,
+        pendingHttpProceedUrl = pendingHttpProceedUrl,
+        readerArticle = readerArticle,
+        showDownloadsQueueSheet = showDownloadsQueueSheet,
+        showTabsSheet = showTabsSheet,
+        tabs = tabs,
+        activeTabId = activeTabId,
+        saveTabsEnabled = saveTabsEnabled,
+        showAutofillSheet = showAutofillSheet,
+        loginEntries = loginEntries,
+        pendingDownload = pendingDownload,
+        allFolders = allFolders,
+        preferEncrypted = preferEncrypted,
+        onToggleAdBlock = { enabled ->
+            adBlockEnabled = enabled
+            miniAppStore.isBrowserAdBlockEnabled = enabled
+        },
+        onToggleHttpsOnly = { enabled ->
+            httpsOnlyEnabled = enabled
+            miniAppStore.isBrowserHttpsOnlyEnabled = enabled
+            shieldTelemetry = shieldTracker.snapshot(enabled)
+        },
+        onDismissShieldSheet = { showShieldSheet = false },
+        onProceedOnceHttp = { host, url ->
+            if (host != null) allowOnceHttpHosts = allowOnceHttpHosts + host
+            pendingHttpProceedUrl = null
+            navigateUrl(url)
+        },
+        onDismissHttpProceed = { pendingHttpProceedUrl = null },
+        onDismissReader = { readerArticle = null },
+        onDismissDownloadsQueue = { showDownloadsQueueSheet = false },
+        onToggleSaveTabs = { checked ->
+            saveTabsEnabled = checked
+            if (checked) miniAppStore.saveBrowserTabs(tabs.map { it.title to it.url })
+            else miniAppStore.clearSavedBrowserTabs()
+        },
+        onCreateTab = {
+            val newId = (tabs.maxOfOrNull { it.id } ?: 0L) + 1L
+            val created = BrowserTabState(id = newId, title = "New Tab", url = "https://duckduckgo.com/")
+            persistTabs(tabs + created)
+            switchToTab(created)
+        },
+        onSwitchTab = { switchToTab(it) },
+        onCloseTab = { tab ->
+            val remaining = tabs.filterNot { it.id == tab.id }
+            persistTabs(remaining)
+            if (tab.id == activeTabId && remaining.isNotEmpty()) switchToTab(remaining.first())
+        },
+        onDismissTabs = { showTabsSheet = false },
+        onSelectCredential = { user, pass -> injectWalletCredential(user, pass) },
+        onDismissAutofill = { showAutofillSheet = false },
+        onDismissPendingDownload = { pendingDownload = null }
+    )
 }

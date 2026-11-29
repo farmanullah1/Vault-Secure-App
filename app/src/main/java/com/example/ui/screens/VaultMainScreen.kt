@@ -34,9 +34,9 @@ import com.example.data.model.MediaType
 import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaItem
 import com.example.data.storage.StorageState
+import com.example.ui.components.AudioMiniPlayerBar
 import com.example.ui.components.VaultErrorBanner
 import com.example.ui.screens.vault.CompactFilterBar
-import com.example.ui.screens.vault.MiniAudioBar
 import com.example.ui.screens.vault.StorageOfflineBanner
 import com.example.ui.screens.vault.VaultFloatingBottomBar
 import com.example.ui.screens.vault.VaultMainModalHost
@@ -44,6 +44,7 @@ import com.example.ui.screens.vault.VaultMainModalState
 import com.example.ui.screens.vault.VaultMainTabContent
 import com.example.ui.screens.vault.VaultMainTopBar
 import com.example.ui.screens.vault.VaultNavigationRail
+import com.example.ui.screens.vault.VaultSelectionBottomBar
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAmbientBackground
@@ -66,8 +67,7 @@ fun VaultMainScreen(
     val searchQuery by viewModel.searchQuery.collectAsState()
     val selectedItemIds by viewModel.selectedItemIds.collectAsState()
     val showFavoritesOnly by viewModel.showFavoritesOnly.collectAsState()
-    val activeAudioItem by viewModel.activeAudioItem.collectAsState()
-    val isAudioPlaying by viewModel.isAudioPlaying.collectAsState()
+    val audioMiniState by viewModel.audioMiniState.collectAsState()
     val gridColumns by viewModel.gridColumns.collectAsState()
     val trashCount by viewModel.trashCount.collectAsState()
     val selectedDurationBucket by viewModel.selectedDurationBucket.collectAsState()
@@ -176,6 +176,12 @@ fun VaultMainScreen(
         if (uris.isNotEmpty()) viewModel.importMedia(uris, isMoveSelected)
     }
 
+    val batchExportFolderPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { treeUri: Uri? ->
+        if (treeUri != null) viewModel.batchExportSelected(treeUri)
+    }
+
     val photoCount = allMedia.count { it.mediaType == MediaType.PHOTO.name }
     val videoCount = allMedia.count { it.mediaType == MediaType.VIDEO.name }
     val audioCount = allMedia.count { it.mediaType == MediaType.AUDIO.name }
@@ -231,16 +237,28 @@ fun VaultMainScreen(
             },
             bottomBar = {
                 Column {
-                    activeAudioItem?.let { currentAudio ->
-                        MiniAudioBar(
-                            fileName = currentAudio.fileName,
-                            isPlaying = isAudioPlaying,
-                            onOpen = { viewModel.navigateTo(Screen.AudioPlayer(currentAudio.id)) },
-                            onTogglePlay = { Haptics.tick(); viewModel.toggleAudioPlayback() },
-                            onClose = { Haptics.tick(); viewModel.setActiveAudio(null) }
+                    if (!isSelectionMode && audioMiniState.activeItem != null) {
+                        AudioMiniPlayerBar(
+                            state = audioMiniState,
+                            onOpenFullPlayer = {
+                                audioMiniState.activeItem?.let { viewModel.navigateTo(Screen.AudioPlayer(it.id)) }
+                            },
+                            onTogglePlayPause = { viewModel.toggleAudioPlayback() },
+                            onNext = { viewModel.audioController.playNext() },
+                            onClose = { viewModel.stopAudioPlayback() }
                         )
                     }
-                    if (!useNavRail) {
+                    if (isSelectionMode && selectedTab != VaultTab.TRASH) {
+                        VaultSelectionBottomBar(
+                            hasSelectedPhotos = selectedPhotos.isNotEmpty(),
+                            onTag = { showBatchTagsDialog = true },
+                            onMoveAlbum = { showMoveToFolderDialog = true },
+                            onFavorite = { viewModel.batchFavoriteSelected(true) },
+                            onScrubExif = { exifScrubTargets = selectedPhotos },
+                            onExport = { batchExportFolderPicker.launch(null) },
+                            onTrash = { showBatchDeleteConfirm = true }
+                        )
+                    } else if (!useNavRail) {
                         VaultFloatingBottomBar(
                             selectedTab = selectedTab,
                             photoCount = photoCount,

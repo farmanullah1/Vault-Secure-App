@@ -72,6 +72,7 @@ suspend fun saveVideoPlaybackMemory(
     onSaveFullPlaybackPosition: ((Long, Long, Long) -> Unit)?,
     onSavePlaybackState: ((Long, Long, Long, Float, Int) -> Unit)?
 ) {
+    val existing = memoryDao.get(mediaId)
     val finished = ResumePolicy.shouldMarkFinished(pos, dur)
     val savedPos = if (finished) 0L else pos
     memoryDao.upsert(
@@ -82,6 +83,9 @@ suspend fun saveVideoPlaybackMemory(
             finished = finished,
             speed = playbackSpeed,
             aspectMode = aspectMode.ordinal,
+            audioTrackId = existing?.audioTrackId,
+            subtitleTrackId = existing?.subtitleTrackId,
+            subtitleOffsetMs = existing?.subtitleOffsetMs ?: 0L,
             loopMode = loopMode.ordinal,
             updatedAt = System.currentTimeMillis()
         )
@@ -139,7 +143,8 @@ fun VideoPlayerLifecycleEffects(
                 onPositionTick(pos, dur, player.bufferedPosition)
                 getLoopController()?.onTick(pos)
             }
-            delay(if (controlsVisible) 250 else 1000)
+            val isAbLoop = getLoopController()?.mode == LoopMode.AB
+            delay(if (controlsVisible || isAbLoop) 200L else 1000L)
         }
     }
 

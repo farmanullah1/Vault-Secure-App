@@ -344,6 +344,7 @@ internal fun SimCarrierRow(
     simIconRes: Int,
     talkBackDescription: String,
     testTag: String,
+    slotSubtitle: String = "",
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -377,13 +378,21 @@ internal fun SimCarrierRow(
 
         Spacer(modifier = Modifier.width(16.dp))
 
-        Text(
-            text = carrierName,
-            color = CoverTextPrimary,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.weight(1f)
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = carrierName,
+                color = CoverTextPrimary,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Medium
+            )
+            if (slotSubtitle.isNotBlank()) {
+                Text(
+                    text = slotSubtitle,
+                    color = PostAuthTextMuted,
+                    fontSize = 12.sp
+                )
+            }
+        }
 
         Icon(
             painter = painterResource(id = R.drawable.ic_chevron_right),
