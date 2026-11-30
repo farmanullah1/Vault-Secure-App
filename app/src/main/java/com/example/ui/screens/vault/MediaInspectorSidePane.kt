@@ -66,6 +66,7 @@ import com.example.ui.util.formatRelativeTime
 @Composable
 fun MediaInspectorSidePane(
     item: VaultMediaItem,
+    linkedAlbums: List<String> = emptyList(),
     thumbnailGenerator: ThumbnailGenerator?,
     onOpenFullscreen: () -> Unit,
     onToggleFavorite: () -> Unit,
@@ -170,7 +171,15 @@ fun MediaInspectorSidePane(
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(Icons.Default.Folder, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(16.dp))
-            Text("Album: ${item.folderName}", color = VColor.TextSecondary, fontSize = 12.sp)
+            val albumsLabel = (listOf(item.folderName) + linkedAlbums).filter { it.isNotBlank() }.distinct().joinToString(", ")
+            Text("Albums: $albumsLabel", color = VColor.TextSecondary, fontSize = 12.sp)
+        }
+        if (item.width > 0 && item.height > 0) {
+            Text(
+                text = "Resolution: ${item.width} × ${item.height} px • ${item.mimeType}",
+                color = VColor.TextTertiary,
+                fontSize = 11.sp
+            )
         }
 
         val tags = remember(item) { item.parsedUserTags() }

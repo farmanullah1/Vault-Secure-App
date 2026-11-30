@@ -4,11 +4,19 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.documentfile.provider.DocumentFile
+import com.example.data.dao.AlbumDao
+import com.example.data.dao.DirectoryDao
+import com.example.data.dao.MediaAlbumRefDao
+import com.example.data.dao.MediaBookmarkDao
 import com.example.data.dao.MediaDao
 import com.example.data.dao.OperationJournalDao
+import com.example.data.dao.PlaybackMemoryDao
 import com.example.data.dao.SourceDao
+import com.example.data.dao.TransferHistoryDao
 import com.example.data.model.SourceEntity
+import com.example.data.model.VaultMediaAlbumCrossRef
 import com.example.data.model.VaultMediaItem
+import com.example.data.prefs.MiniAppStateStore
 import com.example.security.PinSecurityManager
 import com.example.security.VaultBlobUri
 import com.example.ui.thumbs.ThumbnailGenerator
@@ -33,9 +41,26 @@ class VaultRepository(
     private val operationJournalDao: OperationJournalDao,
     private val sourceDao: SourceDao,
     private val securityManager: PinSecurityManager,
-    private val thumbnailGenerator: ThumbnailGenerator
+    private val thumbnailGenerator: ThumbnailGenerator,
+    private val playbackMemoryDao: PlaybackMemoryDao? = null,
+    private val mediaBookmarkDao: MediaBookmarkDao? = null,
+    private val miniAppStateStore: MiniAppStateStore? = null,
+    private val directoryDao: DirectoryDao? = null,
+    private val albumDao: AlbumDao? = null,
+    private val mediaAlbumRefDao: MediaAlbumRefDao? = null,
+    private val transferHistoryDao: TransferHistoryDao? = null
 ) {
     val encryptedStorage = EncryptedVaultStorageDelegate(context, mediaDao, thumbnailGenerator)
+    val directoryRepository: VaultDirectoryRepository? = if (
+        directoryDao != null && albumDao != null && mediaAlbumRefDao != null
+    ) {
+        VaultDirectoryRepository(directoryDao, mediaDao, albumDao, mediaAlbumRefDao)
+    } else null
+    val fileOperations: FileOperationRepository? = if (
+        directoryRepository != null && mediaAlbumRefDao != null && transferHistoryDao != null
+    ) {
+        FileOperationRepository(context, mediaDao, mediaAlbumRefDao, directoryRepository, transferHistoryDao, operationJournalDao)
+    } else null
     private val scannerDelegate = VaultSourceScannerDelegate(context, mediaDao, sourceDao, securityManager, thumbnailGenerator)
     private val importExportDelegate = VaultImportExportDelegate(
         context = context,
@@ -44,15 +69,21 @@ class VaultRepository(
         securityManager = securityManager,
         encryptedStorage = encryptedStorage,
         getVaultFolderUri = { scannerDelegate.getVaultFolderUri() },
-        onSoftDeleteMedia = { item -> deleteMedia(item) }
+        onSoftDeleteMedia = { item -> deleteMedia(item) },
+        onItemInserted = { id, folder -> syncNewItemDirectoryAndAlbum(id, folder) }
     )
     private val creationDelegate = VaultMediaCreationDelegate(
         context = context,
         mediaDao = mediaDao,
         securityManager = securityManager,
         encryptedStorage = encryptedStorage,
+        thumbnailGenerator = thumbnailGenerator,
         getVaultFolderUri = { scannerDelegate.getVaultFolderUri() },
-        getFileNameAndSize = { uri -> importExportDelegate.getFileNameAndSize(uri) }
+        getFileNameAndSize = { uri -> importExportDelegate.getFileNameAndSize(uri) },
+        shredAndDeleteOldItem = { oldItem ->
+            shredDocument(oldItem)
+            deleteDocumentFromStorage(oldItem.uriString)
+        }
     )
 
     suspend fun searchFtsIds(rawText: String): Set<Long>? = withContext(Dispatchers.IO) {
@@ -92,6 +123,14 @@ class VaultRepository(
         mediaDao.updateLastPlayedPosition(id, positionMs)
     }
 
+    suspend fun markMediaViewed(id: Long) = withContext(Dispatchers.IO) {
+        mediaDao.updateLastViewedAt(id, System.currentTimeMillis())
+    }
+
+    suspend fun markMediaPlayed(id: Long) = withContext(Dispatchers.IO) {
+        mediaDao.updateLastPlayedAt(id, System.currentTimeMillis())
+    }
+
     // Move to Recycle Bin (Trash)
     suspend fun moveToTrash(item: VaultMediaItem) = withContext(Dispatchers.IO) {
         mediaDao.moveToTrash(item.id, System.currentTimeMillis())
@@ -112,12 +151,21 @@ class VaultRepository(
         mediaDao.restoreFromTrashBatch(ids)
     }
 
+    suspend fun cleanupItemArtifactsOnly(item: VaultMediaItem) {
+        runCatching { thumbnailGenerator.evictThumbnail(item.uriString) }
+        runCatching { playbackMemoryDao?.delete(item.id) }
+        runCatching { mediaBookmarkDao?.deleteForMedia(item.id) }
+        runCatching { mediaAlbumRefDao?.deleteAllForMedia(item.id) }
+        runCatching { miniAppStateStore?.clearDocumentState(item.id) }
+    }
+
     // Permanent Deletion with optional Secure Shredder (Zero-fill overwrite)
     suspend fun permanentDelete(item: VaultMediaItem, secureShred: Boolean = false): Boolean = withContext(Dispatchers.IO) {
         if (secureShred) {
             shredDocument(item)
         }
         deleteDocumentFromStorage(item.uriString)
+        cleanupItemArtifactsOnly(item)
         mediaDao.delete(item)
         true
     }
@@ -129,6 +177,7 @@ class VaultRepository(
                 shredDocument(item)
             }
             deleteDocumentFromStorage(item.uriString)
+            cleanupItemArtifactsOnly(item)
             mediaDao.delete(item)
             count++
         }
@@ -143,6 +192,7 @@ class VaultRepository(
                 shredDocument(item)
             }
             deleteDocumentFromStorage(item.uriString)
+            cleanupItemArtifactsOnly(item)
             count++
         }
         mediaDao.emptyTrash()
@@ -217,6 +267,7 @@ class VaultRepository(
         val expired = mediaDao.getTrashOlderThan(cutoff)
         for (item in expired) {
             deleteDocumentFromStorage(item.uriString)
+            cleanupItemArtifactsOnly(item)
         }
         mediaDao.purgeTrashOlderThan(cutoff)
         expired.size
@@ -277,7 +328,9 @@ class VaultRepository(
     fun getDocumentsAndNotes(): Flow<List<VaultMediaItem>> = mediaDao.getDocumentsAndNotes()
 
     suspend fun saveNote(title: String, content: String, folderName: String = "Default"): Long =
-        creationDelegate.saveNote(title, content, folderName)
+        creationDelegate.saveNote(title, content, folderName).also { id ->
+            syncNewItemDirectoryAndAlbum(id, folderName)
+        }
 
     suspend fun updateNote(id: Long, title: String, content: String) =
         creationDelegate.updateNote(id, title, content)
@@ -285,7 +338,19 @@ class VaultRepository(
     suspend fun sealLegacyPlaintextNotes(): Int = creationDelegate.sealLegacyPlaintextNotes()
 
     suspend fun batchMoveToFolder(ids: List<Long>, folderName: String) = withContext(Dispatchers.IO) {
-        mediaDao.updateFolderForIds(ids, folderName)
+        val dir = directoryRepository?.getOrCreatePath(folderName)
+        mediaDao.updateDirectoryAndFolderForIds(ids, dir?.id, folderName)
+        mediaAlbumRefDao?.insertAll(ids.map { VaultMediaAlbumCrossRef(it, folderName) })
+    }
+
+    suspend fun syncNewItemDirectoryAndAlbum(mediaId: Long, folderName: String) = withContext(Dispatchers.IO) {
+        if (mediaId <= 0L) return@withContext
+        val cleanFolder = folderName.trim().ifBlank { "Default" }
+        val dir = directoryRepository?.getOrCreatePath(cleanFolder)
+        if (dir != null) {
+            mediaDao.updateDirectoryAndFolderForIds(listOf(mediaId), dir.id, cleanFolder)
+        }
+        mediaAlbumRefDao?.insert(VaultMediaAlbumCrossRef(mediaId, cleanFolder))
     }
 
     suspend fun batchSetFavorite(ids: List<Long>, isFav: Boolean) = withContext(Dispatchers.IO) {
@@ -304,26 +369,51 @@ class VaultRepository(
         folderName: String = "Default",
         originDir: String = "Private Vault",
         tagsCsv: String = ""
-    ): Long = creationDelegate.saveInternalVaultBytes(fileName, mimeType, bytes, folderName, originDir, tagsCsv)
+    ): Long = creationDelegate.saveInternalVaultBytes(fileName, mimeType, bytes, folderName, originDir, tagsCsv).also { id ->
+        syncNewItemDirectoryAndAlbum(id, folderName)
+    }
 
     suspend fun saveCapturedBitmap(
         bitmap: android.graphics.Bitmap,
         fileName: String,
         folderName: String = "Camera",
         tagsCsv: String = "camera"
-    ): Long = creationDelegate.saveCapturedBitmap(bitmap, fileName, folderName, tagsCsv)
+    ): Long = creationDelegate.saveCapturedBitmap(bitmap, fileName, folderName, tagsCsv).also { id ->
+        syncNewItemDirectoryAndAlbum(id, folderName)
+    }
 
     suspend fun saveScannedPdf(
         pages: List<android.graphics.Bitmap>,
         title: String,
         folderName: String = "Scans"
-    ): Long = creationDelegate.saveScannedPdf(pages, title, folderName)
+    ): Long = creationDelegate.saveScannedPdf(pages, title, folderName).also { id ->
+        syncNewItemDirectoryAndAlbum(id, folderName)
+    }
+
+    suspend fun saveEditedPhoto(
+        originalItem: VaultMediaItem,
+        bitmap: android.graphics.Bitmap,
+        replaceOriginal: Boolean = false
+    ): Long = creationDelegate.saveEditedPhoto(originalItem, bitmap, replaceOriginal).also { id ->
+        if (!replaceOriginal) syncNewItemDirectoryAndAlbum(id, originalItem.folderName)
+    }
 
     suspend fun saveRedactedBitmap(originalItem: VaultMediaItem, bitmap: android.graphics.Bitmap): Long =
-        creationDelegate.saveRedactedBitmap(originalItem, bitmap)
+        saveEditedPhoto(originalItem, bitmap, replaceOriginal = false)
+
+    suspend fun linkItemsToAlbum(ids: List<Long>, albumFolderName: String) = withContext(Dispatchers.IO) {
+        if (ids.isEmpty() || albumFolderName.isBlank()) return@withContext
+        mediaAlbumRefDao?.insertAll(ids.map { VaultMediaAlbumCrossRef(it, albumFolderName.trim()) })
+    }
+
+    suspend fun unlinkItemFromAlbum(mediaId: Long, albumFolderName: String) = withContext(Dispatchers.IO) {
+        mediaAlbumRefDao?.deleteRef(mediaId, albumFolderName)
+    }
 
     suspend fun saveVoiceNote(tempFile: File, title: String): Long =
-        creationDelegate.saveVoiceNote(tempFile, title)
+        creationDelegate.saveVoiceNote(tempFile, title).also { id ->
+            syncNewItemDirectoryAndAlbum(id, "Default")
+        }
 
     suspend fun sanitizePhotoExif(item: VaultMediaItem): Boolean =
         creationDelegate.sanitizePhotoExif(item)

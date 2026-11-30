@@ -37,6 +37,7 @@ import com.example.data.storage.StorageState
 import com.example.ui.components.AudioMiniPlayerBar
 import com.example.ui.components.VaultErrorBanner
 import com.example.ui.screens.vault.CompactFilterBar
+import com.example.ui.screens.vault.GallerySubViewStrip
 import com.example.ui.screens.vault.StorageOfflineBanner
 import com.example.ui.screens.vault.VaultFloatingBottomBar
 import com.example.ui.screens.vault.VaultMainModalHost
@@ -85,6 +86,11 @@ fun VaultMainScreen(
     val allFolders by viewModel.allFolders.collectAsState()
     val selectedFolder by viewModel.selectedFolder.collectAsState()
     val isMasonryGrid by viewModel.isMasonryGrid.collectAsState()
+    val mediaAlbumRefs by viewModel.mediaAlbumRefs.collectAsState()
+    val trashMedia by viewModel.trashMedia.collectAsState()
+    val gallerySubView by viewModel.gallerySubView.collectAsState()
+    val timelineGroupingMode by viewModel.timelineGroupingMode.collectAsState()
+    val showGridFilenames by viewModel.showGridFilenames.collectAsState()
 
     var showSearch by remember { mutableStateOf(false) }
     var showToolsDrawer by remember { mutableStateOf(false) }
@@ -110,6 +116,7 @@ fun VaultMainScreen(
     var showCreateNoteDialog by remember { mutableStateOf(false) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var showMoveToFolderDialog by remember { mutableStateOf(false) }
+    var showLinkToFolderDialog by remember { mutableStateOf(false) }
     var showFabActionMenu by remember { mutableStateOf(false) }
     var showBatchRenameDialog by remember { mutableStateOf(false) }
     var showVoiceRecorderDialog by remember { mutableStateOf(false) }
@@ -118,6 +125,10 @@ fun VaultMainScreen(
     val isSelectionMode = selectedItemIds.isNotEmpty()
     val selectedPhotos = remember(allMedia, selectedItemIds) {
         allMedia.filter { selectedItemIds.contains(it.id) && it.mediaType == MediaType.PHOTO.name }
+    }
+    val selectedBytes = remember(allMedia, trashMedia, selectedItemIds) {
+        if (selectedItemIds.isEmpty()) 0L
+        else (allMedia + trashMedia).asSequence().filter { selectedItemIds.contains(it.id) }.sumOf { it.fileSizeBytes }
     }
 
     // Windowed grid/list slice keeps Compose layout bounded when viewing thousands of items
@@ -210,6 +221,7 @@ fun VaultMainScreen(
                     selectedTab = selectedTab,
                     isSelectionMode = isSelectionMode,
                     selectedCount = selectedItemIds.size,
+                    selectedBytes = selectedBytes,
                     hasSelectedPhotos = selectedPhotos.isNotEmpty(),
                     showSearch = showSearch,
                     searchQuery = searchQuery,
@@ -253,6 +265,7 @@ fun VaultMainScreen(
                             hasSelectedPhotos = selectedPhotos.isNotEmpty(),
                             onTag = { showBatchTagsDialog = true },
                             onMoveAlbum = { showMoveToFolderDialog = true },
+                            onLinkAlbum = { showLinkToFolderDialog = true },
                             onFavorite = { viewModel.batchFavoriteSelected(true) },
                             onScrubExif = { exifScrubTargets = selectedPhotos },
                             onExport = { batchExportFolderPicker.launch(null) },
@@ -349,10 +362,19 @@ fun VaultMainScreen(
                         )
                     }
 
+                    if (selectedTab == VaultTab.PHOTOS || selectedTab == VaultTab.VIDEOS) {
+                        GallerySubViewStrip(
+                            activeSubView = gallerySubView,
+                            isIncognito = isIncognito,
+                            onSelectSubView = viewModel::selectGallerySubView
+                        )
+                    }
+
                     VaultMainTabContent(
                         selectedTab = selectedTab,
                         viewModel = viewModel,
                         allMedia = allMedia,
+                        mediaAlbumRefs = mediaAlbumRefs,
                         filteredMedia = filteredMedia,
                         displayedTabMedia = displayedTabMedia,
                         hasMoreInTab = hasMoreInTab,
@@ -362,8 +384,10 @@ fun VaultMainScreen(
                         selectedDurationBucket = selectedDurationBucket,
                         isGroupByLength = isGroupByLength,
                         isTimelineView = isTimelineView,
+                        timelineGroupingMode = timelineGroupingMode,
                         isMasonryGrid = isMasonryGrid,
                         gridColumns = gridColumns,
+                        showGridFilenames = showGridFilenames,
                         collapsedMonths = collapsedMonths,
                         playbackMemory = playbackMemory,
                         trashRetentionDays = trashRetentionDays,
@@ -386,7 +410,8 @@ fun VaultMainScreen(
                         onRequestPinConfig = { albumToPinConfig = it },
                         onCreateSubfolderClick = { showCreateFolderDialog = true },
                         onRequestPurgeItem = { item -> itemToPurge = item; showPurgeConfirm = true },
-                        onRequestEmptyTrash = { showEmptyTrashConfirm = true }
+                        onRequestEmptyTrash = { showEmptyTrashConfirm = true },
+                        onRestoreAllTrash = viewModel::restoreAllFromTrash
                     )
                 }
             }
@@ -434,6 +459,8 @@ fun VaultMainScreen(
             onDismissCreateFolder = { showCreateFolderDialog = false },
             showMoveToFolderDialog = showMoveToFolderDialog,
             onDismissMoveToFolder = { showMoveToFolderDialog = false },
+            showLinkToFolderDialog = showLinkToFolderDialog,
+            onDismissLinkToFolder = { showLinkToFolderDialog = false },
             showBatchRenameDialog = showBatchRenameDialog,
             onDismissBatchRename = { showBatchRenameDialog = false },
             showVoiceRecorderDialog = showVoiceRecorderDialog,

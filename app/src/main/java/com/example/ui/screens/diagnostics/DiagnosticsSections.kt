@@ -61,7 +61,8 @@ fun DiagnosticsHealthRecoveryCard(
     isAuditingHealth: Boolean,
     lastRepairResult: VaultRepairResult?,
     onRunHealthCheck: () -> Unit,
-    onRepairIssues: () -> Unit
+    onRepairIssues: () -> Unit,
+    onPurgeOrphanedBlobs: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier
@@ -138,6 +139,11 @@ fun DiagnosticsHealthRecoveryCard(
                 DiagnosticsMetricRow("Gallery .nomedia Shield", if (report.missingNoMedia) "Missing" else "Protected")
                 DiagnosticsMetricRow("Database Integrity", if (report.dbIntegrityOk) "Verified OK" else "Needs Repair")
                 DiagnosticsMetricRow("Thumbnail Cache", formatFileSize(report.thumbnailCacheBytes))
+                DiagnosticsMetricRow(
+                    "Orphaned Encrypted Blobs",
+                    if (report.unreferencedBlobNames.isEmpty()) "0 (Clean)"
+                    else "${report.unreferencedBlobNames.size} (${formatFileSize(report.unreferencedBlobBytes)})"
+                )
 
                 val repairNeeded = !report.isHealthy || report.staleTrashCount > 0
                 if (repairNeeded) {
@@ -177,6 +183,30 @@ fun DiagnosticsHealthRecoveryCard(
                             style = MaterialTheme.typography.bodySmall,
                             color = VColor.Success,
                             fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                if (report.unreferencedBlobNames.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            Haptics.tick()
+                            onPurgeOrphanedBlobs()
+                        },
+                        enabled = !isAuditingHealth,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, VColor.OutlineStrong),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = Dimens.Touch)
+                            .testTag("purge_orphaned_blobs_button")
+                    ) {
+                        Text(
+                            text = "Purge ${report.unreferencedBlobNames.size} Orphaned Blob(s) (${formatFileSize(report.unreferencedBlobBytes)})",
+                            color = VColor.Warning,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.sp
                         )
                     }
                 }

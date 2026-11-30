@@ -14,10 +14,16 @@ import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.SavedFilterViewEntity
 import com.example.data.model.SecretWalletEntry
 import com.example.data.model.SourceEntity
+import com.example.data.model.TransferHistoryEntity
 import com.example.data.model.VaultAlbumEntity
+import com.example.data.model.VaultDirectoryEntity
+import com.example.data.model.VaultMediaAlbumCrossRef
 import com.example.data.model.VaultMediaItem
 import com.example.data.prefs.MiniAppStateStore
+import com.example.data.repository.ActiveTransferState
+import com.example.data.repository.DirectoryStats
 import com.example.data.repository.ImportProgress
+import com.example.data.repository.VaultDirectoryRepository
 import com.example.data.repository.VaultRepository
 import com.example.security.PinSecurityManager
 import com.example.ui.components.ScrollStore
@@ -263,6 +269,34 @@ internal class VaultViewModelDelegates(
         StorageAnalyzerCalculator.compute(active, trash, freeBytes, totalBytes)
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), StorageBreakdown())
 
+    val vaultDirectories: StateFlow<List<VaultDirectoryEntity>> = combine(
+        database.directoryDao().observeAll(),
+        session.isDecoyActive
+    ) { dirs, isDecoy -> if (isDecoy) emptyList() else dirs }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val directoryStats: StateFlow<Map<Long, DirectoryStats>> = combine(
+        vaultDirectories,
+        allMedia
+    ) { dirs, active ->
+        VaultDirectoryRepository.computeDirectoryStats(dirs, active)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    val mediaAlbumRefs: StateFlow<List<VaultMediaAlbumCrossRef>> = combine(
+        database.mediaAlbumRefDao().observeAllRefs(),
+        session.isDecoyActive
+    ) { refs, isDecoy -> if (isDecoy) emptyList() else refs }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val transferHistory: StateFlow<List<TransferHistoryEntity>> = combine(
+        database.transferHistoryDao().observeRecent(100),
+        session.isDecoyActive
+    ) { list, isDecoy -> if (isDecoy) emptyList() else list }
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val activeTransfer: StateFlow<ActiveTransferState?> =
+        repository.fileOperations?.activeTransfer ?: MutableStateFlow(null)
+
     val filter: VaultFilterAndSearchDelegate by lazy {
         VaultFilterAndSearchDelegate(
             scope = scope,
@@ -274,6 +308,8 @@ internal class VaultViewModelDelegates(
             allMedia = allMedia,
             trashMedia = trashMedia,
             notePlaintextCache = notesAndMiniApps.notePlaintextCache,
+            albumMetadata = albumMetadata,
+            mediaAlbumRefs = mediaAlbumRefs,
             onTabChanged = { selectedItemIds.value = emptySet() },
             reportError = { title, msg, cat, retry ->
                 session.reportError(title = title, message = msg, category = cat, retryAction = retry)
@@ -284,6 +320,7 @@ internal class VaultViewModelDelegates(
     fun runStartupMaintenance() {
         scope.launch {
             try {
+                repository.directoryRepository?.ensureRootAndStandardDirectories()
                 repository.reconcilePendingOperations()
                 repository.purgeOldTrash(settingsAndAudit.trashRetentionDays.value)
             } catch (ce: CancellationException) {

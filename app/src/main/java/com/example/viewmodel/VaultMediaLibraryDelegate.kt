@@ -162,7 +162,8 @@ class VaultMediaLibraryDelegate(
                                 directoryGuess = "Shared Into Vault",
                                 folderName = targetFolder
                             )?.let { item ->
-                                database.mediaDao().insert(item.copy(tagsCsv = "shared"))
+                                val id = database.mediaDao().insert(item.copy(tagsCsv = "shared"))
+                                repository.syncNewItemDirectoryAndAlbum(id, targetFolder)
                                 true
                             } ?: false
                         } else {
@@ -252,7 +253,7 @@ class VaultMediaLibraryDelegate(
     }
 
     // Duplicate Finder & Remover
-    val duplicateFinder = DuplicateFinder(context.contentResolver, database.mediaDao())
+    val duplicateFinder = DuplicateFinder(context.contentResolver, database.mediaDao(), context.applicationContext)
 
     private val _duplicateGroups = MutableStateFlow<List<DuplicateFinder.DuplicateGroup>?>(null)
     val duplicateGroups: StateFlow<List<DuplicateFinder.DuplicateGroup>?> = _duplicateGroups.asStateFlow()

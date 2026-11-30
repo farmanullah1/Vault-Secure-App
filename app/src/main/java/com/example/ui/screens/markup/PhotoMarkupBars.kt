@@ -15,17 +15,20 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.BlurOn
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Compare
-import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.LayersClear
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
@@ -47,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ui.theme.Dimens
@@ -58,9 +62,11 @@ import com.example.ui.util.Haptics
 fun PhotoMarkupTopBar(
     isCropMode: Boolean,
     redactionCount: Int,
-    rotationCount: Int,
+    strokeCount: Int,
+    rotationDegrees: Int,
     cropCount: Int,
     canUndo: Boolean,
+    canRedo: Boolean,
     hasEdits: Boolean,
     canSave: Boolean,
     isSaving: Boolean,
@@ -68,6 +74,7 @@ fun PhotoMarkupTopBar(
     onCompareHoldChanged: (Boolean) -> Unit = {},
     onBack: () -> Unit,
     onUndo: () -> Unit,
+    onRedo: () -> Unit,
     onClearAll: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier
@@ -81,7 +88,7 @@ fun PhotoMarkupTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
@@ -93,22 +100,33 @@ fun PhotoMarkupTopBar(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = VColor.TextPrimary)
             }
 
-            val hasTransformEdits = rotationCount > 0 || cropCount > 0
-            Column(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
+            val normalizedDeg = ((rotationDegrees % 360) + 360) % 360
+            val hasTransformEdits = normalizedDeg != 0 || cropCount > 0
+            Column(modifier = Modifier.weight(1f).padding(start = 2.dp)) {
                 Text(
-                    if (isCropMode) "Crop Photo" else "Photo Editor & Redact",
+                    if (isCropMode) "Crop Photo" else "Photo Studio",
                     color = VColor.TextPrimary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    fontSize = 15.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                val statusParts = buildList {
+                    if (redactionCount > 0) add("$redactionCount mask")
+                    if (strokeCount > 0) add("$strokeCount ink")
+                    if (normalizedDeg != 0) add("${normalizedDeg}°")
+                    if (cropCount > 0) add("${cropCount} crop")
+                }
                 Text(
-                    when {
-                        isCropMode -> "Drag crop frame or pick preset"
-                        redactionCount == 0 && !hasTransformEdits -> "Drag to mask or use crop & rotate"
-                        else -> "$redactionCount masks" + if (hasTransformEdits) " • ${rotationCount * 90}°/$cropCount crop" else ""
+                    text = when {
+                        isCropMode -> "Drag frame or pick aspect ratio"
+                        statusParts.isEmpty() -> "Non-destructive edit & redact"
+                        else -> statusParts.joinToString(" • ")
                     },
                     color = VColor.TextSecondary,
-                    fontSize = 11.sp
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -153,6 +171,20 @@ fun PhotoMarkupTopBar(
             }
 
             IconButton(
+                onClick = onRedo,
+                enabled = canRedo,
+                modifier = Modifier
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .testTag("markup_redo_button")
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.Redo,
+                    contentDescription = "Redo",
+                    tint = if (canRedo) VColor.TextPrimary else VColor.TextTertiary
+                )
+            }
+
+            IconButton(
                 onClick = onClearAll,
                 enabled = hasEdits,
                 modifier = Modifier
@@ -161,12 +193,12 @@ fun PhotoMarkupTopBar(
             ) {
                 Icon(
                     Icons.Default.LayersClear,
-                    contentDescription = "Clear All",
+                    contentDescription = "Reset All Edits",
                     tint = if (hasEdits) VColor.Danger else VColor.TextTertiary
                 )
             }
 
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(2.dp))
 
             Button(
                 onClick = onSave,
@@ -198,18 +230,31 @@ fun PhotoMarkupTopBar(
 fun PhotoMarkupBottomPanel(
     isCropMode: Boolean,
     cropAspect: CropAspectPreset,
+    activeTab: EditorTab,
     activeFilter: PhotoFilter,
-    activeTool: RedactionTool,
-    redactionStrength: Float = 0.85f,
+    adjustments: PhotoAdjustments,
+    drawMode: MarkupDrawMode,
+    penColorArgb: Long,
+    redactionStrength: Float,
+    resizePreset: ResizePreset,
+    sourceWidth: Int,
+    sourceHeight: Int,
     hasBitmap: Boolean,
+    onSelectTab: (EditorTab) -> Unit,
     onSelectCropPreset: (CropAspectPreset) -> Unit,
     onCancelCrop: () -> Unit,
     onApplyCrop: () -> Unit,
-    onRotate90: () -> Unit,
+    onRotateCcw: () -> Unit,
+    onRotateCw: () -> Unit,
+    onFlipH: () -> Unit,
+    onFlipV: () -> Unit,
     onEnterCrop: () -> Unit,
+    onAdjustmentsChange: (PhotoAdjustments) -> Unit,
     onSelectFilter: (PhotoFilter) -> Unit,
-    onSelectTool: (RedactionTool) -> Unit,
-    onRedactionStrengthChange: (Float) -> Unit = {},
+    onSelectDrawMode: (MarkupDrawMode) -> Unit,
+    onSelectPenColor: (Long) -> Unit,
+    onRedactionStrengthChange: (Float) -> Unit,
+    onSelectResizePreset: (ResizePreset) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -222,6 +267,8 @@ fun PhotoMarkupBottomPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = 264.dp)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -290,183 +337,184 @@ fun PhotoMarkupBottomPanel(
                     }
                 }
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = onRotate90,
-                        enabled = hasBitmap,
-                        shape = RoundedCornerShape(Dimens.RadiusButton),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = Dimens.Touch)
-                            .testTag("markup_rotate_button")
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Rotate 90°", color = VColor.TextPrimary, fontSize = 13.sp)
-                    }
-                    OutlinedButton(
-                        onClick = onEnterCrop,
-                        enabled = hasBitmap,
-                        shape = RoundedCornerShape(Dimens.RadiusButton),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = Dimens.Touch)
-                            .testTag("markup_crop_button")
-                    ) {
-                        Icon(Icons.Default.Crop, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Crop", color = VColor.TextPrimary, fontSize = 13.sp)
-                    }
-                }
-
-                Text(
-                    "PHOTO FILTER PRESET",
-                    color = VColor.TextTertiary,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
-                )
-
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(PhotoFilter.entries) { filter ->
-                        val isSelected = activeFilter == filter
+                    items(EditorTab.entries) { tab ->
+                        val selected = activeTab == tab
                         FilterChip(
-                            selected = isSelected,
+                            selected = selected,
                             onClick = {
-                                onSelectFilter(filter)
                                 Haptics.tick()
+                                onSelectTab(tab)
                             },
-                            label = { Text(filter.label) },
+                            label = { Text(tab.label, fontSize = 12.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) },
                             colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
-                                selected = isSelected,
+                                selected = selected,
                                 borderColor = VColor.Outline,
                                 selectedBorderColor = VColor.AccentSolid
                             ),
                             modifier = Modifier
                                 .heightIn(min = Dimens.Touch)
-                                .testTag("filter_chip_${filter.name.lowercase()}")
+                                .testTag("editor_tab_${tab.name.lowercase()}")
                         )
                     }
                 }
 
-                Text(
-                    "CHOOSE REDACTION STYLE",
-                    color = VColor.TextTertiary,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
-                )
+                when (activeTab) {
+                    EditorTab.TRANSFORM -> {
+                        MarkupTransformTabContent(
+                            hasBitmap = hasBitmap,
+                            onRotateCcw = onRotateCcw,
+                            onRotateCw = onRotateCw,
+                            onFlipH = onFlipH,
+                            onFlipV = onFlipV,
+                            onEnterCrop = onEnterCrop
+                        )
+                    }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    val isPixelBlur = activeTool == RedactionTool.PIXEL_BLUR
-                    FilterChip(
-                        selected = isPixelBlur,
-                        onClick = {
-                            onSelectTool(RedactionTool.PIXEL_BLUR)
-                            Haptics.tick()
-                        },
-                        label = { Text("Pixel Blur") },
-                        leadingIcon = { Icon(Icons.Default.BlurOn, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isPixelBlur,
-                            borderColor = VColor.Outline,
-                            selectedBorderColor = VColor.AccentSolid
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = Dimens.Touch)
-                            .testTag("tool_pixel_blur")
-                    )
+                    EditorTab.ADJUST -> {
+                        MarkupAdjustTabContent(
+                            adjustments = adjustments,
+                            onAdjustmentsChange = onAdjustmentsChange
+                        )
+                    }
 
-                    val isBlackout = activeTool == RedactionTool.BLACKOUT
-                    FilterChip(
-                        selected = isBlackout,
-                        onClick = {
-                            onSelectTool(RedactionTool.BLACKOUT)
-                            Haptics.tick()
-                        },
-                        label = { Text("Blackout") },
-                        leadingIcon = { Icon(Icons.Default.VisibilityOff, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isBlackout,
-                            borderColor = VColor.Outline,
-                            selectedBorderColor = VColor.AccentSolid
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = Dimens.Touch)
-                            .testTag("tool_blackout")
-                    )
+                    EditorTab.FILTERS -> {
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(PhotoFilter.entries) { filter ->
+                                val isSelected = activeFilter == filter
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        onSelectFilter(filter)
+                                        Haptics.tick()
+                                    },
+                                    label = { Text(filter.label) },
+                                    colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2),
+                                    border = FilterChipDefaults.filterChipBorder(
+                                        enabled = true,
+                                        selected = isSelected,
+                                        borderColor = VColor.Outline,
+                                        selectedBorderColor = VColor.AccentSolid
+                                    ),
+                                    modifier = Modifier
+                                        .heightIn(min = Dimens.Touch)
+                                        .testTag("filter_chip_${filter.name.lowercase()}")
+                                )
+                            }
+                        }
+                    }
 
-                    val isTape = activeTool == RedactionTool.TAPE_YELLOW
-                    FilterChip(
-                        selected = isTape,
-                        onClick = {
-                            onSelectTool(RedactionTool.TAPE_YELLOW)
-                            Haptics.tick()
-                        },
-                        label = { Text("Tape Mask") },
-                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                        colors = VaultThemeDefaults.filterChipColors(
-                            containerColor = VColor.Surface2,
-                            selectedContainerColor = Color(0xFFFFD54F),
-                            selectedLabelColor = Color.Black,
-                            selectedIconColor = Color.Black
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isTape,
-                            borderColor = VColor.Outline,
-                            selectedBorderColor = Color(0xFFB45309)
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = Dimens.Touch)
-                            .testTag("tool_tape_mask")
-                    )
-                }
+                    EditorTab.DRAW_MASK -> {
+                        DrawMaskTabSection(
+                            drawMode = drawMode,
+                            penColorArgb = penColorArgb,
+                            redactionStrength = redactionStrength,
+                            onSelectDrawMode = onSelectDrawMode,
+                            onSelectPenColor = onSelectPenColor,
+                            onRedactionStrengthChange = onRedactionStrengthChange
+                        )
+                    }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "STRENGTH ${(redactionStrength * 100).toInt()}%",
-                        color = VColor.TextSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Slider(
-                        value = redactionStrength,
-                        onValueChange = onRedactionStrengthChange,
-                        valueRange = 0.25f..1.0f,
-                        colors = SliderDefaults.colors(
-                            thumbColor = VColor.AccentSolid,
-                            activeTrackColor = VColor.AccentSolid
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("markup_strength_slider")
-                    )
+                    EditorTab.RESIZE -> {
+                        MarkupResizeTabContent(
+                            sourceWidth = sourceWidth,
+                            sourceHeight = sourceHeight,
+                            selectedPreset = resizePreset,
+                            onSelectPreset = onSelectResizePreset
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun DrawMaskTabSection(
+    drawMode: MarkupDrawMode,
+    penColorArgb: Long,
+    redactionStrength: Float,
+    onSelectDrawMode: (MarkupDrawMode) -> Unit,
+    onSelectPenColor: (Long) -> Unit,
+    onRedactionStrengthChange: (Float) -> Unit
+) {
+    val chips = listOf(
+        Triple(MarkupDrawMode.BOX_PIXEL_BLUR, "Pixel Blur", Icons.Default.BlurOn),
+        Triple(MarkupDrawMode.BOX_BLACKOUT, "Blackout", Icons.Default.VisibilityOff),
+        Triple(MarkupDrawMode.BOX_TAPE_YELLOW, "Tape Mask", Icons.Default.Edit),
+        Triple(MarkupDrawMode.FREEHAND_PEN, "Freehand Pen", Icons.Default.Brush),
+        Triple(MarkupDrawMode.FREEHAND_MOSAIC, "Mosaic Brush", Icons.Default.GridOn)
+    )
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(chips) { (mode, label, icon) ->
+            val selected = drawMode == mode
+            val isTape = mode == MarkupDrawMode.BOX_TAPE_YELLOW
+            FilterChip(
+                selected = selected,
+                onClick = { onSelectDrawMode(mode); Haptics.tick() },
+                label = { Text(label) },
+                leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                colors = if (isTape) {
+                    VaultThemeDefaults.filterChipColors(
+                        containerColor = VColor.Surface2,
+                        selectedContainerColor = Color(0xFFFFD54F),
+                        selectedLabelColor = Color.Black,
+                        selectedIconColor = Color.Black
+                    )
+                } else {
+                    VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2)
+                },
+                border = FilterChipDefaults.filterChipBorder(
+                    enabled = true,
+                    selected = selected,
+                    borderColor = VColor.Outline,
+                    selectedBorderColor = if (isTape) Color(0xFFB45309) else VColor.AccentSolid
+                ),
+                modifier = Modifier
+                    .heightIn(min = Dimens.Touch)
+                    .testTag("tool_${mode.name.lowercase()}")
+            )
+        }
+    }
+
+    if (drawMode == MarkupDrawMode.FREEHAND_PEN) {
+        PenColorPickerRow(selectedColorArgb = penColorArgb, onSelectColor = onSelectPenColor)
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            text = if (drawMode == MarkupDrawMode.FREEHAND_PEN) "BRUSH ${(redactionStrength * 100).toInt()}%"
+            else "STRENGTH ${(redactionStrength * 100).toInt()}%",
+            color = VColor.TextSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Slider(
+            value = redactionStrength,
+            onValueChange = onRedactionStrengthChange,
+            valueRange = 0.25f..1.0f,
+            colors = SliderDefaults.colors(
+                thumbColor = VColor.AccentSolid,
+                activeTrackColor = VColor.AccentSolid
+            ),
+            modifier = Modifier
+                .weight(1f)
+                .testTag("markup_strength_slider")
+        )
     }
 }

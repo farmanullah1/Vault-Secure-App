@@ -73,6 +73,7 @@ fun ZoomableImage(
     onScaleChange: (Float) -> Unit = {},
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Fit,
     mediaId: Long = -1L
 ) {
     var scale by remember { mutableFloatStateOf(1f) }
@@ -136,7 +137,7 @@ fun ZoomableImage(
             AsyncImage(
                 model = model,
                 contentDescription = "Protected photo",
-                contentScale = ContentScale.Fit,
+                contentScale = contentScale,
                 onLoading = { loadFailed = false },
                 onSuccess = { loadFailed = false },
                 onError = {
@@ -187,6 +188,7 @@ fun ZoomableImage(
 @Composable
 internal fun PhotoDetailsBottomSheet(
     item: VaultMediaItem,
+    linkedAlbums: List<String> = emptyList(),
     onSanitizeExif: (VaultMediaItem) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -208,11 +210,16 @@ internal fun PhotoDetailsBottomSheet(
             Text("Photo Details", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(14.dp))
             PhotoDetailRow("File Name", item.fileName)
+            PhotoDetailRow("Format", item.mimeType.ifBlank { "image/*" })
+            if (item.width > 0 && item.height > 0) {
+                PhotoDetailRow("Dimensions", "${item.width} × ${item.height} px")
+            }
             PhotoDetailRow("Size", formatFileSize(item.fileSizeBytes))
             val dateFormatted = SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(Date(item.dateAdded))
             val relTime = formatRelativeTime(item.dateAdded)
             PhotoDetailRow("Added", "$dateFormatted ($relTime)")
-            PhotoDetailRow("Folder", item.folderName)
+            val allAlbumLabels = (listOf(item.folderName) + linkedAlbums).filter { it.isNotBlank() }.distinct()
+            PhotoDetailRow("Albums", allAlbumLabels.joinToString(", "))
             PhotoDetailRow("Storage", if (item.isEncryptedInternal) "AES-256-GCM Sealed" else item.sourceId)
 
             Spacer(Modifier.height(10.dp))
@@ -239,6 +246,13 @@ internal fun PhotoDetailsBottomSheet(
                         summary.cameraMakeModel?.let { PhotoDetailRow("Camera", it) }
                         summary.dateTime?.let { PhotoDetailRow("Captured", it) }
                         summary.software?.let { PhotoDetailRow("Software", it) }
+                        if (!item.mimeType.contains("jpeg", ignoreCase = true) && !item.mimeType.contains("jpg", ignoreCase = true)) {
+                            Text(
+                                "Non-JPEG format: Stripping EXIF re-encodes pixels cleanly into a sealed JPEG copy.",
+                                color = VColor.TextTertiary,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
                     }
                 }
             }

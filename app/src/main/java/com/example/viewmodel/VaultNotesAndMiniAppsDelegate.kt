@@ -221,20 +221,39 @@ class VaultNotesAndMiniAppsDelegate(
         folderName: String,
         iconKey: String,
         accentHex: Long,
-        isPinned: Boolean
+        isPinned: Boolean,
+        description: String = "",
+        isHiddenInMainGallery: Boolean = false,
+        coverMediaUri: String? = null
     ) {
         if (isDecoyActive.value || folderName.isBlank()) return
         scope.launch {
             try {
-                database.albumDao().upsert(
-                    VaultAlbumEntity(
+                val dirRepo = repository.directoryRepository
+                if (dirRepo != null) {
+                    dirRepo.updateAlbumDetails(
                         folderName = folderName.trim(),
                         iconKey = iconKey,
                         accentHex = accentHex,
                         isPinned = isPinned,
-                        updatedAt = System.currentTimeMillis()
+                        description = description,
+                        isHiddenInMainGallery = isHiddenInMainGallery,
+                        coverMediaUri = coverMediaUri
                     )
-                )
+                } else {
+                    database.albumDao().upsert(
+                        VaultAlbumEntity(
+                            folderName = folderName.trim(),
+                            iconKey = iconKey,
+                            accentHex = accentHex,
+                            isPinned = isPinned,
+                            description = description.trim(),
+                            isHiddenInMainGallery = isHiddenInMainGallery,
+                            coverMediaUri = coverMediaUri,
+                            updatedAt = System.currentTimeMillis()
+                        )
+                    )
+                }
                 messenger.show("Updated album '${folderName.trim()}'")
             } catch (ce: CancellationException) {
                 throw ce
@@ -243,7 +262,53 @@ class VaultNotesAndMiniAppsDelegate(
                     "Album update failed",
                     e.message ?: "Could not save album preferences.",
                     ErrorCategory.STORAGE
-                ) { upsertAlbumMetadata(folderName, iconKey, accentHex, isPinned) }
+                ) { upsertAlbumMetadata(folderName, iconKey, accentHex, isPinned, description, isHiddenInMainGallery, coverMediaUri) }
+            }
+        }
+    }
+
+    fun renameAlbum(oldFolderPath: String, newLeafName: String, onRenamed: (String) -> Unit = {}) {
+        if (isDecoyActive.value || oldFolderPath.isBlank() || newLeafName.isBlank()) return
+        scope.launch {
+            try {
+                val renamedPath = repository.directoryRepository?.renameAlbum(oldFolderPath, newLeafName)
+                if (renamedPath != null) {
+                    messenger.show("Renamed album to '$renamedPath'")
+                    onRenamed(renamedPath)
+                } else {
+                    messenger.show("Could not rename album (system or duplicate name)")
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                reportError(
+                    "Rename album failed",
+                    e.message ?: "Could not rename album.",
+                    ErrorCategory.STORAGE
+                ) { renameAlbum(oldFolderPath, newLeafName, onRenamed) }
+            }
+        }
+    }
+
+    fun deleteAlbum(folderPath: String, onDeleted: () -> Unit = {}) {
+        if (isDecoyActive.value || folderPath.isBlank()) return
+        scope.launch {
+            try {
+                val ok = repository.directoryRepository?.deleteAlbum(folderPath, moveItemsToDefault = true) ?: false
+                if (ok) {
+                    messenger.show("Removed album '$folderPath' (items moved to Default)")
+                    onDeleted()
+                } else {
+                    messenger.show("System album cannot be deleted")
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                reportError(
+                    "Delete album failed",
+                    e.message ?: "Could not delete album.",
+                    ErrorCategory.STORAGE
+                ) { deleteAlbum(folderPath, onDeleted) }
             }
         }
     }

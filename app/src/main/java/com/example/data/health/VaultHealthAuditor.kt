@@ -10,6 +10,8 @@ import com.example.data.model.MediaClipUri
 import com.example.data.model.MediaType
 import com.example.data.model.VaultMediaItem
 import com.example.data.repository.VaultRepository
+import com.example.security.MasterVaultCipher
+import com.example.security.VaultBlobUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -28,9 +30,14 @@ class VaultHealthAuditor(
         val allToInspect = activeMedia + trashMedia
         val brokenIds = mutableListOf<Long>()
         val zeroByteIds = mutableListOf<Long>()
+        val referencedBlobNames = HashSet<String>()
 
         for (item in allToInspect) {
-            if (item.mediaType == MediaType.NOTE.name) continue
+            if (item.mediaType == MediaType.NOTE.name && !VaultBlobUri.isVaultBlob(item.uriString)) continue
+            val parsedClip = MediaClipUri.parse(item.uriString)
+            if (VaultBlobUri.isVaultBlob(parsedClip.baseUriString)) {
+                VaultBlobUri.resolveFile(context, parsedClip.baseUriString)?.name?.let { referencedBlobNames.add(it) }
+            }
             val isReadable = isUriReadable(item.uriString)
             if (!isReadable) {
                 brokenIds.add(item.id)
@@ -55,6 +62,11 @@ class VaultHealthAuditor(
             thumbDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
         } else 0L
 
+        val vaultDir = VaultBlobUri.getVaultDir(context)
+        val unreferencedFiles = vaultDir.listFiles()
+            ?.filter { it.isFile && it.name !in referencedBlobNames }
+            .orEmpty()
+
         VaultHealthReport(
             scannedCount = allToInspect.size,
             brokenUriIds = brokenIds,
@@ -62,16 +74,29 @@ class VaultHealthAuditor(
             staleTrashCount = staleTrash,
             missingNoMedia = !hasNoMedia,
             dbIntegrityOk = dbIntegrityOk,
-            thumbnailCacheBytes = thumbBytes
+            thumbnailCacheBytes = thumbBytes,
+            unreferencedBlobNames = unreferencedFiles.map { it.name }.sorted(),
+            unreferencedBlobBytes = unreferencedFiles.sumOf { it.length() }
         )
     }
 
     suspend fun repair(report: VaultHealthReport, retentionDays: Int): VaultRepairResult = withContext(Dispatchers.IO) {
-        val idsToClean = (report.brokenUriIds + report.zeroByteIds).distinct()
+        val candidateIds = (report.brokenUriIds + report.zeroByteIds).distinct()
+        val confirmedBrokenIds = mutableListOf<Long>()
+        for (id in candidateIds) {
+            val item = mediaDao.getMediaById(id) ?: continue
+            if (item.mediaType == MediaType.NOTE.name && !VaultBlobUri.isVaultBlob(item.uriString)) continue
+            val readable = isUriReadable(item.uriString)
+            if (!readable || item.fileSizeBytes <= 0L) {
+                confirmedBrokenIds.add(id)
+                repository.cleanupItemArtifactsOnly(item)
+            }
+        }
+
         var removedCount = 0
-        if (idsToClean.isNotEmpty()) {
-            mediaDao.deleteByIds(idsToClean)
-            removedCount = idsToClean.size
+        if (confirmedBrokenIds.isNotEmpty()) {
+            mediaDao.deleteByIds(confirmedBrokenIds)
+            removedCount = confirmedBrokenIds.size
         }
 
         var restoredNoMedia = false
@@ -92,22 +117,42 @@ class VaultHealthAuditor(
         }
 
         var clearedThumbBytes = 0L
+        var removedThumbFiles = 0
         val thumbDir = File(context.cacheDir, "vault_thumbs")
         if (thumbDir.exists()) {
             thumbDir.listFiles()?.forEach { file ->
-                if (file.isFile && file.length() == 0L) {
-                    file.delete()
+                if (!file.isFile) return@forEach
+                val size = file.length()
+                val shouldRemove = size == 0L || !file.name.endsWith(".vthumb", ignoreCase = true)
+                if (shouldRemove && file.delete()) {
+                    clearedThumbBytes += size
+                    removedThumbFiles++
                 }
             }
-            clearedThumbBytes = report.thumbnailCacheBytes
         }
 
         VaultRepairResult(
             removedBrokenEntries = removedCount,
             restoredNoMedia = restoredNoMedia,
             purgedStaleTrash = purged,
-            clearedThumbCacheBytes = clearedThumbBytes
+            clearedThumbCacheBytes = clearedThumbBytes,
+            removedThumbFiles = removedThumbFiles
         )
+    }
+
+    suspend fun purgeUnreferencedBlobs(blobNames: List<String>): Long = withContext(Dispatchers.IO) {
+        val vaultDir = VaultBlobUri.getVaultDir(context)
+        var reclaimed = 0L
+        for (name in blobNames) {
+            val safeName = File(name).name
+            if (safeName != name || safeName.isBlank()) continue
+            val file = File(vaultDir, safeName)
+            if (file.exists() && file.isFile) {
+                val len = file.length()
+                if (file.delete()) reclaimed += len
+            }
+        }
+        reclaimed
     }
 
     private fun isUriReadable(uriString: String): Boolean {
@@ -115,6 +160,16 @@ class VaultHealthAuditor(
         val parsedClip = MediaClipUri.parse(uriString)
         val rawUri = parsedClip.baseUriString
         return try {
+            if (VaultBlobUri.isVaultBlob(rawUri)) {
+                val blobFile = VaultBlobUri.resolveFile(context, rawUri) ?: return false
+                val header = MasterVaultCipher.readHeader(blobFile) ?: return false
+                return if (header.plaintextLength > 0L) {
+                    val probe = ByteArray(1)
+                    MasterVaultCipher.readSlice(blobFile, 0L, probe, 0, 1) > 0
+                } else {
+                    true
+                }
+            }
             val uri = Uri.parse(rawUri)
             when (uri.scheme) {
                 "file" -> {

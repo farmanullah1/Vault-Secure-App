@@ -1,98 +1,39 @@
 package com.example.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Flight
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.model.VaultAlbumEntity
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.util.Haptics
-
-fun albumIconVector(iconKey: String): ImageVector = when (iconKey.lowercase()) {
-    "lock" -> Icons.Default.Lock
-    "favorite" -> Icons.Default.Favorite
-    "work" -> Icons.Default.Work
-    "travel" -> Icons.Default.Flight
-    "scan" -> Icons.Default.DocumentScanner
-    "receipt" -> Icons.Default.ReceiptLong
-    "wallet" -> Icons.Default.Key
-    else -> Icons.Default.Folder
-}
-
-private val ALBUM_ICON_OPTIONS: List<Pair<String, String>> = listOf(
-    "folder" to "Folder",
-    "lock" to "Secret",
-    "favorite" to "Favs",
-    "work" to "Work",
-    "travel" to "Travel",
-    "scan" to "Scans",
-    "receipt" to "Docs",
-    "wallet" to "IDs"
-)
-
-private val ALBUM_ACCENT_OPTIONS: List<Long> = listOf(
-    0xFF10B981L, // Emerald
-    0xFF6366F1L, // Indigo
-    0xFF3B82F6L, // Blue
-    0xFFF59E0BL, // Amber
-    0xFFEC4899L, // Pink
-    0xFF06B6D4L  // Cyan
-)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -214,187 +155,6 @@ fun BatchTagsDialog(
                 onApply(activeTags.toList())
             }) {
                 Text("Apply Tags", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = VColor.TextSecondary)
-            }
-        },
-        containerColor = VColor.Surface2
-    )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun AlbumCustomizeDialog(
-    folderName: String,
-    existing: VaultAlbumEntity?,
-    onSave: (iconKey: String, accentHex: Long, isPinned: Boolean) -> Unit,
-    onManagePinLock: (() -> Unit)? = null,
-    onDismiss: () -> Unit
-) {
-    var iconKey by remember { mutableStateOf(existing?.iconKey ?: "folder") }
-    var accentHex by remember { mutableLongStateOf(existing?.accentHex ?: 0xFF10B981L) }
-    var isPinned by remember { mutableStateOf(existing?.isPinned ?: false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text("Customize \"$folderName\"", color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.PushPin, contentDescription = null, tint = Color(accentHex), modifier = Modifier.size(18.dp))
-                        Text("Pin Album to Top", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
-                    }
-                    Switch(
-                        checked = isPinned,
-                        onCheckedChange = { isPinned = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = Color(accentHex),
-                            checkedBorderColor = Color(accentHex),
-                            uncheckedThumbColor = VColor.TextSecondary,
-                            uncheckedTrackColor = VColor.Surface3,
-                            uncheckedBorderColor = VColor.OutlineStrong
-                        )
-                    )
-                }
-
-                if (onManagePinLock != null) {
-                    val isLocked = existing?.isLocked == true
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                Haptics.tick()
-                                onManagePinLock()
-                            }
-                            .testTag("manage_album_pin_lock_button"),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = VColor.Surface1)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Lock,
-                                    contentDescription = null,
-                                    tint = if (isLocked) VColor.Danger else Color(accentHex),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Column {
-                                    Text(
-                                        text = if (isLocked) "Album PIN Lock Active" else "Add Per-Album PIN Lock",
-                                        color = VColor.TextPrimary,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 13.sp
-                                    )
-                                    Text(
-                                        text = if (isLocked) "Tap to change or remove PIN" else "Require 4–8 digit PIN to open",
-                                        color = VColor.TextSecondary,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = null,
-                                tint = VColor.TextTertiary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                }
-
-                Text("Accent Tint", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ALBUM_ACCENT_OPTIONS.forEach { hex ->
-                        val selected = accentHex == hex
-                        Box(
-                            modifier = Modifier
-                                .size(Dimens.Touch)
-                                .clip(CircleShape)
-                                .clickable {
-                                    Haptics.tick()
-                                    accentHex = hex
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(hex))
-                                    .border(
-                                        width = if (selected) 2.5.dp else 0.dp,
-                                        color = if (selected) VColor.TextPrimary else Color.Transparent,
-                                        shape = CircleShape
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (selected) {
-                                    Icon(Icons.Default.Check, contentDescription = "Selected tint", tint = Color.White, modifier = Modifier.size(16.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Text("Album Icon", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ALBUM_ICON_OPTIONS.forEach { (key, label) ->
-                        val selected = iconKey == key
-                        FilterChip(
-                            selected = selected,
-                            onClick = {
-                                Haptics.tick()
-                                iconKey = key
-                            },
-                            leadingIcon = {
-                                Icon(albumIconVector(key), contentDescription = null, modifier = Modifier.size(16.dp))
-                            },
-                            label = { Text(label, fontSize = 11.sp) },
-                            colors = VaultThemeDefaults.filterChipColors(
-                                containerColor = VColor.Surface1,
-                                selectedContainerColor = Color(accentHex),
-                                selectedLabelColor = Color.White,
-                                selectedIconColor = Color.White
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = selected,
-                                borderColor = VColor.Outline,
-                                selectedBorderColor = Color(accentHex)
-                            )
-                        )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                Haptics.tick()
-                onSave(iconKey, accentHex, isPinned)
-            }) {
-                Text("Save Album", color = Color(accentHex), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

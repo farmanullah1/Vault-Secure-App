@@ -17,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -89,6 +90,7 @@ fun VideoPlayerScreen(
     val prefs = remember { context.getSharedPreferences("vault_player_prefs", Context.MODE_PRIVATE) }
     val density = LocalDensity.current
     val dismissThresholdPx = remember(density) { with(density) { 130.dp.toPx() } }
+    var bottomControlsClearance by remember { mutableStateOf(168.dp) }
 
     val state = rememberVideoPlayerSessionState(
         context = context,
@@ -240,7 +242,8 @@ fun VideoPlayerScreen(
             onToggleOrientation = { state.toggleOrientation() },
             onLockScreen = { state.isLocked = true; state.controlsVisible = false; messenger.show("Screen locked. Long-press padlock to unlock.") },
             onOpenTrim = { state.exoPlayer?.pause(); state.showTrimDialog = true },
-            onPokeControls = { state.pokeControls() }
+            onPokeControls = { state.pokeControls() },
+            onBottomControlsClearanceChanged = { bottomControlsClearance = it }
         )
 
         VideoPlayerStageOverlays(
@@ -255,6 +258,7 @@ fun VideoPlayerScreen(
             externalSubCues = state.externalSubCues,
             subOffsetMs = state.subOffsetMs,
             hud = state.hud,
+            subtitleBottomClearance = bottomControlsClearance,
             onTapWhileLocked = { state.showHud(Hud.Text("Press and hold 1s to unlock")) },
             onUnlock = { state.isLocked = false; state.pokeControls(); messenger.show("Screen unlocked") },
             onReplay = { state.showEndCard = false; state.exoPlayer?.seekTo(0L); state.exoPlayer?.play() },

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.VaultAlbumEntity
+import com.example.data.model.VaultMediaAlbumCrossRef
 import com.example.data.model.VaultMediaItem
 import com.example.ui.components.EmptyArtworkVaultState
 import com.example.ui.theme.Dimens
@@ -51,6 +52,7 @@ internal fun AlbumPreviewSidePane(
     previewPath: String,
     currentAlbumPath: String?,
     allMedia: List<VaultMediaItem>,
+    mediaAlbumRefs: List<VaultMediaAlbumCrossRef> = emptyList(),
     allKnownPaths: List<String>,
     previewMeta: VaultAlbumEntity?,
     previewLocked: Boolean,
@@ -62,10 +64,19 @@ internal fun AlbumPreviewSidePane(
     onOpenFolderInPhotos: (String) -> Unit,
     onOpenMedia: (VaultMediaItem) -> Unit
 ) {
-    val previewItems = remember(allMedia, previewPath) {
+    val previewItems = remember(allMedia, mediaAlbumRefs, previewPath) {
+        val linkedIds = mediaAlbumRefs
+            .asSequence()
+            .filter {
+                it.albumFolderName.equals(previewPath, ignoreCase = true) ||
+                    it.albumFolderName.startsWith("$previewPath/", ignoreCase = true)
+            }
+            .map { it.mediaId }
+            .toSet()
         allMedia.filter {
             it.folderName.equals(previewPath, ignoreCase = true) ||
-                it.folderName.startsWith("$previewPath/", ignoreCase = true)
+                it.folderName.startsWith("$previewPath/", ignoreCase = true) ||
+                linkedIds.contains(it.id)
         }
     }
     val hasSubfolders = remember(allKnownPaths, previewPath) {
@@ -99,6 +110,16 @@ internal fun AlbumPreviewSidePane(
                     style = MaterialTheme.typography.labelSmall,
                     color = if (previewLocked) VColor.Danger else VColor.TextSecondary
                 )
+                if (!previewLocked && !previewMeta?.description.isNullOrBlank()) {
+                    Text(
+                        text = previewMeta?.description.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = VColor.TextTertiary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
             }
             Row {
                 IconButton(

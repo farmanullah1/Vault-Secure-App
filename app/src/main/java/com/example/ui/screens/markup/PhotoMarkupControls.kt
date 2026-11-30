@@ -1,0 +1,326 @@
+package com.example.ui.screens.markup
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.RotateLeft
+import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Crop
+import androidx.compose.material.icons.filled.Flip
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
+import com.example.ui.theme.VColor
+import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.util.Haptics
+import kotlin.math.roundToInt
+
+@Composable
+internal fun MarkupTransformTabContent(
+    hasBitmap: Boolean,
+    onRotateCcw: () -> Unit,
+    onRotateCw: () -> Unit,
+    onFlipH: () -> Unit,
+    onFlipV: () -> Unit,
+    onEnterCrop: () -> Unit
+) {
+    LazyRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            TransformActionButton(
+                label = "Rotate -90°",
+                icon = Icons.AutoMirrored.Filled.RotateLeft,
+                enabled = hasBitmap,
+                testTag = "markup_rotate_ccw_button",
+                onClick = onRotateCcw
+            )
+        }
+        item {
+            TransformActionButton(
+                label = "Rotate +90°",
+                icon = Icons.AutoMirrored.Filled.RotateRight,
+                enabled = hasBitmap,
+                testTag = "markup_rotate_button",
+                onClick = onRotateCw
+            )
+        }
+        item {
+            TransformActionButton(
+                label = "Flip H",
+                icon = Icons.Default.Flip,
+                enabled = hasBitmap,
+                testTag = "markup_flip_h_button",
+                onClick = onFlipH
+            )
+        }
+        item {
+            TransformActionButton(
+                label = "Flip V",
+                icon = Icons.Default.SwapVert,
+                enabled = hasBitmap,
+                testTag = "markup_flip_v_button",
+                onClick = onFlipV
+            )
+        }
+        item {
+            TransformActionButton(
+                label = "Crop",
+                icon = Icons.Default.Crop,
+                enabled = hasBitmap,
+                testTag = "markup_crop_button",
+                onClick = onEnterCrop
+            )
+        }
+    }
+}
+
+@Composable
+private fun TransformActionButton(
+    label: String,
+    icon: ImageVector,
+    enabled: Boolean,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    OutlinedButton(
+        onClick = { Haptics.tick(); onClick() },
+        enabled = enabled,
+        shape = RoundedCornerShape(Dimens.RadiusButton),
+        modifier = Modifier.heightIn(min = Dimens.Touch).testTag(testTag)
+    ) {
+        Icon(icon, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = VColor.TextPrimary, fontSize = 12.sp, maxLines = 1)
+    }
+}
+
+@Composable
+internal fun MarkupAdjustTabContent(
+    adjustments: PhotoAdjustments,
+    onAdjustmentsChange: (PhotoAdjustments) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        AdjustSliderRow(
+            label = "Bright ${(adjustments.brightness * 100).roundToInt()}",
+            value = adjustments.brightness,
+            range = -0.35f..0.35f
+        ) { onAdjustmentsChange(adjustments.copy(brightness = it)) }
+        AdjustSliderRow(
+            label = "Contrast ${(adjustments.contrast * 100).roundToInt()}%",
+            value = adjustments.contrast,
+            range = 0.55f..1.75f
+        ) { onAdjustmentsChange(adjustments.copy(contrast = it)) }
+        AdjustSliderRow(
+            label = "Sat ${(adjustments.saturation * 100).roundToInt()}%",
+            value = adjustments.saturation,
+            range = 0f..2.0f
+        ) { onAdjustmentsChange(adjustments.copy(saturation = it)) }
+        AdjustSliderRow(
+            label = "Warmth ${(adjustments.warmth * 100).roundToInt()}",
+            value = adjustments.warmth,
+            range = -0.5f..0.5f
+        ) { onAdjustmentsChange(adjustments.copy(warmth = it)) }
+        AdjustSliderRow(
+            label = "Sharpen ${(adjustments.sharpness * 100).roundToInt()}%",
+            value = adjustments.sharpness,
+            range = 0f..1.0f
+        ) { onAdjustmentsChange(adjustments.copy(sharpness = it)) }
+        if (!adjustments.isDefault) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(
+                    onClick = { onAdjustmentsChange(PhotoAdjustments()) },
+                    modifier = Modifier.heightIn(min = Dimens.Touch)
+                ) {
+                    Text("Reset Adjustments", color = VColor.AccentB, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdjustSliderRow(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = label,
+            color = VColor.TextSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.width(86.dp),
+            maxLines = 1
+        )
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = range,
+            colors = SliderDefaults.colors(thumbColor = VColor.AccentSolid, activeTrackColor = VColor.AccentSolid),
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+internal fun MarkupResizeTabContent(
+    sourceWidth: Int,
+    sourceHeight: Int,
+    selectedPreset: ResizePreset,
+    onSelectPreset: (ResizePreset) -> Unit
+) {
+    val mono = LocalMonoFontFamily.current
+    val (targetW, targetH) = computeTargetDimensions(sourceWidth, sourceHeight, selectedPreset)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("OUTPUT RESOLUTION", color = VColor.TextTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = if (targetW > 0 && targetH > 0) "${targetW} × ${targetH} px" else "—",
+                color = VColor.AccentB,
+                fontFamily = mono,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(ResizePreset.entries) { preset ->
+                val selected = selectedPreset == preset
+                FilterChip(
+                    selected = selected,
+                    onClick = { Haptics.tick(); onSelectPreset(preset) },
+                    label = { Text(preset.label) },
+                    colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        borderColor = VColor.Outline,
+                        selectedBorderColor = VColor.AccentSolid
+                    ),
+                    modifier = Modifier.heightIn(min = Dimens.Touch).testTag("resize_${preset.name.lowercase()}")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PenColorPickerRow(
+    selectedColorArgb: Long,
+    onSelectColor: (Long) -> Unit
+) {
+    val palette = listOf(0xFFEF4444L, 0xFFF59E0BL, 0xFF10B981L, 0xFF38BDF8L, 0xFFFFFFFFL, 0xFF111827L)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.Brush, contentDescription = null, tint = VColor.TextSecondary, modifier = Modifier.size(16.dp))
+        Text("Ink:", color = VColor.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        palette.forEach { argb ->
+            val selected = argb == selectedColorArgb
+            Surface(
+                onClick = { Haptics.tick(); onSelectColor(argb) },
+                shape = CircleShape,
+                color = Color(argb),
+                border = BorderStroke(
+                    width = if (selected) 2.5.dp else 1.dp,
+                    color = if (selected) VColor.AccentB else VColor.Outline
+                ),
+                modifier = Modifier.size(32.dp)
+            ) {}
+        }
+    }
+}
+
+@Composable
+fun PhotoSaveChoiceDialog(
+    onSaveNewCopy: () -> Unit,
+    onReplaceOriginal: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = VColor.Surface1,
+        title = { Text("Save Edited Photo", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Save as a new encrypted copy (recommended) or atomically replace the original photo after verifying compression and encryption.",
+                    color = VColor.TextSecondary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(Modifier.height(4.dp))
+                Button(
+                    onClick = onSaveNewCopy,
+                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                    shape = RoundedCornerShape(Dimens.RadiusButton),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch).testTag("save_copy_button")
+                ) {
+                    Text("Save New Copy (Recommended)", fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedButton(
+                    onClick = onReplaceOriginal,
+                    border = BorderStroke(1.dp, VColor.Warning.copy(alpha = 0.7f)),
+                    shape = RoundedCornerShape(Dimens.RadiusButton),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch).testTag("replace_original_button")
+                ) {
+                    Text("Replace Original (3-Pass Shred Old)", color = VColor.Warning, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text("Cancel", color = VColor.TextSecondary)
+            }
+        }
+    )
+}

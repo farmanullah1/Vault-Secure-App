@@ -52,6 +52,7 @@ import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.viewmodel.SortOption
+import com.example.viewmodel.TimelineGroupingMode
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +82,10 @@ fun UnifiedFilterSheet(
     onToggleMasonryGrid: () -> Unit,
     showTimelineHeaders: Boolean,
     onToggleTimelineHeaders: () -> Unit,
+    timelineGroupingMode: TimelineGroupingMode = TimelineGroupingMode.DAY,
+    onSelectTimelineGroupingMode: (TimelineGroupingMode) -> Unit = {},
+    showGridFilenames: Boolean = false,
+    onToggleGridFilenames: () -> Unit = {},
     onResetAll: () -> Unit,
     onSaveFilterView: (String) -> Unit,
     onDismiss: () -> Unit
@@ -281,7 +286,7 @@ fun UnifiedFilterSheet(
                 Text("Grid Density & View", style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(2, 3, 4).forEach { cols ->
+                    listOf(2, 3, 4, 5).forEach { cols ->
                         FilterChip(
                             selected = gridColumns == cols,
                             onClick = { onSetGridColumns(cols) },
@@ -309,12 +314,44 @@ fun UnifiedFilterSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Group by month & date", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
+                    Text("Show filenames in grid", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
+                    Switch(
+                        checked = showGridFilenames,
+                        onCheckedChange = { onToggleGridFilenames() },
+                        colors = VaultThemeDefaults.switchColors(),
+                        modifier = Modifier.testTag("filter_show_filenames_switch")
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Timeline headers", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
                     Switch(
                         checked = showTimelineHeaders,
                         onCheckedChange = { onToggleTimelineHeaders() },
                         colors = VaultThemeDefaults.switchColors()
                     )
+                }
+                if (showTimelineHeaders) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TimelineGroupingMode.entries.forEach { mode ->
+                            val label = when (mode) {
+                                TimelineGroupingMode.DAY -> "Day"
+                                TimelineGroupingMode.MONTH -> "Month"
+                                TimelineGroupingMode.YEAR -> "Year"
+                            }
+                            FilterChip(
+                                selected = timelineGroupingMode == mode,
+                                onClick = { onSelectTimelineGroupingMode(mode) },
+                                label = { Text(label) },
+                                colors = unifiedFilterChipColors(),
+                                modifier = Modifier.testTag("timeline_mode_${mode.name.lowercase()}")
+                            )
+                        }
+                    }
                 }
             }
 

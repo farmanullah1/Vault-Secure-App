@@ -30,7 +30,9 @@ data class VaultHealthReport(
     val missingNoMedia: Boolean,
     val dbIntegrityOk: Boolean,
     val thumbnailCacheBytes: Long,
-    val checkedAt: Long = System.currentTimeMillis()
+    val checkedAt: Long = System.currentTimeMillis(),
+    val unreferencedBlobNames: List<String> = emptyList(),
+    val unreferencedBlobBytes: Long = 0L
 ) {
     val totalIssues: Int
         get() = brokenUriIds.size + zeroByteIds.size + (if (missingNoMedia) 1 else 0) + (if (!dbIntegrityOk) 1 else 0)
@@ -43,7 +45,8 @@ data class VaultRepairResult(
     val removedBrokenEntries: Int,
     val restoredNoMedia: Boolean,
     val purgedStaleTrash: Int,
-    val clearedThumbCacheBytes: Long
+    val clearedThumbCacheBytes: Long,
+    val removedThumbFiles: Int = 0
 )
 
 data class StorageBreakdown(

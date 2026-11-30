@@ -28,7 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,7 +38,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.ResumeMode
@@ -47,6 +51,7 @@ import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.util.Haptics
 import com.example.ui.util.formatDuration
+import androidx.compose.runtime.Composable
 import kotlin.math.abs
 
 @Composable
@@ -96,9 +101,24 @@ fun VideoPlayerControlsOverlay(
     onToggleOrientation: () -> Unit,
     onLockScreen: () -> Unit,
     onOpenTrim: () -> Unit,
-    onPokeControls: () -> Unit
+    onPokeControls: () -> Unit,
+    onBottomControlsClearanceChanged: (Dp) -> Unit = {}
 ) {
     var showSpeedRail by remember { mutableStateOf(false) }
+    var showAbLoopDock by remember { mutableStateOf(false) }
+
+    LaunchedEffect(loopMode) {
+        if (loopMode == LoopMode.AB) {
+            showAbLoopDock = true
+            showSpeedRail = false
+        } else {
+            showAbLoopDock = false
+        }
+    }
+
+    LaunchedEffect(visible) {
+        if (!visible) onBottomControlsClearanceChanged(28.dp)
+    }
 
     AnimatedVisibility(
         visible = visible,
@@ -146,6 +166,7 @@ fun VideoPlayerControlsOverlay(
             ) {
                 val isCompactHeight = maxHeight < 460.dp
                 val mono = LocalMonoFontFamily.current
+                val density = LocalDensity.current
 
                 VideoPlayerTopBar(
                     title = title,
@@ -154,16 +175,13 @@ fun VideoPlayerControlsOverlay(
                     isBoosted = isBoosted,
                     resumeMode = resumeMode,
                     playbackSpeed = playbackSpeed,
-                    bookmarkCount = bookmarkPositions.size,
                     onBack = onBack,
                     onCycleDecoder = onCycleDecoder,
                     onCycleAspect = onCycleAspect,
                     onRequestPip = onRequestPip,
+                    onLockScreen = onLockScreen,
                     onToggleBoost = onToggleBoost,
                     onCycleResumeMode = onCycleResumeMode,
-                    onOpenTracks = onOpenTracks,
-                    onOpenEqualizer = onOpenEqualizer,
-                    onOpenBookmarks = onOpenBookmarks,
                     onCaptureFrame = onCaptureFrame,
                     onPokeControls = onPokeControls,
                     modifier = Modifier
@@ -171,51 +189,64 @@ fun VideoPlayerControlsOverlay(
                         .widthIn(max = 820.dp)
                 )
 
-                if (!(isCompactHeight && showSpeedRail)) {
-                    VideoCenterTransportCluster(
-                        isPlaying = isPlaying,
-                        canPrevious = canPrevious,
-                        canNext = canNext,
-                        compact = isCompactHeight,
-                        onPrevious = onPrevious,
-                        onRewind10s = onRewind10s,
-                        onTogglePlayPause = onTogglePlayPause,
-                        onForward10s = onForward10s,
-                        onNext = onNext,
-                        onPokeControls = onPokeControls,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
+                VideoCenterTransportCluster(
+                    isPlaying = isPlaying,
+                    canPrevious = canPrevious,
+                    canNext = canNext,
+                    compact = isCompactHeight,
+                    onPrevious = onPrevious,
+                    onRewind10s = onRewind10s,
+                    onTogglePlayPause = onTogglePlayPause,
+                    onForward10s = onForward10s,
+                    onNext = onNext,
+                    onPokeControls = onPokeControls,
+                    modifier = Modifier.align(Alignment.Center)
+                )
 
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = 820.dp)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 6.dp else 8.dp),
+                        .fillMaxWidth()
+                        .onSizeChanged { size ->
+                            val measuredDp = with(density) { size.height.toDp() } + 16.dp
+                            onBottomControlsClearanceChanged(measuredDp)
+                        },
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 4.dp else 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (loopMode == LoopMode.AB) {
-                        AbLoopControlPill(
-                            aMs = loopA,
-                            bMs = loopB,
-                            onSetA = { onSetLoopA(); onPokeControls() },
-                            onSetB = { onSetLoopB(); onPokeControls() },
-                            onClear = { onClearAbLoop(); onPokeControls() }
-                        )
-                    }
-
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(20.dp))
-                            .background(Color.Black.copy(alpha = 0.62f))
+                            .background(Color.Black.copy(alpha = 0.64f))
                             .border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(20.dp))
                             .padding(
                                 horizontal = if (isCompactHeight) 10.dp else 12.dp,
                                 vertical = if (isCompactHeight) 4.dp else 6.dp
                             )
                     ) {
+                        AnimatedVisibility(
+                            visible = loopMode == LoopMode.AB && showAbLoopDock && !showSpeedRail,
+                            enter = expandVertically(tween(150)) + fadeIn(tween(150)),
+                            exit = shrinkVertically(tween(150)) + fadeOut(tween(150))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                AbLoopControlPill(
+                                    aMs = loopA,
+                                    bMs = loopB,
+                                    onSetA = { onSetLoopA(); onPokeControls() },
+                                    onSetB = { onSetLoopB(); onPokeControls() },
+                                    onClear = { onClearAbLoop(); onPokeControls() }
+                                )
+                            }
+                        }
+
                         AnimatedVisibility(
                             visible = showSpeedRail,
                             enter = expandVertically(tween(150)) + fadeIn(tween(150)),
@@ -264,21 +295,39 @@ fun VideoPlayerControlsOverlay(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 if (loopMode != LoopMode.OFF) {
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = VColor.AccentB.copy(alpha = 0.22f),
-                                        border = BorderStroke(1.dp, VColor.AccentB.copy(alpha = 0.45f))
+                                    Box(
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .clickable(enabled = loopMode == LoopMode.AB) {
+                                                Haptics.tick()
+                                                showAbLoopDock = !showAbLoopDock
+                                                if (showAbLoopDock) showSpeedRail = false
+                                                onPokeControls()
+                                            }
+                                            .padding(horizontal = 2.dp),
+                                        contentAlignment = Alignment.Center
                                     ) {
-                                        Text(
-                                            text = loopMode.label,
-                                            color = VColor.AccentB,
-                                            fontFamily = mono,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = if (loopMode == LoopMode.AB && showAbLoopDock) {
+                                                VColor.AccentB.copy(alpha = 0.34f)
+                                            } else {
+                                                VColor.AccentB.copy(alpha = 0.22f)
+                                            },
+                                            border = BorderStroke(1.dp, VColor.AccentB.copy(alpha = 0.45f))
+                                        ) {
+                                            Text(
+                                                text = loopMode.label,
+                                                color = VColor.AccentB,
+                                                fontFamily = mono,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                            )
+                                        }
                                     }
                                 }
 
@@ -289,9 +338,12 @@ fun VideoPlayerControlsOverlay(
                                         .clip(RoundedCornerShape(10.dp))
                                         .clickable {
                                             Haptics.tick()
-                                            showSpeedRail = !showSpeedRail
+                                            val next = !showSpeedRail
+                                            showSpeedRail = next
+                                            if (next) showAbLoopDock = false
                                             onPokeControls()
                                         }
+                                        .testTag("video_speed_pill_button")
                                         .padding(horizontal = 4.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -342,7 +394,6 @@ fun VideoPlayerControlsOverlay(
                             onOpenBookmarks = onOpenBookmarks,
                             onOpenEqualizer = onOpenEqualizer,
                             onToggleOrientation = onToggleOrientation,
-                            onLockScreen = onLockScreen,
                             onOpenTrim = onOpenTrim,
                             onOpenTracks = onOpenTracks,
                             onPokeControls = onPokeControls

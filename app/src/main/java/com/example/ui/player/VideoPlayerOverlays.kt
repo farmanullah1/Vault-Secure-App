@@ -7,6 +7,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -108,6 +111,7 @@ fun VideoLockOverlay(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VideoEndCardOverlay(
     hasNext: Boolean,
@@ -116,14 +120,22 @@ fun VideoEndCardOverlay(
     onDone: () -> Unit
 ) {
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f)),
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f)).padding(20.dp),
         contentAlignment = Alignment.Center
     ) {
-        GlassPanel(radius = 24.dp) {
-            Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        GlassPanel(radius = 24.dp, modifier = Modifier.widthIn(max = 420.dp)) {
+            Column(
+                Modifier
+                    .padding(24.dp)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text("Playback Finished", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     TextButton(onClick = onReplay, modifier = Modifier.heightIn(min = Dimens.Touch)) {
                         Icon(Icons.Default.Replay, contentDescription = null, tint = VColor.AccentB)
                         Spacer(Modifier.width(6.dp))
@@ -145,6 +157,7 @@ fun VideoEndCardOverlay(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VideoErrorOverlay(
     errorMessage: String,
@@ -154,24 +167,29 @@ fun VideoErrorOverlay(
     onBack: () -> Unit
 ) {
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.84f)).padding(24.dp),
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.84f)).padding(20.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             shape = RoundedCornerShape(22.dp),
             color = VColor.Surface1,
             border = BorderStroke(1.dp, VColor.Outline),
-            modifier = Modifier.testTag("video_error_card")
+            modifier = Modifier.widthIn(max = 420.dp).testTag("video_error_card")
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier
+                    .padding(24.dp)
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = VColor.Danger, modifier = Modifier.size(40.dp))
                 Text("Unable to Play Video", color = VColor.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(errorMessage, color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Button(
                         onClick = onRetry,
                         colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),

@@ -143,6 +143,34 @@ class VaultHealthAndDbDelegate(
         }
     }
 
+    fun purgeUnreferencedBlobs(activeMedia: List<VaultMediaItem>, trashMedia: List<VaultMediaItem>, retentionDays: Int) {
+        val current = _healthReport.value ?: return
+        if (_isAuditingHealth.value || current.unreferencedBlobNames.isEmpty()) return
+        scope.launch {
+            _isAuditingHealth.value = true
+            try {
+                val reclaimed = healthAuditor.purgeUnreferencedBlobs(current.unreferencedBlobNames)
+                val dbOk = checkDbIntegrity()
+                _healthReport.value = healthAuditor.audit(
+                    activeMedia = activeMedia,
+                    trashMedia = trashMedia,
+                    retentionDays = retentionDays,
+                    dbIntegrityOk = dbOk
+                )
+                messenger.show("Reclaimed ${com.example.ui.util.formatFileSize(reclaimed)} from orphaned blobs")
+            } catch (e: Exception) {
+                reportError(
+                    "Orphan cleanup failed",
+                    e.message ?: "Could not remove unreferenced blobs.",
+                    ErrorCategory.STORAGE,
+                    true
+                ) { purgeUnreferencedBlobs(activeMedia, trashMedia, retentionDays) }
+            } finally {
+                _isAuditingHealth.value = false
+            }
+        }
+    }
+
     fun exportMetadataBackup(
         destUri: Uri,
         allMedia: List<VaultMediaItem>,

@@ -15,7 +15,11 @@ data class VaultAlbumEntity(
     val isLocked: Boolean = false,
     val pinHashHex: String = "",
     val pinSaltHex: String = "",
-    val pinIterations: Int = 210_000
+    val pinIterations: Int = 210_000,
+    val description: String = "",
+    val isHiddenInMainGallery: Boolean = false,
+    val coverMediaUri: String? = null,
+    val sortOrder: Int = 0
 ) {
     fun leafName(): String = folderName.substringAfterLast('/')
 }

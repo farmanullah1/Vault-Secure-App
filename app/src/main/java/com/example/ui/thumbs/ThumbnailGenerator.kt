@@ -192,6 +192,14 @@ class ThumbnailGenerator(private val context: Context) {
         memoryCache.evictAll()
     }
 
+    fun evictThumbnail(uriString: String) {
+        if (uriString.isBlank()) return
+        memoryCache.remove(uriString)
+        val diskFile = getDiskCacheFile(uriString)
+        if (diskFile.exists()) diskFile.delete()
+        purgeLegacyPlaintextVariant(diskFile)
+    }
+
     fun clearCache() {
         memoryCache.evictAll()
         diskCacheDir.listFiles()?.forEach { it.delete() }

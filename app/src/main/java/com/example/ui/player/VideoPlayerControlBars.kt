@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
@@ -74,16 +75,13 @@ internal fun VideoPlayerTopBar(
     isBoosted: Boolean,
     resumeMode: ResumeMode,
     playbackSpeed: Float,
-    bookmarkCount: Int,
     onBack: () -> Unit,
     onCycleDecoder: () -> Unit,
     onCycleAspect: () -> Unit,
     onRequestPip: (() -> Unit)?,
+    onLockScreen: () -> Unit,
     onToggleBoost: () -> Unit,
     onCycleResumeMode: () -> Unit,
-    onOpenTracks: () -> Unit,
-    onOpenEqualizer: () -> Unit,
-    onOpenBookmarks: () -> Unit,
     onCaptureFrame: () -> Unit,
     onPokeControls: () -> Unit,
     modifier: Modifier = Modifier
@@ -172,6 +170,19 @@ internal fun VideoPlayerTopBar(
             }
         }
 
+        IconButton(
+            onClick = { Haptics.tick(); onLockScreen() },
+            modifier = Modifier
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                .testTag("video_lock_button")
+        ) {
+            Icon(
+                imageVector = Icons.Default.Lock,
+                contentDescription = "Lock Screen",
+                tint = Color.White
+            )
+        }
+
         if (onRequestPip != null) {
             IconButton(
                 onClick = { Haptics.tick(); onRequestPip() },
@@ -191,7 +202,9 @@ internal fun VideoPlayerTopBar(
         Box {
             IconButton(
                 onClick = { Haptics.tick(); showMoreMenu = true; onPokeControls() },
-                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                modifier = Modifier
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .testTag("video_more_menu_button")
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
@@ -218,20 +231,8 @@ internal fun VideoPlayerTopBar(
                     onClick = { showMoreMenu = false; onToggleBoost() }
                 )
                 DropdownMenuItem(
-                    text = { Text("5-Band Equalizer", color = VColor.TextPrimary) },
-                    onClick = { showMoreMenu = false; onOpenEqualizer() }
-                )
-                DropdownMenuItem(
-                    text = { Text("Timestamp Bookmarks ($bookmarkCount)", color = VColor.TextPrimary) },
-                    onClick = { showMoreMenu = false; onOpenBookmarks() }
-                )
-                DropdownMenuItem(
                     text = { Text("Resume Mode: ${resumeMode.name}", color = VColor.TextPrimary) },
                     onClick = { showMoreMenu = false; onCycleResumeMode() }
-                )
-                DropdownMenuItem(
-                    text = { Text("Audio & Subtitles", color = VColor.TextPrimary) },
-                    onClick = { showMoreMenu = false; onOpenTracks() }
                 )
                 DropdownMenuItem(
                     text = { Text("Capture Frame", color = VColor.TextPrimary) },

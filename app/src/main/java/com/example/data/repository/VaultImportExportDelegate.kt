@@ -25,7 +25,8 @@ internal class VaultImportExportDelegate(
     private val securityManager: PinSecurityManager,
     private val encryptedStorage: EncryptedVaultStorageDelegate,
     private val getVaultFolderUri: () -> Uri?,
-    private val onSoftDeleteMedia: suspend (VaultMediaItem) -> Boolean
+    private val onSoftDeleteMedia: suspend (VaultMediaItem) -> Boolean,
+    private val onItemInserted: suspend (Long, String) -> Unit = { _, _ -> }
 ) {
 
     suspend fun importFiles(
@@ -97,7 +98,8 @@ internal class VaultImportExportDelegate(
                             .onFailure { runCatching { DocumentFile.fromSingleUri(context, sourceUri)?.delete() } }
                         operationJournalDao.updateStage(opId, OperationJournalEntity.STAGE_SOURCE_DELETED, insertedItem.fileSizeBytes)
                     }
-                    mediaDao.insert(insertedItem)
+                    val insertedId = mediaDao.insert(insertedItem)
+                    onItemInserted(insertedId, insertedItem.folderName)
                     operationJournalDao.updateStage(opId, OperationJournalEntity.STAGE_COMPLETED, insertedItem.fileSizeBytes)
                     successCount++
                     continue
@@ -157,7 +159,8 @@ internal class VaultImportExportDelegate(
                     fileSizeBytes = bytesCopied,
                     dateAdded = System.currentTimeMillis()
                 )
-                mediaDao.insert(item)
+                val insertedId = mediaDao.insert(item)
+                onItemInserted(insertedId, item.folderName)
                 operationJournalDao.updateStage(opId, OperationJournalEntity.STAGE_COMPLETED, bytesCopied)
                 successCount++
             } catch (e: Exception) {

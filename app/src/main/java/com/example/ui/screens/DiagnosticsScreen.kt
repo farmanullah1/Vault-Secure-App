@@ -268,7 +268,8 @@ fun DiagnosticsScreen(
                     isAuditingHealth = isAuditingHealth,
                     lastRepairResult = lastRepairResult,
                     onRunHealthCheck = { viewModel.runVaultHealthCheck() },
-                    onRepairIssues = { viewModel.repairVaultHealthIssues() }
+                    onRepairIssues = { viewModel.repairVaultHealthIssues() },
+                    onPurgeOrphanedBlobs = { viewModel.purgeUnreferencedBlobs() }
                 )
             }
 

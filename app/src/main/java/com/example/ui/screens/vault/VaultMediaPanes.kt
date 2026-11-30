@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items as lazyRowItems
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -45,6 +47,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.model.VaultMediaAlbumCrossRef
 import com.example.data.model.VaultMediaItem
 import com.example.ui.components.EmptyArtworkVaultState
 import com.example.ui.components.GalleryEdgeScrubBar
@@ -52,21 +55,68 @@ import com.example.ui.components.ScrollStore
 import com.example.ui.components.rememberStoredGridState
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
+import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.thumbs.ThumbnailGenerator
+import com.example.viewmodel.GallerySubView
+import com.example.viewmodel.TimelineGroupingMode
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 
 @Composable
+internal fun GallerySubViewStrip(
+    activeSubView: GallerySubView,
+    isIncognito: Boolean,
+    onSelectSubView: (GallerySubView) -> Unit
+) {
+    val entries = remember {
+        listOf(
+            GallerySubView.ALL to "All",
+            GallerySubView.RECENTLY_ADDED to "Recent",
+            GallerySubView.RECENTLY_VIEWED to "Viewed",
+            GallerySubView.RECENTLY_PLAYED to "Played",
+            GallerySubView.CONTINUE_PLAYING to "Continue",
+            GallerySubView.FAVORITES to "Favorites",
+            GallerySubView.FAR_GALLERY to "Far Gallery",
+            GallerySubView.HIDDEN_ALBUMS to "Hidden"
+        )
+    }
+    LazyRow(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).testTag("gallery_subview_strip"),
+        contentPadding = PaddingValues(horizontal = Dimens.EdgeMargin),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        lazyRowItems(entries, key = { it.first.name }) { (sv, label) ->
+            val selected = activeSubView == sv
+            val pausedSuffix = if (isIncognito && (sv == GallerySubView.RECENTLY_VIEWED || sv == GallerySubView.RECENTLY_PLAYED)) " (Paused)" else ""
+            FilterChip(
+                selected = selected,
+                onClick = { onSelectSubView(sv) },
+                label = { Text(label + pausedSuffix, style = MaterialTheme.typography.labelMedium) },
+                colors = VaultThemeDefaults.filterChipColors(
+                    containerColor = VColor.Surface1,
+                    selectedContainerColor = VColor.AccentSolid,
+                    selectedLabelColor = Color.White
+                ),
+                modifier = Modifier.heightIn(min = Dimens.Touch).testTag("gallery_subview_${sv.name.lowercase()}")
+            )
+        }
+    }
+}
+
+@Composable
 fun PhotosTabPane(
     filteredMedia: List<VaultMediaItem>,
+    mediaAlbumRefs: List<VaultMediaAlbumCrossRef> = emptyList(),
     selectedItemIds: Set<Long>,
     isSelectionMode: Boolean,
     showFavoritesOnly: Boolean,
     isTimelineView: Boolean,
+    timelineGroupingMode: TimelineGroupingMode = TimelineGroupingMode.DAY,
     isMasonryGrid: Boolean,
     gridColumns: Int,
+    showGridFilenames: Boolean = false,
     collapsedMonths: SnapshotStateList<String>,
     scrollStore: ScrollStore,
     thumbnailGenerator: ThumbnailGenerator?,
@@ -105,9 +155,14 @@ fun PhotosTabPane(
             Box(modifier = if (showInspectorPane && inspectorTarget != null) Modifier.weight(1f) else Modifier.fillMaxSize()) {
                 when {
                     isTimelineView -> {
-                        val monthFormat = remember { SimpleDateFormat("MMMM yyyy", Locale.getDefault()) }
-                        val groupedByMonth = remember(filteredMedia) {
-                            filteredMedia.groupBy { item -> monthFormat.format(Date(item.dateAdded)) }
+                        val pattern = when (timelineGroupingMode) {
+                            TimelineGroupingMode.DAY -> "EEE, MMM d, yyyy"
+                            TimelineGroupingMode.MONTH -> "MMMM yyyy"
+                            TimelineGroupingMode.YEAR -> "yyyy"
+                        }
+                        val groupFormat = remember(pattern) { SimpleDateFormat(pattern, Locale.getDefault()) }
+                        val groupedByBucket = remember(filteredMedia, pattern) {
+                            filteredMedia.groupBy { item -> groupFormat.format(Date(item.dateAdded)) }
                         }
                         val timelineGridState = rememberStoredGridState(key = "grid_photos_timeline", store = scrollStore)
                         LazyVerticalGrid(
@@ -118,7 +173,7 @@ fun PhotosTabPane(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxSize().testTag("photos_timeline_grid")
                         ) {
-                            groupedByMonth.forEach { (month, itemsInMonth) ->
+                            groupedByBucket.forEach { (month, itemsInMonth) ->
                                 val isCollapsed = collapsedMonths.contains(month)
                                 item(key = "month_header_$month", span = { GridItemSpan(gridColumns) }) {
                                     Surface(
@@ -167,6 +222,7 @@ fun PhotosTabPane(
                                             isSelected = isSelected,
                                             isSelectionMode = isSelectionMode,
                                             thumbnailGenerator = thumbnailGenerator,
+                                            showFilenames = showGridFilenames,
                                             onClick = {
                                                 if (isSelectionMode) {
                                                     onToggleSelection(item.id)
@@ -222,6 +278,7 @@ fun PhotosTabPane(
                                     isSelectionMode = isSelectionMode,
                                     thumbnailGenerator = thumbnailGenerator,
                                     aspectRatio = ratio,
+                                    showFilenames = showGridFilenames,
                                     onClick = {
                                         if (isSelectionMode) {
                                             onToggleSelection(item.id)
@@ -265,6 +322,7 @@ fun PhotosTabPane(
                                     isSelected = isSelected,
                                     isSelectionMode = isSelectionMode,
                                     thumbnailGenerator = thumbnailGenerator,
+                                    showFilenames = showGridFilenames,
                                     onClick = {
                                         if (isSelectionMode) {
                                             onToggleSelection(item.id)
@@ -299,8 +357,12 @@ fun PhotosTabPane(
             }
 
             if (showInspectorPane && inspectorTarget != null) {
+                val targetLinkedAlbums = remember(mediaAlbumRefs, inspectorTarget.id) {
+                    mediaAlbumRefs.filter { it.mediaId == inspectorTarget.id }.map { it.albumFolderName }
+                }
                 MediaInspectorSidePane(
                     item = inspectorTarget,
+                    linkedAlbums = targetLinkedAlbums,
                     thumbnailGenerator = thumbnailGenerator,
                     onOpenFullscreen = { onOpenPhoto(inspectorTarget) },
                     onToggleFavorite = { onToggleFavorite(inspectorTarget) },

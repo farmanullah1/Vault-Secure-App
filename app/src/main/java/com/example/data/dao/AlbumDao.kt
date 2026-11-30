@@ -46,4 +46,21 @@ interface AlbumDao {
 
     @Query("DELETE FROM vault_albums WHERE folderName = :folderName")
     suspend fun delete(folderName: String)
+
+    @Query(
+        """
+        UPDATE vault_albums
+        SET description = :description, isHiddenInMainGallery = :isHiddenInMainGallery,
+            coverMediaUri = :coverMediaUri, sortOrder = :sortOrder, updatedAt = :updatedAt
+        WHERE folderName = :folderName
+        """
+    )
+    suspend fun updateAlbumDetails(
+        folderName: String,
+        description: String,
+        isHiddenInMainGallery: Boolean,
+        coverMediaUri: String?,
+        sortOrder: Int,
+        updatedAt: Long = System.currentTimeMillis()
+    )
 }

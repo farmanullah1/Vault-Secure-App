@@ -121,19 +121,18 @@ class VaultBlobCoilFetcher(
         val bytes = MasterVaultCipher.decryptToBytes(file)
         if (bytes.isEmpty()) return null
 
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val decodeOptsBounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptsBounds)
 
         val reqW = options.size.width.pxOrElse { 1080 }
         val reqH = options.size.height.pxOrElse { 1080 }
-        val sampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, reqW, reqH)
+        val sampleSize = calculateInSampleSize(decodeOptsBounds.outWidth, decodeOptsBounds.outHeight, reqW, reqH)
 
-        val decodeOpts = BitmapFactory.Options().apply {
-            inSampleSize = sampleSize
-            inPreferredConfig = Bitmap.Config.ARGB_8888
-        }
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOpts)
-            ?: return null
+        val bitmap = ExifSanitizer.decodeBytesWithExif(
+            bytes = bytes,
+            sampleSize = sampleSize,
+            preferredConfig = Bitmap.Config.ARGB_8888
+        ) ?: return null
 
         return DrawableResult(
             drawable = BitmapDrawable(context.resources, bitmap),

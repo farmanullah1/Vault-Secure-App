@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddLink
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Favorite
@@ -44,6 +45,7 @@ internal fun VaultSelectionBottomBar(
     hasSelectedPhotos: Boolean,
     onTag: () -> Unit,
     onMoveAlbum: () -> Unit,
+    onLinkAlbum: () -> Unit = {},
     onFavorite: () -> Unit,
     onScrubExif: () -> Unit,
     onExport: () -> Unit,
@@ -79,6 +81,13 @@ internal fun VaultSelectionBottomBar(
                     tint = VColor.AccentSolid,
                     tag = "batch_bar_move_button",
                     onClick = onMoveAlbum
+                )
+                BatchBarButton(
+                    icon = Icons.Default.AddLink,
+                    label = "Link",
+                    tint = VColor.AccentB,
+                    tag = "selection_link_button",
+                    onClick = onLinkAlbum
                 )
                 BatchBarButton(
                     icon = Icons.Default.Favorite,

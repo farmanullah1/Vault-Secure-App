@@ -18,13 +18,16 @@ import androidx.room.PrimaryKey
         Index(value = ["isTrash"]),
         Index(value = ["folderName"]),
         Index(value = ["sourceId"]),
+        Index(value = ["directoryId"]),
+        Index(value = ["lastViewedAt"]),
+        Index(value = ["contentSha256"]),
         Index(value = ["uriString"], unique = true)
     ]
 )
 data class VaultMediaItem(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    val uriString: String,              // Secure vault SAF URI
+    val uriString: String,              // Secure vault SAF URI or vblob://
     val originalPathOrUri: String = "", // Original source path or URI mapping
     val originalDirectory: String = "", // Original directory name (e.g. Camera, WhatsApp, Downloads)
     val fileName: String,
@@ -45,7 +48,11 @@ data class VaultMediaItem(
     val sourceId: String = "new",        // Links item to source "new", "new2", etc.
     val partialHash: String? = null,    // SHA-256 cache of head (1MB) + tail (1MB) + file size
     val tagsCsv: String = "",           // Comma-separated user-assigned custom tags
-    val isEncryptedInternal: Boolean = false // True when stored as AES-256-GCM vblob:// in private storage
+    val isEncryptedInternal: Boolean = false, // True when stored as AES-256-GCM vblob:// in private storage
+    val directoryId: Long? = null,      // Links item to vault_directories virtual folder tree
+    val lastViewedAt: Long = 0L,
+    val lastPlayedAt: Long = 0L,
+    val contentSha256: String? = null
 ) {
     fun parsedUserTags(): List<String> =
         tagsCsv.split(",").map { it.trim() }.filter { it.isNotEmpty() }.distinct()

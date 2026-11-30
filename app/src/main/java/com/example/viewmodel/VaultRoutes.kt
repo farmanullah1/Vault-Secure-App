@@ -50,3 +50,20 @@ enum class SortOption {
     DURATION_DESC,
     DURATION_ASC
 }
+
+enum class GallerySubView {
+    ALL,
+    RECENTLY_ADDED,
+    RECENTLY_VIEWED,
+    RECENTLY_PLAYED,
+    CONTINUE_PLAYING,
+    FAVORITES,
+    FAR_GALLERY,
+    HIDDEN_ALBUMS
+}
+
+enum class TimelineGroupingMode {
+    DAY,
+    MONTH,
+    YEAR
+}

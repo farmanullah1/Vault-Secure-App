@@ -195,15 +195,59 @@ interface MediaDao {
     @Query("SELECT * FROM vault_media WHERE isTrash = 0 ORDER BY dateAdded DESC LIMIT :limit")
     fun getRecentMediaWindow(limit: Int = 12): Flow<List<VaultMediaItem>>
 
+    @Query("SELECT * FROM vault_media WHERE isTrash = 0 AND lastPlayedPositionMs > 0 AND mediaType IN ('VIDEO', 'AUDIO') ORDER BY dateAdded DESC LIMIT :limit")
+    fun getContinuePlayingWindow(limit: Int = 10): Flow<List<VaultMediaItem>>
+
+    @Query("UPDATE vault_media SET directoryId = :directoryId, folderName = :folderName WHERE id IN (:ids)")
+    suspend fun updateDirectoryAndFolderForIds(ids: List<Long>, directoryId: Long?, folderName: String)
+
+    @Query("UPDATE vault_media SET directoryId = :directoryId, folderName = :newFolderName WHERE directoryId = :directoryId")
+    suspend fun updateFolderNameForDirectory(directoryId: Long, newFolderName: String)
+
+    @Query("UPDATE vault_media SET fileName = :newName WHERE id = :id")
+    suspend fun updateFileName(id: Long, newName: String)
+
+    @Query("UPDATE vault_media SET lastViewedAt = :timestamp WHERE id = :id")
+    suspend fun updateLastViewedAt(id: Long, timestamp: Long = System.currentTimeMillis())
+
+    @Query("UPDATE vault_media SET lastPlayedAt = :timestamp WHERE id = :id")
+    suspend fun updateLastPlayedAt(id: Long, timestamp: Long = System.currentTimeMillis())
+
+    @Query("UPDATE vault_media SET contentSha256 = :sha256 WHERE id = :id")
+    suspend fun updateContentSha256(id: Long, sha256: String)
+
+    @Query("SELECT * FROM vault_media WHERE contentSha256 = :sha256 AND isTrash = 0 LIMIT 1")
+    suspend fun findActiveBySha256(sha256: String): VaultMediaItem?
+
+    @Query("SELECT * FROM vault_media WHERE directoryId = :directoryId AND isTrash = 0 ORDER BY dateAdded DESC")
+    fun observeByDirectory(directoryId: Long): Flow<List<VaultMediaItem>>
+
+    @Query("SELECT * FROM vault_media WHERE directoryId = :directoryId AND isTrash = 0")
+    suspend fun getByDirectoryOnce(directoryId: Long): List<VaultMediaItem>
+
+    @Query("SELECT * FROM vault_media WHERE directoryId = :directoryId AND LOWER(fileName) = LOWER(:fileName) AND isTrash = 0 LIMIT 1")
+    suspend fun findInDirectoryByName(directoryId: Long, fileName: String): VaultMediaItem?
+
     @Query(
         """
-        SELECT * FROM vault_media
-        WHERE isTrash = 0 AND lastPlayedPositionMs > 0 AND mediaType IN ('VIDEO', 'AUDIO')
-        ORDER BY dateAdded DESC
-        LIMIT :limit
+        UPDATE vault_media
+        SET uriString = :uriString, fileName = :fileName, mimeType = :mimeType,
+            fileSizeBytes = :fileSizeBytes, width = :width, height = :height,
+            contentSha256 = :contentSha256, isEncryptedInternal = :isEncryptedInternal
+        WHERE id = :id
         """
     )
-    fun getContinuePlayingWindow(limit: Int = 10): Flow<List<VaultMediaItem>>
+    suspend fun updateReplacedMedia(
+        id: Long,
+        uriString: String,
+        fileName: String,
+        mimeType: String,
+        fileSizeBytes: Long,
+        width: Int,
+        height: Int,
+        contentSha256: String?,
+        isEncryptedInternal: Boolean
+    )
 }
 
 data class TypeCountBytes(

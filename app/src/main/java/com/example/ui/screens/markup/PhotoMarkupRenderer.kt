@@ -2,12 +2,15 @@ package com.example.ui.screens.markup
 
 import android.graphics.Bitmap
 import android.graphics.Paint
+import android.graphics.Path
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
@@ -15,142 +18,10 @@ import com.example.core.DiagLog
 import kotlin.math.max
 import kotlin.math.min
 
-enum class RedactionTool {
-    PIXEL_BLUR,
-    BLACKOUT,
-    TAPE_YELLOW
-}
-
-enum class PhotoFilter(val label: String) {
-    ORIGINAL("Original"),
-    MONO("B&W"),
-    SEPIA("Sepia"),
-    VIVID("Vivid"),
-    COOL("Cool"),
-    WARM("Warm")
-}
-
-data class RedactionArea(
-    val normalizedLeft: Float,
-    val normalizedTop: Float,
-    val normalizedRight: Float,
-    val normalizedBottom: Float,
-    val tool: RedactionTool,
-    val strength: Float = 1.0f
-) {
-    fun toScreenRect(bounds: Rect): Rect {
-        val left = bounds.left + normalizedLeft * bounds.width
-        val top = bounds.top + normalizedTop * bounds.height
-        val right = bounds.left + normalizedRight * bounds.width
-        val bottom = bounds.top + normalizedBottom * bounds.height
-        return Rect(
-            min(left, right),
-            min(top, bottom),
-            max(left, right),
-            max(top, bottom)
-        )
-    }
-}
-
-enum class CropAspectPreset(val label: String, val ratio: Float?) {
-    FREE("Free", null),
-    SQUARE("1:1", 1f),
-    FOUR_THREE("4:3", 4f / 3f),
-    SIXTEEN_NINE("16:9", 16f / 9f)
-}
-
-fun photoFilterColorFilter(filter: PhotoFilter): ColorFilter? = when (filter) {
-    PhotoFilter.ORIGINAL -> null
-    PhotoFilter.MONO -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
-    PhotoFilter.SEPIA -> ColorFilter.colorMatrix(
-        ColorMatrix(
-            floatArrayOf(
-                0.393f, 0.769f, 0.189f, 0f, 0f,
-                0.349f, 0.686f, 0.168f, 0f, 0f,
-                0.272f, 0.534f, 0.131f, 0f, 0f,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-    )
-    PhotoFilter.VIVID -> ColorFilter.colorMatrix(
-        ColorMatrix(
-            floatArrayOf(
-                1.25f, 0f, 0f, 0f, -10f,
-                0f, 1.25f, 0f, 0f, -10f,
-                0f, 0f, 1.25f, 0f, -10f,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-    )
-    PhotoFilter.COOL -> ColorFilter.colorMatrix(
-        ColorMatrix(
-            floatArrayOf(
-                0.9f, 0f, 0f, 0f, 0f,
-                0f, 1.0f, 0f, 0f, 0f,
-                0f, 0f, 1.25f, 0f, 10f,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-    )
-    PhotoFilter.WARM -> ColorFilter.colorMatrix(
-        ColorMatrix(
-            floatArrayOf(
-                1.2f, 0f, 0f, 0f, 15f,
-                0f, 1.05f, 0f, 0f, 5f,
-                0f, 0f, 0.85f, 0f, 0f,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-    )
-}
-
-fun computeAspectPresetCropRect(preset: CropAspectPreset, bmpWidth: Int, bmpHeight: Int): Rect {
-    val targetRatio = preset.ratio ?: return Rect(0.08f, 0.08f, 0.92f, 0.92f)
-    val bmpAspect = bmpWidth.toFloat() / bmpHeight.toFloat().coerceAtLeast(1f)
-    val normRatio = (targetRatio / bmpAspect).coerceAtLeast(0.05f)
-    val (nw, nh) = if (normRatio >= 1f) {
-        val w = 0.84f
-        val h = (w / normRatio).coerceAtMost(0.84f)
-        (h * normRatio).coerceAtMost(0.92f) to h
-    } else {
-        val h = 0.84f
-        val w = (h * normRatio).coerceAtMost(0.84f)
-        w to (w / normRatio).coerceAtMost(0.92f)
-    }
-    val left = (1f - nw) / 2f
-    val top = (1f - nh) / 2f
-    return Rect(left, top, left + nw, top + nh)
-}
-
-fun rotateRedactionAreas90Cw(areas: List<RedactionArea>): List<RedactionArea> {
-    return areas.map { area ->
-        val newL = (1f - area.normalizedBottom).coerceIn(0f, 1f)
-        val newT = area.normalizedLeft.coerceIn(0f, 1f)
-        val newR = (1f - area.normalizedTop).coerceIn(0f, 1f)
-        val newB = area.normalizedRight.coerceIn(0f, 1f)
-        area.copy(
-            normalizedLeft = min(newL, newR),
-            normalizedTop = min(newT, newB),
-            normalizedRight = max(newL, newR),
-            normalizedBottom = max(newT, newB)
-        )
-    }
-}
-
-fun remapRedactionAreasForCrop(areas: List<RedactionArea>, cropRect: Rect): List<RedactionArea> {
-    val normCropW = cropRect.width.coerceAtLeast(0.01f)
-    val normCropH = cropRect.height.coerceAtLeast(0.01f)
-    return areas.mapNotNull { area ->
-        val nl = ((area.normalizedLeft - cropRect.left) / normCropW).coerceIn(0f, 1f)
-        val nr = ((area.normalizedRight - cropRect.left) / normCropW).coerceIn(0f, 1f)
-        val nt = ((area.normalizedTop - cropRect.top) / normCropH).coerceIn(0f, 1f)
-        val nb = ((area.normalizedBottom - cropRect.top) / normCropH).coerceIn(0f, 1f)
-        if (nr - nl > 0.01f && nb - nt > 0.01f) {
-            area.copy(normalizedLeft = nl, normalizedTop = nt, normalizedRight = nr, normalizedBottom = nb)
-        } else {
-            null
-        }
-    }
+fun photoFilterColorFilter(filter: PhotoFilter, adjustments: PhotoAdjustments = PhotoAdjustments()): ColorFilter? {
+    if (filter == PhotoFilter.ORIGINAL && adjustments.isDefault) return null
+    val matrixValues = buildCombinedColorMatrixValues(filter, adjustments)
+    return ColorFilter.colorMatrix(ColorMatrix(matrixValues))
 }
 
 fun DrawScope.drawRedactionOverlays(
@@ -218,6 +89,49 @@ fun DrawScope.drawRedactionOverlays(
     }
 }
 
+fun DrawScope.drawFreehandStrokes(
+    strokes: List<FreehandStroke>,
+    activeStrokePoints: List<Pair<Float, Float>>,
+    drawMode: MarkupDrawMode,
+    penColorArgb: Long,
+    strength: Float,
+    imgBounds: Rect
+) {
+    fun drawOne(
+        pts: List<Pair<Float, Float>>,
+        tool: FreehandTool,
+        colorArgb: Long,
+        widthNorm: Float,
+        strokeStrength: Float
+    ) {
+        if (pts.size < 2) return
+        val path = androidx.compose.ui.graphics.Path()
+        val p0 = pts.first()
+        path.moveTo(imgBounds.left + p0.first * imgBounds.width, imgBounds.top + p0.second * imgBounds.height)
+        for (i in 1 until pts.size) {
+            val pt = pts[i]
+            path.lineTo(imgBounds.left + pt.first * imgBounds.width, imgBounds.top + pt.second * imgBounds.height)
+        }
+        val pxWidth = max(4f, widthNorm * min(imgBounds.width, imgBounds.height) * (0.65f + strokeStrength * 0.8f))
+        val strokeColor = if (tool == FreehandTool.PEN) {
+            Color(colorArgb).copy(alpha = (0.5f + strokeStrength * 0.5f).coerceIn(0.4f, 1f))
+        } else {
+            Color(0xFF334155).copy(alpha = (0.62f + strokeStrength * 0.30f).coerceAtMost(0.94f))
+        }
+        drawPath(
+            path = path,
+            color = strokeColor,
+            style = Stroke(width = pxWidth, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        )
+    }
+
+    strokes.forEach { s -> drawOne(s.points, s.tool, s.colorArgb, s.widthNorm, s.strength) }
+    if (activeStrokePoints.size >= 2) {
+        val activeTool = if (drawMode == MarkupDrawMode.FREEHAND_MOSAIC) FreehandTool.MOSAIC_BRUSH else FreehandTool.PEN
+        drawOne(activeStrokePoints, activeTool, penColorArgb, 0.018f, strength)
+    }
+}
+
 fun DrawScope.drawCropAndDragOverlay(
     isCropMode: Boolean,
     cropNormRect: Rect,
@@ -282,6 +196,15 @@ fun renderFinalRedactedBitmap(
     source: Bitmap,
     redactions: List<RedactionArea>,
     filter: PhotoFilter = PhotoFilter.ORIGINAL
+): Bitmap = renderFinalEditedBitmap(source, redactions, emptyList(), filter, PhotoAdjustments(), ResizePreset.ORIGINAL)
+
+fun renderFinalEditedBitmap(
+    source: Bitmap,
+    redactions: List<RedactionArea>,
+    strokes: List<FreehandStroke> = emptyList(),
+    filter: PhotoFilter = PhotoFilter.ORIGINAL,
+    adjustments: PhotoAdjustments = PhotoAdjustments(),
+    resizePreset: ResizePreset = ResizePreset.ORIGINAL
 ): Bitmap {
     val result = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
     val canvas = android.graphics.Canvas(result)
@@ -289,47 +212,15 @@ fun renderFinalRedactedBitmap(
     val h = source.height.toFloat()
 
     val basePaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    if (filter != PhotoFilter.ORIGINAL) {
-        val cm = android.graphics.ColorMatrix()
-        when (filter) {
-            PhotoFilter.MONO -> cm.setSaturation(0f)
-            PhotoFilter.SEPIA -> cm.set(
-                floatArrayOf(
-                    0.393f, 0.769f, 0.189f, 0f, 0f,
-                    0.349f, 0.686f, 0.168f, 0f, 0f,
-                    0.272f, 0.534f, 0.131f, 0f, 0f,
-                    0f, 0f, 0f, 1f, 0f
-                )
-            )
-            PhotoFilter.VIVID -> cm.set(
-                floatArrayOf(
-                    1.25f, 0f, 0f, 0f, -10f,
-                    0f, 1.25f, 0f, 0f, -10f,
-                    0f, 0f, 1.25f, 0f, -10f,
-                    0f, 0f, 0f, 1f, 0f
-                )
-            )
-            PhotoFilter.COOL -> cm.set(
-                floatArrayOf(
-                    0.9f, 0f, 0f, 0f, 0f,
-                    0f, 1.0f, 0f, 0f, 0f,
-                    0f, 0f, 1.25f, 0f, 10f,
-                    0f, 0f, 0f, 1f, 0f
-                )
-            )
-            PhotoFilter.WARM -> cm.set(
-                floatArrayOf(
-                    1.2f, 0f, 0f, 0f, 15f,
-                    0f, 1.05f, 0f, 0f, 5f,
-                    0f, 0f, 0.85f, 0f, 0f,
-                    0f, 0f, 0f, 1f, 0f
-                )
-            )
-            PhotoFilter.ORIGINAL -> {}
-        }
+    if (filter != PhotoFilter.ORIGINAL || !adjustments.isDefault) {
+        val cm = android.graphics.ColorMatrix(buildCombinedColorMatrixValues(filter, adjustments))
         basePaint.colorFilter = android.graphics.ColorMatrixColorFilter(cm)
     }
     canvas.drawBitmap(source, 0f, 0f, basePaint)
+
+    if (adjustments.sharpness > 0.02f) {
+        applySharpenPass(result, adjustments.sharpness)
+    }
 
     val blackoutPaint = Paint().apply {
         color = android.graphics.Color.BLACK
@@ -366,34 +257,117 @@ fun renderFinalRedactedBitmap(
                 canvas.drawRect(left, top, right, bottom, tapeBorder)
             }
             RedactionTool.PIXEL_BLUR -> {
-                try {
-                    val cropLeft = left.toInt().coerceIn(0, result.width - 1)
-                    val cropTop = top.toInt().coerceIn(0, result.height - 1)
-                    val cropW = rectWidth.coerceAtMost(result.width - cropLeft)
-                    val cropH = rectHeight.coerceAtMost(result.height - cropTop)
-                    if (cropW > 4 && cropH > 4) {
-                        val sub = Bitmap.createBitmap(result, cropLeft, cropTop, cropW, cropH)
-                        val divisor = (22f - s * 12f).coerceIn(8f, 20f)
-                        val pixelFactor = max(4, (cropW / divisor).toInt())
-                        val smallW = max(1, cropW / pixelFactor)
-                        val smallH = max(1, cropH / pixelFactor)
-                        val small = Bitmap.createScaledBitmap(sub, smallW, smallH, false)
-                        val pixelated = Bitmap.createScaledBitmap(small, cropW, cropH, false)
-                        canvas.drawBitmap(pixelated, cropLeft.toFloat(), cropTop.toFloat(), null)
-                        sub.recycle()
-                        small.recycle()
-                        pixelated.recycle()
-                    } else {
-                        blackoutPaint.alpha = 255
-                        canvas.drawRect(left, top, right, bottom, blackoutPaint)
-                    }
-                } catch (e: Exception) {
-                    DiagLog.w("PhotoMarkup", "Pixelate redaction fallback: ${e.javaClass.simpleName}")
-                    blackoutPaint.alpha = 255
-                    canvas.drawRect(left, top, right, bottom, blackoutPaint)
+                pixelateRegion(result, canvas, left, top, rectWidth, rectHeight, s, blackoutPaint)
+            }
+        }
+    }
+
+    for (stroke in strokes) {
+        if (stroke.points.size < 2) continue
+        val strokePx = max(6f, stroke.widthNorm * min(w, h) * (0.65f + stroke.strength * 0.8f))
+        if (stroke.tool == FreehandTool.PEN) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = stroke.colorArgb.toInt()
+                alpha = ((0.5f + stroke.strength * 0.5f) * 255f).toInt().coerceIn(90, 255)
+                style = Paint.Style.STROKE
+                strokeWidth = strokePx
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            val path = Path()
+            path.moveTo(stroke.points[0].first * w, stroke.points[0].second * h)
+            for (i in 1 until stroke.points.size) {
+                path.lineTo(stroke.points[i].first * w, stroke.points[i].second * h)
+            }
+            canvas.drawPath(path, paint)
+        } else {
+            val half = strokePx / 2f
+            for ((nx, ny) in stroke.points) {
+                val cx = (nx * w)
+                val cy = (ny * h)
+                val l = (cx - half).coerceIn(0f, w - 1f)
+                val t = (cy - half).coerceIn(0f, h - 1f)
+                val rw = min(strokePx, w - l).toInt()
+                val rh = min(strokePx, h - t).toInt()
+                if (rw > 4 && rh > 4) {
+                    pixelateRegion(result, canvas, l, t, rw, rh, stroke.strength, blackoutPaint)
                 }
             }
         }
     }
-    return result
+
+    val (targetW, targetH) = computeTargetDimensions(result.width, result.height, resizePreset)
+    return if (targetW != result.width || targetH != result.height) {
+        val scaled = Bitmap.createScaledBitmap(result, targetW, targetH, true)
+        result.recycle()
+        scaled
+    } else {
+        result
+    }
+}
+
+private fun pixelateRegion(
+    bitmap: Bitmap,
+    canvas: android.graphics.Canvas,
+    left: Float,
+    top: Float,
+    rectWidth: Int,
+    rectHeight: Int,
+    strength: Float,
+    fallbackPaint: Paint
+) {
+    try {
+        val cropLeft = left.toInt().coerceIn(0, bitmap.width - 1)
+        val cropTop = top.toInt().coerceIn(0, bitmap.height - 1)
+        val cropW = rectWidth.coerceAtMost(bitmap.width - cropLeft)
+        val cropH = rectHeight.coerceAtMost(bitmap.height - cropTop)
+        if (cropW > 4 && cropH > 4) {
+            val sub = Bitmap.createBitmap(bitmap, cropLeft, cropTop, cropW, cropH)
+            val divisor = (22f - strength * 12f).coerceIn(8f, 20f)
+            val pixelFactor = max(4, (min(cropW, cropH) / divisor).toInt())
+            val smallW = max(1, cropW / pixelFactor)
+            val smallH = max(1, cropH / pixelFactor)
+            val small = Bitmap.createScaledBitmap(sub, smallW, smallH, false)
+            val pixelated = Bitmap.createScaledBitmap(small, cropW, cropH, false)
+            canvas.drawBitmap(pixelated, cropLeft.toFloat(), cropTop.toFloat(), null)
+            sub.recycle()
+            small.recycle()
+            pixelated.recycle()
+        } else {
+            fallbackPaint.alpha = 255
+            canvas.drawRect(left, top, left + rectWidth, top + rectHeight, fallbackPaint)
+        }
+    } catch (e: Exception) {
+        DiagLog.w("PhotoMarkup", "Pixelate redaction fallback: ${e.javaClass.simpleName}")
+        fallbackPaint.alpha = 255
+        canvas.drawRect(left, top, left + rectWidth, top + rectHeight, fallbackPaint)
+    }
+}
+
+private fun applySharpenPass(bitmap: Bitmap, amount: Float) {
+    val w = bitmap.width
+    val h = bitmap.height
+    if (w < 3 || h < 3 || w * h > 16_000_000) return
+    val src = IntArray(w * h)
+    val dst = IntArray(w * h)
+    bitmap.getPixels(src, 0, w, 0, 0, w, h)
+    System.arraycopy(src, 0, dst, 0, src.size)
+    val k = amount.coerceIn(0f, 1f) * 0.85f
+    val centerW = 1f + 4f * k
+    for (y in 1 until h - 1) {
+        val row = y * w
+        for (x in 1 until w - 1) {
+            val idx = row + x
+            val c = src[idx]
+            val l = src[idx - 1]
+            val r = src[idx + 1]
+            val u = src[idx - w]
+            val d = src[idx + w]
+            val nr = ((c shr 16 and 0xFF) * centerW - ((l shr 16 and 0xFF) + (r shr 16 and 0xFF) + (u shr 16 and 0xFF) + (d shr 16 and 0xFF)) * k).toInt().coerceIn(0, 255)
+            val ng = ((c shr 8 and 0xFF) * centerW - ((l shr 8 and 0xFF) + (r shr 8 and 0xFF) + (u shr 8 and 0xFF) + (d shr 8 and 0xFF)) * k).toInt().coerceIn(0, 255)
+            val nb = ((c and 0xFF) * centerW - ((l and 0xFF) + (r and 0xFF) + (u and 0xFF) + (d and 0xFF)) * k).toInt().coerceIn(0, 255)
+            dst[idx] = (c and 0xFF000000.toInt()) or (nr shl 16) or (ng shl 8) or nb
+        }
+    }
+    bitmap.setPixels(dst, 0, w, 0, 0, w, h)
 }

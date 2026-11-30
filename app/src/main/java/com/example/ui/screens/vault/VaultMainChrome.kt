@@ -1,22 +1,15 @@
 package com.example.ui.screens.vault
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Apps
@@ -63,19 +56,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
-import com.example.data.model.DurationBucket
-import com.example.data.model.PlaybackMemoryEntity
-import com.example.data.model.VaultAlbumEntity
-import com.example.data.model.VaultMediaItem
-import com.example.ui.screens.HomeScreenContent
-import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.util.Haptics
-import com.example.viewmodel.Screen
+import com.example.ui.util.formatFileSize
 import com.example.viewmodel.VaultTab
-import com.example.viewmodel.VaultViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,6 +69,7 @@ internal fun VaultMainTopBar(
     selectedTab: VaultTab,
     isSelectionMode: Boolean,
     selectedCount: Int,
+    selectedBytes: Long = 0L,
     hasSelectedPhotos: Boolean,
     showSearch: Boolean,
     searchQuery: String,
@@ -123,7 +110,7 @@ internal fun VaultMainTopBar(
         title = {
             when {
                 selectedTab == VaultTab.TRASH -> Text(
-                    text = if (isSelectionMode) "$selectedCount Selected" else "Recycle Bin",
+                    text = if (isSelectionMode) "$selectedCount Selected • ${formatFileSize(selectedBytes)}" else "Recycle Bin",
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     color = VColor.Danger,
@@ -131,7 +118,7 @@ internal fun VaultMainTopBar(
                     overflow = TextOverflow.Ellipsis
                 )
                 isSelectionMode -> Text(
-                    text = "$selectedCount Selected",
+                    text = "$selectedCount Selected • ${formatFileSize(selectedBytes)}",
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
                     color = VColor.TextPrimary,
@@ -321,178 +308,4 @@ internal fun VaultMainTopBar(
             navigationIconContentColor = VColor.TextPrimary
         )
     )
-}
-
-@Composable
-internal fun VaultMainTabContent(
-    selectedTab: VaultTab,
-    viewModel: VaultViewModel,
-    allMedia: List<VaultMediaItem>,
-    filteredMedia: List<VaultMediaItem>,
-    displayedTabMedia: List<VaultMediaItem>,
-    hasMoreInTab: Boolean,
-    selectedItemIds: Set<Long>,
-    isSelectionMode: Boolean,
-    showFavoritesOnly: Boolean,
-    selectedDurationBucket: DurationBucket,
-    isGroupByLength: Boolean,
-    isTimelineView: Boolean,
-    isMasonryGrid: Boolean,
-    gridColumns: Int,
-    collapsedMonths: SnapshotStateList<String>,
-    playbackMemory: Map<Long, PlaybackMemoryEntity>,
-    trashRetentionDays: Int,
-    allFolders: List<String>,
-    selectedFolder: String?,
-    currentAlbumPath: String?,
-    selectedAlbumPreview: String?,
-    albumMetadata: Map<String, VaultAlbumEntity>,
-    unlockedAlbumFolders: Set<String>,
-    onOpenMedia: (VaultMediaItem) -> Unit,
-    onRequestImportChoice: () -> Unit,
-    onLaunchMediaPicker: (String) -> Unit,
-    onScrubExifItem: (VaultMediaItem) -> Unit,
-    onOpenVoiceRecorder: () -> Unit,
-    onOpenCreateNote: () -> Unit,
-    onNavigateAlbumPath: (String?) -> Unit,
-    onSelectAlbumPreview: (String?) -> Unit,
-    onRequestUnlockAlbum: (VaultAlbumEntity, () -> Unit) -> Unit,
-    onRequestCustomizeAlbum: (String) -> Unit,
-    onRequestPinConfig: (String) -> Unit,
-    onCreateSubfolderClick: () -> Unit,
-    onRequestPurgeItem: (VaultMediaItem) -> Unit,
-    onRequestEmptyTrash: () -> Unit
-) {
-    AnimatedContent(
-        targetState = selectedTab,
-        transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
-        label = "vault_tab_content",
-        modifier = Modifier.fillMaxSize()
-    ) { currentTab ->
-        when (currentTab) {
-            VaultTab.ALL -> HomeScreenContent(
-                viewModel = viewModel,
-                allMedia = allMedia,
-                playbackMemory = playbackMemory,
-                onNavigateTab = viewModel::selectTab,
-                onOpenMedia = onOpenMedia,
-                onImportClick = onRequestImportChoice
-            )
-
-            VaultTab.PHOTOS -> PhotosTabPane(
-                filteredMedia = displayedTabMedia,
-                selectedItemIds = selectedItemIds,
-                isSelectionMode = isSelectionMode,
-                showFavoritesOnly = showFavoritesOnly,
-                isTimelineView = isTimelineView,
-                isMasonryGrid = isMasonryGrid,
-                gridColumns = gridColumns,
-                collapsedMonths = collapsedMonths,
-                scrollStore = viewModel.scrollStore,
-                thumbnailGenerator = viewModel.thumbnailGenerator,
-                onImportPhotos = { onLaunchMediaPicker("image/*") },
-                onToggleSelection = viewModel::toggleItemSelection,
-                onOpenPhoto = { viewModel.navigateTo(Screen.PhotoViewer(it.id)) },
-                onToggleFavorite = viewModel::toggleFavorite,
-                onScrubExif = onScrubExifItem,
-                hasMore = hasMoreInTab,
-                totalCount = filteredMedia.size,
-                onLoadMore = { viewModel.loadNextMediaPage() }
-            )
-
-            VaultTab.VIDEOS -> VideosTabPane(
-                filteredMedia = displayedTabMedia,
-                selectedItemIds = selectedItemIds,
-                isSelectionMode = isSelectionMode,
-                showFavoritesOnly = showFavoritesOnly,
-                selectedDurationBucket = selectedDurationBucket,
-                isGroupByLength = isGroupByLength,
-                gridColumns = gridColumns,
-                playbackMemory = playbackMemory,
-                scrollStore = viewModel.scrollStore,
-                thumbnailGenerator = viewModel.thumbnailGenerator,
-                onClearDurationBucket = { viewModel.selectDurationBucket(DurationBucket.ALL) },
-                onImportVideos = { onLaunchMediaPicker("video/*") },
-                onToggleSelection = viewModel::toggleItemSelection,
-                onOpenVideo = { viewModel.navigateTo(Screen.VideoPlayer(it.id)) },
-                onToggleFavorite = viewModel::toggleFavorite,
-                hasMore = hasMoreInTab,
-                totalCount = filteredMedia.size,
-                onLoadMore = { viewModel.loadNextMediaPage() }
-            )
-
-            VaultTab.AUDIO -> AudioTabPane(
-                filteredMedia = displayedTabMedia,
-                selectedItemIds = selectedItemIds,
-                isSelectionMode = isSelectionMode,
-                showFavoritesOnly = showFavoritesOnly,
-                scrollStore = viewModel.scrollStore,
-                onOpenVoiceRecorder = onOpenVoiceRecorder,
-                onToggleSelection = viewModel::toggleItemSelection,
-                onOpenAudio = { item ->
-                    viewModel.setActiveAudio(item)
-                    viewModel.navigateTo(Screen.AudioPlayer(item.id))
-                },
-                hasMore = hasMoreInTab,
-                totalCount = filteredMedia.size,
-                onLoadMore = { viewModel.loadNextMediaPage() }
-            )
-
-            VaultTab.DOCS_NOTES -> DocsNotesTabPane(
-                filteredMedia = displayedTabMedia,
-                selectedItemIds = selectedItemIds,
-                isSelectionMode = isSelectionMode,
-                showFavoritesOnly = showFavoritesOnly,
-                scrollStore = viewModel.scrollStore,
-                onCreateNote = onOpenCreateNote,
-                onToggleSelection = viewModel::toggleItemSelection,
-                onOpenDocOrNote = onOpenMedia,
-                hasMore = hasMoreInTab,
-                totalCount = filteredMedia.size,
-                onLoadMore = { viewModel.loadNextMediaPage() }
-            )
-
-            VaultTab.ALBUMS -> VaultAlbumsPane(
-                allMedia = allMedia,
-                allFolders = allFolders,
-                selectedFolder = selectedFolder,
-                currentAlbumPath = currentAlbumPath,
-                selectedAlbumPreview = selectedAlbumPreview,
-                albumMetadata = albumMetadata,
-                unlockedAlbumFolders = unlockedAlbumFolders,
-                thumbnailGenerator = viewModel.thumbnailGenerator,
-                scrollStore = viewModel.scrollStore,
-                onNavigateAlbumPath = onNavigateAlbumPath,
-                onSelectAlbumPreview = onSelectAlbumPreview,
-                onRequestUnlockAlbum = onRequestUnlockAlbum,
-                onRequestCustomizeAlbum = onRequestCustomizeAlbum,
-                onRequestPinConfig = onRequestPinConfig,
-                onLockAlbumNow = viewModel::lockAlbumNow,
-                onCreateSubfolderClick = onCreateSubfolderClick,
-                onOpenFolderInPhotos = { folder ->
-                    viewModel.selectFolder(folder)
-                    viewModel.selectTab(VaultTab.PHOTOS)
-                },
-                onOpenMedia = onOpenMedia,
-                onNavigateTab = viewModel::selectTab,
-                onToggleFavorites = viewModel::toggleFavoritesOnly,
-                onSearchRedacted = { viewModel.setSearchQuery("redacted") },
-                onSelectLongVideos = { viewModel.selectDurationBucket(DurationBucket.M20_60) }
-            )
-
-            VaultTab.TRASH -> TrashScreenContent(
-                trashList = filteredMedia,
-                retentionDays = trashRetentionDays,
-                selectedItemIds = selectedItemIds,
-                isSelectionMode = isSelectionMode,
-                thumbnailGenerator = viewModel.thumbnailGenerator,
-                onToggleSelection = viewModel::toggleItemSelection,
-                onRestoreItem = viewModel::restoreItemFromTrash,
-                onDeleteItem = onRequestPurgeItem,
-                onEmptyTrashClick = onRequestEmptyTrash
-            )
-
-            VaultTab.SETTINGS -> SettingsScreen(viewModel = viewModel)
-        }
-    }
 }

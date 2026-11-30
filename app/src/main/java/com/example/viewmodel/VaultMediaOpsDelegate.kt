@@ -105,6 +105,24 @@ class VaultMediaOpsDelegate(
         }
     }
 
+    fun restoreAllFromTrash(trashMedia: List<VaultMediaItem>) {
+        if (trashMedia.isEmpty()) return
+        scope.launch {
+            try {
+                repository.restoreFromTrashBatch(trashMedia)
+                selectedItemIds.value = emptySet()
+                messenger.show("Restored ${trashMedia.size} item(s) from Recycle Bin")
+            } catch (e: Exception) {
+                reportError(
+                    "Restore all failed",
+                    e.message ?: "Could not restore items from Recycle Bin.",
+                    ErrorCategory.STORAGE,
+                    false
+                ) { restoreAllFromTrash(trashMedia) }
+            }
+        }
+    }
+
     fun permanentlyDeleteSelected(trashMedia: List<VaultMediaItem>, secureShred: Boolean) {
         val ids = selectedItemIds.value
         if (ids.isEmpty()) return
@@ -138,6 +156,78 @@ class VaultMediaOpsDelegate(
                     ErrorCategory.STORAGE,
                     false
                 ) { batchMoveSelected(folderName) }
+            }
+        }
+    }
+
+    fun linkSelectedToAlbum(folderName: String) {
+        val ids = selectedItemIds.value.toList()
+        if (ids.isEmpty() || folderName.isBlank()) return
+        scope.launch {
+            try {
+                repository.linkItemsToAlbum(ids, folderName)
+                selectedItemIds.value = emptySet()
+                messenger.show("Linked ${ids.size} item(s) to '$folderName'")
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                reportError(
+                    "Link to album failed",
+                    e.message ?: "Could not link items to '$folderName'.",
+                    ErrorCategory.STORAGE,
+                    false
+                ) { linkSelectedToAlbum(folderName) }
+            }
+        }
+    }
+
+    fun unlinkItemFromAlbum(mediaId: Long, folderName: String) {
+        scope.launch {
+            try {
+                repository.unlinkItemFromAlbum(mediaId, folderName)
+                messenger.show("Removed from '$folderName'")
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                DiagLog.w("album", "Failed unlinking item: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    fun moveItemToAlbum(mediaId: Long, folderName: String) {
+        val clean = folderName.trim().ifBlank { return }
+        scope.launch {
+            try {
+                repository.batchMoveToFolder(listOf(mediaId), clean)
+                messenger.show("Moved to '$clean'")
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                reportError(
+                    "Move to album failed",
+                    e.message ?: "Could not move item into '$clean'.",
+                    ErrorCategory.STORAGE,
+                    false
+                ) { moveItemToAlbum(mediaId, clean) }
+            }
+        }
+    }
+
+    fun linkItemToAlbum(mediaId: Long, folderName: String) {
+        val clean = folderName.trim().ifBlank { return }
+        scope.launch {
+            try {
+                repository.linkItemsToAlbum(listOf(mediaId), clean)
+                messenger.show("Linked to '$clean'")
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                reportError(
+                    "Link to album failed",
+                    e.message ?: "Could not link item to '$clean'.",
+                    ErrorCategory.STORAGE,
+                    false
+                ) { linkItemToAlbum(mediaId, clean) }
             }
         }
     }
@@ -189,21 +279,33 @@ class VaultMediaOpsDelegate(
         }
     }
 
-    fun saveRedactedPhoto(originalItem: VaultMediaItem, bitmap: android.graphics.Bitmap, onSaved: (Long) -> Unit) {
+    fun saveEditedPhoto(
+        originalItem: VaultMediaItem,
+        bitmap: android.graphics.Bitmap,
+        replaceOriginal: Boolean,
+        onSaved: (Long) -> Unit
+    ) {
         scope.launch {
             try {
-                val newId = repository.saveRedactedBitmap(originalItem, bitmap)
-                messenger.show("Redacted copy saved to safe")
-                onSaved(newId)
+                val savedId = repository.saveEditedPhoto(originalItem, bitmap, replaceOriginal)
+                messenger.show(
+                    if (replaceOriginal) "Original replaced cleanly in safe"
+                    else "Edited copy saved to safe"
+                )
+                onSaved(savedId)
             } catch (e: Exception) {
                 reportError(
-                    "Redacted copy failed",
-                    e.message ?: "Unable to write sanitized image to vault.",
+                    "Save edited photo failed",
+                    e.message ?: "Unable to write edited image to vault.",
                     ErrorCategory.MEDIA,
                     false
-                ) { saveRedactedPhoto(originalItem, bitmap, onSaved) }
+                ) { saveEditedPhoto(originalItem, bitmap, replaceOriginal, onSaved) }
             }
         }
+    }
+
+    fun saveRedactedPhoto(originalItem: VaultMediaItem, bitmap: android.graphics.Bitmap, onSaved: (Long) -> Unit) {
+        saveEditedPhoto(originalItem, bitmap, replaceOriginal = false, onSaved = onSaved)
     }
 
     fun saveVoiceNote(file: java.io.File, title: String) {
@@ -441,6 +543,20 @@ class VaultMediaOpsDelegate(
             } catch (e: Exception) {
                 DiagLog.w("playback", "Failed updating play position: ${e.javaClass.simpleName}")
             }
+        }
+    }
+
+    fun markMediaViewed(id: Long) {
+        if (isIncognito.value || isDecoyActive.value) return
+        scope.launch {
+            runCatching { repository.markMediaViewed(id) }
+        }
+    }
+
+    fun markMediaPlayed(id: Long) {
+        if (isIncognito.value || isDecoyActive.value) return
+        scope.launch {
+            runCatching { repository.markMediaPlayed(id) }
         }
     }
 

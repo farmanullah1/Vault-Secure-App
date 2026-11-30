@@ -6,6 +6,8 @@ import com.example.data.model.DurationBucket
 import com.example.data.model.MediaType
 import com.example.data.model.SavedFilterViewEntity
 import com.example.data.model.SmartTagEngine
+import com.example.data.model.VaultAlbumEntity
+import com.example.data.model.VaultMediaAlbumCrossRef
 import com.example.data.model.VaultMediaItem
 import com.example.data.repository.VaultRepository
 import com.example.data.search.SearchParser
@@ -37,6 +39,8 @@ class VaultFilterAndSearchDelegate(
     allMedia: StateFlow<List<VaultMediaItem>>,
     trashMedia: StateFlow<List<VaultMediaItem>>,
     notePlaintextCache: StateFlow<Map<Long, String>>,
+    albumMetadata: StateFlow<Map<String, VaultAlbumEntity>>,
+    mediaAlbumRefs: StateFlow<List<VaultMediaAlbumCrossRef>>,
     private val onTabChanged: () -> Unit,
     private val reportError: (title: String, message: String, category: ErrorCategory, retry: (() -> Unit)?) -> Unit
 ) {
@@ -82,20 +86,27 @@ class VaultFilterAndSearchDelegate(
     private val _isGroupByLength = MutableStateFlow(false)
     val isGroupByLength: StateFlow<Boolean> = _isGroupByLength.asStateFlow()
 
+    private val _gallerySubView = MutableStateFlow(GallerySubView.ALL)
+    val gallerySubView: StateFlow<GallerySubView> = _gallerySubView.asStateFlow()
+
+    private val _timelineGroupingMode = MutableStateFlow(TimelineGroupingMode.DAY)
+    val timelineGroupingMode: StateFlow<TimelineGroupingMode> = _timelineGroupingMode.asStateFlow()
+
+    private val _showGridFilenames = MutableStateFlow(false)
+    val showGridFilenames: StateFlow<Boolean> = _showGridFilenames.asStateFlow()
+
     val activeFilterCount: StateFlow<Int> = combine(
-        _showFavoritesOnly,
-        _selectedFolder,
-        _selectedSourceId,
-        _activeFilterChip,
-        combine(_selectedDurationBucket, _sortOption) { bucket, sort -> bucket to sort }
-    ) { favs, folder, source, chip, pair ->
+        combine(_showFavoritesOnly, _selectedFolder, _selectedSourceId, _activeFilterChip) { f, fl, s, c -> listOf(f, fl, s, c) },
+        combine(_selectedDurationBucket, _sortOption, _gallerySubView) { bucket, sort, subView -> Triple(bucket, sort, subView) }
+    ) { basics, pair ->
         var count = 0
-        if (favs) count++
-        if (folder != null) count++
-        if (source != null) count++
-        if (chip != "ALL") count++
+        if (basics[0] as Boolean) count++
+        if (basics[1] != null) count++
+        if (basics[2] != null) count++
+        if (basics[3] != "ALL") count++
         if (pair.first != DurationBucket.ALL) count++
         if (pair.second != SortOption.DATE_DESC) count++
+        if (pair.third != GallerySubView.ALL) count++
         count
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), 0)
 
@@ -116,7 +127,8 @@ class VaultFilterAndSearchDelegate(
         val folder: String?,
         val filterChip: String,
         val sourceId: String?,
-        val durationBucket: DurationBucket
+        val durationBucket: DurationBucket,
+        val subView: GallerySubView
     )
 
     private data class FilterCriteria(
@@ -127,7 +139,8 @@ class VaultFilterAndSearchDelegate(
         val folder: String?,
         val filterChip: String,
         val sourceId: String?,
-        val durationBucket: DurationBucket
+        val durationBucket: DurationBucket,
+        val subView: GallerySubView
     )
 
     private val _filterCriteria = combine(
@@ -135,108 +148,35 @@ class VaultFilterAndSearchDelegate(
         _searchQuery,
         _sortOption,
         _showFavoritesOnly,
-        combine(_selectedFolder, _activeFilterChip, _selectedSourceId, _selectedDurationBucket) { folder, chip, source, bucket ->
-            FilterExtra(folder, chip, source, bucket)
+        combine(_selectedFolder, _activeFilterChip, _selectedSourceId, _selectedDurationBucket, _gallerySubView) { folder, chip, source, bucket, sub ->
+            FilterExtra(folder, chip, source, bucket, sub)
         }
     ) { tab, query, sort, favs, extra ->
-        FilterCriteria(tab, query, sort, favs, extra.folder, extra.filterChip, extra.sourceId, extra.durationBucket)
+        FilterCriteria(tab, query, sort, favs, extra.folder, extra.filterChip, extra.sourceId, extra.durationBucket, extra.subView)
     }
 
     val filteredMedia: StateFlow<List<VaultMediaItem>> = combine(
         combine(allMedia, trashMedia, _ftsMatchedIds) { all, trash, fts -> Triple(all, trash, fts) },
         _filterCriteria,
-        notePlaintextCache
-    ) { triple, criteria, noteCache ->
-        val allList = triple.first
-        val trashList = triple.second
-        val ftsMatched = triple.third
-        val tab = criteria.tab
-        val query = criteria.query
-        val sort = criteria.sort
-        val favsOnly = criteria.favsOnly
-        val folder = criteria.folder
-        val filterChip = criteria.filterChip
-        val sourceId = criteria.sourceId
-        val durationBucket = criteria.durationBucket
-
-        val sourceList = if (tab == VaultTab.TRASH) trashList else allList
-        val baseFiltered = if (sourceId != null && tab != VaultTab.TRASH) {
-            sourceList.filter { it.sourceId.equals(sourceId, ignoreCase = true) }
-        } else {
-            sourceList
-        }
-
-        val typeFiltered = when (tab) {
-            VaultTab.ALL -> baseFiltered
-            VaultTab.PHOTOS -> baseFiltered.filter { it.mediaType == MediaType.PHOTO.name }
-            VaultTab.VIDEOS -> baseFiltered.filter { it.mediaType == MediaType.VIDEO.name }
-            VaultTab.AUDIO -> baseFiltered.filter { it.mediaType == MediaType.AUDIO.name }
-            VaultTab.DOCS_NOTES -> baseFiltered.filter { it.mediaType == MediaType.DOCUMENT.name || it.mediaType == MediaType.NOTE.name }
-            VaultTab.ALBUMS -> if (folder != null) {
-                baseFiltered.filter {
-                    it.folderName.equals(folder, ignoreCase = true) ||
-                        it.folderName.startsWith("$folder/", ignoreCase = true)
-                }
-            } else baseFiltered
-            VaultTab.TRASH -> trashList
-            else -> emptyList()
-        }
-
-        val bucketFiltered = if (tab == VaultTab.VIDEOS && durationBucket != DurationBucket.ALL) {
-            typeFiltered.filter { item ->
-                if (durationBucket == DurationBucket.UNKNOWN) item.durationMs <= 0
-                else item.durationMs >= durationBucket.minMs && item.durationMs < durationBucket.maxMs
-            }
-        } else typeFiltered
-
-        val folderFiltered = if (folder != null && tab != VaultTab.ALBUMS && tab != VaultTab.TRASH) {
-            bucketFiltered.filter {
-                it.folderName.equals(folder, ignoreCase = true) ||
-                    it.folderName.startsWith("$folder/", ignoreCase = true)
-            }
-        } else bucketFiltered
-
-        val favFiltered = if (favsOnly) folderFiltered.filter { it.isFavorite } else folderFiltered
-
-        val chipFiltered = when {
-            filterChip == "FAVORITES" -> favFiltered.filter { it.isFavorite }
-            filterChip == "LARGE" -> favFiltered.filter { it.fileSizeBytes > 50L * 1024 * 1024 }
-            filterChip.startsWith("TAG:") -> {
-                val tag = filterChip.removePrefix("TAG:")
-                favFiltered.filter { SmartTagEngine.matchesFilter(it, tag) }
-            }
-            else -> favFiltered
-        }
-
-        val searched = if (query.isBlank()) {
-            chipFiltered
-        } else {
-            val parsed = SearchParser.parse(query)
-            chipFiltered.filter { item ->
-                val noteText = noteCache[item.id] ?: item.unsealedNoteText()
-                val matchesText = parsed.text.isBlank() ||
-                    (ftsMatched != null && item.id in ftsMatched) ||
-                    item.fileName.contains(parsed.text, ignoreCase = true) ||
-                    noteText.contains(parsed.text, ignoreCase = true) ||
-                    item.folderName.contains(parsed.text, ignoreCase = true) ||
-                    item.tagsCsv.contains(parsed.text, ignoreCase = true) ||
-                    SmartTagEngine.matchesFilter(item, parsed.text)
-                val matchesMin = parsed.minMs == null || item.durationMs >= parsed.minMs
-                val matchesMax = parsed.maxMs == null || item.durationMs <= parsed.maxMs
-                val matchesFav = !parsed.onlyFav || item.isFavorite
-                val matchesType = parsed.type == null || item.mediaType.equals(parsed.type.name, ignoreCase = true)
-                matchesText && matchesMin && matchesMax && matchesFav && matchesType
-            }
-        }
-
-        when (sort) {
-            SortOption.DATE_DESC -> searched.sortedByDescending { it.dateAdded }
-            SortOption.DATE_ASC -> searched.sortedBy { it.dateAdded }
-            SortOption.NAME_ASC -> searched.sortedBy { it.fileName.lowercase() }
-            SortOption.SIZE_DESC -> searched.sortedByDescending { it.fileSizeBytes }
-            SortOption.DURATION_DESC -> searched.sortedByDescending { it.durationMs }
-            SortOption.DURATION_ASC -> searched.sortedBy { it.durationMs }
-        }
+        combine(notePlaintextCache, albumMetadata, mediaAlbumRefs) { notes, meta, refs -> Triple(notes, meta, refs) }
+    ) { triple, criteria, extraMeta ->
+        filterAndSortVaultMedia(
+            allList = triple.first,
+            trashList = triple.second,
+            ftsMatched = triple.third,
+            tab = criteria.tab,
+            query = criteria.query,
+            sort = criteria.sort,
+            favsOnly = criteria.favsOnly,
+            folder = criteria.folder,
+            filterChip = criteria.filterChip,
+            sourceId = criteria.sourceId,
+            durationBucket = criteria.durationBucket,
+            subView = criteria.subView,
+            noteCache = extraMeta.first,
+            albumMetadata = extraMeta.second,
+            albumRefs = extraMeta.third
+        )
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun selectTab(tab: VaultTab) {
@@ -245,7 +185,22 @@ class VaultFilterAndSearchDelegate(
     }
 
     fun setGridColumns(cols: Int) {
-        _gridColumns.value = cols.coerceIn(2, 4)
+        _gridColumns.value = cols.coerceIn(2, 5)
+    }
+
+    fun selectGallerySubView(subView: GallerySubView) {
+        _gallerySubView.value = subView
+        scrollStore.reset("photos")
+        scrollStore.reset("videos")
+        scrollStore.reset("all")
+    }
+
+    fun setTimelineGroupingMode(mode: TimelineGroupingMode) {
+        _timelineGroupingMode.value = mode
+    }
+
+    fun toggleGridFilenames() {
+        _showGridFilenames.value = !_showGridFilenames.value
     }
 
     fun toggleMasonryGrid() {
@@ -334,6 +289,7 @@ class VaultFilterAndSearchDelegate(
         _activeFilterChip.value = "ALL"
         _selectedDurationBucket.value = DurationBucket.ALL
         _sortOption.value = SortOption.DATE_DESC
+        _gallerySubView.value = GallerySubView.ALL
         _searchQuery.value = ""
     }
 
@@ -373,7 +329,7 @@ class VaultFilterAndSearchDelegate(
         _showFavoritesOnly.value = view.favoritesOnly
         _sortOption.value = SortOption.entries.find { it.name == view.sortOption } ?: SortOption.DATE_DESC
         _selectedDurationBucket.value = DurationBucket.entries.find { it.name == view.durationBucket } ?: DurationBucket.ALL
-        _gridColumns.value = view.gridColumns.coerceIn(2, 4)
+        _gridColumns.value = view.gridColumns.coerceIn(2, 5)
         val targetTab = VaultTab.entries.find { it.name == view.tabScope }
         if (targetTab != null && targetTab != VaultTab.TRASH && targetTab != VaultTab.SETTINGS) {
             _selectedTab.value = targetTab
@@ -401,5 +357,156 @@ class VaultFilterAndSearchDelegate(
         _isIncognito.value = false
         _searchQuery.value = ""
         _ftsMatchedIds.value = null
+        _gallerySubView.value = GallerySubView.ALL
+    }
+}
+
+internal fun filterAndSortVaultMedia(
+    allList: List<VaultMediaItem>,
+    trashList: List<VaultMediaItem>,
+    ftsMatched: Set<Long>?,
+    tab: VaultTab,
+    query: String,
+    sort: SortOption,
+    favsOnly: Boolean,
+    folder: String?,
+    filterChip: String,
+    sourceId: String?,
+    durationBucket: DurationBucket,
+    subView: GallerySubView,
+    noteCache: Map<Long, String>,
+    albumMetadata: Map<String, VaultAlbumEntity>,
+    albumRefs: List<VaultMediaAlbumCrossRef>
+): List<VaultMediaItem> {
+    val refsByMedia = albumRefs.groupBy({ it.mediaId }, { it.albumFolderName })
+    val hiddenAlbums = albumMetadata.values
+        .filter { it.isHiddenInMainGallery }
+        .map { it.folderName.lowercase() }
+        .toSet()
+
+    fun matchesAlbumPrefix(folderCandidate: String, target: String): Boolean {
+        return folderCandidate.equals(target, ignoreCase = true) ||
+            folderCandidate.startsWith("$target/", ignoreCase = true)
+    }
+
+    fun belongsToAlbum(item: VaultMediaItem, targetFolder: String): Boolean {
+        if (matchesAlbumPrefix(item.folderName, targetFolder)) return true
+        return refsByMedia[item.id]?.any { matchesAlbumPrefix(it, targetFolder) } == true
+    }
+
+    fun isInHiddenAlbum(item: VaultMediaItem): Boolean {
+        if (hiddenAlbums.isEmpty()) return false
+        if (hiddenAlbums.any { h -> matchesAlbumPrefix(item.folderName, h) }) return true
+        return refsByMedia[item.id]?.any { ref -> hiddenAlbums.any { h -> matchesAlbumPrefix(ref, h) } } == true
+    }
+
+    val sourceList = if (tab == VaultTab.TRASH) trashList else allList
+    val baseFiltered = if (sourceId != null && tab != VaultTab.TRASH) {
+        sourceList.filter { it.sourceId.equals(sourceId, ignoreCase = true) }
+    } else sourceList
+
+    val hiddenRespecting = if (tab != VaultTab.TRASH && tab != VaultTab.ALBUMS && folder == null) {
+        when (subView) {
+            GallerySubView.HIDDEN_ALBUMS -> baseFiltered.filter { isInHiddenAlbum(it) }
+            else -> baseFiltered.filter { item ->
+                val allItemAlbums = buildSet {
+                    if (item.folderName.isNotBlank()) add(item.folderName)
+                    refsByMedia[item.id]?.forEach { add(it) }
+                }
+                val isHiddenOnly = allItemAlbums.isNotEmpty() &&
+                    allItemAlbums.all { alb -> hiddenAlbums.any { h -> matchesAlbumPrefix(alb, h) } }
+                !isHiddenOnly
+            }
+        }
+    } else baseFiltered
+
+    val typeFiltered = when (tab) {
+        VaultTab.ALL -> hiddenRespecting
+        VaultTab.PHOTOS -> hiddenRespecting.filter { it.mediaType == MediaType.PHOTO.name }
+        VaultTab.VIDEOS -> hiddenRespecting.filter { it.mediaType == MediaType.VIDEO.name }
+        VaultTab.AUDIO -> hiddenRespecting.filter { it.mediaType == MediaType.AUDIO.name }
+        VaultTab.DOCS_NOTES -> hiddenRespecting.filter { it.mediaType == MediaType.DOCUMENT.name || it.mediaType == MediaType.NOTE.name }
+        VaultTab.ALBUMS -> if (folder != null) hiddenRespecting.filter { belongsToAlbum(it, folder) } else hiddenRespecting
+        VaultTab.TRASH -> trashList
+        else -> emptyList()
+    }
+
+    val subViewFiltered = if (tab != VaultTab.TRASH && tab != VaultTab.ALBUMS) {
+        when (subView) {
+            GallerySubView.ALL, GallerySubView.HIDDEN_ALBUMS -> typeFiltered
+            GallerySubView.RECENTLY_ADDED -> typeFiltered
+            GallerySubView.RECENTLY_VIEWED -> typeFiltered.filter { it.lastViewedAt > 0L }
+            GallerySubView.RECENTLY_PLAYED -> typeFiltered.filter { it.lastPlayedAt > 0L }
+            GallerySubView.CONTINUE_PLAYING -> typeFiltered.filter {
+                it.lastPlayedPositionMs > 0L && (it.mediaType == MediaType.VIDEO.name || it.mediaType == MediaType.AUDIO.name)
+            }
+            GallerySubView.FAVORITES -> typeFiltered.filter { it.isFavorite }
+            GallerySubView.FAR_GALLERY -> typeFiltered.filter {
+                belongsToAlbum(it, "Far Gallery") || it.sourceId.equals("far_gallery", ignoreCase = true)
+            }
+        }
+    } else typeFiltered
+
+    val bucketFiltered = if (tab == VaultTab.VIDEOS && durationBucket != DurationBucket.ALL) {
+        subViewFiltered.filter { item ->
+            if (durationBucket == DurationBucket.UNKNOWN) item.durationMs <= 0
+            else item.durationMs >= durationBucket.minMs && item.durationMs < durationBucket.maxMs
+        }
+    } else subViewFiltered
+
+    val folderFiltered = if (folder != null && tab != VaultTab.ALBUMS && tab != VaultTab.TRASH) {
+        bucketFiltered.filter { belongsToAlbum(it, folder) }
+    } else bucketFiltered
+
+    val favFiltered = if (favsOnly) folderFiltered.filter { it.isFavorite } else folderFiltered
+
+    val chipFiltered = when {
+        filterChip == "FAVORITES" -> favFiltered.filter { it.isFavorite }
+        filterChip == "LARGE" -> favFiltered.filter { it.fileSizeBytes > 50L * 1024 * 1024 }
+        filterChip.startsWith("TAG:") -> {
+            val tag = filterChip.removePrefix("TAG:")
+            favFiltered.filter { SmartTagEngine.matchesFilter(it, tag) }
+        }
+        else -> favFiltered
+    }
+
+    val searched = if (query.isBlank()) {
+        chipFiltered
+    } else {
+        val parsed = SearchParser.parse(query)
+        chipFiltered.filter { item ->
+            val noteText = noteCache[item.id] ?: item.unsealedNoteText()
+            val matchesText = parsed.text.isBlank() ||
+                (ftsMatched != null && item.id in ftsMatched) ||
+                item.fileName.contains(parsed.text, ignoreCase = true) ||
+                noteText.contains(parsed.text, ignoreCase = true) ||
+                item.folderName.contains(parsed.text, ignoreCase = true) ||
+                item.tagsCsv.contains(parsed.text, ignoreCase = true) ||
+                SmartTagEngine.matchesFilter(item, parsed.text)
+            val matchesMin = parsed.minMs == null || item.durationMs >= parsed.minMs
+            val matchesMax = parsed.maxMs == null || item.durationMs <= parsed.maxMs
+            val matchesFav = !parsed.onlyFav || item.isFavorite
+            val matchesType = parsed.type == null || item.mediaType.equals(parsed.type.name, ignoreCase = true)
+            matchesText && matchesMin && matchesMax && matchesFav && matchesType
+        }
+    }
+
+    if (tab != VaultTab.TRASH) {
+        when (subView) {
+            GallerySubView.RECENTLY_ADDED -> return searched.sortedByDescending { it.dateAdded }
+            GallerySubView.RECENTLY_VIEWED -> return searched.sortedByDescending { it.lastViewedAt }
+            GallerySubView.RECENTLY_PLAYED -> return searched.sortedByDescending { it.lastPlayedAt }
+            GallerySubView.CONTINUE_PLAYING -> return searched.sortedByDescending { maxOf(it.lastPlayedAt, it.dateAdded) }
+            else -> Unit
+        }
+    }
+
+    return when (sort) {
+        SortOption.DATE_DESC -> searched.sortedByDescending { it.dateAdded }
+        SortOption.DATE_ASC -> searched.sortedBy { it.dateAdded }
+        SortOption.NAME_ASC -> searched.sortedBy { it.fileName.lowercase() }
+        SortOption.SIZE_DESC -> searched.sortedByDescending { it.fileSizeBytes }
+        SortOption.DURATION_DESC -> searched.sortedByDescending { it.durationMs }
+        SortOption.DURATION_ASC -> searched.sortedBy { it.durationMs }
     }
 }

@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.MediaType
 import com.example.data.model.VaultAlbumEntity
+import com.example.data.model.VaultMediaAlbumCrossRef
 import com.example.data.model.VaultMediaItem
 import com.example.ui.components.ScrollStore
 import com.example.ui.components.rememberStoredGridState
@@ -59,6 +60,7 @@ import com.example.viewmodel.VaultTab
 @Composable
 fun VaultAlbumsPane(
     allMedia: List<VaultMediaItem>,
+    mediaAlbumRefs: List<VaultMediaAlbumCrossRef> = emptyList(),
     allFolders: List<String>,
     selectedFolder: String?,
     currentAlbumPath: String?,
@@ -337,10 +339,19 @@ fun VaultAlbumsPane(
                     }
                 } else {
                     items(childFolders, key = { "folder_$it" }) { folderPath ->
-                        val folderItems = remember(allMedia, folderPath) {
+                        val folderItems = remember(allMedia, mediaAlbumRefs, folderPath) {
+                            val linkedIds = mediaAlbumRefs
+                                .asSequence()
+                                .filter {
+                                    it.albumFolderName.equals(folderPath, ignoreCase = true) ||
+                                        it.albumFolderName.startsWith("$folderPath/", ignoreCase = true)
+                                }
+                                .map { it.mediaId }
+                                .toSet()
                             allMedia.filter {
                                 it.folderName.equals(folderPath, ignoreCase = true) ||
-                                    it.folderName.startsWith("$folderPath/", ignoreCase = true)
+                                    it.folderName.startsWith("$folderPath/", ignoreCase = true) ||
+                                    linkedIds.contains(it.id)
                             }
                         }
                         val subCount = remember(allKnownPaths, folderPath) {
@@ -394,6 +405,7 @@ fun VaultAlbumsPane(
                     previewPath = previewPath,
                     currentAlbumPath = currentAlbumPath,
                     allMedia = allMedia,
+                    mediaAlbumRefs = mediaAlbumRefs,
                     allKnownPaths = allKnownPaths,
                     previewMeta = albumMetadata[previewPath],
                     previewLocked = isAlbumLockedGate(previewPath),

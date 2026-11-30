@@ -72,6 +72,7 @@ fun TrashScreenContent(
     onRestoreItem: (VaultMediaItem) -> Unit,
     onDeleteItem: (VaultMediaItem) -> Unit,
     onEmptyTrashClick: () -> Unit,
+    onRestoreAllClick: (() -> Unit)? = null,
     retentionDays: Int = 30,
     modifier: Modifier = Modifier
 ) {
@@ -82,6 +83,7 @@ fun TrashScreenContent(
             icon = Icons.Default.DeleteSweep
         )
     } else {
+        val totalRecoverableBytes = trashList.sumOf { it.fileSizeBytes }
         Column(
             modifier = modifier
                 .fillMaxSize()
@@ -112,7 +114,7 @@ fun TrashScreenContent(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "${trashList.size} item(s) in Recycle Bin",
+                                text = "${trashList.size} item(s) • ${formatFileSize(totalRecoverableBytes)}",
                                 color = VColor.TextPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
@@ -120,26 +122,42 @@ fun TrashScreenContent(
                         }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Auto-purged after $retentionDays days of deletion",
+                            text = "Recoverable • Auto-purged after $retentionDays days",
                             color = VColor.TextSecondary,
                             fontSize = 11.sp
                         )
                     }
 
                     if (!isSelectionMode) {
-                        TextButton(
-                            onClick = onEmptyTrashClick,
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = VColor.Danger
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteForever,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Empty Bin", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (onRestoreAllClick != null) {
+                                TextButton(
+                                    onClick = onRestoreAllClick,
+                                    colors = ButtonDefaults.textButtonColors(contentColor = VColor.AccentSolid),
+                                    modifier = Modifier.testTag("trash_restore_all_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Restore,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Restore All", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            TextButton(
+                                onClick = onEmptyTrashClick,
+                                colors = ButtonDefaults.textButtonColors(contentColor = VColor.Danger),
+                                modifier = Modifier.testTag("trash_empty_bin_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.DeleteForever,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Empty Bin", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }

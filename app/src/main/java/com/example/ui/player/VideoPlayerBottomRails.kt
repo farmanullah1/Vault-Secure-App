@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.ScreenRotation
@@ -139,7 +138,6 @@ internal fun VideoBottomActionStrip(
     onOpenBookmarks: () -> Unit,
     onOpenEqualizer: () -> Unit,
     onToggleOrientation: () -> Unit,
-    onLockScreen: () -> Unit,
     onOpenTrim: () -> Unit,
     onOpenTracks: () -> Unit,
     onPokeControls: () -> Unit,
@@ -157,7 +155,8 @@ internal fun VideoBottomActionStrip(
             contentDescription = "Loop Mode (${loopMode.label})",
             active = loopMode != LoopMode.OFF,
             tint = if (loopMode != LoopMode.OFF) VColor.AccentB else Color.White.copy(alpha = 0.78f),
-            onClick = { Haptics.tick(); onCycleLoopMode(); onPokeControls() }
+            onClick = { Haptics.tick(); onCycleLoopMode(); onPokeControls() },
+            modifier = Modifier.testTag("video_loop_button")
         )
         VideoActionIcon(
             icon = if (hasBookmarks) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
@@ -180,14 +179,8 @@ internal fun VideoBottomActionStrip(
             contentDescription = "Rotate Screen",
             active = false,
             tint = Color.White.copy(alpha = 0.78f),
-            onClick = { Haptics.tick(); onToggleOrientation(); onPokeControls() }
-        )
-        VideoActionIcon(
-            icon = Icons.Default.Lock,
-            contentDescription = "Lock Screen",
-            active = false,
-            tint = Color.White.copy(alpha = 0.78f),
-            onClick = { Haptics.tick(); onLockScreen() }
+            onClick = { Haptics.tick(); onToggleOrientation(); onPokeControls() },
+            modifier = Modifier.testTag("video_rotate_button")
         )
         VideoActionIcon(
             icon = Icons.Default.ContentCut,

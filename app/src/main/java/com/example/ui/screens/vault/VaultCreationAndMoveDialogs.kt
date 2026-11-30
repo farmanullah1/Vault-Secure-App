@@ -287,6 +287,7 @@ fun CreateAlbumOrSubfolderDialog(
 fun MoveToAlbumDialog(
     selectedCount: Int,
     allFolders: List<String>,
+    isLinkMode: Boolean = false,
     onMoveToFolder: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -295,13 +296,23 @@ fun MoveToAlbumDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Move $selectedCount Item(s) to Album", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                text = if (isLinkMode) "Link $selectedCount Item(s) to Album" else "Move $selectedCount Item(s) to Album",
+                color = VColor.TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Select destination album:", color = VColor.TextSecondary, fontSize = 13.sp)
+                Text(
+                    text = if (isLinkMode) "Items stay in their current album and also appear in:" else "Select destination album:",
+                    color = VColor.TextSecondary,
+                    fontSize = 13.sp
+                )
                 availableFolders.forEach { folderName ->
                     Card(
                         modifier = Modifier
@@ -330,7 +341,7 @@ fun MoveToAlbumDialog(
         confirmButton = {
             if (customFolder.isNotBlank()) {
                 TextButton(onClick = { onMoveToFolder(customFolder.trim()) }) {
-                    Text("Move to New Album", color = VColor.AccentSolid)
+                    Text(if (isLinkMode) "Link to New Album" else "Move to New Album", color = VColor.AccentSolid)
                 }
             }
         },

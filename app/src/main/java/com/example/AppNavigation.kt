@@ -52,6 +52,7 @@ fun AppNavigation(
     val isUnlocked by viewModel.isUnlocked.collectAsState()
     val isDecoyActive by viewModel.isDecoyActive.collectAsState()
     val pendingShareImport by viewModel.pendingShareImport.collectAsState()
+    val mediaAlbumRefs by viewModel.mediaAlbumRefs.collectAsState()
     val showSecurityAlertSheet by viewModel.showSecurityAlertSheet.collectAsState()
     val unseenEventsForAlert by viewModel.unseenEventsForAlert.collectAsState()
     val audioMiniState by viewModel.audioMiniState.collectAsState()
@@ -124,7 +125,7 @@ fun AppNavigation(
             PhotoSlideshowScreen(
                 initialMediaId = screen.mediaId,
                 viewModel = viewModel,
-                onClose = { viewModel.navigateTo(Screen.VaultMain) }
+                onClose = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
 
@@ -138,7 +139,7 @@ fun AppNavigation(
             PhotoViewerScreen(
                 mediaList = listToUse,
                 initialMediaId = screen.mediaId,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) },
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) },
                 onDelete = { viewModel.deleteItem(it) },
                 onToggleFavorite = { viewModel.toggleFavorite(it) },
                 onRestore = { mediaItem, treeUri ->
@@ -153,6 +154,12 @@ fun AppNavigation(
                 onStartSlideshow = { mediaId ->
                     viewModel.navigateTo(Screen.PhotoSlideshow(mediaId))
                 },
+                availableFolders = allFolders,
+                mediaAlbumRefs = mediaAlbumRefs,
+                onViewedItem = { viewModel.markMediaViewed(it.id) },
+                onMoveToAlbum = { itm, folder -> viewModel.moveItemToAlbum(itm.id, folder) },
+                onLinkToAlbum = { itm, folder -> viewModel.linkItemToAlbum(itm.id, folder) },
+                onRestoreFromTrash = { viewModel.restoreItemFromTrash(it) },
                 isWatermarkEnabled = viewModel.securityManager.isWatermarkEnabled
             )
         }
@@ -162,10 +169,11 @@ fun AppNavigation(
             val listToUse = if (videos.any { it.id == screen.mediaId }) videos else allMedia
             val item = allMedia.find { it.id == screen.mediaId }
             if (item != null) {
+                LaunchedEffect(item.id) { viewModel.markMediaPlayed(item.id) }
                 VideoPlayerScreen(
                     item = item,
                     mediaList = listToUse,
-                    onBack = { viewModel.navigateTo(Screen.VaultMain) },
+                    onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) },
                     onSavePlaybackPosition = { id, pos ->
                         viewModel.updatePlaybackPosition(id, pos)
                     },
@@ -187,13 +195,16 @@ fun AppNavigation(
                     onRequestPip = onRequestPip
                 )
             } else {
-                viewModel.navigateTo(Screen.VaultMain)
+                LaunchedEffect(screen.mediaId) {
+                    viewModel.navigateBackOrDefault(Screen.VaultMain)
+                }
             }
         }
 
         is Screen.AudioPlayer -> {
             val audios = allMedia.filter { it.mediaType == MediaType.AUDIO.name }
             val listToUse = if (audios.any { it.id == screen.mediaId }) audios else allMedia
+            LaunchedEffect(screen.mediaId) { viewModel.markMediaPlayed(screen.mediaId) }
             AudioPlayerScreen(
                 controller = viewModel.audioController,
                 mediaList = listToUse,
@@ -201,20 +212,23 @@ fun AppNavigation(
                 observeBookmarks = { id -> viewModel.observeMediaBookmarks(id) },
                 onAddBookmark = { id, pos, label -> viewModel.addMediaBookmark(id, pos, label) },
                 onDeleteBookmark = { bmId -> viewModel.deleteMediaBookmark(bmId) },
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
 
         is Screen.NoteViewer -> {
             val item = allMedia.find { it.id == screen.mediaId }
             if (item != null) {
+                LaunchedEffect(item.id) { viewModel.markMediaViewed(item.id) }
                 NoteViewerScreen(
                     item = item,
                     viewModel = viewModel,
-                    onBack = { viewModel.navigateTo(Screen.VaultMain) }
+                    onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
                 )
             } else {
-                viewModel.navigateTo(Screen.VaultMain)
+                LaunchedEffect(screen.mediaId) {
+                    viewModel.navigateBackOrDefault(Screen.VaultMain)
+                }
             }
         }
 
@@ -222,13 +236,14 @@ fun AppNavigation(
             val item = allMedia.find { it.id == screen.mediaId }
             val playbackMemory by viewModel.playbackMemory.collectAsState()
             val savedPage = playbackMemory[screen.mediaId]?.lastPdfPage ?: 0
+            LaunchedEffect(screen.mediaId) { viewModel.markMediaViewed(screen.mediaId) }
             PdfViewerScreen(
                 item = item,
                 initialPageIndex = savedPage,
                 onSavePageProgress = { pageIdx, total ->
                     viewModel.savePdfPageProgress(screen.mediaId, pageIdx, total)
                 },
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
 
@@ -236,10 +251,10 @@ fun AppNavigation(
             val item = allMedia.find { it.id == screen.mediaId }
             PhotoMarkupScreen(
                 item = item,
-                onBack = { viewModel.navigateTo(Screen.PhotoViewer(screen.mediaId)) },
-                onSaveRedacted = { original, bitmap ->
-                    viewModel.saveRedactedPhoto(original, bitmap) { newId ->
-                        viewModel.navigateTo(Screen.PhotoViewer(newId))
+                onBack = { viewModel.navigateBackOrDefault(Screen.PhotoViewer(screen.mediaId)) },
+                onSaveEdited = { original, bitmap, replaceOriginal ->
+                    viewModel.saveEditedPhoto(original, bitmap, replaceOriginal) { savedId ->
+                        viewModel.navigateTo(Screen.PhotoViewer(savedId), addToBackStack = false)
                     }
                 }
             )
@@ -248,35 +263,35 @@ fun AppNavigation(
         is Screen.GalleryChecklist -> {
             GalleryChecklistScreen(
                 viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
 
         is Screen.IntruderLogs -> {
             IntruderLogsScreen(
                 viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
 
         is Screen.Duplicates -> {
             DuplicatesScreen(
                 viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
 
         is Screen.Diagnostics -> {
             DiagnosticsScreen(
                 viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
 
         is Screen.SecretWallet -> {
             SecretWalletScreen(
                 viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
 
@@ -284,28 +299,32 @@ fun AppNavigation(
             PrivateCameraScreen(
                 viewModel = viewModel,
                 initialMode = screen.initialMode,
-                onBack = {
-                    if (!viewModel.popBackStack()) {
-                        viewModel.navigateTo(Screen.VaultMain, addToBackStack = false)
-                    }
-                }
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
 
         is Screen.PrivateBrowser -> {
             PrivateBrowserScreen(
                 viewModel = viewModel,
-                onBack = { viewModel.navigateTo(Screen.VaultMain) }
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
     }
 
-    val showFloatingMiniBar = isUnlocked && audioMiniState.activeItem != null && (
-        currentScreen is Screen.Diagnostics ||
-            currentScreen is Screen.Duplicates ||
-            currentScreen is Screen.IntruderLogs ||
-            currentScreen is Screen.GalleryChecklist
-        )
+    val hideOverlayMiniBar = currentScreen is Screen.VaultMain ||
+        currentScreen is Screen.AudioPlayer ||
+        currentScreen is Screen.VideoPlayer ||
+        currentScreen is Screen.PrivateCamera ||
+        currentScreen is Screen.PhotoSlideshow ||
+        currentScreen is Screen.PhotoMarkup ||
+        currentScreen is Screen.PinEntry ||
+        currentScreen is Screen.FirstTimePermissions ||
+        currentScreen is Screen.SimCover ||
+        currentScreen is Screen.CalculatorCover ||
+        currentScreen is Screen.NotesCover ||
+        currentScreen is Screen.WeatherCover ||
+        currentScreen is Screen.ClockCover
+    val showFloatingMiniBar = isUnlocked && audioMiniState.activeItem != null && !hideOverlayMiniBar
     if (showFloatingMiniBar) {
         AudioMiniPlayerBar(
             state = audioMiniState,

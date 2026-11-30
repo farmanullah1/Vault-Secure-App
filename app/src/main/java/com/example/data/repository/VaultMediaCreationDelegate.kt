@@ -2,6 +2,7 @@ package com.example.data.repository
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfDocument
 import android.media.MediaMetadataRetriever
 import android.net.Uri
@@ -13,19 +14,23 @@ import com.example.security.ExifSanitizer
 import com.example.security.MasterVaultCipher
 import com.example.security.PinSecurityManager
 import com.example.security.VaultBlobUri
+import com.example.ui.thumbs.ThumbnailGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
+import java.security.MessageDigest
 
 internal class VaultMediaCreationDelegate(
     private val context: Context,
     private val mediaDao: MediaDao,
     private val securityManager: PinSecurityManager,
     private val encryptedStorage: EncryptedVaultStorageDelegate,
+    private val thumbnailGenerator: ThumbnailGenerator,
     private val getVaultFolderUri: () -> Uri?,
-    private val getFileNameAndSize: (Uri) -> Pair<String?, Long>
+    private val getFileNameAndSize: (Uri) -> Pair<String?, Long>,
+    private val shredAndDeleteOldItem: (VaultMediaItem) -> Unit
 ) {
 
     suspend fun saveNote(title: String, content: String, folderName: String = "Default"): Long = withContext(Dispatchers.IO) {
@@ -182,50 +187,154 @@ internal class VaultMediaCreationDelegate(
         }
     }
 
-    suspend fun saveRedactedBitmap(originalItem: VaultMediaItem, bitmap: Bitmap): Long = withContext(Dispatchers.IO) {
+    suspend fun saveEditedPhoto(
+        originalItem: VaultMediaItem,
+        bitmap: Bitmap,
+        replaceOriginal: Boolean = false
+    ): Long = withContext(Dispatchers.IO) {
+        // Step 1: Compress edited bitmap to JPEG
+        val baos = ByteArrayOutputStream()
+        check(bitmap.compress(Bitmap.CompressFormat.JPEG, 92, baos)) { "JPEG compression failed" }
+        val jpegBytes = baos.toByteArray()
+
+        // Step 2: Decode image bounds to verify valid image payload before touching storage
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size, bounds)
+        check(bounds.outWidth > 0 && bounds.outHeight > 0) { "Edited image decode verification failed" }
+
         val baseName = originalItem.fileName.substringBeforeLast(".")
-        val newFileName = "${baseName}_redacted_${System.currentTimeMillis() % 10000}.jpg"
+        val targetFileName = if (replaceOriginal) {
+            if (originalItem.fileName.endsWith(".jpg", ignoreCase = true) ||
+                originalItem.fileName.endsWith(".jpeg", ignoreCase = true)
+            ) originalItem.fileName else "$baseName.jpg"
+        } else {
+            "${baseName}_edited_${System.currentTimeMillis() % 100000}.jpg"
+        }
+
+        val shaHex = MessageDigest.getInstance("SHA-256")
+            .digest(jpegBytes)
+            .joinToString("") { "%02x".format(it) }
+
         val folderUri = getVaultFolderUri()
-        if (securityManager.preferEncryptedInternalVault || folderUri == null) {
-            val baos = ByteArrayOutputStream()
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 92, baos)
-            return@withContext encryptedStorage.saveBytesEncrypted(
-                fileName = newFileName,
-                mimeType = "image/jpeg",
-                bytes = baos.toByteArray(),
-                folderName = originalItem.folderName,
-                originDir = originalItem.originalDirectory.ifBlank { "Photo Markup" },
-                tagsCsv = "redacted",
-                width = bitmap.width,
-                height = bitmap.height
-            )
+        val useEncryptedBlob = securityManager.preferEncryptedInternalVault ||
+            folderUri == null ||
+            VaultBlobUri.isVaultBlob(originalItem.uriString)
+
+        if (useEncryptedBlob) {
+            // Step 3: Encrypt into a brand-new vblob:// and verify header + decrypt before touching original
+            val blobFile = VaultBlobUri.createNewBlobFile(context, "jpg")
+            try {
+                val plainLen = MasterVaultCipher.encryptBytes(jpegBytes, blobFile)
+                val header = MasterVaultCipher.readHeader(blobFile)
+                check(header != null && header.plaintextLength == jpegBytes.size.toLong()) {
+                    "Encrypted blob header verification failed"
+                }
+                val newUriString = VaultBlobUri.toUriString(blobFile.name)
+
+                // Step 4 & 5: Insert copy row OR atomically replace existing DB row
+                if (replaceOriginal) {
+                    mediaDao.updateReplacedMedia(
+                        id = originalItem.id,
+                        uriString = newUriString,
+                        fileName = targetFileName,
+                        mimeType = "image/jpeg",
+                        fileSizeBytes = plainLen,
+                        width = bounds.outWidth,
+                        height = bounds.outHeight,
+                        contentSha256 = shaHex,
+                        isEncryptedInternal = true
+                    )
+                    // Step 6: Only after DB points to verified new blob, evict thumbnail & shred old blob
+                    if (originalItem.uriString != newUriString) {
+                        runCatching { thumbnailGenerator.evictThumbnail(originalItem.uriString) }
+                        runCatching { shredAndDeleteOldItem(originalItem) }
+                    }
+                    return@withContext originalItem.id
+                } else {
+                    val existingTags = originalItem.parsedUserTags()
+                        .plus("edited")
+                        .distinct()
+                        .joinToString(",")
+                    val newItem = VaultMediaItem(
+                        uriString = newUriString,
+                        originalPathOrUri = originalItem.originalPathOrUri,
+                        originalDirectory = originalItem.originalDirectory.ifBlank { "Photo Editor" },
+                        fileName = targetFileName,
+                        mimeType = "image/jpeg",
+                        mediaType = MediaType.PHOTO.name,
+                        fileSizeBytes = plainLen,
+                        width = bounds.outWidth,
+                        height = bounds.outHeight,
+                        dateAdded = System.currentTimeMillis(),
+                        folderName = originalItem.folderName,
+                        directoryId = originalItem.directoryId,
+                        tagsCsv = existingTags,
+                        isEncryptedInternal = true,
+                        contentSha256 = shaHex
+                    )
+                    return@withContext mediaDao.insert(newItem)
+                }
+            } catch (e: Exception) {
+                runCatching { blobFile.delete() }
+                throw e
+            }
         }
-        val targetDir = DocumentFile.fromTreeUri(context, folderUri)
+
+        // SAF fallback path
+        val targetDir = DocumentFile.fromTreeUri(context, folderUri!!)
             ?: throw IllegalStateException("Cannot access vault folder")
+        val newDoc = targetDir.createFile("image/jpeg", targetFileName)
+            ?: throw IllegalStateException("Could not create edited image file")
+        try {
+            context.contentResolver.openOutputStream(newDoc.uri)?.use { out ->
+                out.write(jpegBytes)
+                out.flush()
+            } ?: throw IllegalStateException("Failed opening output stream for edited image")
+            val writtenBytes = getFileNameAndSize(newDoc.uri).second
+            check(writtenBytes > 0L) { "Written image size verification failed" }
 
-        val newDoc = targetDir.createFile("image/jpeg", newFileName)
-            ?: throw IllegalStateException("Could not create target redacted file")
-
-        context.contentResolver.openOutputStream(newDoc.uri)?.use { out ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)
+            if (replaceOriginal) {
+                mediaDao.updateReplacedMedia(
+                    id = originalItem.id,
+                    uriString = newDoc.uri.toString(),
+                    fileName = targetFileName,
+                    mimeType = "image/jpeg",
+                    fileSizeBytes = writtenBytes,
+                    width = bounds.outWidth,
+                    height = bounds.outHeight,
+                    contentSha256 = shaHex,
+                    isEncryptedInternal = false
+                )
+                runCatching { thumbnailGenerator.evictThumbnail(originalItem.uriString) }
+                runCatching { shredAndDeleteOldItem(originalItem) }
+                return@withContext originalItem.id
+            } else {
+                val newItem = VaultMediaItem(
+                    uriString = newDoc.uri.toString(),
+                    originalPathOrUri = originalItem.originalPathOrUri,
+                    originalDirectory = originalItem.originalDirectory.ifBlank { "Photo Editor" },
+                    fileName = targetFileName,
+                    mimeType = "image/jpeg",
+                    mediaType = MediaType.PHOTO.name,
+                    fileSizeBytes = writtenBytes,
+                    dateAdded = System.currentTimeMillis(),
+                    folderName = originalItem.folderName,
+                    directoryId = originalItem.directoryId,
+                    tagsCsv = originalItem.parsedUserTags().plus("edited").distinct().joinToString(","),
+                    width = bounds.outWidth,
+                    height = bounds.outHeight,
+                    contentSha256 = shaHex
+                )
+                return@withContext mediaDao.insert(newItem)
+            }
+        } catch (e: Exception) {
+            runCatching { newDoc.delete() }
+            throw e
         }
-
-        val bytes = getFileNameAndSize(newDoc.uri).second
-        val newItem = VaultMediaItem(
-            uriString = newDoc.uri.toString(),
-            originalPathOrUri = originalItem.originalPathOrUri,
-            originalDirectory = originalItem.originalDirectory,
-            fileName = newFileName,
-            mimeType = "image/jpeg",
-            mediaType = MediaType.PHOTO.name,
-            fileSizeBytes = if (bytes > 0) bytes else bitmap.byteCount.toLong(),
-            dateAdded = System.currentTimeMillis(),
-            folderName = originalItem.folderName,
-            width = bitmap.width,
-            height = bitmap.height
-        )
-        mediaDao.insert(newItem)
     }
+
+    suspend fun saveRedactedBitmap(originalItem: VaultMediaItem, bitmap: Bitmap): Long =
+        saveEditedPhoto(originalItem, bitmap, replaceOriginal = false)
 
     suspend fun saveVoiceNote(tempFile: File, title: String): Long = withContext(Dispatchers.IO) {
         val sanitizedTitle = title.replace(Regex("[^a-zA-Z0-9_ -]"), "_")

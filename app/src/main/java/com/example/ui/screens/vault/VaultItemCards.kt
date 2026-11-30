@@ -1,6 +1,7 @@
 package com.example.ui.screens.vault
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,13 +64,23 @@ fun PhotoGridItem(
     isSelectionMode: Boolean,
     thumbnailGenerator: ThumbnailGenerator? = null,
     aspectRatio: Float = 1f,
+    showFilenames: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
+    val selScale by animateFloatAsState(
+        targetValue = if (isSelected) 0.94f else 1f,
+        animationSpec = tween(130),
+        label = "photo_selection_scale"
+    )
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(aspectRatio)
+            .graphicsLayer {
+                scaleX = selScale
+                scaleY = selScale
+            }
             .clip(RoundedCornerShape(10.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .border(
@@ -130,6 +142,25 @@ fun PhotoGridItem(
                         .padding(6.dp)
                         .size(16.dp)
                 )
+            }
+
+            if (showFilenames) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(VColor.ScrimBottom)
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = item.fileName,
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

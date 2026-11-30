@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -198,6 +199,7 @@ fun VideoExternalSubtitleBanner(
     text: String,
     controlsVisible: Boolean,
     isLocked: Boolean,
+    bottomClearance: Dp = 172.dp,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -205,7 +207,7 @@ fun VideoExternalSubtitleBanner(
         shape = RoundedCornerShape(10.dp),
         modifier = modifier
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(start = 24.dp, end = 24.dp, bottom = if (controlsVisible && !isLocked) 172.dp else 28.dp)
+            .padding(start = 24.dp, end = 24.dp, bottom = if (controlsVisible && !isLocked) bottomClearance else 28.dp)
     ) {
         Text(
             text = text,
@@ -368,6 +370,7 @@ fun BoxScope.VideoPlayerStageOverlays(
     externalSubCues: List<Cue>,
     subOffsetMs: Long,
     hud: Hud?,
+    subtitleBottomClearance: Dp = 172.dp,
     onTapWhileLocked: () -> Unit,
     onUnlock: () -> Unit,
     onReplay: () -> Unit,
@@ -390,6 +393,7 @@ fun BoxScope.VideoPlayerStageOverlays(
                     text = activeCue.text,
                     controlsVisible = controlsVisible,
                     isLocked = isLocked,
+                    bottomClearance = subtitleBottomClearance,
                     modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }

@@ -371,6 +371,13 @@ class MiniAppStateStore(context: Context) {
         prefs.edit().putString("pdf_page_notes_$mediaId", obj.toString()).apply()
     }
 
+    fun clearDocumentState(mediaId: Long) {
+        prefs.edit()
+            .remove("doc_bookmarks_$mediaId")
+            .remove("pdf_page_notes_$mediaId")
+            .apply()
+    }
+
     // --- Private Browser ---
 
     var isBrowserAdBlockEnabled: Boolean

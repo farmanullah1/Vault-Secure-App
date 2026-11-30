@@ -203,24 +203,35 @@ class VaultSessionDelegate(
 
     fun navigateTo(screen: Screen, addToBackStack: Boolean = true) {
         if (addToBackStack && _currentScreen.value != screen) {
-            screenBackStack.add(_currentScreen.value)
+            if (screenBackStack.lastOrNull() != _currentScreen.value) {
+                screenBackStack.add(_currentScreen.value)
+            }
         }
         _currentScreen.value = screen
     }
 
     fun popBackStack(): Boolean {
-        if (screenBackStack.isNotEmpty()) {
+        while (screenBackStack.isNotEmpty()) {
             val prev = screenBackStack.removeAt(screenBackStack.size - 1)
-            _currentScreen.value = prev
-            return true
+            if (prev != _currentScreen.value) {
+                _currentScreen.value = prev
+                return true
+            }
         }
         return false
+    }
+
+    fun navigateBackOrDefault(fallback: Screen = Screen.VaultMain) {
+        if (!popBackStack()) {
+            _currentScreen.value = fallback
+        }
     }
 
     fun unlockVault(isDecoy: Boolean = false) {
         _isDecoyActive.value = isDecoy
         securityManager.isDecoySessionActive = isDecoy
         _isUnlocked.value = true
+        screenBackStack.clear()
 
         if (!isDecoy) {
             onLogAuditEvent(

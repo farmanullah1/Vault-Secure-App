@@ -54,6 +54,8 @@ internal class VaultMainModalState(
     val onDismissCreateFolder: () -> Unit,
     val showMoveToFolderDialog: Boolean,
     val onDismissMoveToFolder: () -> Unit,
+    val showLinkToFolderDialog: Boolean,
+    val onDismissLinkToFolder: () -> Unit,
     val showBatchRenameDialog: Boolean,
     val onDismissBatchRename: () -> Unit,
     val showVoiceRecorderDialog: Boolean,
@@ -133,6 +135,8 @@ internal fun VaultMainModalHost(
     }
 
     if (state.showUnifiedFilterSheet) {
+        val timelineGroupingMode by viewModel.timelineGroupingMode.collectAsState()
+        val showGridFilenames by viewModel.showGridFilenames.collectAsState()
         UnifiedFilterSheet(
             sortOption = sortOption,
             onSelectSort = viewModel::setSortOption,
@@ -159,6 +163,10 @@ internal fun VaultMainModalHost(
             onToggleMasonryGrid = viewModel::toggleMasonryGrid,
             showTimelineHeaders = state.isTimelineView,
             onToggleTimelineHeaders = state.onToggleTimelineView,
+            timelineGroupingMode = timelineGroupingMode,
+            onSelectTimelineGroupingMode = viewModel::setTimelineGroupingMode,
+            showGridFilenames = showGridFilenames,
+            onToggleGridFilenames = viewModel::toggleGridFilenames,
             onResetAll = viewModel::resetAllFilters,
             onSaveFilterView = viewModel::saveCurrentFilterView,
             onDismiss = state.onDismissUnifiedFilterSheet
@@ -298,11 +306,25 @@ internal fun VaultMainModalHost(
         MoveToAlbumDialog(
             selectedCount = selectedItemIds.size,
             allFolders = (allFolders + albumMetadata.keys).distinct(),
+            isLinkMode = false,
             onMoveToFolder = { targetFolder ->
                 viewModel.batchMoveSelected(targetFolder)
                 state.onDismissMoveToFolder()
             },
             onDismiss = state.onDismissMoveToFolder
+        )
+    }
+
+    if (state.showLinkToFolderDialog) {
+        MoveToAlbumDialog(
+            selectedCount = selectedItemIds.size,
+            allFolders = (allFolders + albumMetadata.keys).distinct(),
+            isLinkMode = true,
+            onMoveToFolder = { targetFolder ->
+                viewModel.linkSelectedToAlbum(targetFolder)
+                state.onDismissLinkToFolder()
+            },
+            onDismiss = state.onDismissLinkToFolder
         )
     }
 
@@ -341,15 +363,40 @@ internal fun VaultMainModalHost(
     }
 
     state.albumToCustomize?.let { editingAlbum ->
+        val mediaAlbumRefs by viewModel.mediaAlbumRefs.collectAsState()
+        val albumPhotoCandidates = allMedia.filter { item ->
+            (item.folderName.equals(editingAlbum, ignoreCase = true) ||
+                item.folderName.startsWith("$editingAlbum/", ignoreCase = true) ||
+                mediaAlbumRefs.any { it.mediaId == item.id && it.albumFolderName.equals(editingAlbum, ignoreCase = true) }) &&
+                (item.mediaType == com.example.data.model.MediaType.PHOTO.name || item.mediaType == com.example.data.model.MediaType.VIDEO.name)
+        }
         AlbumCustomizeDialog(
             folderName = editingAlbum,
             existing = albumMetadata[editingAlbum],
-            onSave = { iconKey, accentHex, isPinned ->
-                viewModel.upsertAlbumMetadata(editingAlbum, iconKey, accentHex, isPinned)
+            albumPhotos = albumPhotoCandidates,
+            thumbnailGenerator = viewModel.thumbnailGenerator,
+            onSave = { iconKey, accentHex, isPinned, description, isHiddenInMainGallery, coverMediaUri ->
+                viewModel.upsertAlbumMetadata(
+                    folderName = editingAlbum,
+                    iconKey = iconKey,
+                    accentHex = accentHex,
+                    isPinned = isPinned,
+                    description = description,
+                    isHiddenInMainGallery = isHiddenInMainGallery,
+                    coverMediaUri = coverMediaUri
+                )
                 state.onDismissAlbumCustomize()
             },
             onManagePinLock = {
                 state.onManageAlbumPin(editingAlbum)
+            },
+            onRename = { newLeaf ->
+                viewModel.renameAlbum(editingAlbum, newLeaf)
+                state.onDismissAlbumCustomize()
+            },
+            onDeleteAlbum = {
+                viewModel.deleteAlbum(editingAlbum)
+                state.onDismissAlbumCustomize()
             },
             onDismiss = state.onDismissAlbumCustomize
         )

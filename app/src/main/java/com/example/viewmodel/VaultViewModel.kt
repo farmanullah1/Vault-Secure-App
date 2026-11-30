@@ -33,11 +33,16 @@ import com.example.data.model.SecretWalletEntry
 import com.example.data.model.SecretWalletPayload
 import com.example.data.model.SecurityAuditEventEntity
 import com.example.data.model.SourceEntity
+import com.example.data.model.TransferHistoryEntity
 import com.example.data.model.VaultAlbumEntity
+import com.example.data.model.VaultDirectoryEntity
+import com.example.data.model.VaultMediaAlbumCrossRef
 import com.example.data.model.VaultMediaItem
 import com.example.data.model.WalletCategory
 import com.example.data.prefs.MiniAppStateStore
+import com.example.data.repository.ActiveTransferState
 import com.example.data.repository.BatchExifInspection
+import com.example.data.repository.DirectoryStats
 import com.example.data.repository.EncryptedMigrationProgress
 import com.example.data.repository.ImportProgress
 import com.example.data.repository.VaultRepository
@@ -86,7 +91,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         database.operationJournalDao(),
         database.sourceDao(),
         securityManager,
-        thumbnailGenerator
+        thumbnailGenerator,
+        database.playbackMemoryDao(),
+        database.mediaBookmarkDao(),
+        miniAppStateStore,
+        database.directoryDao(),
+        database.albumDao(),
+        database.mediaAlbumRefDao(),
+        database.transferHistoryDao()
     )
     val intruderCaptureManager = IntruderCaptureManager(application, securityManager)
     val dbGuard = DbGuard(application, "sim_vault_database.db")
@@ -176,6 +188,11 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val browserBookmarks: StateFlow<List<BrowserBookmarkEntity>> get() = delegates.browserBookmarks
     val playbackMemory: StateFlow<Map<Long, PlaybackMemoryEntity>> get() = delegates.playbackMemory
     val storageBreakdown: StateFlow<StorageBreakdown> get() = delegates.storageBreakdown
+    val vaultDirectories: StateFlow<List<VaultDirectoryEntity>> get() = delegates.vaultDirectories
+    val directoryStats: StateFlow<Map<Long, DirectoryStats>> get() = delegates.directoryStats
+    val mediaAlbumRefs: StateFlow<List<VaultMediaAlbumCrossRef>> get() = delegates.mediaAlbumRefs
+    val transferHistory: StateFlow<List<TransferHistoryEntity>> get() = delegates.transferHistory
+    val activeTransfer: StateFlow<ActiveTransferState?> get() = delegates.activeTransfer
 
     init {
         EphemeralShareBridge.purgeAll(getApplication())
@@ -207,6 +224,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun copySensitive(label: String, secret: String): Unit = sessionDelegate.copySensitive(label, secret)
     fun navigateTo(screen: Screen, addToBackStack: Boolean = true): Unit = sessionDelegate.navigateTo(screen, addToBackStack)
     fun popBackStack(): Boolean = sessionDelegate.popBackStack()
+    fun navigateBackOrDefault(fallback: Screen = Screen.VaultMain): Unit = sessionDelegate.navigateBackOrDefault(fallback)
     fun unlockVault(isDecoy: Boolean = false): Unit = sessionDelegate.unlockVault(isDecoy)
     fun checkAutoWipe(): Unit = sessionDelegate.checkAutoWipe()
     fun dismissSecurityAlert(): Unit = sessionDelegate.dismissSecurityAlert()
@@ -231,9 +249,15 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val activeFilterCount: StateFlow<Int> get() = filterDelegate.activeFilterCount
     val durationBucketCounts: StateFlow<Map<DurationBucket, Int>> get() = filterDelegate.durationBucketCounts
     val filteredMedia: StateFlow<List<VaultMediaItem>> get() = filterDelegate.filteredMedia
+    val gallerySubView: StateFlow<GallerySubView> get() = filterDelegate.gallerySubView
+    val timelineGroupingMode: StateFlow<TimelineGroupingMode> get() = filterDelegate.timelineGroupingMode
+    val showGridFilenames: StateFlow<Boolean> get() = filterDelegate.showGridFilenames
 
     fun selectTab(tab: VaultTab) = filterDelegate.selectTab(tab)
     fun setGridColumns(cols: Int) = filterDelegate.setGridColumns(cols)
+    fun selectGallerySubView(subView: GallerySubView) = filterDelegate.selectGallerySubView(subView)
+    fun setTimelineGroupingMode(mode: TimelineGroupingMode) = filterDelegate.setTimelineGroupingMode(mode)
+    fun toggleGridFilenames() = filterDelegate.toggleGridFilenames()
     fun toggleMasonryGrid() = filterDelegate.toggleMasonryGrid()
     fun setActiveFilterChip(chip: String) = filterDelegate.setActiveFilterChip(chip)
     fun selectSource(sourceId: String?) = filterDelegate.selectSource(sourceId)
@@ -322,6 +346,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun exitSafeMode() = healthAndDbDelegate.exitSafeMode()
     fun runVaultHealthCheck() = healthAndDbDelegate.runVaultHealthCheck(allMedia.value, trashMedia.value, trashRetentionDays.value)
     fun repairVaultHealthIssues() = healthAndDbDelegate.repairVaultHealthIssues(allMedia.value, trashMedia.value, trashRetentionDays.value)
+    fun purgeUnreferencedBlobs() = healthAndDbDelegate.purgeUnreferencedBlobs(allMedia.value, trashMedia.value, trashRetentionDays.value)
     fun safeResetApp() { healthAndDbDelegate.safeResetApp { lockVault() } }
     fun exportMetadataBackup(destUri: Uri) {
         val playRecords = playbackMemory.value.values.map { PlaybackPositionRecord(it.mediaId, it.positionMs, it.durationMs) }
@@ -340,8 +365,13 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun selectAll() { _selectedItemIds.value = filteredMedia.value.map { it.id }.toSet() }
     fun deleteSelectedItems() = mediaOpsDelegate.deleteSelectedItems(allMedia.value)
     fun restoreSelectedFromTrash() = mediaOpsDelegate.restoreSelectedFromTrash(trashMedia.value)
+    fun restoreAllFromTrash() = mediaOpsDelegate.restoreAllFromTrash(trashMedia.value)
     fun permanentlyDeleteSelected(secureShred: Boolean = false) = mediaOpsDelegate.permanentlyDeleteSelected(trashMedia.value, secureShred)
     fun batchMoveSelected(folderName: String) = mediaOpsDelegate.batchMoveSelected(folderName)
+    fun linkSelectedToAlbum(folderName: String) = mediaOpsDelegate.linkSelectedToAlbum(folderName)
+    fun moveItemToAlbum(mediaId: Long, folderName: String) = mediaOpsDelegate.moveItemToAlbum(mediaId, folderName)
+    fun linkItemToAlbum(mediaId: Long, folderName: String) = mediaOpsDelegate.linkItemToAlbum(mediaId, folderName)
+    fun unlinkItemFromAlbum(mediaId: Long, folderName: String) = mediaOpsDelegate.unlinkItemFromAlbum(mediaId, folderName)
     fun batchFavoriteSelected(isFav: Boolean) = mediaOpsDelegate.batchFavoriteSelected(isFav)
     fun batchExportSelected(destinationTreeUri: Uri) {
         mediaOpsDelegate.batchExportSelected(allMedia.value, destinationTreeUri)
@@ -349,12 +379,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
             logSecurityEvent(AuditCategory.HYGIENE, title = "Exported selected items", detail = "Decrypted copy written to external folder")
         }
     }
+    fun saveEditedPhoto(originalItem: VaultMediaItem, bitmap: Bitmap, replaceOriginal: Boolean, onSaved: (Long) -> Unit) =
+        mediaOpsDelegate.saveEditedPhoto(originalItem, bitmap, replaceOriginal, onSaved)
     fun saveRedactedPhoto(originalItem: VaultMediaItem, bitmap: Bitmap, onSaved: (Long) -> Unit) = mediaOpsDelegate.saveRedactedPhoto(originalItem, bitmap, onSaved)
     fun saveVoiceNote(file: File, title: String) = mediaOpsDelegate.saveVoiceNote(file, title)
     fun sanitizePhoto(item: VaultMediaItem, onDone: (Boolean) -> Unit) = mediaOpsDelegate.sanitizePhoto(item) { ok ->
-        if (ok && !isDecoyActive.value) {
-            logSecurityEvent(AuditCategory.HYGIENE, title = "Stripped EXIF location tags", detail = item.fileName)
-        }
+        if (ok && !isDecoyActive.value) logSecurityEvent(AuditCategory.HYGIENE, title = "Stripped EXIF location tags", detail = item.fileName)
         onDone(ok)
     }
     fun batchRenameSelected(pairs: List<Pair<VaultMediaItem, String>>) = mediaOpsDelegate.batchRenameSelected(pairs)
@@ -373,6 +403,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun restoreMedia(item: VaultMediaItem, destinationUri: Uri, deleteFromVault: Boolean) = mediaOpsDelegate.restoreMedia(item, destinationUri, deleteFromVault)
     fun toggleFavorite(item: VaultMediaItem) = mediaOpsDelegate.toggleFavorite(item)
     fun updatePlaybackPosition(id: Long, positionMs: Long) = mediaOpsDelegate.updatePlaybackPosition(id, positionMs)
+    fun markMediaViewed(id: Long) = mediaOpsDelegate.markMediaViewed(id)
+    fun markMediaPlayed(id: Long) = mediaOpsDelegate.markMediaPlayed(id)
     fun updateItemTags(itemId: Long, tags: List<String>) = mediaOpsDelegate.updateItemTags(itemId, tags)
     fun updateTagsForSelected(tags: List<String>) = mediaOpsDelegate.updateTagsForSelected(tags)
     fun setActiveAudio(item: VaultMediaItem?) {
@@ -484,8 +516,27 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
     fun toggleWalletFavorite(entry: SecretWalletEntry) = notesAndMiniAppsDelegate.toggleWalletFavorite(entry)
     fun deleteWalletEntry(entry: SecretWalletEntry) = notesAndMiniAppsDelegate.deleteWalletEntry(entry)
-    fun upsertAlbumMetadata(folderName: String, iconKey: String, accentHex: Long, isPinned: Boolean) =
-        notesAndMiniAppsDelegate.upsertAlbumMetadata(folderName, iconKey, accentHex, isPinned)
+    fun upsertAlbumMetadata(
+        folderName: String,
+        iconKey: String,
+        accentHex: Long,
+        isPinned: Boolean,
+        description: String = "",
+        isHiddenInMainGallery: Boolean = false,
+        coverMediaUri: String? = null
+    ) = notesAndMiniAppsDelegate.upsertAlbumMetadata(folderName, iconKey, accentHex, isPinned, description, isHiddenInMainGallery, coverMediaUri)
+    fun renameAlbum(oldFolderPath: String, newLeafName: String) {
+        if (isDecoyActive.value) return
+        notesAndMiniAppsDelegate.renameAlbum(oldFolderPath, newLeafName) { renamed ->
+            if (selectedFolder.value?.equals(oldFolderPath, ignoreCase = true) == true) selectFolder(renamed)
+        }
+    }
+    fun deleteAlbum(folderPath: String) {
+        if (isDecoyActive.value) return
+        notesAndMiniAppsDelegate.deleteAlbum(folderPath) {
+            if (selectedFolder.value?.equals(folderPath, ignoreCase = true) == true) selectFolder(null)
+        }
+    }
     fun toggleAlbumPin(folderName: String) = notesAndMiniAppsDelegate.toggleAlbumPin(folderName)
     fun saveCameraPhoto(bitmap: Bitmap, isScanEnhancement: Boolean, onSaved: (Long) -> Unit = {}) =
         notesAndMiniAppsDelegate.saveCameraPhoto(bitmap, isScanEnhancement, onSaved)
