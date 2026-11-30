@@ -9,6 +9,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
+import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import com.example.ui.components.TransientMessenger
 
@@ -57,7 +58,12 @@ class HeadphoneGuard(
     fun start() {
         am?.registerAudioDeviceCallback(cb, Handler(Looper.getMainLooper()))
         runCatching {
-            ctx.registerReceiver(noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+            ContextCompat.registerReceiver(
+                ctx,
+                noisy,
+                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
         }
     }
 
@@ -107,7 +113,12 @@ class PhoneLockGuard(
 
     fun start() {
         runCatching {
-            ctx.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+            ContextCompat.registerReceiver(
+                ctx,
+                receiver,
+                IntentFilter(Intent.ACTION_SCREEN_OFF),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
         }
     }
 

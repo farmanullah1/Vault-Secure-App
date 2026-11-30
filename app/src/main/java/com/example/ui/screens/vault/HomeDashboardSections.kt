@@ -219,9 +219,12 @@ fun ContinueWatchingCarousel(
                 val mem = playbackMemory[mediaItem.id]
                 val isPdf = mediaItem.fileName.endsWith(".pdf", ignoreCase = true) || mediaItem.mimeType == "application/pdf"
                 val pos = mem?.positionMs ?: 0L
-                val dur = if ((mem?.durationMs ?: 0L) > 0) mem!!.durationMs else mediaItem.durationMs
-                val progressFrac = if (isPdf && (mem?.pdfPageCount ?: 0) > 0) {
-                    ((mem!!.lastPdfPage + 1).toFloat() / mem.pdfPageCount.toFloat()).coerceIn(0f, 1f)
+                val memDuration = mem?.durationMs ?: 0L
+                val dur = if (memDuration > 0L) memDuration else mediaItem.durationMs
+                val pageCount = mem?.pdfPageCount ?: 0
+                val lastPage = mem?.lastPdfPage ?: 0
+                val progressFrac = if (isPdf && pageCount > 0) {
+                    ((lastPage + 1).toFloat() / pageCount.toFloat()).coerceIn(0f, 1f)
                 } else if (dur > 0) {
                     (pos.toFloat() / dur).coerceIn(0f, 1f)
                 } else 0f
@@ -295,8 +298,8 @@ fun ContinueWatchingCarousel(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = if (isPdf && (mem?.pdfPageCount ?: 0) > 0) {
-                                        "Page ${mem!!.lastPdfPage + 1}/${mem.pdfPageCount}"
+                                    text = if (isPdf && pageCount > 0) {
+                                        "Page ${lastPage + 1}/$pageCount"
                                     } else {
                                         "Resume ${formatDuration(pos)}"
                                     },

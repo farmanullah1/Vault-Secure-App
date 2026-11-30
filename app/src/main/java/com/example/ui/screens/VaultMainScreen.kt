@@ -157,7 +157,7 @@ fun VaultMainScreen(
                 viewModel.setSearchQuery("")
             }
             selectedTab == VaultTab.ALBUMS && currentAlbumPath != null -> {
-                currentAlbumPath = currentAlbumPath!!.substringBeforeLast('/', "").ifBlank { null }
+                currentAlbumPath = currentAlbumPath?.substringBeforeLast('/', "")?.ifBlank { null }
             }
             selectedTab != VaultTab.ALL -> viewModel.selectTab(VaultTab.ALL)
             else -> viewModel.lockVault()

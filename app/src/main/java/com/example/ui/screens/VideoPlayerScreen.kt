@@ -7,8 +7,11 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -267,7 +270,12 @@ fun VideoPlayerScreen(
             onErrorBack = onBack,
             resumeChipContent = {
                 state.resumeChip?.let { chip ->
-                    Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 140.dp)) {
+                    Box(
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .windowInsetsPadding(WindowInsets.safeDrawing)
+                            .padding(top = if (state.controlsVisible && !state.isLocked) 76.dp else 20.dp)
+                    ) {
                         ResumeChip(
                             positionMs = chip.positionMs,
                             mode = chip.mode,

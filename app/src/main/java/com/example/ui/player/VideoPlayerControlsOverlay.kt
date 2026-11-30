@@ -1,57 +1,33 @@
 package com.example.ui.player
 
-import android.content.pm.ActivityInfo
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PictureInPictureAlt
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.ScreenRotation
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,20 +36,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.ResumeMode
 import com.example.ui.theme.Dimens
-import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
-import com.example.ui.theme.pressable
 import com.example.ui.util.Haptics
 import com.example.ui.util.formatDuration
+import kotlin.math.abs
 
 @Composable
 fun VideoPlayerControlsOverlay(
@@ -124,312 +98,255 @@ fun VideoPlayerControlsOverlay(
     onOpenTrim: () -> Unit,
     onPokeControls: () -> Unit
 ) {
+    var showSpeedRail by remember { mutableStateOf(false) }
+
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tween(180)),
         exit = fadeOut(tween(180))
     ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.35f))
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = Dimens.EdgeMargin, vertical = 10.dp)
-        ) {
-            Row(
-                Modifier
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Directional gradient scrims preserve video clarity in the center frame
+            Box(
+                modifier = Modifier
                     .fillMaxWidth()
+                    .height(140.dp)
                     .align(Alignment.TopCenter)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.Black.copy(alpha = 0.68f))
-                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(24.dp))
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(
-                    onClick = { Haptics.tick(); onBack() },
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("player_back_button")
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = title,
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).basicMarquee()
-                )
-                Spacer(Modifier.width(8.dp))
-                GlassPanel(radius = 12.dp, modifier = Modifier.pressable(onClick = onCycleDecoder)) {
-                    Text(
-                        text = decoderMode.label,
-                        color = if (decoderMode == DecoderMode.HW) VColor.AccentB else Color.White,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Black.copy(alpha = 0.72f),
+                                Color.Black.copy(alpha = 0.24f),
+                                Color.Transparent
+                            )
+                        )
                     )
-                }
-                Spacer(Modifier.width(8.dp))
-                GlassPanel(radius = 12.dp, modifier = Modifier.pressable(onClick = onCycleAspect)) {
-                    Text(
-                        text = aspectMode.label,
-                        color = Color.White,
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
-                if (onRequestPip != null) {
-                    Spacer(Modifier.width(4.dp))
-                    IconButton(
-                        onClick = { Haptics.tick(); onRequestPip() },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("video_pip_button")
-                    ) {
-                        Icon(Icons.Default.PictureInPictureAlt, contentDescription = "Picture in Picture", tint = Color.White)
-                    }
-                }
-                Spacer(Modifier.width(2.dp))
-                var showMoreMenu by remember { mutableStateOf(false) }
-                Box {
-                    IconButton(
-                        onClick = { showMoreMenu = true },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "More Options", tint = Color.White)
-                    }
-                    DropdownMenu(
-                        expanded = showMoreMenu,
-                        onDismissRequest = { showMoreMenu = false },
-                        modifier = Modifier.background(VColor.Surface1)
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Volume Boost: ${if (isBoosted) "ON (+12dB)" else "OFF"}", color = VColor.TextPrimary) },
-                            onClick = { showMoreMenu = false; onToggleBoost() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("5-Band Equalizer", color = VColor.TextPrimary) },
-                            onClick = { showMoreMenu = false; onOpenEqualizer() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Timestamp Bookmarks (${bookmarkPositions.size})", color = VColor.TextPrimary) },
-                            onClick = { showMoreMenu = false; onOpenBookmarks() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Resume Mode: ${resumeMode.name}", color = VColor.TextPrimary) },
-                            onClick = { showMoreMenu = false; onCycleResumeMode() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Speed: ${playbackSpeed}x", color = VColor.TextPrimary) },
-                            onClick = {
-                                showMoreMenu = false
-                                val nextSpeed = when (playbackSpeed) {
-                                    1f -> 1.25f; 1.25f -> 1.5f; 1.5f -> 2f; 2f -> 0.75f; else -> 1f
-                                }
-                                onSetSpeed(nextSpeed)
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Audio & Subtitles", color = VColor.TextPrimary) },
-                            onClick = { showMoreMenu = false; onOpenTracks() }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Capture Frame", color = VColor.TextPrimary) },
-                            onClick = { showMoreMenu = false; onCaptureFrame() }
-                        )
-                    }
-                }
-            }
-
-            val mono = LocalMonoFontFamily.current
-            Column(
-                Modifier
+            )
+            Box(
+                modifier = Modifier
                     .fillMaxWidth()
-                    .align(Alignment.BottomCenter),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                    .height(220.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.34f),
+                                Color.Black.copy(alpha = 0.84f)
+                            )
+                        )
+                    )
+            )
+
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp)
             ) {
-                if (loopMode == LoopMode.AB) {
-                    AbLoopControlPill(
-                        aMs = loopA,
-                        bMs = loopB,
-                        onSetA = { onSetLoopA(); onPokeControls() },
-                        onSetB = { onSetLoopB(); onPokeControls() },
-                        onClear = { onClearAbLoop(); onPokeControls() },
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                val isCompactHeight = maxHeight < 460.dp
+                val mono = LocalMonoFontFamily.current
+
+                VideoPlayerTopBar(
+                    title = title,
+                    decoderMode = decoderMode,
+                    aspectMode = aspectMode,
+                    isBoosted = isBoosted,
+                    resumeMode = resumeMode,
+                    playbackSpeed = playbackSpeed,
+                    bookmarkCount = bookmarkPositions.size,
+                    onBack = onBack,
+                    onCycleDecoder = onCycleDecoder,
+                    onCycleAspect = onCycleAspect,
+                    onRequestPip = onRequestPip,
+                    onToggleBoost = onToggleBoost,
+                    onCycleResumeMode = onCycleResumeMode,
+                    onOpenTracks = onOpenTracks,
+                    onOpenEqualizer = onOpenEqualizer,
+                    onOpenBookmarks = onOpenBookmarks,
+                    onCaptureFrame = onCaptureFrame,
+                    onPokeControls = onPokeControls,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = 820.dp)
+                )
+
+                if (!(isCompactHeight && showSpeedRail)) {
+                    VideoCenterTransportCluster(
+                        isPlaying = isPlaying,
+                        canPrevious = canPrevious,
+                        canNext = canNext,
+                        compact = isCompactHeight,
+                        onPrevious = onPrevious,
+                        onRewind10s = onRewind10s,
+                        onTogglePlayPause = onTogglePlayPause,
+                        onForward10s = onForward10s,
+                        onNext = onNext,
+                        onPokeControls = onPokeControls,
+                        modifier = Modifier.align(Alignment.Center)
                     )
                 }
 
                 Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color.Black.copy(alpha = 0.70f))
-                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(24.dp))
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .widthIn(max = 820.dp)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 6.dp else 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    PlayerSeekBar(
-                        positionMs = currentPosition,
-                        durationMs = totalDuration,
-                        bufferedMs = bufferedPosition,
-                        a = loopA,
-                        b = loopB,
-                        bookmarks = bookmarkPositions,
-                        onSeekStart = onSeekStart,
-                        onSeek = onSeek,
-                        onSeekEnd = onSeekEnd
-                    )
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = formatDuration(currentPosition),
-                            color = Color.White.copy(alpha = 0.85f),
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = mono, fontFeatureSettings = "tnum")
-                        )
-                        Text(
-                            text = formatDuration(totalDuration),
-                            color = Color.White.copy(alpha = 0.85f),
-                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = mono, fontFeatureSettings = "tnum")
+                    if (loopMode == LoopMode.AB) {
+                        AbLoopControlPill(
+                            aMs = loopA,
+                            bMs = loopB,
+                            onSetA = { onSetLoopA(); onPokeControls() },
+                            onSetB = { onSetLoopB(); onPokeControls() },
+                            onClear = { onClearAbLoop(); onPokeControls() }
                         )
                     }
 
-                    Spacer(Modifier.height(8.dp))
-
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color.Black.copy(alpha = 0.62f))
+                            .border(1.dp, Color.White.copy(alpha = 0.13f), RoundedCornerShape(20.dp))
+                            .padding(
+                                horizontal = if (isCompactHeight) 10.dp else 12.dp,
+                                vertical = if (isCompactHeight) 4.dp else 6.dp
+                            )
                     ) {
-                        IconButton(onClick = onPrevious, enabled = canPrevious, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
-                            Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", tint = if (canPrevious) Color.White else Color.White.copy(alpha = 0.3f))
-                        }
-                        IconButton(onClick = onRewind10s, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
-                            Icon(Icons.Default.FastRewind, contentDescription = "Rewind 10s", tint = Color.White)
-                        }
-                        Box(
-                            Modifier
-                                .size(72.dp)
-                                .clip(CircleShape)
-                                .background(VColor.Accent)
-                                .clickable { onTogglePlayPause(); onPokeControls() },
-                            contentAlignment = Alignment.Center
+                        AnimatedVisibility(
+                            visible = showSpeedRail,
+                            enter = expandVertically(tween(150)) + fadeIn(tween(150)),
+                            exit = shrinkVertically(tween(150)) + fadeOut(tween(150))
                         ) {
-                            Icon(
-                                imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                contentDescription = if (isPlaying) "Pause" else "Play",
-                                tint = Color.White,
-                                modifier = Modifier.size(36.dp)
+                            VideoSpeedAndFrameRail(
+                                playbackSpeed = playbackSpeed,
+                                onStepFrame = onStepFrame,
+                                onSetSpeed = onSetSpeed,
+                                onPokeControls = onPokeControls,
+                                modifier = Modifier.padding(bottom = 2.dp)
                             )
                         }
-                        IconButton(onClick = onForward10s, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
-                            Icon(Icons.Default.FastForward, contentDescription = "Forward 10s", tint = Color.White)
-                        }
-                        IconButton(onClick = onNext, enabled = canNext, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
-                            Icon(Icons.Default.SkipNext, contentDescription = "Next", tint = if (canNext) Color.White else Color.White.copy(alpha = 0.3f))
-                        }
-                    }
 
-                    Spacer(Modifier.height(4.dp))
+                        PlayerSeekBar(
+                            positionMs = currentPosition,
+                            durationMs = totalDuration,
+                            bufferedMs = bufferedPosition,
+                            a = loopA,
+                            b = loopB,
+                            bookmarks = bookmarkPositions,
+                            onSeekStart = onSeekStart,
+                            onSeek = onSeek,
+                            onSeekEnd = onSeekEnd
+                        )
 
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(
-                            onClick = { onStepFrame(-33L) },
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(horizontal = 2.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("◀ 1F", color = Color.White.copy(alpha = 0.88f), fontFamily = mono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.width(2.dp))
-                        listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
-                            val isSelected = kotlin.math.abs(playbackSpeed - speed) < 0.05f
-                            Box(
-                                modifier = Modifier
-                                    .sizeIn(minHeight = 36.dp)
-                                    .padding(horizontal = 2.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSelected) VColor.AccentSolid else Color.White.copy(alpha = 0.14f))
-                                    .clickable {
-                                        Haptics.tick()
-                                        onSetSpeed(speed)
-                                        onPokeControls()
-                                    }
-                                    .padding(horizontal = 7.dp, vertical = 6.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "${speed}x",
-                                    fontSize = 11.sp,
+                            Text(
+                                text = formatDuration(currentPosition),
+                                color = Color.White.copy(alpha = 0.90f),
+                                style = MaterialTheme.typography.bodySmall.copy(
                                     fontFamily = mono,
-                                    color = if (isSelected) Color.White else Color.White.copy(alpha = 0.82f),
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                )
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                maxLines = 1
+                            )
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (loopMode != LoopMode.OFF) {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = VColor.AccentB.copy(alpha = 0.22f),
+                                        border = BorderStroke(1.dp, VColor.AccentB.copy(alpha = 0.45f))
+                                    ) {
+                                        Text(
+                                            text = loopMode.label,
+                                            color = VColor.AccentB,
+                                            fontFamily = mono,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                        )
+                                    }
+                                }
+
+                                val isNonDefaultSpeed = abs(playbackSpeed - 1.0f) >= 0.04f
+                                Box(
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable {
+                                            Haptics.tick()
+                                            showSpeedRail = !showSpeedRail
+                                            onPokeControls()
+                                        }
+                                        .padding(horizontal = 4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = when {
+                                            showSpeedRail -> VColor.AccentSolid
+                                            isNonDefaultSpeed -> VColor.AccentSolid.copy(alpha = 0.28f)
+                                            else -> Color.White.copy(alpha = 0.14f)
+                                        },
+                                        border = BorderStroke(
+                                            1.dp,
+                                            if (showSpeedRail || isNonDefaultSpeed) VColor.AccentB.copy(alpha = 0.55f)
+                                            else Color.White.copy(alpha = 0.14f)
+                                        )
+                                    ) {
+                                        Text(
+                                            text = "${formatPlaybackSpeed(playbackSpeed)}× · 1F",
+                                            fontFamily = mono,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                        )
+                                    }
+                                }
                             }
-                        }
-                        Spacer(Modifier.width(2.dp))
-                        TextButton(
-                            onClick = { onStepFrame(33L) },
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).padding(horizontal = 2.dp)
-                        ) {
-                            Text("1F ▶", color = Color.White.copy(alpha = 0.88f), fontFamily = mono, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
 
-                    Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = formatDuration(totalDuration),
+                                color = Color.White.copy(alpha = 0.74f),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontFamily = mono,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                maxLines = 1
+                            )
+                        }
 
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceAround,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = onCycleLoopMode, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
-                            Icon(
-                                imageVector = if (loopMode == LoopMode.ONE) Icons.Default.RepeatOne else Icons.Default.Repeat,
-                                contentDescription = "Loop Mode",
-                                tint = if (loopMode != LoopMode.OFF) VColor.AccentB else Color.White.copy(alpha = 0.6f)
-                            )
-                        }
-                        IconButton(
-                            onClick = { onOpenBookmarks(); onPokeControls() },
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("video_bookmarks_button")
-                        ) {
-                            Icon(
-                                imageVector = if (bookmarkPositions.isNotEmpty()) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                                contentDescription = "Bookmarks",
-                                tint = if (bookmarkPositions.isNotEmpty()) VColor.Warning else Color.White.copy(alpha = 0.72f)
-                            )
-                        }
-                        IconButton(
-                            onClick = { onOpenEqualizer(); onPokeControls() },
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("video_equalizer_button")
-                        ) {
-                            Icon(Icons.Default.GraphicEq, contentDescription = "Equalizer", tint = Color.White.copy(alpha = 0.72f))
-                        }
-                        IconButton(onClick = onToggleOrientation, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
-                            Icon(Icons.Default.ScreenRotation, contentDescription = "Rotate Screen", tint = Color.White.copy(alpha = 0.6f))
-                        }
-                        IconButton(onClick = onLockScreen, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
-                            Icon(Icons.Default.Lock, contentDescription = "Lock Screen", tint = Color.White.copy(alpha = 0.6f))
-                        }
-                        IconButton(
-                            onClick = onOpenTrim,
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("action_trim_video_button")
-                        ) {
-                            Icon(Icons.Default.ContentCut, contentDescription = "Trim Clip", tint = VColor.AccentB)
-                        }
-                        IconButton(
-                            onClick = { onOpenTracks(); onPokeControls() },
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("video_tracks_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Subtitles,
-                                contentDescription = "Audio and Subtitle Tracks",
-                                tint = if (hasExternalSubtitles) VColor.AccentB else Color.White.copy(alpha = 0.72f)
-                            )
-                        }
+                        VideoBottomActionStrip(
+                            loopMode = loopMode,
+                            hasBookmarks = bookmarkPositions.isNotEmpty(),
+                            hasEqualizerActive = isBoosted,
+                            hasExternalSubtitles = hasExternalSubtitles,
+                            onCycleLoopMode = onCycleLoopMode,
+                            onOpenBookmarks = onOpenBookmarks,
+                            onOpenEqualizer = onOpenEqualizer,
+                            onToggleOrientation = onToggleOrientation,
+                            onLockScreen = onLockScreen,
+                            onOpenTrim = onOpenTrim,
+                            onOpenTracks = onOpenTracks,
+                            onPokeControls = onPokeControls
+                        )
                     }
                 }
             }

@@ -201,11 +201,11 @@ fun VideoExternalSubtitleBanner(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        color = Color.Black.copy(alpha = 0.76f),
+        color = Color.Black.copy(alpha = 0.78f),
         shape = RoundedCornerShape(10.dp),
         modifier = modifier
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(start = 24.dp, end = 24.dp, bottom = if (controlsVisible && !isLocked) 236.dp else 40.dp)
+            .padding(start = 24.dp, end = 24.dp, bottom = if (controlsVisible && !isLocked) 172.dp else 28.dp)
     ) {
         Text(
             text = text,
@@ -395,7 +395,12 @@ fun BoxScope.VideoPlayerStageOverlays(
             }
         }
 
-        Box(Modifier.align(Alignment.Center)) {
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(top = if (controlsVisible && !isLocked) 74.dp else 20.dp)
+        ) {
             PlayerHudView(hud)
         }
     }

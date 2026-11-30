@@ -58,10 +58,10 @@ import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
 
-enum class AspectMode(val label: String) {
-    FIT("Fit"),
-    FILL("Fill / Zoom"),
-    STRETCH("Stretch")
+enum class AspectMode(val label: String, val shortLabel: String) {
+    FIT("Fit", "Fit"),
+    FILL("Fill / Zoom", "Fill"),
+    STRETCH("Stretch", "Stretch")
 }
 
 enum class DecoderMode(val label: String) {

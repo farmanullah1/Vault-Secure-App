@@ -24,7 +24,7 @@ object SubtitleParser {
             val idx = lines.indexOfFirst { time.containsMatchIn(it) }
             if (idx < 0) continue
 
-            val m = time.find(lines[idx])!!.groupValues
+            val m = time.find(lines[idx])?.groupValues ?: continue
             fun ms(h: String, mi: String, s: String, f: String): Long {
                 return h.toLong() * 3_600_000L +
                         mi.toLong() * 60_000L +

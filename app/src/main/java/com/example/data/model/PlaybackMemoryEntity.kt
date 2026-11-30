@@ -1,13 +1,17 @@
 package com.example.data.model
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
  * Playback memory for videos (and long audio) per Code Pack F1 and Spec Section 6.2.
  * Records playback position, completion status, and audio/subtitle preferences.
  */
-@Entity(tableName = "playback_memory")
+@Entity(
+    tableName = "playback_memory",
+    indices = [Index(value = ["updatedAt"])]
+)
 data class PlaybackMemoryEntity(
     @PrimaryKey
     val mediaId: Long,
