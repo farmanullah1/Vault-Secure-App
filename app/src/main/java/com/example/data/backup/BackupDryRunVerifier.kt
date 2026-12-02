@@ -32,6 +32,9 @@ data class BackupDryRunReport(
     val favoriteCount: Int,
     val verifiedPlaintextBytes: Long,
     val manifestCreatedAt: Long,
+    val directoryCount: Int = 0,
+    val farGallerySyncCount: Int = 0,
+    val pdfAnnotationCount: Int = 0,
     val warnings: List<String> = emptyList()
 )
 
@@ -170,6 +173,9 @@ object BackupDryRunVerifier {
                 favoriteCount = parsed.favorites.size,
                 verifiedPlaintextBytes = plainBytesTotal,
                 manifestCreatedAt = parsed.createdAt,
+                directoryCount = parsed.vaultDirectories.size,
+                farGallerySyncCount = parsed.farGallerySyncItems.size,
+                pdfAnnotationCount = parsed.pdfStates.sumOf { it.pageNotes.size + it.bookmarks.size },
                 warnings = warnings
             )
         } finally {
@@ -204,7 +210,10 @@ object BackupDryRunVerifier {
             favoriteCount = parsed.favorites.size,
             verifiedPlaintextBytes = plainBytes.size.toLong(),
             manifestCreatedAt = parsed.createdAt,
-            warnings = listOf("Metadata-only archive (VBK2): verifies settings, wallet, bookmarks & notes.")
+            directoryCount = parsed.vaultDirectories.size,
+            farGallerySyncCount = parsed.farGallerySyncItems.size,
+            pdfAnnotationCount = parsed.pdfStates.sumOf { it.pageNotes.size + it.bookmarks.size },
+            warnings = listOf("Metadata-only archive (VBK2): verifies settings, wallet, directories, Far Gallery, PDF notes & bookmarks.")
         )
     }
 
@@ -229,6 +238,9 @@ object BackupDryRunVerifier {
             favoriteCount = parsed.favorites.size,
             verifiedPlaintextBytes = plainBytes.size.toLong(),
             manifestCreatedAt = parsed.createdAt,
+            directoryCount = parsed.vaultDirectories.size,
+            farGallerySyncCount = parsed.farGallerySyncItems.size,
+            pdfAnnotationCount = parsed.pdfStates.sumOf { it.pageNotes.size + it.bookmarks.size },
             warnings = listOf("Legacy GZIP v1 backup has no passphrase encryption; consider re-exporting as .vaultpack.")
         )
     }

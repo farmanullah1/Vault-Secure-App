@@ -53,25 +53,25 @@ fun DocNoteListItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val isNote = item.mediaType == MediaType.NOTE.name
-    val isMarkdown = item.fileName.endsWith(".md", ignoreCase = true)
-    val isPdf = item.fileName.endsWith(".pdf", ignoreCase = true)
-    val isText = item.fileName.endsWith(".txt", ignoreCase = true)
+    val kind = remember(item.id, item.fileName, item.mimeType, item.mediaType) {
+        com.example.data.files.FileFormatHelper.classify(item)
+    }
+    val isNote = kind == com.example.data.files.FileKind.NOTE
 
-    val badgeColor = when {
-        isNote -> Color(0xFFD97706)
-        isMarkdown -> Color(0xFF0284C7)
-        isPdf -> Color(0xFFDC2626)
+    val badgeColor = when (kind) {
+        com.example.data.files.FileKind.NOTE -> VColor.Warning
+        com.example.data.files.FileKind.MARKDOWN,
+        com.example.data.files.FileKind.JSON,
+        com.example.data.files.FileKind.XML -> VColor.AccentB
+        com.example.data.files.FileKind.PDF -> VColor.Danger
+        com.example.data.files.FileKind.ZIP,
+        com.example.data.files.FileKind.ARCHIVE_OTHER -> VColor.Warning
+        com.example.data.files.FileKind.APK,
+        com.example.data.files.FileKind.CSV -> VColor.Success
         else -> VColor.AccentSolid
     }
 
-    val typeLabel = when {
-        isNote -> "NOTE"
-        isMarkdown -> "MD"
-        isPdf -> "PDF"
-        isText -> "TXT"
-        else -> "DOC"
-    }
+    val typeLabel = kind.shortLabel
 
     Card(
         modifier = Modifier

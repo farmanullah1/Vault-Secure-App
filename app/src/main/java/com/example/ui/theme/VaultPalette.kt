@@ -243,3 +243,4 @@ val LocalCoverThemePolicy = compositionLocalOf { CoverThemePolicy.MATCH_SYSTEM }
 val LocalTypographyStyle = compositionLocalOf { TypographyStyle.MODERN_GEOMETRIC }
 val LocalAmbientTintEnabled = compositionLocalOf { true }
 val LocalOledExtraDim = compositionLocalOf { 0f }
+val LocalReduceBlur = compositionLocalOf { false }

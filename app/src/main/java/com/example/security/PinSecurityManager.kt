@@ -234,6 +234,25 @@ class PinSecurityManager(context: Context) {
         get() = prefs.getBoolean("key_backup_reminder_notifications", false)
         set(value) = prefs.edit().putBoolean("key_backup_reminder_notifications", value).apply()
 
+    var isReduceMotionEnabled: Boolean
+        get() = prefs.getBoolean("key_reduce_motion", false)
+        set(value) = prefs.edit().putBoolean("key_reduce_motion", value).apply()
+
+    var isReduceBlurEnabled: Boolean
+        get() = prefs.getBoolean("key_reduce_blur", false)
+        set(value) = prefs.edit().putBoolean("key_reduce_blur", value).apply()
+
+    var dashboardHiddenSections: Set<String>
+        get() = prefs.getStringSet("key_dashboard_hidden_sections", emptySet())?.toSet() ?: emptySet()
+        set(value) = prefs.edit().putStringSet("key_dashboard_hidden_sections", value).apply()
+
+    var appLanguageCode: String
+        get() = com.example.core.LocaleHelper.normalizeLanguageCode(prefs.getString("key_app_language", "en"))
+        set(value) = prefs.edit().putString(
+            "key_app_language",
+            com.example.core.LocaleHelper.normalizeLanguageCode(value)
+        ).apply()
+
     fun recordIntruderAttempt(pinLength: Int, failedCount: Int) {
         val entry = "${System.currentTimeMillis()}:$pinLength:$failedCount"
         val existing = prefs.getStringSet(KEY_INTRUDER_LOGS, emptySet()) ?: emptySet()

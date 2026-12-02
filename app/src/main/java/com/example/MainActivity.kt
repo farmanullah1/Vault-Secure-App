@@ -35,6 +35,11 @@ import com.example.viewmodel.VaultViewModel
 
 class MainActivity : FragmentActivity() {
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        val lang = PinSecurityManager(newBase).appLanguageCode
+        super.attachBaseContext(com.example.core.LocaleHelper.wrapContext(newBase, lang))
+    }
+
     private val viewModel: VaultViewModel by viewModels()
     private var sensorManager: SensorManager? = null
     private var accelerometer: Sensor? = null
@@ -194,6 +199,18 @@ class MainActivity : FragmentActivity() {
             val scheduleEndMinutes by viewModel.scheduleEndMinutes.collectAsState()
             val ambientTintEnabled by viewModel.ambientTintEnabled.collectAsState()
             val oledExtraDimPercent by viewModel.oledExtraDimPercent.collectAsState()
+            val reduceMotionEnabled by viewModel.reduceMotionEnabled.collectAsState()
+            val reduceBlurEnabled by viewModel.reduceBlurEnabled.collectAsState()
+            val appLanguage by viewModel.appLanguage.collectAsState()
+            val localizedContext = androidx.compose.runtime.remember(appLanguage, this) {
+                com.example.core.LocaleHelper.wrapContext(this, appLanguage)
+            }
+            val layoutDirection = if (com.example.core.LocaleHelper.isRtl(appLanguage)) {
+                androidx.compose.ui.unit.LayoutDirection.Rtl
+            } else {
+                androidx.compose.ui.unit.LayoutDirection.Ltr
+            }
+            val effectiveReduceMotion = com.example.ui.util.rememberReduceMotion(reduceMotionEnabled)
             val perCoverPolicies by viewModel.perCoverPolicies.collectAsState()
             val currentScreen by viewModel.currentScreen.collectAsState()
             val isCoverScreen = currentScreen is Screen.SimCover ||
@@ -213,6 +230,9 @@ class MainActivity : FragmentActivity() {
             }
 
             androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalContext provides localizedContext,
+                androidx.compose.ui.platform.LocalConfiguration provides localizedContext.resources.configuration,
+                androidx.compose.ui.platform.LocalLayoutDirection provides layoutDirection,
                 com.example.ui.theme.LocalVaultPalette provides activePalette,
                 com.example.ui.theme.LocalThemeMode provides themeMode,
                 com.example.ui.theme.LocalCoverThemePolicy provides effectiveCoverPolicy,
@@ -222,6 +242,8 @@ class MainActivity : FragmentActivity() {
                 com.example.ui.theme.LocalTextScalePreset provides textScalePreset,
                 com.example.ui.theme.LocalAmbientTintEnabled provides ambientTintEnabled,
                 com.example.ui.theme.LocalOledExtraDim provides oledExtraDimPercent,
+                com.example.ui.theme.LocalReduceBlur provides reduceBlurEnabled,
+                com.example.ui.util.LocalReduceMotion provides effectiveReduceMotion,
                 com.example.ui.components.LocalTransientMessenger provides viewModel.messenger
             ) {
                 com.example.ui.theme.VaultTheme(

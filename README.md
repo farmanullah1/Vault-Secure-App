@@ -5,14 +5,14 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Jetpack Compose](https://img.shields.io/badge/Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 
-**SIM Service** is a privacy-focused native Android personal vault built with Kotlin, Jetpack Compose, Material 3, Room, CameraX, and Media3 ExoPlayer. It combines utility-app disguises with AES-256-GCM encrypted internal storage (`vblob://`), scoped-storage SAF support, a zero-disk-trace Private Browser, a Secret Wallet with TOTP 2FA, and encrypted local backup archives.
+**SIM Service** is an offline-first, privacy-focused native Android encrypted vault built with Kotlin, Jetpack Compose, Material 3, Room (`v18`), CameraX, and Media3 ExoPlayer. It combines utility-app disguises with AES-256-GCM chunked internal storage (`vblob://`), a Private File Manager with built-in ZIP/Text/PDF/APK support, Far Gallery SAF + Android Share synchronization, an offline Liquid Glass UI with English + Urdu RTL localization, a zero-disk-trace Private Browser, a Secret Wallet with TOTP 2FA, and encrypted local backup archives.
 
 ---
 
 ## Architecture & Security Overview
 
 ### 1. Dual Storage Model
-- **Internal Encrypted Vault (`vblob://`) — Default**: Media, PDFs, documents, voice notes, and private notes are encrypted with chunked 64 KB AES-256-GCM frames backed by `AndroidKeyStore` (`MasterVaultCipher`).
+- **Internal Encrypted Vault (`vblob://`) — Default**: Media, PDFs, archives, documents, voice notes, and private notes are encrypted with chunked 64 KB AES-256-GCM frames backed by `AndroidKeyStore` (`MasterVaultCipher`).
   - Media3 (`VaultMediaDataSource`) and Coil (`VaultBlobCoilFetcher`) stream decrypted slices directly in memory with **zero temporary plaintext files** written to flash.
   - Thumbnail caches under `cacheDir/vault_thumbs/*.vthumb` are encrypted with AES-256-GCM.
 - **SAF Linked Folder Mode (Optional)**: Reads user-selected external folders via Storage Access Framework (`DocumentFile` / `.nomedia`) using a verified copy-verify-delete protocol tracked in Room `operation_journal`.
@@ -26,21 +26,33 @@ Five selectable launcher disguises switch both the initial cover UI and enabled 
 - **Clock** (`.AliasClock`): Alarm/timer/stopwatch utility cover with 4-tap unlock trigger.
 
 ### 3. Authentication, Decoy & Anti-Tamper
-- **PBKDF2-HMAC-SHA256** master PIN & separate **Decoy PIN** (isolates active media, wallet, browser bookmarks, and albums when unlocked via Decoy PIN).
-- **BiometricPrompt** (fingerprint/face), shuffled keypad option, exponential failed-attempt lockouts tracked via monotonic `SystemClock.elapsedRealtime()`.
-- **Privacy Shield**: `FLAG_SECURE`, recents privacy curtain, Quick Settings lock tile (`VaultLockTileService`), flip-to-lock, shake-to-lock, screen-off lock, optional inactivity auto-wipe, and optional headless front-camera intruder logging.
+- **PBKDF2-HMAC-SHA256** master PIN & separate **Decoy PIN** (isolates active media, wallet, browser bookmarks, directories, Far Gallery, and albums when unlocked via Decoy PIN).
+- **BiometricPrompt** (Class-3 `CryptoObject` / fingerprint / face), shuffled keypad option, exponential failed-attempt lockouts tracked via monotonic `SystemClock.elapsedRealtime()`.
+- **Privacy Shield**: `FLAG_SECURE`, recents privacy curtain, Quick Settings lock tile (`VaultLockTileService`), flip-to-lock, shake-to-lock, screen-off lock, optional inactivity auto-wipe, and optional opt-in front-camera intruder logging.
 
-### 4. Core Suites
-- **Encrypted Gallery & Viewers**: Photos (`HorizontalPager`, pinch/double-tap zoom, EXIF inspection & GPS scrubbing, slideshow, crop/rotate/blur/pixelate/redact markup), Videos (Media3 hardware playback, brightness/volume HUD gestures, bookmarks, clip trimming, PiP), Audio (spinning vinyl UI, EQ visualizer, persistent mini-player bar across vault screens, headphone disconnect auto-pause/mute).
-- **Notes & Documents**: Envelope-encrypted notes (`v1n:` AES-256-GCM) and native `PdfRenderer` PDF viewer with page memory & per-page notes/bookmarks.
+### 4. Core Suites & Unlocked 5-Tab Liquid Glass Shell
+Unlocked navigation organizes the vault into 5 primary tabs (**Home**, **Gallery**, **Files**, **Albums**, **Settings**) on compact phones (with adaptive `NavigationRail` on tablets/foldables) plus a Tools drawer:
+- **Home Cockpit**: Glassmorphic metrics, storage health pill, quick import/scan/camera actions, backup reminder alerts, and Far Gallery sync status.
+- **Encrypted Gallery & Viewers**:
+  - **Photos & Photo Studio**: `HorizontalPager`, pinch/double-tap zoom, EXIF inspection & GPS scrubbing, slideshow, crop/rotate/tune, blur/pixelate/mosaic redaction markup, and encrypted save-as-copy or replace.
+  - **Videos**: Media3 hardware playback, adaptive gesture scrubbing, brightness/volume HUD, audio/subtitle track selectors, chapter/timestamp bookmarks, clip trimming, and PiP.
+  - **Audio**: Vinyl disc player UI, waveform visualizer, persistent mini-player bar across vault screens, queue management, and headphone disconnect auto-pause/mute.
+- **Private File Manager (`Files` tab)**:
+  - Nested virtual directory tree (`vault_directories`), breadcrumbs, back/forward navigation, pinned/favorite folders, hidden folder masking, batch multi-select transfer engine (with overwrite/skip/rename conflict resolution & cancelable transfer progress), and category shortcuts (`Docs`, `Images`, `Videos`, `Audio`, `Archives`, `APKs`, `Large Files`, `Recently Deleted`, `Far Gallery`).
+  - **Built-in Inspectors & Editors**: ZIP archive browser/extractor/creator (with traversal-safe extraction & ZIP-slip protection), encrypted text/code editor (`TXT`, `MD`, `JSON`, `CSV`, `XML`, `LOG`), `PdfRenderer` PDF viewer with page memory & per-page bookmarks/notes, APK package metadata inspector, and safe `EphemeralShareBridge` Open-With handoff.
+  - **Storage Analyzer**: Real byte-level breakdown across categories + top largest files and cleanup shortcuts.
+- **Far Gallery Integration**:
+  - Two-tier offline sync via **SAF Folder Sync** (persistent `OpenDocumentTree` + WorkManager / unlock auto-sync) and **Android Share Import** (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`).
+  - Copy-and-encrypt default with SHA-256 deduplication (`far_gallery_connections`, `far_gallery_sync_items`) preserving original external files.
 - **Private Camera & Document Scanner**: CameraX photo capture, multi-page scan enhancement -> encrypted PDF, and `otpauth://` QR scanning.
 - **Secret Wallet**: AES-256-GCM sealed logins, cards, IDs, API keys, secure password generator, built-in RFC 6238 TOTP generator, and auto-clearing clipboard.
-- **Private Browser**: In-memory incognito `WebView` with HTTPS-only upgrades, tracker/ad-blocking counters, session wiping on lock, bookmark vault, and direct encrypted download into `vblob://`.
-- **Encrypted Backups**:
-  - `.vbk` (`VBK1`): Metadata JSON backup.
-  - `.vbk2` (`VBK2`): Passphrase-protected PBKDF2 + AES-256-GCM metadata + wallet + bookmarks.
-  - `.vaultpack` (`VBK3`): Streaming chunked PBKDF2 + AES-256-GCM full portable backup archive including encrypted vault media + dry-run verification without overwriting.
-- **Theming & Localization**: Theme Studio with curated palettes, light/dark/AMOLED/scheduled modes, typography styles, high-contrast daylight mode, and English + Urdu (`values-ur`, full RTL).
+- **Private Browser**: In-memory incognito `WebView` with HTTPS-only upgrades, tracker/ad-blocking counters, optional tab preservation or wipe-on-lock, bookmark vault, and direct encrypted download into `vblob://`.
+- **12-Category Settings & Bilingual RTL Localization**:
+  - Unified glassmorphic Settings across **Security**, **Gallery**, **File Manager**, **Far Gallery Integration**, **Storage**, **Backup**, **Appearance**, **Playback**, **Browser**, **Privacy**, **Language**, and **About**.
+  - Live switching between **English (LTR)** and **Urdu (`values-ur`, full RTL layout mirroring)** without losing vault unlock state.
+- **Extended Encrypted Backups (`VBK2` & `VBK3 .vaultpack`)**:
+  - Exports/restores media records, settings, playback positions, Secret Wallet entries, browser bookmarks, virtual directory trees (`vault_directories`), album metadata & cross-references (`media_album_refs`), sanitized Far Gallery sync metadata, and PDF page notes/bookmarks.
+  - Supports passphrase verification and non-destructive dry-run inspection (`BackupDryRunVerifier`).
 
 ---
 

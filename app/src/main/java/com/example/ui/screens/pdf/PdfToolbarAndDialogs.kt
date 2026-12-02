@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ViewCarousel
@@ -75,6 +76,7 @@ internal fun PdfTopControlBar(
     onOpenPageNote: () -> Unit,
     onOpenBookmarksSheet: () -> Unit,
     onShare: () -> Unit,
+    onOpenProperties: () -> Unit,
     onOpenJumpDialog: () -> Unit
 ) {
     Row(
@@ -178,6 +180,19 @@ internal fun PdfTopControlBar(
                 Icon(
                     imageVector = Icons.Default.Bookmarks,
                     contentDescription = "Saved bookmarks and notes",
+                    tint = VColor.TextPrimary
+                )
+            }
+
+            IconButton(
+                onClick = onOpenProperties,
+                modifier = Modifier
+                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                    .testTag("pdf_properties_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = "PDF properties",
                     tint = VColor.TextPrimary
                 )
             }

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.util.Haptics
@@ -58,13 +59,11 @@ fun SettingsCategoryHub(
     testTag: String? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
+    GlassPanel(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
-        shape = RoundedCornerShape(Dimens.RadiusCard),
-        colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
-        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
+        radius = Dimens.RadiusCard
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(

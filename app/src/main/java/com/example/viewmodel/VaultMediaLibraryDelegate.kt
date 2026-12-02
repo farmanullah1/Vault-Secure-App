@@ -119,6 +119,12 @@ class VaultMediaLibraryDelegate(
         _pendingShareImport.value = null
         scope.launch {
             val targetFolder = folderName.ifBlank { "Shared" }
+            val isFarGalleryTarget = targetFolder.equals(
+                com.example.data.fargallery.FarGallerySyncRepository.FAR_GALLERY_FOLDER,
+                ignoreCase = true
+            )
+            val tagsCsv = if (isFarGalleryTarget) "shared,far_gallery" else "shared"
+            val sourceIdTag = if (isFarGalleryTarget) com.example.data.fargallery.FarGallerySyncRepository.FAR_GALLERY_SOURCE_ID else "new"
             var importedCount = 0
             try {
                 if (!pending.sharedText.isNullOrBlank()) {
@@ -131,7 +137,7 @@ class VaultMediaLibraryDelegate(
                 pending.uris.forEachIndexed { idx, uri ->
                     val nameAndMime = withContext(Dispatchers.IO) { resolveSharedMeta(uri, pending.mimeType) }
                     onImportProgress(ImportProgress(idx + 1, total.coerceAtLeast(1), nameAndMime.first))
-                    val ok = withContext(Dispatchers.IO) {
+                    val importedId: Long? = withContext(Dispatchers.IO) {
                         if (stripExifPhotos && nameAndMime.second.startsWith("image/jpeg", ignoreCase = true)) {
                             val raw = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                             if (raw != null) {
@@ -140,40 +146,83 @@ class VaultMediaLibraryDelegate(
                                     tmp.writeBytes(raw)
                                     ExifSanitizer.sanitizePhotoFile(tmp)
                                     val cleanBytes = tmp.readBytes()
-                                    repository.saveInternalVaultBytes(
+                                    val shaHex = computeSha256(cleanBytes)
+                                    val newId = repository.saveInternalVaultBytes(
                                         fileName = nameAndMime.first,
                                         mimeType = nameAndMime.second,
                                         bytes = cleanBytes,
                                         folderName = targetFolder,
-                                        originDir = "Shared Into Vault",
-                                        tagsCsv = "shared"
+                                        originDir = if (isFarGalleryTarget) "Far Gallery" else "Shared Into Vault",
+                                        tagsCsv = tagsCsv
                                     )
-                                    true
+                                    database.mediaDao().getMediaById(newId)?.let { saved ->
+                                        database.mediaDao().update(saved.copy(sourceId = sourceIdTag, contentSha256 = shaHex))
+                                    }
+                                    newId
                                 } finally {
                                     tmp.delete()
                                 }
-                            } else false
+                            } else null
                         } else if (securityManager.preferEncryptedInternalVault) {
                             repository.encryptedStorage.importUriToEncryptedBlob(
                                 sourceUri = uri,
                                 fileName = nameAndMime.first,
                                 mimeType = nameAndMime.second,
                                 sourceSize = nameAndMime.third,
-                                directoryGuess = "Shared Into Vault",
+                                directoryGuess = if (isFarGalleryTarget) "Far Gallery" else "Shared Into Vault",
                                 folderName = targetFolder
                             )?.let { item ->
-                                val id = database.mediaDao().insert(item.copy(tagsCsv = "shared"))
+                                val shaHex = computeUriSha256(uri)
+                                val id = database.mediaDao().insert(
+                                    item.copy(
+                                        tagsCsv = tagsCsv,
+                                        sourceId = sourceIdTag,
+                                        contentSha256 = shaHex
+                                    )
+                                )
                                 repository.syncNewItemDirectoryAndAlbum(id, targetFolder)
-                                true
-                            } ?: false
+                                id
+                            }
                         } else {
-                            false
+                            null
                         }
                     }
-                    if (!ok && !securityManager.preferEncryptedInternalVault) {
+                    if (importedId != null && isFarGalleryTarget) {
+                        withContext(Dispatchers.IO) {
+                            val saved = database.mediaDao().getMediaById(importedId)
+                            if (saved != null) {
+                                val conn = database.farGalleryDao().getPrimaryConnection() ?: run {
+                                    val id = database.farGalleryDao().upsertConnection(
+                                        com.example.data.model.FarGalleryConnectionEntity(
+                                            displayName = "Far Gallery (Share Import)",
+                                            connectionMethod = com.example.data.model.FarGalleryConnectionEntity.METHOD_ANDROID_SHARE,
+                                            status = com.example.data.model.FarGalleryConnectionEntity.STATUS_CONNECTED
+                                        )
+                                    )
+                                    database.farGalleryDao().getConnectionById(id)
+                                }
+                                if (conn != null) {
+                                    database.farGalleryDao().upsertSyncItem(
+                                        com.example.data.model.FarGallerySyncItemEntity(
+                                            connectionId = conn.id,
+                                            remoteKey = "share://$importedId/${java.util.UUID.randomUUID()}",
+                                            fileName = saved.fileName,
+                                            fileSizeBytes = saved.fileSizeBytes,
+                                            sourceLastModified = saved.dateAdded,
+                                            contentSha256 = saved.contentSha256.orEmpty(),
+                                            localMediaId = importedId,
+                                            syncState = com.example.data.model.FarGallerySyncItemEntity.STATE_IMPORTED,
+                                            syncedAt = System.currentTimeMillis()
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (importedId == null && !securityManager.preferEncryptedInternalVault) {
                         repository.importFiles(listOf(uri), isMove = false) {}
                         importedCount++
-                    } else if (ok) {
+                    } else if (importedId != null) {
                         importedCount++
                     }
                 }
@@ -188,6 +237,24 @@ class VaultMediaLibraryDelegate(
             }
         }
     }
+
+    private fun computeSha256(bytes: ByteArray): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        return digest.digest(bytes).joinToString("") { "%02x".format(it) }
+    }
+
+    private fun computeUriSha256(uri: Uri): String? = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { inp ->
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            val buf = ByteArray(32 * 1024)
+            while (true) {
+                val n = inp.read(buf)
+                if (n <= 0) break
+                digest.update(buf, 0, n)
+            }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        }
+    }.getOrNull()
 
     private fun resolveSharedMeta(uri: Uri, fallbackMime: String): Triple<String, String, Long> {
         var name: String? = null

@@ -124,8 +124,11 @@ internal fun VaultMainModalHost(
             onOpenWallet = { viewModel.navigateTo(Screen.SecretWallet) },
             onOpenAudio = { viewModel.selectTab(VaultTab.AUDIO) },
             onOpenDocs = { viewModel.selectTab(VaultTab.DOCS_NOTES) },
+            onOpenFileManager = { viewModel.selectTab(VaultTab.FILES) },
+            onOpenFarGallery = { viewModel.navigateTo(Screen.FarGallery) },
             onOpenCamera = { viewModel.navigateTo(Screen.PrivateCamera()) },
             onOpenBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) },
+            onOpenStorageAnalyzer = { viewModel.navigateTo(Screen.StorageAnalyzer) },
             onOpenHealth = { viewModel.navigateTo(Screen.Diagnostics) },
             onOpenIntruderLogs = { viewModel.navigateTo(Screen.IntruderLogs) },
             onOpenDuplicates = { viewModel.navigateTo(Screen.Duplicates) },
@@ -182,6 +185,8 @@ internal fun VaultMainModalHost(
         val scheduleStartMinutes by viewModel.scheduleStartMinutes.collectAsState()
         val scheduleEndMinutes by viewModel.scheduleEndMinutes.collectAsState()
         val ambientTintEnabled by viewModel.ambientTintEnabled.collectAsState()
+        val reduceMotionEnabled by viewModel.reduceMotionEnabled.collectAsState()
+        val reduceBlurEnabled by viewModel.reduceBlurEnabled.collectAsState()
 
         QuickAppearanceSheet(
             themeMode = themeMode,
@@ -199,6 +204,10 @@ internal fun VaultMainModalHost(
             onSelectScheduleWindow = viewModel::setDarkScheduleWindow,
             ambientTintEnabled = ambientTintEnabled,
             onToggleAmbientTint = viewModel::setAmbientTintEnabled,
+            reduceMotionEnabled = reduceMotionEnabled,
+            onToggleReduceMotion = viewModel::setReduceMotionEnabled,
+            reduceBlurEnabled = reduceBlurEnabled,
+            onToggleReduceBlur = viewModel::setReduceBlurEnabled,
             oledExtraDimPercent = oledExtraDimPercent,
             onOledExtraDimChange = viewModel::setOledExtraDimPercent,
             onOpenFullSettings = { viewModel.selectTab(VaultTab.SETTINGS) },

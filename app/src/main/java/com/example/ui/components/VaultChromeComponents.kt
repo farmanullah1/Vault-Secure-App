@@ -337,10 +337,8 @@ fun StorageAnalyzerCard(
     onOpenHealthClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        shape = RoundedCornerShape(Dimens.RadiusCard),
-        color = VColor.Surface1,
-        border = androidx.compose.foundation.BorderStroke(Dimens.Border, VColor.Outline),
+    com.example.ui.theme.GlassPanel(
+        radius = Dimens.RadiusCard,
         modifier = modifier
             .fillMaxWidth()
             .testTag("storage_analyzer_card")

@@ -155,6 +155,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val mediaLibraryDelegate: VaultMediaLibraryDelegate get() = delegates.mediaLibrary
     private val notesAndMiniAppsDelegate: VaultNotesAndMiniAppsDelegate get() = delegates.notesAndMiniApps
     private val filterDelegate: VaultFilterAndSearchDelegate get() = delegates.filter
+    val fileManager: VaultFileManagerDelegate get() = delegates.fileManager
+    val farGallery: VaultFarGalleryDelegate get() = delegates.farGallery
 
     val isDecoyActive: StateFlow<Boolean> get() = sessionDelegate.isDecoyActive
     val errorBanner: StateFlow<VaultBannerError?> get() = sessionDelegate.errorBanner
@@ -254,6 +256,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val showGridFilenames: StateFlow<Boolean> get() = filterDelegate.showGridFilenames
 
     fun selectTab(tab: VaultTab) = filterDelegate.selectTab(tab)
+    fun openGalleryTab() = filterDelegate.openGalleryTab()
     fun setGridColumns(cols: Int) = filterDelegate.setGridColumns(cols)
     fun selectGallerySubView(subView: GallerySubView) = filterDelegate.selectGallerySubView(subView)
     fun setTimelineGroupingMode(mode: TimelineGroupingMode) = filterDelegate.setTimelineGroupingMode(mode)
@@ -301,6 +304,15 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun setAmbientTintEnabled(enabled: Boolean) = settingsAndAuditDelegate.setAmbientTintEnabled(enabled)
     val oledExtraDimPercent: StateFlow<Float> get() = settingsAndAuditDelegate.oledExtraDimPercent
     fun setOledExtraDimPercent(percent: Float) = settingsAndAuditDelegate.setOledExtraDimPercent(percent)
+    val reduceMotionEnabled: StateFlow<Boolean> get() = settingsAndAuditDelegate.reduceMotionEnabled
+    fun setReduceMotionEnabled(enabled: Boolean) = settingsAndAuditDelegate.setReduceMotionEnabled(enabled)
+    val reduceBlurEnabled: StateFlow<Boolean> get() = settingsAndAuditDelegate.reduceBlurEnabled
+    fun setReduceBlurEnabled(enabled: Boolean) = settingsAndAuditDelegate.setReduceBlurEnabled(enabled)
+    val appLanguage: StateFlow<String> get() = settingsAndAuditDelegate.appLanguage
+    fun setAppLanguage(languageCode: String) = settingsAndAuditDelegate.setAppLanguage(languageCode)
+    val dashboardHiddenSections: StateFlow<Set<String>> get() = settingsAndAuditDelegate.dashboardHiddenSections
+    fun toggleDashboardSection(sectionKey: String) = settingsAndAuditDelegate.toggleDashboardSection(sectionKey)
+    fun resetDashboardSections() = settingsAndAuditDelegate.resetDashboardSections()
     val perCoverPolicies: StateFlow<Map<DisguiseMode, CoverThemePolicy>> get() = settingsAndAuditDelegate.perCoverPolicies
     fun setPerCoverPolicy(mode: DisguiseMode, policy: CoverThemePolicy?) = settingsAndAuditDelegate.setPerCoverPolicy(mode, policy)
     val disguiseIconStyleId: StateFlow<String> get() = settingsAndAuditDelegate.disguiseIconStyleId
@@ -458,14 +470,36 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun cancelBackupTransfer() = backupDelegate.cancelBackupTransfer()
     fun exportPassphraseBackup(destUri: Uri, passphrase: String, includeWalletAndBookmarks: Boolean) {
         if (isDecoyActive.value) return
-        val playRecords = playbackMemory.value.values.map { PlaybackPositionRecord(it.mediaId, it.positionMs, it.durationMs) }
-        backupDelegate.exportPassphraseBackup(destUri, passphrase, includeWalletAndBookmarks, allMedia.value, allFolders.value, playRecords, settingsAndAuditDelegate.currentSettingsSnapshot(), walletEntries.value, browserBookmarks.value)
+        backupDelegate.exportPassphraseBackup(
+            destUri = destUri,
+            passphrase = passphrase,
+            includeWalletAndBookmarks = includeWalletAndBookmarks,
+            allMedia = allMedia.value,
+            folders = allFolders.value,
+            playbackMemoryMap = playbackMemory.value,
+            settingsMap = settingsAndAuditDelegate.currentSettingsSnapshot(),
+            walletEntries = walletEntries.value,
+            bookmarks = browserBookmarks.value,
+            albumMetadataMap = albumMetadata.value,
+            albumRefs = mediaAlbumRefs.value
+        )
         logSecurityEvent(AuditCategory.BACKUP, title = "Exported passphrase backup (.vbk2)", detail = "${allMedia.value.size} indexed item(s)")
     }
     fun exportPortableVaultPack(destUri: Uri, passphrase: String, includeWalletAndBookmarks: Boolean) {
         if (isDecoyActive.value) return
-        val playRecords = playbackMemory.value.values.map { PlaybackPositionRecord(it.mediaId, it.positionMs, it.durationMs) }
-        backupDelegate.exportPortableVaultPack(destUri, passphrase, includeWalletAndBookmarks, allMedia.value, allFolders.value, playRecords, settingsAndAuditDelegate.currentSettingsSnapshot(), walletEntries.value, browserBookmarks.value)
+        backupDelegate.exportPortableVaultPack(
+            destUri = destUri,
+            passphrase = passphrase,
+            includeWalletAndBookmarks = includeWalletAndBookmarks,
+            allMedia = allMedia.value,
+            folders = allFolders.value,
+            playbackMemoryMap = playbackMemory.value,
+            settingsMap = settingsAndAuditDelegate.currentSettingsSnapshot(),
+            walletEntries = walletEntries.value,
+            bookmarks = browserBookmarks.value,
+            albumMetadataMap = albumMetadata.value,
+            albumRefs = mediaAlbumRefs.value
+        )
         logSecurityEvent(AuditCategory.BACKUP, title = "Exported portable .vaultpack archive", detail = "${allMedia.value.size} item(s) encrypted with passphrase")
     }
     fun importPassphraseBackup(srcUri: Uri, passphrase: String?) {

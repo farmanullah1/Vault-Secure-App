@@ -80,6 +80,117 @@ internal object BackupJsonSerializer {
                             put("tagsCsv", m.tagsCsv)
                             put("originalDirectory", m.originalDirectory)
                             if (m.notePlaintext.isNotEmpty()) put("notePlaintext", m.notePlaintext)
+                            if (m.directoryPath.isNotEmpty()) put("directoryPath", m.directoryPath)
+                            if (!m.contentSha256.isNullOrBlank()) put("contentSha256", m.contentSha256)
+                        })
+                    }
+                })
+            }
+
+            if (data.vaultDirectories.isNotEmpty()) {
+                put("vaultDirectories", JSONArray().apply {
+                    data.vaultDirectories.forEach { d ->
+                        put(JSONObject().apply {
+                            put("fullPath", d.fullPath)
+                            put("name", d.name)
+                            put("parentFullPath", d.parentFullPath)
+                            put("isHidden", d.isHidden)
+                            put("isSystemVirtual", d.isSystemVirtual)
+                            put("virtualKind", d.virtualKind)
+                            put("isPinned", d.isPinned)
+                            put("isFavorite", d.isFavorite)
+                        })
+                    }
+                })
+            }
+
+            if (data.albumMetadata.isNotEmpty()) {
+                put("albumMetadata", JSONArray().apply {
+                    data.albumMetadata.forEach { a ->
+                        put(JSONObject().apply {
+                            put("folderName", a.folderName)
+                            put("parentFolderName", a.parentFolderName)
+                            put("iconKey", a.iconKey)
+                            put("accentHex", a.accentHex)
+                            put("isPinned", a.isPinned)
+                            put("description", a.description)
+                            put("isHiddenInMainGallery", a.isHiddenInMainGallery)
+                            put("sortOrder", a.sortOrder)
+                        })
+                    }
+                })
+            }
+
+            if (data.mediaAlbumRefs.isNotEmpty()) {
+                put("mediaAlbumRefs", JSONArray().apply {
+                    data.mediaAlbumRefs.forEach { r ->
+                        put(JSONObject().apply {
+                            put("mediaFileName", r.mediaFileName)
+                            put("mediaSizeBytes", r.mediaSizeBytes)
+                            put("albumFolderName", r.albumFolderName)
+                            put("addedAt", r.addedAt)
+                        })
+                    }
+                })
+            }
+
+            if (data.farGalleryConnections.isNotEmpty()) {
+                put("farGalleryConnections", JSONArray().apply {
+                    data.farGalleryConnections.forEach { c ->
+                        put(JSONObject().apply {
+                            put("displayName", c.displayName)
+                            put("connectionMethod", c.connectionMethod)
+                            put("targetAlbumName", c.targetAlbumName)
+                            put("targetDirectoryPath", c.targetDirectoryPath)
+                            put("status", c.status)
+                            put("autoImportPhotos", c.autoImportPhotos)
+                            put("autoImportVideos", c.autoImportVideos)
+                            put("autoImportAudio", c.autoImportAudio)
+                            put("autoImportDocuments", c.autoImportDocuments)
+                            put("skipDuplicates", c.skipDuplicates)
+                            put("preserveFilenames", c.preserveFilenames)
+                            put("preserveMetadata", c.preserveMetadata)
+                            put("requireAuthBeforeProcessing", c.requireAuthBeforeProcessing)
+                            put("notifyOnSyncResult", c.notifyOnSyncResult)
+                            put("manualOnly", c.manualOnly)
+                            put("syncOnWifiOnly", c.syncOnWifiOnly)
+                            put("syncWhileChargingOnly", c.syncWhileChargingOnly)
+                            put("stripExifOnImport", c.stripExifOnImport)
+                            put("lastSyncAt", c.lastSyncAt)
+                            put("lastSyncedCount", c.lastSyncedCount)
+                        })
+                    }
+                })
+            }
+
+            if (data.farGallerySyncItems.isNotEmpty()) {
+                put("farGallerySyncItems", JSONArray().apply {
+                    data.farGallerySyncItems.forEach { s ->
+                        put(JSONObject().apply {
+                            put("remoteKey", s.remoteKey)
+                            put("fileName", s.fileName)
+                            put("fileSizeBytes", s.fileSizeBytes)
+                            put("sourceLastModified", s.sourceLastModified)
+                            put("contentSha256", s.contentSha256)
+                            put("syncState", s.syncState)
+                            put("syncedAt", s.syncedAt)
+                        })
+                    }
+                })
+            }
+
+            if (data.pdfStates.isNotEmpty()) {
+                put("pdfStates", JSONArray().apply {
+                    data.pdfStates.forEach { p ->
+                        put(JSONObject().apply {
+                            put("mediaFileName", p.mediaFileName)
+                            put("mediaSizeBytes", p.mediaSizeBytes)
+                            put("lastPdfPage", p.lastPdfPage)
+                            put("pdfPageCount", p.pdfPageCount)
+                            put("bookmarks", JSONArray().apply { p.bookmarks.forEach { put(it) } })
+                            put("pageNotes", JSONObject().apply {
+                                p.pageNotes.forEach { (page, note) -> put(page.toString(), note) }
+                            })
                         })
                     }
                 })
@@ -187,7 +298,142 @@ internal object BackupJsonSerializer {
                         folderName = obj.optString("folderName", "Default"),
                         tagsCsv = obj.optString("tagsCsv", ""),
                         originalDirectory = obj.optString("originalDirectory", "Restored Backup"),
-                        notePlaintext = obj.optString("notePlaintext", "")
+                        notePlaintext = obj.optString("notePlaintext", ""),
+                        directoryPath = obj.optString("directoryPath", ""),
+                        contentSha256 = obj.optString("contentSha256", "").ifBlank { null }
+                    )
+                )
+            }
+        }
+
+        val vaultDirectories = mutableListOf<BackupDirectoryRecord>()
+        root.optJSONArray("vaultDirectories")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                vaultDirectories.add(
+                    BackupDirectoryRecord(
+                        fullPath = obj.optString("fullPath", "/"),
+                        name = obj.optString("name", "Directory"),
+                        parentFullPath = obj.optString("parentFullPath", "/"),
+                        isHidden = obj.optBoolean("isHidden", false),
+                        isSystemVirtual = obj.optBoolean("isSystemVirtual", false),
+                        virtualKind = obj.optString("virtualKind", ""),
+                        isPinned = obj.optBoolean("isPinned", false),
+                        isFavorite = obj.optBoolean("isFavorite", false)
+                    )
+                )
+            }
+        }
+
+        val albumMetadata = mutableListOf<BackupAlbumMetadataRecord>()
+        root.optJSONArray("albumMetadata")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                albumMetadata.add(
+                    BackupAlbumMetadataRecord(
+                        folderName = obj.optString("folderName", "Default"),
+                        parentFolderName = obj.optString("parentFolderName", ""),
+                        iconKey = obj.optString("iconKey", "folder"),
+                        accentHex = obj.optLong("accentHex", 0xFF10B981L),
+                        isPinned = obj.optBoolean("isPinned", false),
+                        description = obj.optString("description", ""),
+                        isHiddenInMainGallery = obj.optBoolean("isHiddenInMainGallery", false),
+                        sortOrder = obj.optInt("sortOrder", 0)
+                    )
+                )
+            }
+        }
+
+        val mediaAlbumRefs = mutableListOf<BackupAlbumRefRecord>()
+        root.optJSONArray("mediaAlbumRefs")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                mediaAlbumRefs.add(
+                    BackupAlbumRefRecord(
+                        mediaFileName = obj.optString("mediaFileName", ""),
+                        mediaSizeBytes = obj.optLong("mediaSizeBytes", 0L),
+                        albumFolderName = obj.optString("albumFolderName", "Default"),
+                        addedAt = obj.optLong("addedAt", 0L)
+                    )
+                )
+            }
+        }
+
+        val farGalleryConnections = mutableListOf<BackupFarGalleryConnectionRecord>()
+        root.optJSONArray("farGalleryConnections")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                farGalleryConnections.add(
+                    BackupFarGalleryConnectionRecord(
+                        displayName = obj.optString("displayName", "Far Gallery"),
+                        connectionMethod = obj.optString("connectionMethod", "SAF_FOLDER"),
+                        targetAlbumName = obj.optString("targetAlbumName", "Far Gallery"),
+                        targetDirectoryPath = obj.optString("targetDirectoryPath", "/Far Gallery"),
+                        status = obj.optString("status", "DISCONNECTED"),
+                        autoImportPhotos = obj.optBoolean("autoImportPhotos", true),
+                        autoImportVideos = obj.optBoolean("autoImportVideos", true),
+                        autoImportAudio = obj.optBoolean("autoImportAudio", false),
+                        autoImportDocuments = obj.optBoolean("autoImportDocuments", false),
+                        skipDuplicates = obj.optBoolean("skipDuplicates", true),
+                        preserveFilenames = obj.optBoolean("preserveFilenames", true),
+                        preserveMetadata = obj.optBoolean("preserveMetadata", true),
+                        requireAuthBeforeProcessing = obj.optBoolean("requireAuthBeforeProcessing", true),
+                        notifyOnSyncResult = obj.optBoolean("notifyOnSyncResult", true),
+                        manualOnly = obj.optBoolean("manualOnly", false),
+                        syncOnWifiOnly = obj.optBoolean("syncOnWifiOnly", false),
+                        syncWhileChargingOnly = obj.optBoolean("syncWhileChargingOnly", false),
+                        stripExifOnImport = obj.optBoolean("stripExifOnImport", false),
+                        lastSyncAt = obj.optLong("lastSyncAt", 0L),
+                        lastSyncedCount = obj.optInt("lastSyncedCount", 0)
+                    )
+                )
+            }
+        }
+
+        val farGallerySyncItems = mutableListOf<BackupFarGallerySyncItemRecord>()
+        root.optJSONArray("farGallerySyncItems")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                farGallerySyncItems.add(
+                    BackupFarGallerySyncItemRecord(
+                        remoteKey = obj.optString("remoteKey", ""),
+                        fileName = obj.optString("fileName", ""),
+                        fileSizeBytes = obj.optLong("fileSizeBytes", 0L),
+                        sourceLastModified = obj.optLong("sourceLastModified", 0L),
+                        contentSha256 = obj.optString("contentSha256", ""),
+                        syncState = obj.optString("syncState", "IMPORTED"),
+                        syncedAt = obj.optLong("syncedAt", 0L)
+                    )
+                )
+            }
+        }
+
+        val pdfStates = mutableListOf<BackupPdfStateRecord>()
+        root.optJSONArray("pdfStates")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val bms = mutableListOf<Int>()
+                obj.optJSONArray("bookmarks")?.let { bmArr ->
+                    for (j in 0 until bmArr.length()) bms.add(bmArr.getInt(j))
+                }
+                val notes = mutableMapOf<Int, String>()
+                obj.optJSONObject("pageNotes")?.let { noteObj ->
+                    val nKeys = noteObj.keys()
+                    while (nKeys.hasNext()) {
+                        val k = nKeys.next()
+                        val page = k.toIntOrNull()
+                        val text = noteObj.optString(k, "")
+                        if (page != null && text.isNotBlank()) notes[page] = text
+                    }
+                }
+                pdfStates.add(
+                    BackupPdfStateRecord(
+                        mediaFileName = obj.optString("mediaFileName", ""),
+                        mediaSizeBytes = obj.optLong("mediaSizeBytes", 0L),
+                        lastPdfPage = obj.optInt("lastPdfPage", 0),
+                        pdfPageCount = obj.optInt("pdfPageCount", 0),
+                        bookmarks = bms,
+                        pageNotes = notes
                     )
                 )
             }
@@ -205,6 +451,12 @@ internal object BackupJsonSerializer {
             walletRecords = walletRecords,
             browserBookmarks = browserBookmarks,
             mediaRecords = mediaRecords,
+            vaultDirectories = vaultDirectories,
+            albumMetadata = albumMetadata,
+            mediaAlbumRefs = mediaAlbumRefs,
+            farGalleryConnections = farGalleryConnections,
+            farGallerySyncItems = farGallerySyncItems,
+            pdfStates = pdfStates,
             miniAppStateJson = miniAppState
         )
     }

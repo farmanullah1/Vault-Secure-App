@@ -58,7 +58,7 @@ fun VaultShareImportSheet(
     onDismiss: () -> Unit
 ) {
     val folderOptions = remember(availableFolders) {
-        (listOf("Shared", "Default") + availableFolders)
+        (listOf("Shared", "Far Gallery", "Default") + availableFolders)
             .map { it.trim() }
             .filter { it.isNotBlank() }
             .distinct()

@@ -149,6 +149,47 @@ class VaultSettingsAndAuditDelegate(
         securityManager.oledExtraDimPercent = clamped
     }
 
+    private val _reduceMotionEnabled = MutableStateFlow(securityManager.isReduceMotionEnabled)
+    val reduceMotionEnabled: StateFlow<Boolean> = _reduceMotionEnabled.asStateFlow()
+
+    fun setReduceMotionEnabled(enabled: Boolean) {
+        _reduceMotionEnabled.value = enabled
+        securityManager.isReduceMotionEnabled = enabled
+    }
+
+    private val _reduceBlurEnabled = MutableStateFlow(securityManager.isReduceBlurEnabled)
+    val reduceBlurEnabled: StateFlow<Boolean> = _reduceBlurEnabled.asStateFlow()
+
+    fun setReduceBlurEnabled(enabled: Boolean) {
+        _reduceBlurEnabled.value = enabled
+        securityManager.isReduceBlurEnabled = enabled
+    }
+
+    private val _appLanguage = MutableStateFlow(securityManager.appLanguageCode)
+    val appLanguage: StateFlow<String> = _appLanguage.asStateFlow()
+
+    fun setAppLanguage(languageCode: String) {
+        val normalized = com.example.core.LocaleHelper.normalizeLanguageCode(languageCode)
+        securityManager.appLanguageCode = normalized
+        _appLanguage.value = normalized
+        com.example.core.LocaleHelper.applyPlatformAppLocale(context, normalized)
+    }
+
+    private val _dashboardHiddenSections = MutableStateFlow(securityManager.dashboardHiddenSections)
+    val dashboardHiddenSections: StateFlow<Set<String>> = _dashboardHiddenSections.asStateFlow()
+
+    fun toggleDashboardSection(sectionKey: String) {
+        val updated = _dashboardHiddenSections.value.toMutableSet()
+        if (!updated.add(sectionKey)) updated.remove(sectionKey)
+        securityManager.dashboardHiddenSections = updated
+        _dashboardHiddenSections.value = updated
+    }
+
+    fun resetDashboardSections() {
+        securityManager.dashboardHiddenSections = emptySet()
+        _dashboardHiddenSections.value = emptySet()
+    }
+
     private val _perCoverPolicies = MutableStateFlow(
         securityManager.getAllPerCoverThemePolicyIds()
             .mapValues { (_, id) -> CoverThemePolicy.fromId(id) }
@@ -219,6 +260,11 @@ class VaultSettingsAndAuditDelegate(
         val sEnd = (settings["scheduleEndMinutes"] as? Number)?.toInt()
         if (sStart != null && sEnd != null) setDarkScheduleWindow(sStart, sEnd)
         (settings["ambientTintEnabled"] as? Boolean)?.let { setAmbientTintEnabled(it) }
+        (settings["reduceMotionEnabled"] as? Boolean)?.let { setReduceMotionEnabled(it) }
+        (settings["reduceBlurEnabled"] as? Boolean)?.let { setReduceBlurEnabled(it) }
+        (settings["appLanguage"] as? String)?.let { setAppLanguage(it) }
+        (settings["dashboardGreeting"] as? String)?.let { setDashboardGreeting(it) }
+        (settings["trashRetentionDays"] as? Number)?.toInt()?.let { setTrashRetentionDays(it) }
     }
 
     fun currentSettingsSnapshot(): Map<String, Any> = mapOf(
@@ -235,6 +281,11 @@ class VaultSettingsAndAuditDelegate(
         "scheduleStartMinutes" to scheduleStartMinutes.value,
         "scheduleEndMinutes" to scheduleEndMinutes.value,
         "ambientTintEnabled" to ambientTintEnabled.value,
+        "reduceMotionEnabled" to reduceMotionEnabled.value,
+        "reduceBlurEnabled" to reduceBlurEnabled.value,
+        "appLanguage" to appLanguage.value,
+        "dashboardGreeting" to dashboardGreeting.value,
+        "trashRetentionDays" to trashRetentionDays.value,
         "isShakeToLock" to securityManager.isShakeToLockEnabled
     )
 

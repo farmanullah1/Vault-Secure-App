@@ -59,16 +59,27 @@ fun VaultAmbientBackground(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val animTint by animateColorAsState(tintColor, tween(300), label = "ambient_tint")
+    val reduceMotion = com.example.ui.util.LocalReduceMotion.current
+    val reduceBlur = LocalReduceBlur.current
+    val animTint by animateColorAsState(
+        targetValue = tintColor,
+        animationSpec = tween(if (reduceMotion) 60 else 300),
+        label = "ambient_tint"
+    )
     val colors = LocalVaultColors.current
-    val washAlpha = if (colors.isDark) 0.14f else 0.10f
+    val washAlpha = when {
+        reduceBlur -> if (colors.isDark) 0.06f else 0.05f
+        colors.isDark -> 0.14f
+        else -> 0.10f
+    }
+    val secondaryWashAlpha = if (reduceBlur) 0.0f else if (colors.isDark) 0.08f else 0.05f
     val gradientModifier = if (enabled) {
         Modifier.background(
             Brush.verticalGradient(
                 colorStops = arrayOf(
                     0.0f to animTint.copy(alpha = washAlpha),
-                    0.32f to animTint.copy(alpha = washAlpha * 0.35f),
-                    0.70f to Color.Transparent
+                    0.28f to colors.accentB.copy(alpha = secondaryWashAlpha),
+                    0.68f to Color.Transparent
                 )
             )
         )
@@ -93,10 +104,12 @@ fun VaultModalBottomSheet(
     containerColor: Color = VColor.Surface1,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val reduceBlur = LocalReduceBlur.current
+    val resolvedContainer = if (reduceBlur) VColor.Surface1 else containerColor
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
-        containerColor = containerColor,
+        containerColor = resolvedContainer,
         contentColor = VColor.TextPrimary,
         shape = Dimens.shapeSheet,
         dragHandle = {
@@ -119,12 +132,18 @@ fun VaultModalBottomSheet(
     }
 }
 
-/** Press-scale modifier used by every tappable surface (90 ms feel). */
+/** Press-scale modifier used by every tappable surface (respects Reduce Motion). */
 @Composable
 fun Modifier.pressable(onClick: () -> Unit, enabled: Boolean = true, role: Role = Role.Button): Modifier {
+    val reduceMotion = com.example.ui.util.LocalReduceMotion.current
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
-    val s by animateFloatAsState(if (pressed) 0.97f else 1f, Motion.spring(), label = "press")
+    val targetScale = if (pressed && !reduceMotion) 0.97f else 1f
+    val s by animateFloatAsState(
+        targetValue = targetScale,
+        animationSpec = Motion.standard(reduceMotion),
+        label = "press"
+    )
     return this.scale(s).clickable(
         interactionSource = src,
         indication = LocalIndication.current,
@@ -186,13 +205,38 @@ fun GlassPanel(
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = LocalVaultColors.current
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(radius))
-            .background(colors.glassFill)
-            .border(Dimens.Border, colors.glassBorder, RoundedCornerShape(radius)),
-        content = content
-    )
+    val reduceBlur = LocalReduceBlur.current
+    val shape = RoundedCornerShape(radius)
+    if (reduceBlur) {
+        Box(
+            modifier = modifier
+                .clip(shape)
+                .background(colors.surface1)
+                .border(Dimens.Border, colors.outlineStrong, shape),
+            content = content
+        )
+    } else {
+        val specularTop = if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.48f)
+        val borderBrush = Brush.verticalGradient(
+            listOf(
+                if (colors.isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.85f),
+                colors.glassBorder.copy(alpha = 0.55f)
+            )
+        )
+        Box(
+            modifier = modifier
+                .clip(shape)
+                .background(colors.glassFill)
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to specularTop,
+                        0.45f to Color.Transparent
+                    )
+                )
+                .border(Dimens.Border, borderBrush, shape),
+            content = content
+        )
+    }
 }
 
 @Composable

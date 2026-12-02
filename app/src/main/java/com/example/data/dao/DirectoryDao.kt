@@ -47,6 +47,9 @@ interface DirectoryDao {
     @Query("UPDATE vault_directories SET name = :name, fullPath = :fullPath, updatedAt = :updatedAt WHERE id = :id")
     suspend fun renamePath(id: Long, name: String, fullPath: String, updatedAt: Long = System.currentTimeMillis())
 
+    @Query("UPDATE vault_directories SET parentId = :parentId, name = :name, fullPath = :fullPath, updatedAt = :updatedAt WHERE id = :id")
+    suspend fun updateHierarchyPath(id: Long, parentId: Long?, name: String, fullPath: String, updatedAt: Long = System.currentTimeMillis())
+
     @Query("DELETE FROM vault_directories WHERE id = :id AND isSystemVirtual = 0")
     suspend fun deleteNonSystem(id: Long)
 }

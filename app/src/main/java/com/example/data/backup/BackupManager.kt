@@ -315,7 +315,9 @@ class BackupManager(
                                 folderName = item.folderName,
                                 tagsCsv = item.tagsCsv,
                                 originalDirectory = item.originalDirectory,
-                                notePlaintext = notePlain
+                                notePlaintext = notePlain,
+                                directoryPath = "",
+                                contentSha256 = item.contentSha256
                             )
                         )
                     }

@@ -16,6 +16,7 @@ import com.example.data.model.VaultMediaAlbumCrossRef
 import com.example.data.model.VaultMediaItem
 import com.example.ui.screens.HomeScreenContent
 import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.filemanager.FileManagerScreen
 import com.example.viewmodel.Screen
 import com.example.viewmodel.TimelineGroupingMode
 import com.example.viewmodel.VaultTab
@@ -124,6 +125,12 @@ internal fun VaultMainTabContent(
                 hasMore = hasMoreInTab,
                 totalCount = filteredMedia.size,
                 onLoadMore = { viewModel.loadNextMediaPage() }
+            )
+
+            VaultTab.FILES -> FileManagerScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.selectTab(VaultTab.ALL) },
+                embeddedInTab = true
             )
 
             VaultTab.AUDIO -> AudioTabPane(

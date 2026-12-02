@@ -44,8 +44,11 @@ class VaultFilterAndSearchDelegate(
     private val onTabChanged: () -> Unit,
     private val reportError: (title: String, message: String, category: ErrorCategory, retry: (() -> Unit)?) -> Unit
 ) {
-    private val _selectedTab = MutableStateFlow(VaultTab.PHOTOS)
+    private val _selectedTab = MutableStateFlow(VaultTab.ALL)
     val selectedTab: StateFlow<VaultTab> = _selectedTab.asStateFlow()
+
+    private val _lastGalleryTab = MutableStateFlow(VaultTab.PHOTOS)
+    val lastGalleryTab: StateFlow<VaultTab> = _lastGalleryTab.asStateFlow()
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -180,7 +183,16 @@ class VaultFilterAndSearchDelegate(
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun selectTab(tab: VaultTab) {
+        if (tab == VaultTab.PHOTOS || tab == VaultTab.VIDEOS) {
+            _lastGalleryTab.value = tab
+        }
         _selectedTab.value = tab
+        onTabChanged()
+    }
+
+    fun openGalleryTab() {
+        val target = _lastGalleryTab.value
+        _selectedTab.value = if (target == VaultTab.VIDEOS) VaultTab.VIDEOS else VaultTab.PHOTOS
         onTabChanged()
     }
 

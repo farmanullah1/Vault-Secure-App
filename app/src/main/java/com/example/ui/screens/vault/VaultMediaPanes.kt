@@ -1,6 +1,7 @@
 package com.example.ui.screens.vault
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,8 +27,11 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -54,15 +58,78 @@ import com.example.ui.components.GalleryEdgeScrubBar
 import com.example.ui.components.ScrollStore
 import com.example.ui.components.rememberStoredGridState
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.thumbs.ThumbnailGenerator
+import com.example.ui.util.Haptics
 import com.example.viewmodel.GallerySubView
 import com.example.viewmodel.TimelineGroupingMode
+import com.example.viewmodel.VaultTab
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
+
+@Composable
+internal fun GalleryModeToggleBar(
+    selectedTab: VaultTab,
+    photoCount: Int,
+    videoCount: Int,
+    onSelectMode: (VaultTab) -> Unit
+) {
+    GlassPanel(
+        radius = 18.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Dimens.EdgeMargin, vertical = 4.dp)
+            .testTag("gallery_mode_toggle_bar")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(
+                Triple(VaultTab.PHOTOS, "Photos ($photoCount)", Icons.Default.Image),
+                Triple(VaultTab.VIDEOS, "Videos ($videoCount)", Icons.Default.Movie)
+            ).forEach { (tab, label, icon) ->
+                val isSelected = selectedTab == tab
+                val tag = if (tab == VaultTab.PHOTOS) "gallery_mode_photos" else "gallery_mode_videos"
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = Dimens.Touch)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isSelected) VColor.AccentSolid else Color.Transparent)
+                        .clickable {
+                            Haptics.tick()
+                            onSelectMode(tab)
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .testTag(tag)
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (isSelected) Color.White else VColor.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isSelected) Color.White else VColor.TextPrimary
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 internal fun GallerySubViewStrip(

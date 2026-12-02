@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.ContentCopy
@@ -21,13 +21,9 @@ import androidx.compose.material.icons.filled.EnhancedEncryption
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -36,7 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +39,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -55,7 +49,6 @@ import com.example.security.BiometricHardwareMode
 import com.example.security.BiometricHelper
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
-import com.example.ui.util.Haptics
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
 import kotlinx.coroutines.Dispatchers
@@ -66,7 +59,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun SettingsStorageAndBackupContent(
+fun SettingsStorageSectionContent(
     viewModel: VaultViewModel,
     hasNoMedia: Boolean,
     trashRetentionDays: Int,
@@ -78,24 +71,15 @@ fun SettingsStorageAndBackupContent(
     matchFolder: Boolean,
     matchTools: Boolean,
     matchPermissions: Boolean,
-    matchBackup: Boolean,
-    matchPrivacyReset: Boolean,
     onLaunchFolderPicker: () -> Unit,
     onShowTrashRetentionDialog: () -> Unit,
-    onRequestNotificationPermission: () -> Unit,
-    onStartEncryptedExport: (passphrase: String?, includeWalletAndBookmarks: Boolean, portableMediaPack: Boolean) -> Unit,
-    onLaunchImportBackup: () -> Unit,
-    onShowPrivacyDisclosure: () -> Unit,
-    onShowSafeReset: () -> Unit
+    onRequestNotificationPermission: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var showExportDialog by remember { mutableStateOf(false) }
-    var showSecurityTimelineSheet by remember { mutableStateOf(false) }
     var showSourceCleanupSheet by remember { mutableStateOf(false) }
     var lastMaintenanceAt by remember { mutableStateOf(viewModel.securityManager.lastMaintenanceTimestamp) }
     var isRunningMaintenance by remember { mutableStateOf(false) }
-    val securityAuditEvents by viewModel.securityAuditEvents.collectAsState()
 
     if (matchFolder) {
         if (!isDecoyActive) {
@@ -200,6 +184,12 @@ fun SettingsStorageAndBackupContent(
 
     if (matchTools) {
         SettingsNavigationButton(
+            label = "Storage Usage & Breakdown Analyzer",
+            icon = Icons.Default.Analytics,
+            onClick = { viewModel.navigateTo(Screen.StorageAnalyzer) },
+            modifier = Modifier.testTag("open_storage_analyzer_button")
+        )
+        SettingsNavigationButton(
             label = "Gallery Visibility Checklist",
             icon = Icons.Default.FactCheck,
             onClick = { viewModel.navigateTo(Screen.GalleryChecklist) },
@@ -264,19 +254,6 @@ fun SettingsStorageAndBackupContent(
                 buttonLabel = "Scan",
                 onClick = { showSourceCleanupSheet = true }
             )
-            SettingsActionRow(
-                title = "Offline Security Timeline",
-                subtitle = "${securityAuditEvents.size} recorded unlock, backup & hygiene event(s)",
-                icon = Icons.Default.History,
-                buttonLabel = "View",
-                onClick = { showSecurityTimelineSheet = true }
-            )
-            SettingsNavigationButton(
-                label = "System Diagnostics & Logs",
-                icon = Icons.Default.BugReport,
-                onClick = { viewModel.navigateTo(Screen.Diagnostics) },
-                modifier = Modifier.testTag("open_diagnostics_button")
-            )
         }
     }
 
@@ -312,76 +289,6 @@ fun SettingsStorageAndBackupContent(
             trailingText = hwBadge,
             valueColor = hwColor,
             onClick = { viewModel.navigateTo(Screen.FirstTimePermissions) }
-        )
-    }
-
-    if (matchBackup) {
-        SettingsBackupSection(
-            viewModel = viewModel,
-            hasNotificationPermission = hasNotificationPermission,
-            onRequestNotificationPermission = onRequestNotificationPermission,
-            onShowExportDialog = { showExportDialog = true },
-            onLaunchImportBackup = onLaunchImportBackup
-        )
-    }
-
-    if (matchPrivacyReset) {
-        SettingsActionRow(
-            title = "Privacy & Storage Disclosure",
-            subtitle = "How AES-256 internal blobs, .nomedia hiding, and zero-network isolation work",
-            icon = Icons.Default.Info,
-            buttonLabel = "Read",
-            onClick = onShowPrivacyDisclosure
-        )
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = VColor.Danger.copy(alpha = 0.08f)),
-            border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Danger.copy(alpha = 0.35f)))
-        ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Safe Reset App", style = MaterialTheme.typography.titleMedium, color = VColor.Danger)
-                Text(
-                    "Clears master PIN and database index. Media files in your external folder remain untouched.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = VColor.TextSecondary
-                )
-                Button(
-                    onClick = {
-                        Haptics.heavy()
-                        onShowSafeReset()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = VColor.Danger),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .testTag("safe_reset_button")
-                ) {
-                    Icon(Icons.Default.RestartAlt, contentDescription = null, tint = Color.White)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Reset Master PIN & App Data", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-
-    if (showExportDialog) {
-        PassphraseExportDialog(
-            onDismiss = { showExportDialog = false },
-            onConfirmExport = { passphrase, includeWallet, portablePack ->
-                showExportDialog = false
-                onStartEncryptedExport(passphrase, includeWallet, portablePack)
-            }
-        )
-    }
-
-    if (showSecurityTimelineSheet) {
-        SecurityTimelineSheet(
-            events = securityAuditEvents,
-            onClearTimeline = { viewModel.clearSecurityAuditTimeline() },
-            onDismiss = { showSecurityTimelineSheet = false }
         )
     }
 

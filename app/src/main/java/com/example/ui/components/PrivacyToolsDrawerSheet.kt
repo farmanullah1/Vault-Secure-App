@@ -24,11 +24,14 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FindInPage
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LockClock
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -70,8 +73,11 @@ fun PrivacyToolsDrawerSheet(
     onOpenWallet: () -> Unit,
     onOpenAudio: () -> Unit,
     onOpenDocs: () -> Unit,
+    onOpenFileManager: () -> Unit,
+    onOpenFarGallery: () -> Unit,
     onOpenCamera: () -> Unit,
     onOpenBrowser: () -> Unit,
+    onOpenStorageAnalyzer: () -> Unit,
     onOpenHealth: () -> Unit,
     onOpenIntruderLogs: () -> Unit,
     onOpenDuplicates: () -> Unit,
@@ -241,6 +247,14 @@ fun PrivacyToolsDrawerSheet(
                     add(ToolActionItem("Docs & Notes", "PDFs & checklists", Icons.Default.Description, VColor.Files, "tool_docs") {
                         onDismiss(); onOpenDocs()
                     })
+                    add(ToolActionItem("File Manager", "Folders, ZIP & editor", Icons.Default.FolderOpen, VColor.AccentSolid, "tool_file_manager") {
+                        onDismiss(); onOpenFileManager()
+                    })
+                    if (!isDecoyActive) {
+                        add(ToolActionItem("Far Gallery", "SAF sync & share", Icons.Default.FolderSpecial, VColor.AccentA, "tool_far_gallery") {
+                            onDismiss(); onOpenFarGallery()
+                        })
+                    }
                     if (!isDecoyActive) {
                         add(ToolActionItem("Private Camera", "Shot & scan to PDF", Icons.Default.CameraAlt, VColor.Photos, "tool_camera") {
                             onDismiss(); onOpenCamera()
@@ -271,7 +285,10 @@ fun PrivacyToolsDrawerSheet(
 
             PrivacyToolActionGrid(
                 items = buildList {
-                    add(ToolActionItem("Health & Storage", "Repair & inspect", Icons.Default.HealthAndSafety, VColor.Success, "tool_health") {
+                    add(ToolActionItem("Storage Analyzer", "Usage & cleanup", Icons.Default.Storage, VColor.AccentSolid, "tool_storage_analyzer") {
+                        onDismiss(); onOpenStorageAnalyzer()
+                    })
+                    add(ToolActionItem("Health & Diagnostics", "Repair & inspect", Icons.Default.HealthAndSafety, VColor.Success, "tool_health") {
                         onDismiss(); onOpenHealth()
                     })
                     if (!isDecoyActive) {

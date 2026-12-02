@@ -69,8 +69,12 @@ internal class VaultViewModelDelegates(
         thumbnailGenerator = thumbnailGenerator,
         miniAppStateStore = miniAppStateStore,
         onUnlockedRefresh = { isDecoy ->
-            if (!isDecoy) notesAndMiniApps.refreshUnlockedNoteIndex()
-            else notesAndMiniApps.clearUnlockedNoteIndex()
+            if (!isDecoy) {
+                notesAndMiniApps.refreshUnlockedNoteIndex()
+                farGallery.onVaultUnlockedAutoSync()
+            } else {
+                notesAndMiniApps.clearUnlockedNoteIndex()
+            }
             mediaOps.refreshNoMediaStatus()
             mediaOps.syncFolder()
         },
@@ -83,6 +87,7 @@ internal class VaultViewModelDelegates(
             securityAndBackup.resetAllBrowserDownloadHistory()
             notesAndMiniApps.clearUnlockedNoteIndex()
             audioController.stopAndClear()
+            fileManager.resetOnLock()
             selectedItemIds.value = emptySet()
         },
         onAutoWipeReset = { healthAndDb.safeResetApp { session.lockVault() } }
@@ -163,6 +168,7 @@ internal class VaultViewModelDelegates(
             database = database,
             repository = repository,
             backupManager = backupManager,
+            miniAppStateStore = miniAppStateStore,
             messenger = messenger,
             onBackupExported = { settingsAndAudit.recordBackupExportedNow() },
             reportError = { title, msg, cat, retry ->
@@ -207,6 +213,35 @@ internal class VaultViewModelDelegates(
             isDecoyActive = session.isDecoyActive,
             reportError = { title, msg, cat, retry ->
                 session.reportError(title = title, message = msg, category = cat, retryAction = retry)
+            }
+        )
+    }
+
+    val fileManager: VaultFileManagerDelegate by lazy {
+        VaultFileManagerDelegate(
+            application = application,
+            scope = scope,
+            database = database,
+            repository = repository,
+            miniAppStateStore = miniAppStateStore,
+            messenger = messenger,
+            isDecoyActive = session.isDecoyActive,
+            reportError = { title, msg, cat, showHealth, retry ->
+                session.reportError(title = title, message = msg, category = cat, showHealthShortcut = showHealth, retryAction = retry)
+            }
+        )
+    }
+
+    val farGallery: VaultFarGalleryDelegate by lazy {
+        VaultFarGalleryDelegate(
+            application = application,
+            scope = scope,
+            database = database,
+            thumbnailGenerator = thumbnailGenerator,
+            messenger = messenger,
+            isDecoyActive = session.isDecoyActive,
+            reportError = { title, msg, cat, showHealth, retry ->
+                session.reportError(title = title, message = msg, category = cat, showHealthShortcut = showHealth, retryAction = retry)
             }
         )
     }

@@ -35,6 +35,10 @@ import com.example.ui.screens.SimCoverScreen
 import com.example.ui.screens.VaultMainScreen
 import com.example.ui.screens.VideoPlayerScreen
 import com.example.ui.screens.WeatherCoverScreen
+import com.example.ui.screens.filemanager.FileManagerScreen
+import com.example.ui.screens.filemanager.StorageAnalyzerScreen
+import com.example.ui.screens.filemanager.TextFileViewerScreen
+import com.example.ui.screens.filemanager.ZipArchiveViewerScreen
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
 
@@ -305,6 +309,51 @@ fun AppNavigation(
 
         is Screen.PrivateBrowser -> {
             PrivateBrowserScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.FileManager -> {
+            FileManagerScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.TextFileEditor -> {
+            val item = allMedia.find { it.id == screen.mediaId }
+            if (item != null) {
+                LaunchedEffect(item.id) { viewModel.markMediaViewed(item.id) }
+            }
+            TextFileViewerScreen(
+                item = item,
+                viewModel = viewModel,
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.ZipArchiveViewer -> {
+            val item = allMedia.find { it.id == screen.mediaId }
+            if (item != null) {
+                LaunchedEffect(item.id) { viewModel.markMediaViewed(item.id) }
+            }
+            ZipArchiveViewerScreen(
+                item = item,
+                viewModel = viewModel,
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.StorageAnalyzer -> {
+            StorageAnalyzerScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.FarGallery -> {
+            com.example.ui.screens.FarGallerySettingsScreen(
                 viewModel = viewModel,
                 onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )

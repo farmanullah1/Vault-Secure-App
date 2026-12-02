@@ -19,6 +19,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Animation
+import androidx.compose.material.icons.filled.BlurOff
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
@@ -85,6 +87,10 @@ fun QuickAppearanceSheet(
     onSelectScheduleWindow: (Int, Int) -> Unit,
     ambientTintEnabled: Boolean,
     onToggleAmbientTint: (Boolean) -> Unit,
+    reduceMotionEnabled: Boolean = false,
+    onToggleReduceMotion: (Boolean) -> Unit = {},
+    reduceBlurEnabled: Boolean = false,
+    onToggleReduceBlur: (Boolean) -> Unit = {},
     oledExtraDimPercent: Float = 0f,
     onOledExtraDimChange: (Float) -> Unit = {},
     onOpenFullSettings: () -> Unit,
@@ -377,6 +383,86 @@ fun QuickAppearanceSheet(
                     },
                     colors = VaultThemeDefaults.switchColors(),
                     modifier = Modifier.testTag("quick_ambient_tint_switch")
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(VColor.Surface2)
+                    .clickable {
+                        Haptics.tick()
+                        onToggleReduceBlur(!reduceBlurEnabled)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.BlurOff, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "Reduce Glass Blur",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = VColor.TextPrimary
+                        )
+                        Text(
+                            text = "Use solid high-contrast surfaces instead of translucent glass",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VColor.TextSecondary
+                        )
+                    }
+                }
+                Switch(
+                    checked = reduceBlurEnabled,
+                    onCheckedChange = {
+                        Haptics.tick()
+                        onToggleReduceBlur(it)
+                    },
+                    colors = VaultThemeDefaults.switchColors(),
+                    modifier = Modifier.testTag("quick_reduce_blur_switch")
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(VColor.Surface2)
+                    .clickable {
+                        Haptics.tick()
+                        onToggleReduceMotion(!reduceMotionEnabled)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Animation, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(20.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = "Reduce Motion",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = VColor.TextPrimary
+                        )
+                        Text(
+                            text = "Minimize springs, ambient drift, and transition animations",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VColor.TextSecondary
+                        )
+                    }
+                }
+                Switch(
+                    checked = reduceMotionEnabled,
+                    onCheckedChange = {
+                        Haptics.tick()
+                        onToggleReduceMotion(it)
+                    },
+                    colors = VaultThemeDefaults.switchColors(),
+                    modifier = Modifier.testTag("quick_reduce_motion_switch")
                 )
             }
 

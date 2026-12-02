@@ -228,6 +228,9 @@ interface MediaDao {
     @Query("SELECT * FROM vault_media WHERE directoryId = :directoryId AND LOWER(fileName) = LOWER(:fileName) AND isTrash = 0 LIMIT 1")
     suspend fun findInDirectoryByName(directoryId: Long, fileName: String): VaultMediaItem?
 
+    @Query("UPDATE vault_media SET directoryId = :directoryId, folderName = :newFolderName WHERE LOWER(folderName) = LOWER(:oldFolderName)")
+    suspend fun updateDirectoryAndFolderByFolderName(oldFolderName: String, directoryId: Long?, newFolderName: String)
+
     @Query(
         """
         UPDATE vault_media

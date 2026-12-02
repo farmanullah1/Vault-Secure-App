@@ -1,14 +1,27 @@
 <resources>
+    <!-- App & Disguise Titles -->
     <string name="app_name">سم سروس</string>
     <string name="sim_service_title">سم سروس</string>
+    <string name="disguise_title_sim">سم سروس</string>
+    <string name="disguise_title_calculator">کیلکولیٹر</string>
+    <string name="disguise_title_notes">میرے نوٹس</string>
+    <string name="disguise_title_weather">موسم</string>
+    <string name="disguise_title_clock">گھڑی</string>
     <string name="vault_title">پرائیویٹ والٹ</string>
+    <string name="nav_home">ہوم</string>
+    <string name="nav_gallery">گیلری</string>
+    <string name="nav_files">فائلیں</string>
+    <string name="nav_albums">البمز</string>
+    <string name="nav_settings">ترتیبات</string>
 
+    <!-- Cover Screen Carriers & Accessibility Labels -->
     <string name="sim_1_jazz">جاز</string>
     <string name="sim_2_zong">زونگ</string>
     <string name="sim_1_talkback">جاز، سم 1، بٹن</string>
     <string name="sim_2_talkback">زونگ، سم 2، بٹن</string>
     <string name="back_action">پیچھے</string>
 
+    <!-- Post-Auth Actions -->
     <string name="identity_confirmed">شناخت کی تصدیق ہو گئی</string>
     <string name="call_helpline">ہیلپ لائن کال کریں</string>
     <string name="call_helpline_format">ہیلپ لائن کال کریں (%1$s)</string>
@@ -17,6 +30,7 @@
     <string name="stk_unavailable_title">سم ٹول کٹ دستیاب نہیں ہے</string>
     <string name="stk_unavailable_desc">اس ڈیوائس پر سم ٹول کٹ دستیاب نہیں ہے۔</string>
 
+    <!-- Security & Auto-Lock -->
     <string name="security_verification">سیکیورٹی تصدیق</string>
     <string name="enter_pin">4 سے 6 ہندسوں کا ماسٹر پن درج کریں</string>
     <string name="auth_confirm_title">تصدیق کریں کہ یہ آپ ہیں</string>
@@ -29,7 +43,42 @@
     <string name="auto_lock_30_min">30 منٹ بعد</string>
     <string name="auto_lock_until_closed">جب تک ایپ بند نہ ہو جائے</string>
 
+    <!-- General -->
     <string name="ok">ٹھیک ہے</string>
     <string name="cancel">منسوخ کریں</string>
     <string name="close">بند کریں</string>
+
+    <!-- Utility Widget & Launcher Shortcuts (zero vault hints) -->
+    <string name="widget_label">یوٹیلیٹی کارڈ</string>
+    <string name="widget_description">آپ کی فعال کور یوٹیلیٹی کے لیے فوری اسٹیٹس کارڈ</string>
+    <string name="widget_default_subtitle">کیریئر ٹولز اور یوٹیلیٹی</string>
+    <string name="widget_default_action">کھولیں</string>
+    <string name="shortcut_open_short">یوٹیلیٹی کھولیں</string>
+    <string name="shortcut_open_long">یوٹیلیٹی اسکرین لانچ کریں</string>
+    <string name="shortcut_panic_short">فوری ری سیٹ</string>
+    <string name="shortcut_panic_long">کلپ بورڈ صاف کریں اور سیشن ری سیٹ کریں</string>
+    <string name="qs_tile_lock_label">فوری لاک</string>
+    <string name="qs_tile_lock_subtitle">لاک کریں اور کلپ بورڈ صاف کریں</string>
+    <string name="qs_tile_clipboard_active">خفیہ کلپ بورڈ صاف کریں</string>
+
+    <!-- 12 Settings Categories & Localization -->
+    <string name="settings_search_placeholder">ترتیبات تلاش کریں (سیکیورٹی، گیلری، بیک اپ، اردو...)</string>
+    <string name="settings_cat_security">سیکیورٹی</string>
+    <string name="settings_cat_gallery">گیلری</string>
+    <string name="settings_cat_file_manager">فائل مینیجر</string>
+    <string name="settings_cat_far_gallery">فار گیلری انضمام</string>
+    <string name="settings_cat_storage">اسٹوریج</string>
+    <string name="settings_cat_backup">بیک اپ</string>
+    <string name="settings_cat_appearance">ظاہری شکل</string>
+    <string name="settings_cat_playback">پلے بیک</string>
+    <string name="settings_cat_browser">براؤزر</string>
+    <string name="settings_cat_privacy">رازداری</string>
+    <string name="settings_cat_language">زبان</string>
+    <string name="settings_cat_about">تعارف</string>
+    <string name="language_picker_title">ایپ کی زبان اور لے آؤٹ سمت</string>
+    <string name="language_picker_subtitle">انگریزی اور اردو (مکمل RTL ترتیب) کے درمیان تبدیل کریں۔</string>
+    <string name="language_english">English</string>
+    <string name="language_urdu">اردو (Urdu • RTL)</string>
+    <string name="rtl_layout_active">دائیں سے بائیں (RTL) ترتیب فعال ہے</string>
+    <string name="ltr_layout_active">بائیں سے دائیں (LTR) ترتیب فعال ہے</string>
 </resources>

@@ -15,6 +15,9 @@ interface FarGalleryDao {
     @Query("SELECT * FROM far_gallery_connections ORDER BY id ASC")
     fun observeConnections(): Flow<List<FarGalleryConnectionEntity>>
 
+    @Query("SELECT * FROM far_gallery_connections ORDER BY id ASC")
+    suspend fun getAllConnectionsOnce(): List<FarGalleryConnectionEntity>
+
     @Query("SELECT * FROM far_gallery_connections ORDER BY id ASC LIMIT 1")
     fun observePrimaryConnection(): Flow<FarGalleryConnectionEntity?>
 
@@ -23,6 +26,9 @@ interface FarGalleryDao {
 
     @Query("SELECT * FROM far_gallery_connections WHERE id = :id LIMIT 1")
     suspend fun getConnectionById(id: Long): FarGalleryConnectionEntity?
+
+    @Query("SELECT * FROM far_gallery_sync_items ORDER BY syncedAt DESC LIMIT :limit")
+    suspend fun getAllSyncItemsOnce(limit: Int = 500): List<FarGallerySyncItemEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertConnection(connection: FarGalleryConnectionEntity): Long

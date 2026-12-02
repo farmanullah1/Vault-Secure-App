@@ -344,6 +344,13 @@ fun BackupDryRunResultDialog(
                             style = MaterialTheme.typography.bodySmall,
                             color = VColor.TextPrimary
                         )
+                        if (r.directoryCount > 0 || r.farGallerySyncCount > 0 || r.pdfAnnotationCount > 0) {
+                            Text(
+                                "Extended: ${r.directoryCount} dirs, ${r.farGallerySyncCount} Far Gallery records, ${r.pdfAnnotationCount} PDF marks",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = VColor.TextSecondary
+                            )
+                        }
                         if (r.archiveZipEntries > 0) {
                             Text("ZIP Entries Audited: ${r.archiveZipEntries}", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
                         }

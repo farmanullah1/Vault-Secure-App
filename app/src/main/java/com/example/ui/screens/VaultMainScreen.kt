@@ -37,6 +37,7 @@ import com.example.data.storage.StorageState
 import com.example.ui.components.AudioMiniPlayerBar
 import com.example.ui.components.VaultErrorBanner
 import com.example.ui.screens.vault.CompactFilterBar
+import com.example.ui.screens.vault.GalleryModeToggleBar
 import com.example.ui.screens.vault.GallerySubViewStrip
 import com.example.ui.screens.vault.StorageOfflineBanner
 import com.example.ui.screens.vault.VaultFloatingBottomBar
@@ -144,19 +145,22 @@ fun VaultMainScreen(
     val hasMoreInTab = displayedTabMedia.size < filteredMedia.size
 
     fun openMediaItem(item: VaultMediaItem) {
-        when (item.mediaType) {
-            MediaType.PHOTO.name -> viewModel.navigateTo(Screen.PhotoViewer(item.id))
-            MediaType.VIDEO.name -> viewModel.navigateTo(Screen.VideoPlayer(item.id))
-            MediaType.AUDIO.name -> {
+        when (com.example.data.files.FileFormatHelper.classify(item)) {
+            com.example.data.files.FileKind.IMAGE -> viewModel.navigateTo(Screen.PhotoViewer(item.id))
+            com.example.data.files.FileKind.VIDEO -> viewModel.navigateTo(Screen.VideoPlayer(item.id))
+            com.example.data.files.FileKind.AUDIO -> {
                 viewModel.setActiveAudio(item)
                 viewModel.navigateTo(Screen.AudioPlayer(item.id))
             }
-            MediaType.NOTE.name -> viewModel.navigateTo(Screen.NoteViewer(item.id))
-            else -> {
-                if (item.fileName.endsWith(".pdf", ignoreCase = true) || item.mimeType == "application/pdf") {
-                    viewModel.navigateTo(Screen.PdfViewer(item.id))
-                }
-            }
+            com.example.data.files.FileKind.NOTE -> viewModel.navigateTo(Screen.NoteViewer(item.id))
+            com.example.data.files.FileKind.PDF -> viewModel.navigateTo(Screen.PdfViewer(item.id))
+            com.example.data.files.FileKind.ZIP -> viewModel.navigateTo(Screen.ZipArchiveViewer(item.id))
+            com.example.data.files.FileKind.TEXT,
+            com.example.data.files.FileKind.MARKDOWN,
+            com.example.data.files.FileKind.JSON,
+            com.example.data.files.FileKind.CSV,
+            com.example.data.files.FileKind.XML -> viewModel.navigateTo(Screen.TextFileEditor(item.id))
+            else -> viewModel.navigateTo(Screen.FileManager)
         }
     }
 
@@ -211,6 +215,7 @@ fun VaultMainScreen(
                 docsNotesCount = docsNotesCount,
                 isDecoyActive = isDecoyActive,
                 onSelectTab = viewModel::selectTab,
+                onOpenGallery = viewModel::openGalleryTab,
                 onOpenWallet = { viewModel.navigateTo(Screen.SecretWallet) }
             )
         }
@@ -276,13 +281,14 @@ fun VaultMainScreen(
                             selectedTab = selectedTab,
                             photoCount = photoCount,
                             videoCount = videoCount,
-                            onSelectTab = viewModel::selectTab
+                            onSelectTab = viewModel::selectTab,
+                            onOpenGallery = viewModel::openGalleryTab
                         )
                     }
                 }
             },
             floatingActionButton = {
-                if (selectedTab != VaultTab.SETTINGS && !isSelectionMode) {
+                if (selectedTab != VaultTab.SETTINGS && selectedTab != VaultTab.FILES && !isSelectionMode) {
                     FloatingActionButton(
                         onClick = { Haptics.tick(); showFabActionMenu = true },
                         containerColor = VColor.AccentSolid,
@@ -299,6 +305,7 @@ fun VaultMainScreen(
             val ambientTintColor = when (selectedTab) {
                 VaultTab.PHOTOS -> VColor.Photos
                 VaultTab.VIDEOS -> VColor.Videos
+                VaultTab.FILES -> VColor.Files
                 VaultTab.AUDIO -> VColor.Audio
                 VaultTab.DOCS_NOTES -> VColor.Files
                 VaultTab.TRASH -> VColor.Danger
@@ -363,6 +370,12 @@ fun VaultMainScreen(
                     }
 
                     if (selectedTab == VaultTab.PHOTOS || selectedTab == VaultTab.VIDEOS) {
+                        GalleryModeToggleBar(
+                            selectedTab = selectedTab,
+                            photoCount = photoCount,
+                            videoCount = videoCount,
+                            onSelectMode = viewModel::selectTab
+                        )
                         GallerySubViewStrip(
                             activeSubView = gallerySubView,
                             isIncognito = isIncognito,

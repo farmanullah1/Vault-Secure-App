@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TipsAndUpdates
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -212,7 +213,8 @@ fun HomeGreetingBanner(
     statusLabel: String,
     autoLockSeconds: Int,
     onCycleAutoLock: () -> Unit,
-    onGlobalSearchClick: () -> Unit
+    onGlobalSearchClick: () -> Unit,
+    onCustomizeClick: (() -> Unit)? = null
 ) {
     val timerLabel = when (autoLockSeconds) {
         PinSecurityManager.AUTO_LOCK_IMMEDIATE -> "Lock: Now"
@@ -246,6 +248,21 @@ fun HomeGreetingBanner(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
+            if (onCustomizeClick != null) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(Dimens.Touch)
+                        .clip(CircleShape)
+                        .background(VColor.Surface2)
+                        .border(Dimens.Border, VColor.Outline, CircleShape)
+                        .pressable(onClick = { Haptics.tick(); onCustomizeClick() })
+                        .testTag("home_customize_button")
+                ) {
+                    Icon(Icons.Default.Tune, contentDescription = "Customize Home", tint = VColor.TextPrimary, modifier = Modifier.size(18.dp))
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+            }
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -266,29 +283,32 @@ fun HomeGreetingBanner(
             }
         }
 
-        Row(
+        GlassPanel(
+            radius = 16.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(VColor.Surface1)
-                .border(Dimens.Border, VColor.Outline, RoundedCornerShape(14.dp))
                 .pressable(onClick = {
                     Haptics.tick()
                     onGlobalSearchClick()
                 })
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-                .testTag("home_global_search_trigger"),
-            verticalAlignment = Alignment.CenterVertically
+                .testTag("home_global_search_trigger")
         ) {
-            Icon(Icons.Default.Search, contentDescription = null, tint = VColor.TextSecondary, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = "Search files, notes, tags & Secret Wallet...",
-                style = MaterialTheme.typography.bodyMedium,
-                color = VColor.TextTertiary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Search, contentDescription = null, tint = VColor.TextSecondary, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "Search files, notes, tags & Secret Wallet...",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = VColor.TextTertiary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }

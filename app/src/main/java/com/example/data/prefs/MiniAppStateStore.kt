@@ -83,6 +83,8 @@ class MiniAppStateStore(context: Context) {
         private const val KEY_BROWSER_HTTPS_ONLY = "browser_https_only_enabled"
         private const val KEY_BROWSER_TABS = "browser_tabs_v1"
         private const val KEY_BROWSER_SAVE_TABS = "browser_save_tabs_enabled"
+        private const val KEY_FM_PINNED_DIRS = "fm_pinned_directory_ids_v1"
+        private const val KEY_FM_FAVORITE_DIRS = "fm_favorite_directory_ids_v1"
 
         fun defaultAlarms(): List<SavedClockAlarm> = listOf(
             SavedClockAlarm(1, 6, 30, "Morning Routine", "Mon, Tue, Wed, Thu, Fri", true),
@@ -423,5 +425,25 @@ class MiniAppStateStore(context: Context) {
 
     fun clearSavedBrowserTabs() {
         prefs.edit().remove(KEY_BROWSER_TABS).apply()
+    }
+
+    // --- File Manager Pinned & Favorite Directories ---
+
+    fun getPinnedDirectoryIds(): Set<Long> {
+        val raw = prefs.getString(KEY_FM_PINNED_DIRS, null) ?: return emptySet()
+        return raw.split(",").mapNotNull { it.trim().toLongOrNull() }.toSet()
+    }
+
+    fun savePinnedDirectoryIds(ids: Set<Long>) {
+        prefs.edit().putString(KEY_FM_PINNED_DIRS, ids.sorted().joinToString(",")).apply()
+    }
+
+    fun getFavoriteDirectoryIds(): Set<Long> {
+        val raw = prefs.getString(KEY_FM_FAVORITE_DIRS, null) ?: return emptySet()
+        return raw.split(",").mapNotNull { it.trim().toLongOrNull() }.toSet()
+    }
+
+    fun saveFavoriteDirectoryIds(ids: Set<Long>) {
+        prefs.edit().putString(KEY_FM_FAVORITE_DIRS, ids.sorted().joinToString(",")).apply()
     }
 }

@@ -135,7 +135,7 @@ class Phase2StorageMigrationTest {
         sqlite.close()
 
         val roomDb = Room.databaseBuilder(context, VaultDatabase::class.java, dbFile.absolutePath)
-            .addMigrations(VaultDatabase.MIGRATION_16_17)
+            .addMigrations(VaultDatabase.MIGRATION_16_17, VaultDatabase.MIGRATION_17_18)
             .allowMainThreadQueries()
             .build()
 

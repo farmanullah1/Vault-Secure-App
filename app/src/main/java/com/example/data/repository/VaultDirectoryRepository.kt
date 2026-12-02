@@ -230,6 +230,81 @@ class VaultDirectoryRepository(
         true
     }
 
+    suspend fun moveDirectory(directoryId: Long, targetParentId: Long?): Boolean = withContext(Dispatchers.IO) {
+        val dir = directoryDao.getById(directoryId) ?: return@withContext false
+        if (dir.isSystemVirtual || dir.fullPath == VaultDirectoryEntity.ROOT_PATH) return@withContext false
+        val root = ensureRootAndStandardDirectories()
+        val destParent = targetParentId?.let { directoryDao.getById(it) } ?: root
+        if (destParent.id == dir.id || destParent.fullPath.startsWith("${dir.fullPath}/")) {
+            return@withContext false // Prevent cyclic move into self or descendant
+        }
+        val basePrefix = if (destParent.fullPath == VaultDirectoryEntity.ROOT_PATH) "" else destParent.fullPath
+        var candidateName = dir.name
+        var newRootPath = "$basePrefix/$candidateName"
+        if (newRootPath == dir.fullPath) return@withContext true
+        var suffix = 1
+        while (directoryDao.getByFullPath(newRootPath) != null) {
+            candidateName = "${dir.name} ($suffix)"
+            newRootPath = "$basePrefix/$candidateName"
+            suffix++
+        }
+
+        val oldPrefix = dir.fullPath
+        val descendants = directoryDao.getAllOnce().filter {
+            it.id == dir.id || it.fullPath.startsWith("$oldPrefix/")
+        }.sortedBy { it.fullPath.length }
+
+        for (d in descendants) {
+            val updatedFullPath = newRootPath + d.fullPath.removePrefix(oldPrefix)
+            val updatedName = if (d.id == dir.id) candidateName else d.name
+            val updatedParent = if (d.id == dir.id) destParent.id else d.parentId
+            directoryDao.updateHierarchyPath(d.id, updatedParent, updatedName, updatedFullPath)
+            mediaDao.updateFolderNameForDirectory(d.id, toFolderName(updatedFullPath))
+        }
+        true
+    }
+
+    suspend fun copyDirectory(
+        directoryId: Long,
+        targetParentId: Long?,
+        fileOperations: FileOperationRepository
+    ): VaultDirectoryEntity? = withContext(Dispatchers.IO) {
+        val dir = directoryDao.getById(directoryId) ?: return@withContext null
+        val root = ensureRootAndStandardDirectories()
+        val destParent = targetParentId?.let { directoryDao.getById(it) } ?: root
+        if (destParent.id == dir.id || destParent.fullPath.startsWith("${dir.fullPath}/")) {
+            return@withContext null
+        }
+
+        val basePrefix = if (destParent.fullPath == VaultDirectoryEntity.ROOT_PATH) "" else destParent.fullPath
+        var candidateName = if (dir.parentId == destParent.id) "${dir.name} Copy" else dir.name
+        var candidatePath = "$basePrefix/$candidateName"
+        var counter = 1
+        while (directoryDao.getByFullPath(candidatePath) != null) {
+            candidateName = "${dir.name} Copy ($counter)"
+            candidatePath = "$basePrefix/$candidateName"
+            counter++
+        }
+
+        val oldPrefix = dir.fullPath
+        val sourceTree = directoryDao.getAllOnce().filter {
+            it.id == dir.id || it.fullPath.startsWith("$oldPrefix/")
+        }.sortedBy { it.fullPath.length }
+
+        var createdRoot: VaultDirectoryEntity? = null
+        for (srcNode in sourceTree) {
+            val relSuffix = srcNode.fullPath.removePrefix(oldPrefix)
+            val destFullPath = "$candidatePath$relSuffix".trimStart('/')
+            val createdDir = getOrCreatePath(destFullPath)
+            if (srcNode.id == dir.id) createdRoot = createdDir
+            val items = mediaDao.getByDirectoryOnce(srcNode.id)
+            if (items.isNotEmpty()) {
+                fileOperations.copyItemsToDirectory(items, createdDir, FileConflictPolicy.KEEP_BOTH)
+            }
+        }
+        createdRoot
+    }
+
     suspend fun updateAlbumDetails(
         folderName: String,
         iconKey: String,
@@ -277,14 +352,7 @@ class VaultDirectoryRepository(
         if (newFolderPath == normalizedOld) return@withContext newFolderPath
 
         val targetDir = getOrCreatePath(newFolderPath)
-        val refIds = mediaAlbumRefDao.getMediaIdsForAlbum(normalizedOld)
-        val refItems = if (refIds.isNotEmpty()) mediaDao.getMediaByIds(refIds) else emptyList()
-        val matchingIds = refItems
-            .filter { it.folderName.equals(normalizedOld, ignoreCase = true) }
-            .map { it.id }
-        if (matchingIds.isNotEmpty()) {
-            mediaDao.updateDirectoryAndFolderForIds(matchingIds, targetDir.id, newFolderPath)
-        }
+        mediaDao.updateDirectoryAndFolderByFolderName(normalizedOld, targetDir.id, newFolderPath)
         albumDao.getAlbum(normalizedOld)?.let { oldMeta ->
             albumDao.upsert(oldMeta.copy(folderName = newFolderPath, updatedAt = System.currentTimeMillis()))
             albumDao.delete(normalizedOld)
@@ -302,14 +370,10 @@ class VaultDirectoryRepository(
         if (dir != null) {
             val deletedDir = deleteDirectory(dir.id, moveContentsToRootDefault = moveItemsToDefault)
             if (!deletedDir) return@withContext false
-        } else {
+        }
+        if (moveItemsToDefault) {
             val defaultDir = getOrCreatePath("Default")
-            val refsIds = mediaAlbumRefDao.getMediaIdsForAlbum(clean)
-            val byFolder = if (refsIds.isNotEmpty()) mediaDao.getMediaByIds(refsIds) else emptyList()
-            val matching = byFolder.filter { it.folderName.equals(clean, ignoreCase = true) }.map { it.id }
-            if (matching.isNotEmpty()) {
-                mediaDao.updateDirectoryAndFolderForIds(matching, defaultDir.id, "Default")
-            }
+            mediaDao.updateDirectoryAndFolderByFolderName(clean, defaultDir.id, "Default")
         }
         mediaAlbumRefDao.deleteAllForAlbum(clean)
         albumDao.delete(clean)

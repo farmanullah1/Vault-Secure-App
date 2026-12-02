@@ -42,6 +42,7 @@ import com.example.ui.screens.pdf.PdfDocumentContentArea
 import com.example.ui.screens.pdf.PdfJumpPageDialog
 import com.example.ui.screens.pdf.PdfPageNoteBanner
 import com.example.ui.screens.pdf.PdfPageNoteDialog
+import com.example.ui.screens.pdf.PdfPropertiesDialog
 import com.example.ui.screens.pdf.PdfShareWarningDialog
 import com.example.ui.screens.pdf.PdfThumbnailScrubberStrip
 import com.example.ui.screens.pdf.PdfTopControlBar
@@ -99,6 +100,21 @@ fun PdfViewerScreen(
     var showJumpDialog by remember { mutableStateOf(false) }
     var showPageNoteDialog by remember { mutableStateOf(false) }
     var showShareWarning by remember { mutableStateOf(false) }
+    var showPropertiesDialog by remember { mutableStateOf(false) }
+    var currentPageSizePt by remember { mutableStateOf(0 to 0) }
+
+    LaunchedEffect(pdfRenderer, currentPage, showPropertiesDialog) {
+        val renderer = pdfRenderer
+        if (showPropertiesDialog && renderer != null && pageCount > 0) {
+            val dims = withContext(Dispatchers.IO) {
+                runCatching {
+                    val idx = (currentPage - 1).coerceIn(0, pageCount - 1)
+                    renderer.openPage(idx).use { p -> p.width to p.height }
+                }.getOrDefault(0 to 0)
+            }
+            currentPageSizePt = dims
+        }
+    }
 
     fun cachePageBitmap(pageIndex: Int, bitmap: Bitmap) {
         synchronized(lruOrder) {
@@ -116,6 +132,7 @@ fun PdfViewerScreen(
 
     BackHandler {
         when {
+            showPropertiesDialog -> showPropertiesDialog = false
             showBookmarksSheet -> showBookmarksSheet = false
             showJumpDialog -> showJumpDialog = false
             showPageNoteDialog -> showPageNoteDialog = false
@@ -259,6 +276,7 @@ fun PdfViewerScreen(
             onOpenPageNote = { showPageNoteDialog = true },
             onOpenBookmarksSheet = { showBookmarksSheet = true },
             onShare = { showShareWarning = true },
+            onOpenProperties = { showPropertiesDialog = true },
             onOpenJumpDialog = { showJumpDialog = true }
         )
 
@@ -372,6 +390,21 @@ fun PdfViewerScreen(
                 }
             },
             onDismiss = { showShareWarning = false }
+        )
+    }
+
+    if (showPropertiesDialog && item != null) {
+        PdfPropertiesDialog(
+            fileName = item.fileName,
+            pageCount = pageCount,
+            currentPage = currentPage,
+            pageWidthPt = currentPageSizePt.first,
+            pageHeightPt = currentPageSizePt.second,
+            fileSizeBytes = item.fileSizeBytes,
+            folderName = item.folderName,
+            bookmarksCount = bookmarkedPages.size,
+            notesCount = pageNotes.count { it.value.isNotBlank() },
+            onDismiss = { showPropertiesDialog = false }
         )
     }
 }

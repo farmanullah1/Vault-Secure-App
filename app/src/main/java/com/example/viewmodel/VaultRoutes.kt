@@ -29,12 +29,32 @@ sealed class Screen {
     object SecretWallet : Screen()
     data class PrivateCamera(val initialMode: CameraCaptureMode = CameraCaptureMode.PHOTO) : Screen()
     object PrivateBrowser : Screen()
+    object FileManager : Screen()
+    data class TextFileEditor(val mediaId: Long) : Screen()
+    data class ZipArchiveViewer(val mediaId: Long) : Screen()
+    object StorageAnalyzer : Screen()
+    object FarGallery : Screen()
+}
+
+enum class FileManagerCategory {
+    DOCS,
+    IMAGES,
+    VIDEOS,
+    AUDIO,
+    ARCHIVES,
+    APKS,
+    LARGE_FILES,
+    HIDDEN_FILES,
+    RECENTLY_DELETED,
+    EXTERNAL_SOURCES,
+    FAR_GALLERY
 }
 
 enum class VaultTab {
     ALL,
     PHOTOS,
     VIDEOS,
+    FILES,
     AUDIO,
     DOCS_NOTES,
     ALBUMS,

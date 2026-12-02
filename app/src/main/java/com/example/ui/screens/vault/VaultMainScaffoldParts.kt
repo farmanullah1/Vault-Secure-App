@@ -31,9 +31,8 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -67,10 +66,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import com.example.data.model.DurationBucket
 import com.example.data.model.SavedFilterViewEntity
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
+import com.example.ui.theme.LocalReduceBlur
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.util.Haptics
@@ -85,14 +87,18 @@ internal fun VaultNavigationRail(
     docsNotesCount: Int,
     isDecoyActive: Boolean,
     onSelectTab: (VaultTab) -> Unit,
+    onOpenGallery: () -> Unit,
     onOpenWallet: () -> Unit
 ) {
+    val reduceBlur = LocalReduceBlur.current
+    val galleryCount = photoCount + videoCount
+    val isGallerySelected = selectedTab == VaultTab.PHOTOS || selectedTab == VaultTab.VIDEOS
     NavigationRail(
-        containerColor = VColor.Surface1,
+        containerColor = if (reduceBlur) VColor.Surface1 else VColor.GlassFill,
         modifier = Modifier
             .statusBarsPadding()
             .navigationBarsPadding()
-            .border(Dimens.Border, VColor.Outline)
+            .border(Dimens.Border, if (reduceBlur) VColor.Outline else VColor.GlassBorder)
     ) {
         Spacer(modifier = Modifier.height(12.dp))
         val railColors = NavigationRailItemDefaults.colors(
@@ -105,34 +111,38 @@ internal fun VaultNavigationRail(
         NavigationRailItem(
             selected = selectedTab == VaultTab.ALL,
             onClick = { Haptics.tick(); onSelectTab(VaultTab.ALL) },
-            icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-            label = { Text("Home", fontSize = 11.sp) },
+            icon = { Icon(Icons.Default.Home, contentDescription = stringResource(R.string.nav_home)) },
+            label = { Text(stringResource(R.string.nav_home), fontSize = 11.sp) },
             colors = railColors,
             modifier = Modifier.testTag("tab_home")
         )
         NavigationRailItem(
-            selected = selectedTab == VaultTab.PHOTOS,
-            onClick = { Haptics.tick(); onSelectTab(VaultTab.PHOTOS) },
+            selected = isGallerySelected,
+            onClick = { Haptics.tick(); onOpenGallery() },
             icon = {
-                BadgedBox(badge = { if (photoCount > 0) Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$photoCount") } }) {
-                    Icon(Icons.Default.Image, contentDescription = "Photos")
+                BadgedBox(badge = { if (galleryCount > 0) Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$galleryCount") } }) {
+                    Icon(Icons.Default.PhotoLibrary, contentDescription = stringResource(R.string.nav_gallery))
                 }
             },
-            label = { Text("Photos", fontSize = 11.sp) },
+            label = { Text(stringResource(R.string.nav_gallery), fontSize = 11.sp) },
             colors = railColors,
-            modifier = Modifier.testTag("tab_photos")
+            modifier = Modifier.testTag("tab_gallery")
         )
         NavigationRailItem(
-            selected = selectedTab == VaultTab.VIDEOS,
-            onClick = { Haptics.tick(); onSelectTab(VaultTab.VIDEOS) },
-            icon = {
-                BadgedBox(badge = { if (videoCount > 0) Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$videoCount") } }) {
-                    Icon(Icons.Default.Movie, contentDescription = "Videos")
-                }
-            },
-            label = { Text("Videos", fontSize = 11.sp) },
+            selected = selectedTab == VaultTab.FILES,
+            onClick = { Haptics.tick(); onSelectTab(VaultTab.FILES) },
+            icon = { Icon(Icons.Default.FolderOpen, contentDescription = stringResource(R.string.nav_files)) },
+            label = { Text(stringResource(R.string.nav_files), fontSize = 11.sp) },
             colors = railColors,
-            modifier = Modifier.testTag("tab_videos")
+            modifier = Modifier.testTag("tab_files")
+        )
+        NavigationRailItem(
+            selected = selectedTab == VaultTab.ALBUMS,
+            onClick = { Haptics.tick(); onSelectTab(VaultTab.ALBUMS) },
+            icon = { Icon(Icons.Default.Folder, contentDescription = stringResource(R.string.nav_albums)) },
+            label = { Text(stringResource(R.string.nav_albums), fontSize = 11.sp) },
+            colors = railColors,
+            modifier = Modifier.testTag("tab_albums")
         )
         NavigationRailItem(
             selected = selectedTab == VaultTab.AUDIO,
@@ -158,14 +168,6 @@ internal fun VaultNavigationRail(
             colors = railColors,
             modifier = Modifier.testTag("tab_docs_notes")
         )
-        NavigationRailItem(
-            selected = selectedTab == VaultTab.ALBUMS,
-            onClick = { Haptics.tick(); onSelectTab(VaultTab.ALBUMS) },
-            icon = { Icon(Icons.Default.Folder, contentDescription = "Albums") },
-            label = { Text("Albums", fontSize = 11.sp) },
-            colors = railColors,
-            modifier = Modifier.testTag("tab_albums")
-        )
         if (!isDecoyActive) {
             NavigationRailItem(
                 selected = false,
@@ -180,8 +182,8 @@ internal fun VaultNavigationRail(
         NavigationRailItem(
             selected = selectedTab == VaultTab.SETTINGS,
             onClick = { Haptics.tick(); onSelectTab(VaultTab.SETTINGS) },
-            icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-            label = { Text("Settings", fontSize = 11.sp) },
+            icon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.nav_settings)) },
+            label = { Text(stringResource(R.string.nav_settings), fontSize = 11.sp) },
             colors = railColors,
             modifier = Modifier.testTag("tab_settings")
         )
@@ -194,7 +196,8 @@ internal fun VaultFloatingBottomBar(
     selectedTab: VaultTab,
     photoCount: Int,
     videoCount: Int,
-    onSelectTab: (VaultTab) -> Unit
+    onSelectTab: (VaultTab) -> Unit,
+    onOpenGallery: () -> Unit
 ) {
     val navColors = NavigationBarItemDefaults.colors(
         selectedIconColor = VColor.AccentSolid,
@@ -203,11 +206,15 @@ internal fun VaultFloatingBottomBar(
         unselectedIconColor = VColor.TextSecondary,
         unselectedTextColor = VColor.TextSecondary
     )
+    val galleryCount = photoCount + videoCount
+    val isGallerySelected = selectedTab == VaultTab.PHOTOS || selectedTab == VaultTab.VIDEOS
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp)
+            .testTag("vault_floating_bottom_bar")
     ) {
         GlassPanel(radius = 28.dp, modifier = Modifier.fillMaxWidth()) {
             NavigationBar(
@@ -218,48 +225,44 @@ internal fun VaultFloatingBottomBar(
                 NavigationBarItem(
                     selected = selectedTab == VaultTab.ALL,
                     onClick = { Haptics.tick(); onSelectTab(VaultTab.ALL) },
-                    icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
-                    label = { Text("Home", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+                    icon = { Icon(Icons.Default.Home, contentDescription = stringResource(R.string.nav_home)) },
+                    label = { Text(stringResource(R.string.nav_home), fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                     colors = navColors,
                     modifier = Modifier.testTag("tab_home")
                 )
                 NavigationBarItem(
-                    selected = selectedTab == VaultTab.PHOTOS,
-                    onClick = { Haptics.tick(); onSelectTab(VaultTab.PHOTOS) },
+                    selected = isGallerySelected,
+                    onClick = { Haptics.tick(); onOpenGallery() },
                     icon = {
-                        BadgedBox(badge = { if (photoCount > 0) Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$photoCount") } }) {
-                            Icon(Icons.Default.Image, contentDescription = "Photos")
+                        BadgedBox(badge = { if (galleryCount > 0) Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$galleryCount") } }) {
+                            Icon(Icons.Default.PhotoLibrary, contentDescription = stringResource(R.string.nav_gallery))
                         }
                     },
-                    label = { Text("Photos", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+                    label = { Text(stringResource(R.string.nav_gallery), fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                     colors = navColors,
-                    modifier = Modifier.testTag("tab_photos")
+                    modifier = Modifier.testTag("tab_gallery")
                 )
                 NavigationBarItem(
-                    selected = selectedTab == VaultTab.VIDEOS,
-                    onClick = { Haptics.tick(); onSelectTab(VaultTab.VIDEOS) },
-                    icon = {
-                        BadgedBox(badge = { if (videoCount > 0) Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$videoCount") } }) {
-                            Icon(Icons.Default.Movie, contentDescription = "Videos")
-                        }
-                    },
-                    label = { Text("Videos", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+                    selected = selectedTab == VaultTab.FILES,
+                    onClick = { Haptics.tick(); onSelectTab(VaultTab.FILES) },
+                    icon = { Icon(Icons.Default.FolderOpen, contentDescription = stringResource(R.string.nav_files)) },
+                    label = { Text(stringResource(R.string.nav_files), fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                     colors = navColors,
-                    modifier = Modifier.testTag("tab_videos")
+                    modifier = Modifier.testTag("tab_files")
                 )
                 NavigationBarItem(
                     selected = selectedTab == VaultTab.ALBUMS,
                     onClick = { Haptics.tick(); onSelectTab(VaultTab.ALBUMS) },
-                    icon = { Icon(Icons.Default.Folder, contentDescription = "Albums") },
-                    label = { Text("Albums", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+                    icon = { Icon(Icons.Default.Folder, contentDescription = stringResource(R.string.nav_albums)) },
+                    label = { Text(stringResource(R.string.nav_albums), fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                     colors = navColors,
                     modifier = Modifier.testTag("tab_albums")
                 )
                 NavigationBarItem(
                     selected = selectedTab == VaultTab.SETTINGS,
                     onClick = { Haptics.tick(); onSelectTab(VaultTab.SETTINGS) },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
-                    label = { Text("Settings", fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+                    icon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.nav_settings)) },
+                    label = { Text(stringResource(R.string.nav_settings), fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                     colors = navColors,
                     modifier = Modifier.testTag("tab_settings")
                 )

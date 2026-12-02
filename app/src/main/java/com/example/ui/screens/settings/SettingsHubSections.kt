@@ -2,20 +2,20 @@ package com.example.ui.screens.settings
 
 import android.content.Context
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.lifecycle.LifecycleOwner
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.repository.EncryptedMigrationProgress
 import com.example.security.DisguiseMode
 import com.example.security.PinSecurityManager
@@ -53,7 +53,7 @@ internal fun SettingsAppearanceHubSection(
     onShowGreetingDialog: () -> Unit
 ) {
     SettingsCategoryHub(
-        title = "Appearance & Typography",
+        title = stringResource(R.string.settings_cat_appearance),
         summary = "${themeMode.label} • ${typographyStyle.label} • ${activePalette.displayName}",
         icon = Icons.Default.Palette,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
@@ -98,17 +98,12 @@ internal fun SettingsAppearanceHubSection(
 
 @Composable
 internal fun SettingsSecurityHubSection(
+    context: Context,
     securityManager: PinSecurityManager,
     isDecoyActive: Boolean,
     currentAutoLockLabel: String,
     biometricEnabled: Boolean,
     onBiometricChange: (Boolean) -> Unit,
-    flagSecureEnabled: Boolean,
-    onFlagSecureChange: (Boolean) -> Unit,
-    privacyCurtainEnabled: Boolean,
-    onPrivacyCurtainChange: (Boolean) -> Unit,
-    watermarkEnabled: Boolean,
-    onWatermarkChange: (Boolean) -> Unit,
     lockOnScreenOff: Boolean,
     onLockOnScreenOffChange: (Boolean) -> Unit,
     flipToLockEnabled: Boolean,
@@ -116,7 +111,6 @@ internal fun SettingsSecurityHubSection(
     shakeToLock: Boolean,
     onShakeToLockChange: (Boolean) -> Unit,
     shakeSensitivityLevel: Int,
-    clipboardClearSeconds: Int,
     shuffleKeypadEnabled: Boolean,
     onShuffleKeypadChange: (Boolean) -> Unit,
     hapticEnabled: Boolean,
@@ -124,63 +118,6 @@ internal fun SettingsSecurityHubSection(
     sensitiveActionReauth: Boolean,
     onSensitiveActionReauthChange: (Boolean) -> Unit,
     autoWipeDays: Int,
-    filters: SettingsFilterFlags,
-    expanded: Boolean,
-    onToggleExpand: () -> Unit,
-    onShowAutoLockDialog: () -> Unit,
-    onShowPinChangeDialog: () -> Unit,
-    onShowDecoyPinDialog: () -> Unit,
-    onShowShakeSensitivityDialog: () -> Unit,
-    onShowClipboardClearDialog: () -> Unit,
-    onShowAutoWipeDialog: () -> Unit,
-    onShowMessage: (String) -> Unit
-) {
-    val decoyStatus = if (!isDecoyActive && securityManager.isDecoyPinSetup) " • Decoy Safe Armed" else ""
-    SettingsCategoryHub(
-        title = "Security & Lock",
-        summary = "Locks: $currentAutoLockLabel${if (biometricEnabled) " • Biometrics Ready" else ""}$decoyStatus",
-        icon = Icons.Default.Lock,
-        expanded = expanded || filters.queryNormalized.isNotEmpty(),
-        onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_security"
-    ) {
-        SettingsSecuritySectionContent(
-            securityManager = securityManager, isDecoyActive = isDecoyActive,
-            currentAutoLockLabel = currentAutoLockLabel,
-            biometricEnabled = biometricEnabled, onBiometricChange = onBiometricChange,
-            flagSecureEnabled = flagSecureEnabled, onFlagSecureChange = onFlagSecureChange,
-            privacyCurtainEnabled = privacyCurtainEnabled, onPrivacyCurtainChange = onPrivacyCurtainChange,
-            watermarkEnabled = watermarkEnabled, onWatermarkChange = onWatermarkChange,
-            lockOnScreenOff = lockOnScreenOff, onLockOnScreenOffChange = onLockOnScreenOffChange,
-            flipToLockEnabled = flipToLockEnabled, onFlipToLockChange = onFlipToLockChange,
-            shakeToLock = shakeToLock, onShakeToLockChange = onShakeToLockChange,
-            shakeSensitivityLevel = shakeSensitivityLevel, clipboardClearSeconds = clipboardClearSeconds,
-            shuffleKeypadEnabled = shuffleKeypadEnabled, onShuffleKeypadChange = onShuffleKeypadChange,
-            hapticEnabled = hapticEnabled, onHapticChange = onHapticChange,
-            sensitiveActionReauth = sensitiveActionReauth, onSensitiveActionReauthChange = onSensitiveActionReauthChange,
-            autoWipeDays = autoWipeDays,
-            matchAutoLock = filters.matchAutoLock, matchChangePin = filters.matchChangePin,
-            matchDecoyPin = filters.matchDecoyPin, matchBiometric = filters.matchBiometric,
-            matchFlagSecure = filters.matchFlagSecure, matchWatermark = filters.matchWatermark,
-            matchScreenOff = filters.matchScreenOff, matchFlip = filters.matchFlip,
-            matchShake = filters.matchShake, matchClipboard = filters.matchClipboard,
-            matchShuffle = filters.matchShuffle, matchHaptic = filters.matchHaptic,
-            matchReauth = filters.matchReauth, matchAutoWipe = filters.matchAutoWipe,
-            onShowAutoLockDialog = onShowAutoLockDialog,
-            onShowPinChangeDialog = onShowPinChangeDialog,
-            onShowDecoyPinDialog = onShowDecoyPinDialog,
-            onShowShakeSensitivityDialog = onShowShakeSensitivityDialog,
-            onShowClipboardClearDialog = onShowClipboardClearDialog,
-            onShowAutoWipeDialog = onShowAutoWipeDialog,
-            onShowMessage = onShowMessage
-        )
-    }
-}
-
-@Composable
-internal fun SettingsDisguiseHubSection(
-    context: Context,
-    securityManager: PinSecurityManager,
     currentDisguise: DisguiseMode,
     directPinLaunch: Boolean,
     onDirectPinLaunchChange: (Boolean) -> Unit,
@@ -191,10 +128,16 @@ internal fun SettingsDisguiseHubSection(
     filters: SettingsFilterFlags,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
+    onShowAutoLockDialog: () -> Unit,
+    onShowPinChangeDialog: () -> Unit,
+    onShowDecoyPinDialog: () -> Unit,
+    onShowShakeSensitivityDialog: () -> Unit,
+    onShowAutoWipeDialog: () -> Unit,
     onShowDisguiseDialog: () -> Unit,
     onShowHelplineDialog: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
+    val decoyStatus = if (!isDecoyActive && securityManager.isDecoyPinSetup) " • Decoy Safe Armed" else ""
     val disguiseLabel = when (currentDisguise) {
         DisguiseMode.CALCULATOR -> "Calculator"
         DisguiseMode.NOTES -> "My Notes"
@@ -202,82 +145,94 @@ internal fun SettingsDisguiseHubSection(
         DisguiseMode.CLOCK -> "Desk Clock"
         else -> "SIM Service"
     }
-    val disguiseIcon: ImageVector = when (currentDisguise) {
-        DisguiseMode.CALCULATOR -> Icons.Default.Calculate
-        DisguiseMode.NOTES -> Icons.Default.EditNote
-        DisguiseMode.WEATHER -> Icons.Default.Cloud
-        DisguiseMode.CLOCK -> Icons.Default.AccessTime
-        else -> Icons.Default.SimCard
-    }
     SettingsCategoryHub(
-        title = "Disguise & Cover",
-        summary = "$disguiseLabel • ${if (directPinLaunch) "Direct PIN" else "Stealth Cover"}",
-        icon = disguiseIcon,
+        title = stringResource(R.string.settings_cat_security),
+        summary = "$currentAutoLockLabel • $disguiseLabel Cover$decoyStatus",
+        icon = Icons.Default.Lock,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_disguise"
+        testTag = "settings_hub_security"
     ) {
-        SettingsDisguiseSectionContent(
-            context = context, securityManager = securityManager, currentDisguise = currentDisguise,
-            directPinLaunch = directPinLaunch, onDirectPinLaunchChange = onDirectPinLaunchChange,
-            goStraightToVault = goStraightToVault, onGoStraightToVaultChange = onGoStraightToVaultChange,
-            shortcutSyncEnabled = shortcutSyncEnabled, onShortcutSyncChange = onShortcutSyncChange,
-            matchDisguisePicker = filters.matchDisguisePicker, matchDirectPin = filters.matchDirectPin,
-            matchGoStraight = filters.matchGoStraight, matchHelplines = filters.matchHelplines,
-            matchShortcuts = filters.matchShortcuts,
-            onShowDisguiseDialog = onShowDisguiseDialog,
-            onShowHelplineDialog = onShowHelplineDialog,
+        SettingsSecuritySectionContent(
+            securityManager = securityManager,
+            isDecoyActive = isDecoyActive,
+            currentAutoLockLabel = currentAutoLockLabel,
+            biometricEnabled = biometricEnabled,
+            onBiometricChange = onBiometricChange,
+            flagSecureEnabled = false,
+            onFlagSecureChange = {},
+            privacyCurtainEnabled = false,
+            onPrivacyCurtainChange = {},
+            watermarkEnabled = false,
+            onWatermarkChange = {},
+            lockOnScreenOff = lockOnScreenOff,
+            onLockOnScreenOffChange = onLockOnScreenOffChange,
+            flipToLockEnabled = flipToLockEnabled,
+            onFlipToLockChange = onFlipToLockChange,
+            shakeToLock = shakeToLock,
+            onShakeToLockChange = onShakeToLockChange,
+            shakeSensitivityLevel = shakeSensitivityLevel,
+            clipboardClearSeconds = 0,
+            shuffleKeypadEnabled = shuffleKeypadEnabled,
+            onShuffleKeypadChange = onShuffleKeypadChange,
+            hapticEnabled = hapticEnabled,
+            onHapticChange = onHapticChange,
+            sensitiveActionReauth = sensitiveActionReauth,
+            onSensitiveActionReauthChange = onSensitiveActionReauthChange,
+            autoWipeDays = autoWipeDays,
+            matchAutoLock = filters.matchAutoLock,
+            matchChangePin = filters.matchChangePin,
+            matchDecoyPin = filters.matchDecoyPin,
+            matchBiometric = filters.matchBiometric,
+            matchFlagSecure = false,
+            matchWatermark = false,
+            matchScreenOff = filters.matchScreenOff,
+            matchFlip = filters.matchFlip,
+            matchShake = filters.matchShake,
+            matchClipboard = false,
+            matchShuffle = filters.matchShuffle,
+            matchHaptic = filters.matchHaptic,
+            matchReauth = filters.matchReauth,
+            matchAutoWipe = filters.matchAutoWipe,
+            onShowAutoLockDialog = onShowAutoLockDialog,
+            onShowPinChangeDialog = onShowPinChangeDialog,
+            onShowDecoyPinDialog = onShowDecoyPinDialog,
+            onShowShakeSensitivityDialog = onShowShakeSensitivityDialog,
+            onShowClipboardClearDialog = {},
+            onShowAutoWipeDialog = onShowAutoWipeDialog,
             onShowMessage = onShowMessage
         )
-    }
-}
 
-@Composable
-internal fun SettingsIntruderHubSection(
-    context: Context,
-    lifecycleOwner: LifecycleOwner,
-    viewModel: VaultViewModel,
-    securityManager: PinSecurityManager,
-    unseenIntruderCount: Int,
-    intruderPhotoEnabled: Boolean,
-    onIntruderPhotoChange: (Boolean) -> Unit,
-    intruderThreshold: Int,
-    captureOnBiometricFailure: Boolean,
-    onCaptureBiometricChange: (Boolean) -> Unit,
-    intruderRetention: Int,
-    isTestingCapture: Boolean,
-    onTestingCaptureChange: (Boolean) -> Unit,
-    filters: SettingsFilterFlags,
-    expanded: Boolean,
-    onToggleExpand: () -> Unit,
-    onRequestCameraPermission: () -> Unit,
-    onShowThresholdDialog: () -> Unit,
-    onShowRetentionDialog: () -> Unit
-) {
-    val intruderCount = securityManager.getIntruderLogs().size
-    SettingsCategoryHub(
-        title = "Intruder Protection",
-        summary = if (intruderPhotoEnabled) "Camera Armed ($intruderThreshold attempts) • $intruderCount logs"
-        else if (intruderCount > 0) "$intruderCount failed attempt(s) logged"
-        else "Passcode attempt logging active",
-        icon = Icons.Default.Shield,
-        accentColor = if (unseenIntruderCount > 0) VColor.Danger else VColor.AccentSolid,
-        expanded = expanded || filters.queryNormalized.isNotEmpty(),
-        onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_intruder"
-    ) {
-        SettingsIntruderSectionContent(
-            context = context, lifecycleOwner = lifecycleOwner, viewModel = viewModel,
-            unseenIntruderCount = unseenIntruderCount,
-            intruderPhotoEnabled = intruderPhotoEnabled, onIntruderPhotoChange = onIntruderPhotoChange,
-            intruderThreshold = intruderThreshold, captureOnBiometricFailure = captureOnBiometricFailure,
-            onCaptureBiometricChange = onCaptureBiometricChange,
-            intruderRetention = intruderRetention, isTestingCapture = isTestingCapture,
-            onTestingCaptureChange = onTestingCaptureChange,
-            onRequestCameraPermission = onRequestCameraPermission,
-            onShowThresholdDialog = onShowThresholdDialog,
-            onShowRetentionDialog = onShowRetentionDialog
-        )
+        val anyDisguise = filters.matchDisguisePicker || filters.matchDirectPin ||
+            filters.matchGoStraight || filters.matchHelplines || filters.matchShortcuts
+        if (anyDisguise) {
+            HorizontalDivider(color = VColor.Outline, thickness = 1.dp)
+            Text(
+                text = "Disguise & Launcher Cover",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = VColor.AccentSolid
+            )
+            SettingsDisguiseSectionContent(
+                context = context,
+                securityManager = securityManager,
+                currentDisguise = currentDisguise,
+                directPinLaunch = directPinLaunch,
+                onDirectPinLaunchChange = onDirectPinLaunchChange,
+                goStraightToVault = goStraightToVault,
+                onGoStraightToVaultChange = onGoStraightToVaultChange,
+                shortcutSyncEnabled = shortcutSyncEnabled,
+                onShortcutSyncChange = onShortcutSyncChange,
+                matchDisguisePicker = filters.matchDisguisePicker,
+                matchDirectPin = filters.matchDirectPin,
+                matchGoStraight = filters.matchGoStraight,
+                matchHelplines = filters.matchHelplines,
+                matchShortcuts = filters.matchShortcuts,
+                onShowDisguiseDialog = onShowDisguiseDialog,
+                onShowHelplineDialog = onShowHelplineDialog,
+                onShowMessage = onShowMessage
+            )
+        }
     }
 }
 
@@ -302,7 +257,7 @@ internal fun SettingsPlaybackHubSection(
 ) {
     val loopName = when (defaultLoopMode) { 1 -> "Loop One"; 2 -> "Loop All"; else -> "Repeat Off" }
     SettingsCategoryHub(
-        title = "Playback & Media Privacy",
+        title = stringResource(R.string.settings_cat_playback),
         summary = "$loopName • ${if (stopOnHeadphoneDisconnect) "Headphone Guard On" else "Headphone Guard Off"}",
         icon = Icons.Default.PlayCircle,
         accentColor = VColor.Videos,
@@ -340,16 +295,12 @@ internal fun SettingsStorageHubSection(
     onToggleExpand: () -> Unit,
     onLaunchFolderPicker: () -> Unit,
     onShowTrashRetentionDialog: () -> Unit,
-    onRequestNotificationPermission: () -> Unit,
-    onStartEncryptedExport: (String?, Boolean, Boolean) -> Unit,
-    onLaunchImportBackup: () -> Unit,
-    onShowPrivacyDisclosure: () -> Unit,
-    onShowSafeReset: () -> Unit
+    onRequestNotificationPermission: () -> Unit
 ) {
     val summaryText = "${if (preferEncryptedInternalVault) "AES-256 Vault Active" else "SAF Folder Mode"} • " +
         if (hasNoMedia) ".nomedia Guard Active" else ".nomedia Missing"
     SettingsCategoryHub(
-        title = "Storage, Encryption & Backup",
+        title = stringResource(R.string.settings_cat_storage),
         summary = summaryText,
         icon = Icons.Default.Storage,
         accentColor = if (hasNoMedia) VColor.Files else VColor.Warning,
@@ -357,21 +308,21 @@ internal fun SettingsStorageHubSection(
         onToggleExpand = onToggleExpand,
         testTag = "settings_hub_storage"
     ) {
-        SettingsStorageAndBackupContent(
-            viewModel = viewModel, hasNoMedia = hasNoMedia, trashRetentionDays = trashRetentionDays,
-            preferEncryptedInternalVault = preferEncryptedInternalVault, unencryptedCount = unencryptedCount,
-            migrationProgress = migrationProgress, isDecoyActive = isDecoyActive,
+        SettingsStorageSectionContent(
+            viewModel = viewModel,
+            hasNoMedia = hasNoMedia,
+            trashRetentionDays = trashRetentionDays,
+            preferEncryptedInternalVault = preferEncryptedInternalVault,
+            unencryptedCount = unencryptedCount,
+            migrationProgress = migrationProgress,
+            isDecoyActive = isDecoyActive,
             hasNotificationPermission = hasNotificationPermission,
-            matchFolder = filters.matchFolder, matchTools = filters.matchTools,
-            matchPermissions = filters.matchPermissions, matchBackup = filters.matchBackup,
-            matchPrivacyReset = filters.matchPrivacyReset,
+            matchFolder = filters.matchFolder,
+            matchTools = filters.matchTools,
+            matchPermissions = filters.matchPermissions,
             onLaunchFolderPicker = onLaunchFolderPicker,
             onShowTrashRetentionDialog = onShowTrashRetentionDialog,
-            onRequestNotificationPermission = onRequestNotificationPermission,
-            onStartEncryptedExport = onStartEncryptedExport,
-            onLaunchImportBackup = onLaunchImportBackup,
-            onShowPrivacyDisclosure = onShowPrivacyDisclosure,
-            onShowSafeReset = onShowSafeReset
+            onRequestNotificationPermission = onRequestNotificationPermission
         )
     }
 }

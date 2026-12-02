@@ -3,9 +3,11 @@ package com.example.ui.screens.vault
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,14 +23,18 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
@@ -57,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalReduceBlur
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.util.Haptics
@@ -96,91 +103,105 @@ internal fun VaultMainTopBar(
 ) {
     var showSelectionMoreMenu by remember { mutableStateOf(false) }
 
-    TopAppBar(
-        navigationIcon = {
-            if (!isSelectionMode && (selectedTab == VaultTab.AUDIO || selectedTab == VaultTab.DOCS_NOTES || selectedTab == VaultTab.TRASH)) {
-                IconButton(
-                    onClick = { onSelectTab(VaultTab.ALL) },
-                    modifier = Modifier.size(Dimens.Touch).testTag("secondary_tab_back_button")
-                ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Home", tint = VColor.TextPrimary)
-                }
-            }
-        },
-        title = {
-            when {
-                selectedTab == VaultTab.TRASH -> Text(
-                    text = if (isSelectionMode) "$selectedCount Selected • ${formatFileSize(selectedBytes)}" else "Recycle Bin",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = VColor.Danger,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                isSelectionMode -> Text(
-                    text = "$selectedCount Selected • ${formatFileSize(selectedBytes)}",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = VColor.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                showSearch -> OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    placeholder = { Text("Filter this tab...") },
-                    singleLine = true,
-                    trailingIcon = {
-                        IconButton(onClick = onCloseSearch, modifier = Modifier.size(Dimens.Touch)) {
-                            Icon(Icons.Default.Close, contentDescription = "Close tab filter", tint = VColor.TextSecondary)
-                        }
-                    },
-                    colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
-                    modifier = Modifier.fillMaxWidth().testTag("search_input")
-                )
-                else -> {
-                    val headerTitle = when (selectedTab) {
-                        VaultTab.AUDIO -> "Audio & Voice"
-                        VaultTab.DOCS_NOTES -> "Docs & Notes"
-                        else -> stringResource(R.string.vault_title)
+    val reduceBlur = LocalReduceBlur.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(if (reduceBlur) VColor.Surface1 else VColor.GlassFill)
+    ) {
+        TopAppBar(
+            navigationIcon = {
+                if (!isSelectionMode && (selectedTab == VaultTab.AUDIO || selectedTab == VaultTab.DOCS_NOTES || selectedTab == VaultTab.TRASH)) {
+                    IconButton(
+                        onClick = { onSelectTab(VaultTab.ALL) },
+                        modifier = Modifier.size(Dimens.Touch).testTag("secondary_tab_back_button")
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Home", tint = VColor.TextPrimary)
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = when (selectedTab) {
-                                VaultTab.AUDIO -> Icons.Default.Audiotrack
-                                VaultTab.DOCS_NOTES -> Icons.Default.Description
-                                else -> Icons.Default.Lock
-                            },
-                            contentDescription = null,
-                            tint = VColor.AccentSolid,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(
-                            text = headerTitle,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            color = VColor.TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (isIncognito) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(Dimens.RadiusChip))
-                                    .background(VColor.GlassFill)
-                                    .border(1.dp, VColor.GlassBorder, RoundedCornerShape(Dimens.RadiusChip))
-                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                                    .testTag("incognito_chip")
-                            ) {
-                                Text("Incognito", color = VColor.AccentA, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            title = {
+                when {
+                    selectedTab == VaultTab.TRASH -> Text(
+                        text = if (isSelectionMode) "$selectedCount Selected • ${formatFileSize(selectedBytes)}" else "Recycle Bin",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = VColor.Danger,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    isSelectionMode -> Text(
+                        text = "$selectedCount Selected • ${formatFileSize(selectedBytes)}",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = VColor.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    showSearch -> OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        placeholder = { Text("Filter this tab...") },
+                        singleLine = true,
+                        trailingIcon = {
+                            IconButton(onClick = onCloseSearch, modifier = Modifier.size(Dimens.Touch)) {
+                                Icon(Icons.Default.Close, contentDescription = "Close tab filter", tint = VColor.TextSecondary)
+                            }
+                        },
+                        colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
+                        modifier = Modifier.fillMaxWidth().testTag("search_input")
+                    )
+                    else -> {
+                        val headerTitle = when (selectedTab) {
+                            VaultTab.PHOTOS, VaultTab.VIDEOS -> stringResource(R.string.nav_gallery)
+                            VaultTab.FILES -> stringResource(R.string.nav_files)
+                            VaultTab.ALBUMS -> stringResource(R.string.nav_albums)
+                            VaultTab.SETTINGS -> stringResource(R.string.nav_settings)
+                            VaultTab.AUDIO -> "Audio & Voice"
+                            VaultTab.DOCS_NOTES -> "Docs & Notes"
+                            else -> stringResource(R.string.vault_title)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = when (selectedTab) {
+                                    VaultTab.PHOTOS, VaultTab.VIDEOS -> Icons.Default.PhotoLibrary
+                                    VaultTab.FILES -> Icons.Default.FolderOpen
+                                    VaultTab.ALBUMS -> Icons.Default.Folder
+                                    VaultTab.SETTINGS -> Icons.Default.Settings
+                                    VaultTab.AUDIO -> Icons.Default.Audiotrack
+                                    VaultTab.DOCS_NOTES -> Icons.Default.Description
+                                    else -> Icons.Default.Lock
+                                },
+                                contentDescription = null,
+                                tint = VColor.AccentSolid,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Text(
+                                text = headerTitle,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                color = VColor.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (isIncognito) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(Dimens.RadiusChip))
+                                        .background(VColor.GlassFill)
+                                        .border(1.dp, VColor.GlassBorder, RoundedCornerShape(Dimens.RadiusChip))
+                                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                                        .testTag("incognito_chip")
+                                ) {
+                                    Text("Incognito", color = VColor.AccentA, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
                             }
                         }
                     }
                 }
-            }
-        },
+            },
         actions = {
             when {
                 selectedTab == VaultTab.TRASH && isSelectionMode -> {
@@ -301,11 +322,18 @@ internal fun VaultMainTopBar(
                 }
             }
         },
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = VColor.Surface1,
-            titleContentColor = VColor.TextPrimary,
-            actionIconContentColor = VColor.TextPrimary,
-            navigationIconContentColor = VColor.TextPrimary
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = Color.Transparent,
+                titleContentColor = VColor.TextPrimary,
+                actionIconContentColor = VColor.TextPrimary,
+                navigationIconContentColor = VColor.TextPrimary
+            )
         )
-    )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(if (reduceBlur) VColor.Outline else VColor.GlassBorder)
+        )
+    }
 }

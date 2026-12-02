@@ -257,3 +257,52 @@ internal fun PdfPageNoteDialog(
         }
     )
 }
+
+@Composable
+internal fun PdfPropertiesDialog(
+    fileName: String,
+    pageCount: Int,
+    currentPage: Int,
+    pageWidthPt: Int,
+    pageHeightPt: Int,
+    fileSizeBytes: Long,
+    folderName: String,
+    bookmarksCount: Int,
+    notesCount: Int,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = VColor.Surface1,
+        title = { Text("PDF Properties", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PdfPropRow("File Name", fileName)
+                PdfPropRow("Page Count", "$pageCount page(s)")
+                PdfPropRow("Current Page", "$currentPage / $pageCount")
+                if (pageWidthPt > 0 && pageHeightPt > 0) {
+                    PdfPropRow("Page Size", "$pageWidthPt × $pageHeightPt pt")
+                }
+                PdfPropRow("File Size", com.example.ui.util.formatFileSize(fileSizeBytes))
+                PdfPropRow("Virtual Folder", folderName.ifBlank { "Default" })
+                PdfPropRow("Bookmarks", "$bookmarksCount saved")
+                PdfPropRow("Page Notes", "$notesCount recorded")
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text("Close", color = VColor.AccentSolid)
+            }
+        }
+    )
+}
+
+@Composable
+private fun PdfPropRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = VColor.TextTertiary)
+        Spacer(Modifier.width(12.dp))
+        Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = VColor.TextPrimary)
+    }
+}
+

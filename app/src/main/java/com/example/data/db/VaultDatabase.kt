@@ -59,7 +59,7 @@ import com.example.data.model.VaultMediaItem
         FarGallerySyncItemEntity::class,
         TransferHistoryEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = false
 )
 abstract class VaultDatabase : RoomDatabase() {
@@ -414,6 +414,16 @@ abstract class VaultDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_17_18 = object : Migration(17, 18) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE far_gallery_connections ADD COLUMN autoImportAudio INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE far_gallery_connections ADD COLUMN autoImportDocuments INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE far_gallery_connections ADD COLUMN preserveMetadata INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE far_gallery_connections ADD COLUMN requireAuthBeforeProcessing INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE far_gallery_connections ADD COLUMN notifyOnSyncResult INTEGER NOT NULL DEFAULT 1")
+            }
+        }
+
         private fun backfillDirectoriesAndAlbumRefs(db: SupportSQLiteDatabase) {
             val now = System.currentTimeMillis()
             val dirIdsByPath = mutableMapOf<String, Long>()
@@ -534,7 +544,8 @@ abstract class VaultDatabase : RoomDatabase() {
                         MIGRATION_13_14,
                         MIGRATION_14_15,
                         MIGRATION_15_16,
-                        MIGRATION_16_17
+                        MIGRATION_16_17,
+                        MIGRATION_17_18
                     )
                     .fallbackToDestructiveMigration(dropAllTables = false)
                     .build()
