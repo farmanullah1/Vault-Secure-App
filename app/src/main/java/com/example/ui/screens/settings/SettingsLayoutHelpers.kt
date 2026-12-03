@@ -236,7 +236,7 @@ fun evaluateSettingsFilter(searchQuery: String, isDecoyActive: Boolean): Setting
 
     // About
     val matchPrivacyDisclosure = matches("about", "version", "privacy", "disclosure", "encryption", "zero-network", "architecture")
-    val matchDiagnostics = !isDecoyActive && matches("about", "diagnostic", "logs", "bug", "health", "version")
+    val matchDiagnostics = !isDecoyActive && matches("about", "diagnostic", "logs", "bug", "health", "version", "error", "crash", "stack")
     val matchSafeReset = matches("about", "reset", "wipe", "safe reset")
     val showAboutHub = matchPrivacyDisclosure || matchDiagnostics || matchSafeReset
 

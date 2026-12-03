@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Security
@@ -713,6 +714,12 @@ internal fun SettingsAboutHubSection(
                 icon = Icons.Default.BugReport,
                 onClick = { viewModel.navigateTo(Screen.Diagnostics) },
                 modifier = Modifier.testTag("open_diagnostics_button")
+            )
+            SettingsNavigationButton(
+                label = "Error Log & Crash History",
+                icon = Icons.Default.ReportProblem,
+                onClick = { viewModel.navigateTo(Screen.ErrorLog) },
+                modifier = Modifier.testTag("open_error_log_button")
             )
         }
         if (filters.matchSafeReset) {

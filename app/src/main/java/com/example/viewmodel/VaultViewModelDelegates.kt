@@ -88,10 +88,31 @@ internal class VaultViewModelDelegates(
             notesAndMiniApps.clearUnlockedNoteIndex()
             audioController.stopAndClear()
             fileManager.resetOnLock()
+            errorLog.selectEntry(null)
             selectedItemIds.value = emptySet()
         },
-        onAutoWipeReset = { healthAndDb.safeResetApp { session.lockVault() } }
+        onAutoWipeReset = { healthAndDb.safeResetApp { session.lockVault() } },
+        onRecordErrorLog = { title, message, category, throwable ->
+            errorLog.recordNonFatal(
+                title = title,
+                message = message,
+                severity = com.example.core.ErrorSeverity.ERROR,
+                category = category,
+                throwable = throwable,
+                contextSummary = "source=ui_error_banner"
+            )
+        }
     )
+
+    val errorLog: ErrorLogDelegate by lazy {
+        ErrorLogDelegate(
+            application = application,
+            scope = scope,
+            database = database,
+            messenger = messenger,
+            isDecoyActive = session.isDecoyActive
+        )
+    }
 
     val audioController: AudioPlaybackController by lazy {
         AudioPlaybackController(
@@ -353,8 +374,10 @@ internal class VaultViewModelDelegates(
     }
 
     fun runStartupMaintenance() {
+        errorLog.attachDiagLogHook()
         scope.launch {
             try {
+                errorLog.ingestPendingCrashSpools()
                 repository.directoryRepository?.ensureRootAndStandardDirectories()
                 repository.reconcilePendingOperations()
                 repository.purgeOldTrash(settingsAndAudit.trashRetentionDays.value)

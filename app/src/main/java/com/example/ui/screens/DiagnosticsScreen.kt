@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.History
@@ -100,6 +101,8 @@ fun DiagnosticsScreen(
     var showSecurityTimeline by remember { mutableStateOf(false) }
     var showSourceCleanup by remember { mutableStateOf(false) }
     val securityAuditEvents by viewModel.securityAuditEvents.collectAsState()
+    val errorSummary by viewModel.errorLog.summary.collectAsState()
+    val isDecoyActive by viewModel.isDecoyActive.collectAsState()
 
     val dbFile = remember { context.getDatabasePath("sim_vault_database.db") }
     val backups = remember { viewModel.dbGuard.backups() }
@@ -318,6 +321,71 @@ fun DiagnosticsScreen(
                     },
                     onSelectRestoreBackup = { backupToRestore = it }
                 )
+            }
+
+            // Persistent Offline Error Log Hub Shortcut (hidden in Decoy mode)
+            if (!isDecoyActive) {
+                item {
+                    Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("diagnostics_error_log_card"),
+                    shape = RoundedCornerShape(Dimens.RadiusCard),
+                    colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
+                    border = BorderStroke(Dimens.Border, VColor.Outline)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(Dimens.cardPadding),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.BugReport,
+                                contentDescription = null,
+                                tint = if (errorSummary.fatalOrErrorCount > 0) VColor.Danger else VColor.AccentSolid,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Column {
+                                Text(
+                                    text = "Error Log & Crash History",
+                                    color = VColor.TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp
+                                )
+                                Text(
+                                    text = "${errorSummary.openCount} open • ${errorSummary.fatalOrErrorCount} fatal/error • ${errorSummary.totalCount} total",
+                                    color = VColor.TextSecondary,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Button(
+                            onClick = {
+                                Haptics.tick()
+                                viewModel.navigateTo(com.example.viewmodel.Screen.ErrorLog)
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = VColor.AccentSolid,
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .heightIn(min = Dimens.Touch)
+                                .testTag("diagnostics_open_error_log_button")
+                        ) {
+                            Text("Open Log", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
+                    }
+                }
+            }
             }
 
             // In-Memory Ring Buffer Log

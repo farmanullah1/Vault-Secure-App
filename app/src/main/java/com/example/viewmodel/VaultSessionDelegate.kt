@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.net.Uri
 import com.example.core.DiagLog
+import com.example.core.ErrorBreadcrumbTracker
 import com.example.core.PanicController
 import com.example.data.db.VaultDatabase
 import com.example.data.health.ErrorCategory
@@ -48,7 +49,8 @@ class VaultSessionDelegate(
     private val onUnlockedRefresh: (isDecoy: Boolean) -> Unit,
     private val onLogAuditEvent: (category: AuditCategory, severity: AuditSeverity, title: String, detail: String) -> Unit,
     private val onLockCleanup: () -> Unit,
-    private val onAutoWipeReset: () -> Unit
+    private val onAutoWipeReset: () -> Unit,
+    private val onRecordErrorLog: ((title: String, message: String, category: ErrorCategory, throwable: Throwable?) -> Unit)? = null
 ) {
     private val _errorBanner = MutableStateFlow<VaultBannerError?>(null)
     val errorBanner: StateFlow<VaultBannerError?> = _errorBanner.asStateFlow()
@@ -119,9 +121,13 @@ class VaultSessionDelegate(
         message: String,
         category: ErrorCategory = ErrorCategory.GENERAL,
         showHealthShortcut: Boolean = false,
+        throwable: Throwable? = null,
         retryAction: (() -> Unit)? = null
     ) {
-        DiagLog.e("error", "$title: $message")
+        DiagLog.e("error", "$title: $message", t = throwable, notifyPersistentHook = false)
+        if (!_isDecoyActive.value) {
+            onRecordErrorLog?.invoke(title, message, category, throwable)
+        }
         pendingRetryAction = retryAction
         _errorBanner.value = VaultBannerError(
             id = System.currentTimeMillis(),
@@ -202,10 +208,14 @@ class VaultSessionDelegate(
     }
 
     fun navigateTo(screen: Screen, addToBackStack: Boolean = true) {
+        if (_isDecoyActive.value && screen == Screen.ErrorLog) return
         if (addToBackStack && _currentScreen.value != screen) {
             if (screenBackStack.lastOrNull() != _currentScreen.value) {
                 screenBackStack.add(_currentScreen.value)
             }
+        }
+        if (!_isDecoyActive.value) {
+            ErrorBreadcrumbTracker.recordScreen(screen.safeBreadcrumbLabel())
         }
         _currentScreen.value = screen
     }
@@ -214,6 +224,9 @@ class VaultSessionDelegate(
         while (screenBackStack.isNotEmpty()) {
             val prev = screenBackStack.removeAt(screenBackStack.size - 1)
             if (prev != _currentScreen.value) {
+                if (!_isDecoyActive.value) {
+                    ErrorBreadcrumbTracker.recordScreen(prev.safeBreadcrumbLabel())
+                }
                 _currentScreen.value = prev
                 return true
             }
@@ -223,6 +236,9 @@ class VaultSessionDelegate(
 
     fun navigateBackOrDefault(fallback: Screen = Screen.VaultMain) {
         if (!popBackStack()) {
+            if (!_isDecoyActive.value) {
+                ErrorBreadcrumbTracker.recordScreen(fallback.safeBreadcrumbLabel())
+            }
             _currentScreen.value = fallback
         }
     }
@@ -262,7 +278,12 @@ class VaultSessionDelegate(
         }
 
         securityManager.lastUnlockTimestamp = System.currentTimeMillis()
-        _currentScreen.value = if (!securityManager.isFirstTimeSetupDone) Screen.FirstTimePermissions else Screen.VaultMain
+        val dest = if (!securityManager.isFirstTimeSetupDone) Screen.FirstTimePermissions else Screen.VaultMain
+        if (!isDecoy) {
+            ErrorBreadcrumbTracker.recordAction("Unlocked vault session")
+            ErrorBreadcrumbTracker.recordScreen(dest.safeBreadcrumbLabel())
+        }
+        _currentScreen.value = dest
         onUnlockedRefresh(isDecoy)
     }
 

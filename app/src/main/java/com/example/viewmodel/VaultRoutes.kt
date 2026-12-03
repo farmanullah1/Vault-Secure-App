@@ -34,6 +34,34 @@ sealed class Screen {
     data class ZipArchiveViewer(val mediaId: Long) : Screen()
     object StorageAnalyzer : Screen()
     object FarGallery : Screen()
+    object ErrorLog : Screen()
+
+    fun safeBreadcrumbLabel(): String = when (this) {
+        is SimCover, is CalculatorCover, is NotesCover, is WeatherCover, is ClockCover -> "Cover Screen"
+        is PinEntry -> "PIN Entry"
+        is FirstTimePermissions -> "Onboarding Permissions"
+        is VaultMain -> "Vault Home"
+        is PhotoViewer -> "Photo Viewer"
+        is PhotoSlideshow -> "Slideshow"
+        is VideoPlayer -> "Video Player"
+        is AudioPlayer -> "Audio Player"
+        is NoteViewer -> "Note Viewer"
+        is PdfViewer -> "PDF Viewer"
+        is PhotoMarkup -> "Photo Markup"
+        is GalleryChecklist -> "Gallery Checklist"
+        is IntruderLogs -> "Intruder Logs"
+        is Duplicates -> "Duplicate Finder"
+        is Diagnostics -> "Health & Diagnostics"
+        is SecretWallet -> "Secret Wallet"
+        is PrivateCamera -> "Private Camera"
+        is PrivateBrowser -> "Private Browser"
+        is FileManager -> "File Manager"
+        is TextFileEditor -> "Text File Editor"
+        is ZipArchiveViewer -> "ZIP Archive Viewer"
+        is StorageAnalyzer -> "Storage Analyzer"
+        is FarGallery -> "Far Gallery"
+        is ErrorLog -> "Error Log"
+    }
 }
 
 enum class FileManagerCategory {

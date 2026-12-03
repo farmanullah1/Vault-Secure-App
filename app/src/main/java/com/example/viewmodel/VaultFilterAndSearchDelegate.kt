@@ -1,5 +1,6 @@
 package com.example.viewmodel
 
+import com.example.core.ErrorBreadcrumbTracker
 import com.example.data.db.VaultDatabase
 import com.example.data.health.ErrorCategory
 import com.example.data.model.DurationBucket
@@ -186,13 +187,20 @@ class VaultFilterAndSearchDelegate(
         if (tab == VaultTab.PHOTOS || tab == VaultTab.VIDEOS) {
             _lastGalleryTab.value = tab
         }
+        if (!isDecoyActive.value) {
+            ErrorBreadcrumbTracker.recordScreen("Tab: ${tab.name}")
+        }
         _selectedTab.value = tab
         onTabChanged()
     }
 
     fun openGalleryTab() {
         val target = _lastGalleryTab.value
-        _selectedTab.value = if (target == VaultTab.VIDEOS) VaultTab.VIDEOS else VaultTab.PHOTOS
+        val resolved = if (target == VaultTab.VIDEOS) VaultTab.VIDEOS else VaultTab.PHOTOS
+        if (!isDecoyActive.value) {
+            ErrorBreadcrumbTracker.recordScreen("Tab: ${resolved.name}")
+        }
+        _selectedTab.value = resolved
         onTabChanged()
     }
 

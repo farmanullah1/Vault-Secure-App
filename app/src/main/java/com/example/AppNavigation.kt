@@ -19,6 +19,7 @@ import com.example.ui.screens.ClockCoverScreen
 import com.example.ui.screens.DiagnosticsScreen
 import com.example.ui.screens.DuplicatesScreen
 import com.example.ui.screens.FirstTimePermissionsScreen
+import com.example.ui.screens.errorlog.ErrorLogScreen
 import com.example.ui.screens.GalleryChecklistScreen
 import com.example.ui.screens.IntruderLogsScreen
 import com.example.ui.screens.NoteViewerScreen
@@ -287,6 +288,13 @@ fun AppNavigation(
 
         is Screen.Diagnostics -> {
             DiagnosticsScreen(
+                viewModel = viewModel,
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.ErrorLog -> {
+            ErrorLogScreen(
                 viewModel = viewModel,
                 onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )

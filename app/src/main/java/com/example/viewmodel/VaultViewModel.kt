@@ -157,6 +157,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     private val filterDelegate: VaultFilterAndSearchDelegate get() = delegates.filter
     val fileManager: VaultFileManagerDelegate get() = delegates.fileManager
     val farGallery: VaultFarGalleryDelegate get() = delegates.farGallery
+    val errorLog: ErrorLogDelegate get() = delegates.errorLog
 
     val isDecoyActive: StateFlow<Boolean> get() = sessionDelegate.isDecoyActive
     val errorBanner: StateFlow<VaultBannerError?> get() = sessionDelegate.errorBanner
@@ -207,11 +208,19 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
         storageWatcher.stop()
         delegates.audioController.stopAndClear()
+        delegates.errorLog.detachDiagLogHook()
     }
 
     // Session, error, navigation & cover actions
-    fun reportError(title: String, message: String, category: ErrorCategory = ErrorCategory.GENERAL, showHealthShortcut: Boolean = false, retryAction: (() -> Unit)? = null) {
-        sessionDelegate.reportError(title, message, category, showHealthShortcut, retryAction)
+    fun reportError(
+        title: String,
+        message: String,
+        category: ErrorCategory = ErrorCategory.GENERAL,
+        showHealthShortcut: Boolean = false,
+        throwable: Throwable? = null,
+        retryAction: (() -> Unit)? = null
+    ) {
+        sessionDelegate.reportError(title, message, category, showHealthShortcut, throwable, retryAction)
     }
     fun retryLastError(): Unit = sessionDelegate.retryLastError()
     fun dismissError(): Unit = sessionDelegate.dismissError()

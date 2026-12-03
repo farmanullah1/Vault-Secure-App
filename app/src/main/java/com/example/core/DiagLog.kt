@@ -39,6 +39,9 @@ object DiagLog {
     private val fmt = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
     @Volatile var minLevel = Level.INFO
 
+    @Volatile
+    var persistentHook: ((level: Level, tag: String, msg: String, t: Throwable?) -> Unit)? = null
+
     @Synchronized
     fun log(level: Level, tag: String, msg: String) {
         if (level < minLevel) return
@@ -47,11 +50,23 @@ object DiagLog {
     }
 
     fun i(tag: String, msg: String) = log(Level.INFO, tag, msg)
-    fun w(tag: String, msg: String) = log(Level.WARN, tag, msg)
-    fun e(tag: String, msg: String, t: Throwable? = null) = log(Level.ERROR, tag, msg + (t?.let { " [${it.javaClass.simpleName}]" } ?: ""))
 
-    /** Defensive scrub: removes anything that looks like a URI or a path. */
-    fun scrub(s: String): String = s.replace(Regex("(content|file)://\\S+"), "<uri>").replace(Regex("/storage/\\S+"), "<path>")
+    fun w(tag: String, msg: String) {
+        log(Level.WARN, tag, msg)
+        if (tag != "ErrorLog") {
+            persistentHook?.invoke(Level.WARN, tag, msg, null)
+        }
+    }
+
+    fun e(tag: String, msg: String, t: Throwable? = null, notifyPersistentHook: Boolean = true) {
+        log(Level.ERROR, tag, msg + (t?.let { " [${it.javaClass.simpleName}]" } ?: ""))
+        if (notifyPersistentHook && tag != "crash" && tag != "ErrorLog") {
+            persistentHook?.invoke(Level.ERROR, tag, msg, t)
+        }
+    }
+
+    /** Defensive scrub: strips URIs, paths, URLs, emails, keys, PINs, and tokens. */
+    fun scrub(s: String): String = LogPrivacyScrubber.scrub(s)
 
     @Synchronized fun snapshot(): List<String> = lines.toList()
     @Synchronized fun text(): String = lines.joinToString("\n")

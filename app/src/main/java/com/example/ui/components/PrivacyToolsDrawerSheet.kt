@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -81,6 +82,7 @@ fun PrivacyToolsDrawerSheet(
     onOpenHealth: () -> Unit,
     onOpenIntruderLogs: () -> Unit,
     onOpenDuplicates: () -> Unit,
+    onOpenErrorLog: () -> Unit = {},
     onOpenTrash: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -292,6 +294,9 @@ fun PrivacyToolsDrawerSheet(
                         onDismiss(); onOpenHealth()
                     })
                     if (!isDecoyActive) {
+                        add(ToolActionItem("Error Log", "Crashes & scrubbed export", Icons.Default.BugReport, VColor.Danger, "tool_error_log") {
+                            onDismiss(); onOpenErrorLog()
+                        })
                         add(ToolActionItem("Intruder Logs", "Failed PIN snapshots", Icons.Default.Shield, VColor.Danger, "tool_intruders") {
                             onDismiss(); onOpenIntruderLogs()
                         })

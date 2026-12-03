@@ -122,6 +122,7 @@ class VideoPlayerSessionState(
         }
     }
 
+    @OptIn(UnstableApi::class)
     fun setVolumeBoost(enable: Boolean) {
         val player = exoPlayer ?: return
         eqManager.attachToSession(player.audioSessionId)

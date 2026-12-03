@@ -26,15 +26,32 @@ import com.example.ui.theme.VColor
 
 class CrashGuard(private val context: Context) {
     private val prefs = context.getSharedPreferences("crash_guard", Context.MODE_PRIVATE)
+    private val crashSpool = PreUnlockCrashSpool(context)
     val window = 2 * 60_000L
     val limit = 3
 
-    fun install() {
-        val previous = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            runCatching { record(); DiagLog.e("crash", "uncaught", e) }
+    private class CrashSpoolHandler(
+        val guard: CrashGuard,
+        val previous: Thread.UncaughtExceptionHandler?
+    ) : Thread.UncaughtExceptionHandler {
+        override fun uncaughtException(t: Thread, e: Throwable) {
+            runCatching {
+                guard.record()
+                guard.crashSpool.writeSpoolRecord(
+                    threadName = t.name,
+                    throwable = e,
+                    isFatal = true
+                )
+                DiagLog.e("crash", "uncaught", e)
+            }
             previous?.uncaughtException(t, e)
         }
+    }
+
+    fun install() {
+        val current = Thread.getDefaultUncaughtExceptionHandler()
+        if (current is CrashSpoolHandler) return
+        Thread.setDefaultUncaughtExceptionHandler(CrashSpoolHandler(this, current))
     }
 
     fun record(timestamp: Long = System.currentTimeMillis()) {

@@ -9,6 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.data.dao.AlbumDao
 import com.example.data.dao.BrowserBookmarkDao
 import com.example.data.dao.DirectoryDao
+import com.example.data.dao.ErrorLogDao
 import com.example.data.dao.FarGalleryDao
 import com.example.data.dao.IntruderEventDao
 import com.example.data.dao.MediaAlbumRefDao
@@ -22,6 +23,7 @@ import com.example.data.dao.SecurityAuditDao
 import com.example.data.dao.SourceDao
 import com.example.data.dao.TransferHistoryDao
 import com.example.data.model.BrowserBookmarkEntity
+import com.example.data.model.ErrorLogEntity
 import com.example.data.model.FarGalleryConnectionEntity
 import com.example.data.model.FarGallerySyncItemEntity
 import com.example.data.model.IntruderEventEntity
@@ -57,9 +59,10 @@ import com.example.data.model.VaultMediaItem
         VaultMediaAlbumCrossRef::class,
         FarGalleryConnectionEntity::class,
         FarGallerySyncItemEntity::class,
-        TransferHistoryEntity::class
+        TransferHistoryEntity::class,
+        ErrorLogEntity::class
     ],
-    version = 18,
+    version = 19,
     exportSchema = false
 )
 abstract class VaultDatabase : RoomDatabase() {
@@ -79,6 +82,7 @@ abstract class VaultDatabase : RoomDatabase() {
     abstract fun mediaAlbumRefDao(): MediaAlbumRefDao
     abstract fun farGalleryDao(): FarGalleryDao
     abstract fun transferHistoryDao(): TransferHistoryDao
+    abstract fun errorLogDao(): ErrorLogDao
 
     companion object {
         @Volatile
@@ -424,6 +428,43 @@ abstract class VaultDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_18_19 = object : Migration(18, 19) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS error_logs (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        timestamp INTEGER NOT NULL DEFAULT 0,
+                        lastOccurredAt INTEGER NOT NULL DEFAULT 0,
+                        occurrenceCount INTEGER NOT NULL DEFAULT 1,
+                        severity TEXT NOT NULL DEFAULT 'ERROR',
+                        cause TEXT NOT NULL DEFAULT 'UNKNOWN',
+                        status TEXT NOT NULL DEFAULT 'OPEN',
+                        isFatal INTEGER NOT NULL DEFAULT 0,
+                        fingerprint TEXT NOT NULL DEFAULT '',
+                        appVersionName TEXT NOT NULL DEFAULT '1.0',
+                        appVersionCode INTEGER NOT NULL DEFAULT 1,
+                        deviceModel TEXT NOT NULL DEFAULT '',
+                        osVersion TEXT NOT NULL DEFAULT '',
+                        osApiLevel INTEGER NOT NULL DEFAULT 0,
+                        encryptedTitle TEXT NOT NULL DEFAULT '',
+                        encryptedMessage TEXT NOT NULL DEFAULT '',
+                        encryptedStackTrace TEXT NOT NULL DEFAULT '',
+                        encryptedContext TEXT NOT NULL DEFAULT '',
+                        encryptedReproSteps TEXT NOT NULL DEFAULT '',
+                        encryptedUserNotes TEXT NOT NULL DEFAULT ''
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_error_logs_timestamp ON error_logs(timestamp)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_error_logs_lastOccurredAt ON error_logs(lastOccurredAt)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_error_logs_severity ON error_logs(severity)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_error_logs_cause ON error_logs(cause)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_error_logs_status ON error_logs(status)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_error_logs_fingerprint ON error_logs(fingerprint)")
+            }
+        }
+
         private fun backfillDirectoriesAndAlbumRefs(db: SupportSQLiteDatabase) {
             val now = System.currentTimeMillis()
             val dirIdsByPath = mutableMapOf<String, Long>()
@@ -545,7 +586,8 @@ abstract class VaultDatabase : RoomDatabase() {
                         MIGRATION_14_15,
                         MIGRATION_15_16,
                         MIGRATION_16_17,
-                        MIGRATION_17_18
+                        MIGRATION_17_18,
+                        MIGRATION_18_19
                     )
                     .fallbackToDestructiveMigration(dropAllTables = false)
                     .build()

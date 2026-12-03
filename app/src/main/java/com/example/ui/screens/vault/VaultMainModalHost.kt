@@ -132,6 +132,7 @@ internal fun VaultMainModalHost(
             onOpenHealth = { viewModel.navigateTo(Screen.Diagnostics) },
             onOpenIntruderLogs = { viewModel.navigateTo(Screen.IntruderLogs) },
             onOpenDuplicates = { viewModel.navigateTo(Screen.Duplicates) },
+            onOpenErrorLog = { viewModel.navigateTo(Screen.ErrorLog) },
             onOpenTrash = { viewModel.selectTab(VaultTab.TRASH) },
             onDismiss = state.onDismissToolsDrawer
         )

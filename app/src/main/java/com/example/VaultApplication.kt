@@ -12,6 +12,9 @@ class VaultApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        val guard = com.example.core.CrashGuard(this)
+        guard.install()
+        com.example.core.SafeMode.active = guard.shouldEnterSafeMode()
         // Immediately scrub any legacy plaintext thumbnail cache remnants on boot
         runCatching { ThumbnailGenerator(this).purgeAllLegacyPlaintextThumbs() }
         VaultMaintenanceScheduler.schedule(this)
