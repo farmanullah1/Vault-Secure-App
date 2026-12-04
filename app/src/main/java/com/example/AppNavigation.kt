@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.data.model.MediaType
+import com.example.integration.FarGalleryIntegrationContract
 import com.example.ui.components.AudioMiniPlayerBar
 import com.example.ui.components.SecurityAlertSheet
 import com.example.ui.components.VaultShareImportSheet
@@ -66,6 +67,12 @@ fun AppNavigation(
         if (isUnlocked && isDecoyActive && pendingShareImport != null) {
             viewModel.dismissPendingShare()
         }
+        if (isUnlocked && !isDecoyActive && pendingShareImport?.isFarGalleryTransfer == true) {
+            viewModel.commitFarGalleryTransfer { results ->
+                // Results will be returned to Far-Gallery via MainActivity.setResult()
+                // MainActivity observes farGalleryTransferResults and handles setResult/finish
+            }
+        }
     }
 
     if (showSecurityAlertSheet && unseenEventsForAlert.isNotEmpty()) {
@@ -79,14 +86,16 @@ fun AppNavigation(
 
     if (isUnlocked && !isDecoyActive) {
         pendingShareImport?.let { pending ->
-            VaultShareImportSheet(
-                pending = pending,
-                availableFolders = allFolders,
-                onConfirm = { folderName, stripExifPhotos ->
-                    viewModel.commitPendingShare(folderName, stripExifPhotos)
-                },
-                onDismiss = { viewModel.dismissPendingShare() }
-            )
+            if (!pending.isFarGalleryTransfer) {
+                VaultShareImportSheet(
+                    pending = pending,
+                    availableFolders = allFolders,
+                    onConfirm = { folderName, stripExifPhotos ->
+                        viewModel.commitPendingShare(folderName, stripExifPhotos)
+                    },
+                    onDismiss = { viewModel.dismissPendingShare() }
+                )
+            }
         }
     }
 

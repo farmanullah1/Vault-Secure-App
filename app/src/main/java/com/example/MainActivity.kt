@@ -27,11 +27,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.IntentCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
 import com.example.security.DisguiseShortcutSync
 import com.example.security.EphemeralShareBridge
 import com.example.security.PinSecurityManager
+import com.example.integration.FarGalleryIntegrationContract
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
+import com.example.viewmodel.FarGalleryTransferResult
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
 
@@ -47,6 +52,9 @@ class MainActivity : FragmentActivity() {
     private var isVideoPlaying by mutableStateOf(false)
     private var hasWindowFocus by mutableStateOf(true)
     private var isLifecyclePaused by mutableStateOf(false)
+
+    /** The original launching intent when started via Far-Gallery protocol, for result return. */
+    private var farGalleryLaunchIntent: Intent? = null
 
     private val screenOffReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
@@ -106,6 +114,19 @@ class MainActivity : FragmentActivity() {
             launchIntent.removeExtra(DisguiseShortcutSync.EXTRA_COVER_ACTION)
         }
 
+        // Detect Far-Gallery protocol integration intent
+        val protocolVersion = launchIntent.getIntExtra(
+            FarGalleryIntegrationContract.EXTRA_PROTOCOL_VERSION, 0
+        )
+        val sourceApp = launchIntent.getStringExtra(FarGalleryIntegrationContract.EXTRA_SOURCE_APP)
+        val isFarGalleryProtocol = protocolVersion == FarGalleryIntegrationContract.PROTOCOL_VERSION
+            && sourceApp == FarGalleryIntegrationContract.SOURCE_APP_VALUE
+
+        if (isFarGalleryProtocol) {
+            // Store the launch intent so we can return results via setResult() after import
+            farGalleryLaunchIntent = launchIntent
+        }
+
         val action = launchIntent.action
         if (action == Intent.ACTION_SEND) {
             val streamUri = IntentCompat.getParcelableExtra(launchIntent, Intent.EXTRA_STREAM, Uri::class.java)
@@ -117,7 +138,8 @@ class MainActivity : FragmentActivity() {
                     uris = uris,
                     sharedText = sharedText,
                     sharedSubject = sharedSubject,
-                    mimeType = launchIntent.type ?: "*/*"
+                    mimeType = launchIntent.type ?: "*/*",
+                    isFarGalleryTransfer = isFarGalleryProtocol
                 )
                 launchIntent.action = null
             }
@@ -131,11 +153,37 @@ class MainActivity : FragmentActivity() {
                     uris = streamUris,
                     sharedText = sharedText,
                     sharedSubject = sharedSubject,
-                    mimeType = launchIntent.type ?: "*/*"
+                    mimeType = launchIntent.type ?: "*/*",
+                    isFarGalleryTransfer = isFarGalleryProtocol
                 )
                 launchIntent.action = null
             }
         }
+    }
+
+    /**
+     * Builds a result Intent with per-item Far-Gallery transfer outcomes and returns it
+     * to the calling app via setResult(), then finishes this activity.
+     */
+    private fun returnFarGalleryResults(results: List<FarGalleryTransferResult>) {
+        val resultIntent = Intent().apply {
+            putExtra(FarGalleryIntegrationContract.RESULT_TRANSFER_ID, farGalleryLaunchIntent?.getStringExtra(FarGalleryIntegrationContract.EXTRA_TRANSFER_ID) ?: "")
+            putExtra(FarGalleryIntegrationContract.RESULT_PROTOCOL_VERSION, FarGalleryIntegrationContract.PROTOCOL_VERSION)
+            val itemBundles = ArrayList<Bundle>()
+            results.forEach { r ->
+                val b = Bundle().apply {
+                    putString(FarGalleryIntegrationContract.RESULT_ITEM_ID, r.itemId)
+                    putString(FarGalleryIntegrationContract.RESULT_ITEM_STATUS, r.status)
+                    r.sha256?.let { putString(FarGalleryIntegrationContract.RESULT_ITEM_SHA256, it) }
+                    putLong(FarGalleryIntegrationContract.RESULT_ITEM_SIZE_BYTES, r.sizeBytes)
+                    r.errorCode?.let { putString(FarGalleryIntegrationContract.RESULT_ITEM_ERROR_CODE, it) }
+                }
+                itemBundles.add(b)
+            }
+            putParcelableArrayListExtra(FarGalleryIntegrationContract.RESULT_ITEM_RESULTS, itemBundles)
+        }
+        setResult(Activity.RESULT_OK, resultIntent)
+        finish()
     }
 
     private fun tryEnterPipMode() {
@@ -159,6 +207,16 @@ class MainActivity : FragmentActivity() {
         processLaunchIntent(intent)
         DisguiseShortcutSync.sync(this)
         com.example.widget.DisguiseGlanceWidgetProvider.updateAll(this)
+
+        // Observe Far-Gallery protocol transfer results and return them to the caller
+        lifecycleScope.launch {
+            viewModel.farGalleryTransferResults.collect { results ->
+                if (results != null && farGalleryLaunchIntent != null) {
+                    returnFarGalleryResults(results)
+                    farGalleryLaunchIntent = null
+                }
+            }
+        }
 
         try {
             androidx.core.content.ContextCompat.registerReceiver(

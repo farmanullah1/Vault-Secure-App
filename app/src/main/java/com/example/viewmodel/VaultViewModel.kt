@@ -53,6 +53,7 @@ import com.example.security.IntruderCaptureManager
 import com.example.security.PinSecurityManager
 import com.example.security.SourceCleanupCandidate
 import com.example.security.TotpConfig
+import com.example.integration.FarGalleryIntegrationContract
 import com.example.ui.components.ScrollStore
 import com.example.ui.components.TransientMessenger
 import com.example.ui.player.AudioMiniPlayerState
@@ -524,6 +525,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val totalActiveMediaCount: StateFlow<Int> get() = mediaLibraryDelegate.totalActiveMediaCount
     val hasMoreMedia: StateFlow<Boolean> get() = mediaLibraryDelegate.hasMoreMedia
     val pendingShareImport: StateFlow<PendingShareImport?> get() = mediaLibraryDelegate.pendingShareImport
+    val farGalleryTransferResults: StateFlow<List<FarGalleryTransferResult>?> get() = mediaLibraryDelegate.farGalleryTransferResults
     val duplicateFinder: DuplicateFinder get() = mediaLibraryDelegate.duplicateFinder
     val duplicateGroups: StateFlow<List<DuplicateFinder.DuplicateGroup>?> get() = mediaLibraryDelegate.duplicateGroups
     val isScanningDuplicates: StateFlow<Boolean> get() = mediaLibraryDelegate.isScanningDuplicates
@@ -533,11 +535,21 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun resetMediaPageWindow() = mediaLibraryDelegate.resetMediaPageWindow()
     fun queueIncomingShare(uris: List<Uri>, sharedText: String?, sharedSubject: String?, mimeType: String) =
         mediaLibraryDelegate.queueIncomingShare(uris, sharedText, sharedSubject, mimeType)
+    fun queueIncomingShare(
+        uris: List<Uri>,
+        sharedText: String?,
+        sharedSubject: String?,
+        mimeType: String,
+        isFarGalleryTransfer: Boolean
+    ) =
+        mediaLibraryDelegate.queueIncomingShare(uris, sharedText, sharedSubject, mimeType, isFarGalleryTransfer)
     fun dismissPendingShare() = mediaLibraryDelegate.dismissPendingShare()
     fun commitPendingShare(folderName: String, stripExifPhotos: Boolean) =
         mediaLibraryDelegate.commitPendingShare(folderName, stripExifPhotos, { _importProgress.value = it }) {
             notesAndMiniAppsDelegate.refreshUnlockedNoteIndex()
         }
+    fun commitFarGalleryTransfer(onComplete: (results: List<FarGalleryTransferResult>) -> Unit) =
+        mediaLibraryDelegate.commitFarGalleryTransfer(onComplete)
     fun saveTrimmedVideoClip(originalItem: VaultMediaItem, startMs: Long, endMs: Long, clipName: String) =
         mediaLibraryDelegate.saveTrimmedVideoClip(originalItem, startMs, endMs, clipName)
     fun scanDuplicates() = mediaLibraryDelegate.scanDuplicates()

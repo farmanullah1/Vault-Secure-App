@@ -21,6 +21,8 @@
         <package android:name="com.android.stk2" />
         <package android:name="com.google.android.stk" />
         <package android:name="com.sec.android.app.servicemodeapp" />
+        <!-- Far-Gallery companion package for protocol discovery -->
+        <package android:name="com.aistudio.fargallery.mnpxqv" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:mimeType="video/*" />
@@ -75,6 +77,10 @@
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
+            <!-- Far-Gallery integration protocol version (contract v1) -->
+            <meta-data
+                android:name="com.aistudio.fargallery.PROTOCOL_VERSION"
+                android:value="1" />
         </activity>
 
         <!-- Disguise Launcher Aliases for Dynamic Camouflage Switching -->
