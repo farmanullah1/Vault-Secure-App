@@ -54,7 +54,7 @@ class PlayerEqualizerManager {
                 eqSupported = true
                 for (i in 0 until bands.coerceAtMost(5)) {
                     val hz = eq.getCenterFreq(i.toShort()) / 1000
-                    labels += if (hz >= 1000) String.format("%.1fkHz", hz / 1000f) else "${hz}Hz"
+                    labels += if (hz >= 1000) String.format(java.util.Locale.US, "%.1fkHz", hz / 1000f) else "${hz}Hz"
                 }
                 while (labels.size < 5) labels += "${labels.size + 1}"
                 equalizer = eq

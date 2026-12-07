@@ -1,17 +1,29 @@
 package com.example
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.data.model.MediaType
-import com.example.integration.FarGalleryIntegrationContract
+import com.example.data.model.VaultMediaItem
+import com.example.ui.theme.VColor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import com.example.ui.components.AudioMiniPlayerBar
+import com.example.ui.components.FarGalleryTransferSheet
 import com.example.ui.components.SecurityAlertSheet
 import com.example.ui.components.VaultShareImportSheet
 import com.example.ui.screens.AudioPlayerScreen
@@ -58,19 +70,18 @@ fun AppNavigation(
     val isUnlocked by viewModel.isUnlocked.collectAsState()
     val isDecoyActive by viewModel.isDecoyActive.collectAsState()
     val pendingShareImport by viewModel.pendingShareImport.collectAsState()
+    val farGalleryTransferUiState by viewModel.farGalleryTransferUiState.collectAsState()
     val mediaAlbumRefs by viewModel.mediaAlbumRefs.collectAsState()
     val showSecurityAlertSheet by viewModel.showSecurityAlertSheet.collectAsState()
     val unseenEventsForAlert by viewModel.unseenEventsForAlert.collectAsState()
     val audioMiniState by viewModel.audioMiniState.collectAsState()
 
-    LaunchedEffect(isUnlocked, isDecoyActive, pendingShareImport) {
-        if (isUnlocked && isDecoyActive && pendingShareImport != null) {
-            viewModel.dismissPendingShare()
-        }
-        if (isUnlocked && !isDecoyActive && pendingShareImport?.isFarGalleryTransfer == true) {
-            viewModel.commitFarGalleryTransfer { results ->
-                // Results will be returned to Far-Gallery via MainActivity.setResult()
-                // MainActivity observes farGalleryTransferResults and handles setResult/finish
+    LaunchedEffect(isUnlocked, isDecoyActive, pendingShareImport, farGalleryTransferUiState) {
+        if (isUnlocked && isDecoyActive && (pendingShareImport != null || farGalleryTransferUiState != null)) {
+            if (pendingShareImport?.isFarGalleryTransfer == true || farGalleryTransferUiState != null) {
+                viewModel.rejectFarGalleryTransfer(isDecoy = true)
+            } else {
+                viewModel.dismissPendingShare()
             }
         }
     }
@@ -85,6 +96,18 @@ fun AppNavigation(
     }
 
     if (isUnlocked && !isDecoyActive) {
+        farGalleryTransferUiState?.let { fgState ->
+            FarGalleryTransferSheet(
+                state = fgState,
+                defaultStripExif = true,
+                onConfirm = { stripExif ->
+                    viewModel.commitFarGalleryTransfer(stripExifPhotos = stripExif)
+                },
+                onCancel = {
+                    viewModel.rejectFarGalleryTransfer(isDecoy = false)
+                }
+            )
+        }
         pendingShareImport?.let { pending ->
             if (!pending.isFarGalleryTransfer) {
                 VaultShareImportSheet(
@@ -99,7 +122,8 @@ fun AppNavigation(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
     when (val screen = currentScreen) {
         is Screen.PinEntry -> {
             PinEntryScreen(
@@ -179,9 +203,22 @@ fun AppNavigation(
         }
 
         is Screen.VideoPlayer -> {
+            val resolvedItem by produceState<VaultMediaItem?>(
+                initialValue = allMedia.find { it.id == screen.mediaId },
+                screen.mediaId,
+                allMedia
+            ) {
+                value = allMedia.find { it.id == screen.mediaId }
+                    ?: withContext(Dispatchers.IO) { viewModel.repository.getMediaById(screen.mediaId) }
+            }
             val videos = allMedia.filter { it.mediaType == MediaType.VIDEO.name }
-            val listToUse = if (videos.any { it.id == screen.mediaId }) videos else allMedia
-            val item = allMedia.find { it.id == screen.mediaId }
+            val listToUse = when {
+                videos.any { it.id == screen.mediaId } -> videos
+                allMedia.any { it.id == screen.mediaId } -> allMedia
+                resolvedItem != null -> listOfNotNull(resolvedItem)
+                else -> videos
+            }
+            val item = resolvedItem
             if (item != null) {
                 LaunchedEffect(item.id) { viewModel.markMediaPlayed(item.id) }
                 VideoPlayerScreen(
@@ -209,8 +246,14 @@ fun AppNavigation(
                     onRequestPip = onRequestPip
                 )
             } else {
+                var emptyTimedOut by remember(screen.mediaId) { mutableStateOf(false) }
                 LaunchedEffect(screen.mediaId) {
+                    delay(250L)
+                    emptyTimedOut = true
                     viewModel.navigateBackOrDefault(Screen.VaultMain)
+                }
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (!emptyTimedOut) CircularProgressIndicator(color = VColor.AccentSolid)
                 }
             }
         }
@@ -231,7 +274,15 @@ fun AppNavigation(
         }
 
         is Screen.NoteViewer -> {
-            val item = allMedia.find { it.id == screen.mediaId }
+            val resolvedItem by produceState<VaultMediaItem?>(
+                initialValue = allMedia.find { it.id == screen.mediaId },
+                screen.mediaId,
+                allMedia
+            ) {
+                value = allMedia.find { it.id == screen.mediaId }
+                    ?: withContext(Dispatchers.IO) { viewModel.repository.getMediaById(screen.mediaId) }
+            }
+            val item = resolvedItem
             if (item != null) {
                 LaunchedEffect(item.id) { viewModel.markMediaViewed(item.id) }
                 NoteViewerScreen(
@@ -240,14 +291,28 @@ fun AppNavigation(
                     onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
                 )
             } else {
+                var emptyTimedOut by remember(screen.mediaId) { mutableStateOf(false) }
                 LaunchedEffect(screen.mediaId) {
+                    delay(250L)
+                    emptyTimedOut = true
                     viewModel.navigateBackOrDefault(Screen.VaultMain)
+                }
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (!emptyTimedOut) CircularProgressIndicator(color = VColor.AccentSolid)
                 }
             }
         }
 
         is Screen.PdfViewer -> {
-            val item = allMedia.find { it.id == screen.mediaId }
+            val resolvedItem by produceState<VaultMediaItem?>(
+                initialValue = allMedia.find { it.id == screen.mediaId },
+                screen.mediaId,
+                allMedia
+            ) {
+                value = allMedia.find { it.id == screen.mediaId }
+                    ?: withContext(Dispatchers.IO) { viewModel.repository.getMediaById(screen.mediaId) }
+            }
+            val item = resolvedItem
             val playbackMemory by viewModel.playbackMemory.collectAsState()
             val savedPage = playbackMemory[screen.mediaId]?.lastPdfPage ?: 0
             LaunchedEffect(screen.mediaId) { viewModel.markMediaViewed(screen.mediaId) }
@@ -262,9 +327,16 @@ fun AppNavigation(
         }
 
         is Screen.PhotoMarkup -> {
-            val item = allMedia.find { it.id == screen.mediaId }
+            val resolvedItem by produceState<VaultMediaItem?>(
+                initialValue = allMedia.find { it.id == screen.mediaId },
+                screen.mediaId,
+                allMedia
+            ) {
+                value = allMedia.find { it.id == screen.mediaId }
+                    ?: withContext(Dispatchers.IO) { viewModel.repository.getMediaById(screen.mediaId) }
+            }
             PhotoMarkupScreen(
-                item = item,
+                item = resolvedItem,
                 onBack = { viewModel.navigateBackOrDefault(Screen.PhotoViewer(screen.mediaId)) },
                 onSaveEdited = { original, bitmap, replaceOriginal ->
                     viewModel.saveEditedPhoto(original, bitmap, replaceOriginal) { savedId ->
@@ -339,7 +411,15 @@ fun AppNavigation(
         }
 
         is Screen.TextFileEditor -> {
-            val item = allMedia.find { it.id == screen.mediaId }
+            val resolvedItem by produceState<VaultMediaItem?>(
+                initialValue = allMedia.find { it.id == screen.mediaId },
+                screen.mediaId,
+                allMedia
+            ) {
+                value = allMedia.find { it.id == screen.mediaId }
+                    ?: withContext(Dispatchers.IO) { viewModel.repository.getMediaById(screen.mediaId) }
+            }
+            val item = resolvedItem
             if (item != null) {
                 LaunchedEffect(item.id) { viewModel.markMediaViewed(item.id) }
             }
@@ -351,7 +431,15 @@ fun AppNavigation(
         }
 
         is Screen.ZipArchiveViewer -> {
-            val item = allMedia.find { it.id == screen.mediaId }
+            val resolvedItem by produceState<VaultMediaItem?>(
+                initialValue = allMedia.find { it.id == screen.mediaId },
+                screen.mediaId,
+                allMedia
+            ) {
+                value = allMedia.find { it.id == screen.mediaId }
+                    ?: withContext(Dispatchers.IO) { viewModel.repository.getMediaById(screen.mediaId) }
+            }
+            val item = resolvedItem
             if (item != null) {
                 LaunchedEffect(item.id) { viewModel.markMediaViewed(item.id) }
             }
@@ -375,6 +463,7 @@ fun AppNavigation(
                 onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
+    }
     }
 
     val hideOverlayMiniBar = currentScreen is Screen.VaultMain ||
@@ -401,7 +490,7 @@ fun AppNavigation(
             onNext = { viewModel.audioController.playNext() },
             onClose = { viewModel.stopAudioPlayback() },
             modifier = Modifier
-                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
                 .navigationBarsPadding()
         )
     }

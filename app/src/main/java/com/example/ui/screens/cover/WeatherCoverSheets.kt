@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.prefs.SavedWeatherCity
@@ -54,6 +55,7 @@ import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import java.util.Calendar
 import java.util.Locale
 import kotlin.math.abs
@@ -151,7 +153,7 @@ internal fun WeatherHourlyForecastCard(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(horizontal = 2.dp)
             ) {
-                items(hourlyList) { forecast ->
+                items(hourlyList, key = { "${it.time}_${it.temp}" }) { forecast ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -232,12 +234,15 @@ internal fun WeatherCityPickerSheet(
                         }
                     },
                     enabled = customCityInput.isNotBlank(),
-                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VColor.AccentSolid,
+                        contentColor = onAccentSolid()
+                    ),
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Icon(Icons.Default.AddLocationAlt, contentDescription = null, tint = Color.White)
+                    Icon(Icons.Default.AddLocationAlt, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Add", color = Color.White)
+                    Text("Add", maxLines = 1)
                 }
             }
 
@@ -263,19 +268,23 @@ internal fun WeatherCityPickerSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "${city.name}, ${city.region}",
                                     fontWeight = FontWeight.SemiBold,
-                                    color = VColor.TextPrimary
+                                    color = VColor.TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = city.condition,
                                     fontSize = 12.sp,
-                                    color = VColor.TextSecondary
+                                    color = VColor.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

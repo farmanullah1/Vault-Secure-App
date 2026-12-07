@@ -1,8 +1,6 @@
 package com.example.ui.screens.pdf
 
 import android.graphics.Bitmap
-import android.graphics.Color as AndroidColor
-import android.graphics.pdf.PdfRenderer
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -49,11 +47,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.core.DiagLog
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 enum class PdfColorFilterMode(val label: String) {
     NORMAL("Original"),
@@ -94,7 +89,7 @@ fun pdfColorFilterFor(mode: PdfColorFilterMode): ColorFilter? = when (mode) {
 @Composable
 internal fun PdfPageCard(
     pageIndex: Int,
-    renderer: PdfRenderer,
+    pdfController: SerializedPdfController,
     cachedBitmap: Bitmap?,
     filterMode: PdfColorFilterMode,
     onBitmapRendered: (Bitmap) -> Unit
@@ -104,26 +99,10 @@ internal fun PdfPageCard(
     var pageError by remember { mutableStateOf(false) }
     var pageRetryNonce by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(pageIndex, renderer, cachedBitmap, pageRetryNonce) {
+    LaunchedEffect(pageIndex, pdfController, cachedBitmap, pageRetryNonce) {
         if (cachedBitmap == null) {
             pageError = false
-            val rendered: Bitmap? = withContext(Dispatchers.IO) {
-                try {
-                    synchronized(renderer) {
-                        val page = renderer.openPage(pageIndex)
-                        val width = (page.width * 2).coerceAtLeast(1)
-                        val height = (page.height * 2).coerceAtLeast(1)
-                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                        bitmap.eraseColor(AndroidColor.WHITE)
-                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        page.close()
-                        bitmap
-                    }
-                } catch (e: Exception) {
-                    DiagLog.e("PdfViewer", "Failed rendering page=$pageIndex", e)
-                    null
-                }
-            }
+            val rendered = pdfController.renderFullPage(pageIndex)
             if (rendered != null) {
                 onBitmapRendered(rendered)
             } else {

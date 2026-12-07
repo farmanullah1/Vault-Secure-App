@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.SwapVert
@@ -53,6 +54,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,6 +64,7 @@ import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.CalculatorEngine
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -185,6 +188,7 @@ fun CalculatorUnitConverterSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -195,11 +199,11 @@ fun CalculatorUnitConverterSheet(
             )
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(CalculatorEngine.UnitCategory.entries) { cat ->
+                items(CalculatorEngine.UnitCategory.entries, key = { it.name }) { cat ->
                     FilterChip(
                         selected = cat == category,
                         onClick = { category = cat },
-                        label = { Text(cat.label) },
+                        label = { Text(cat.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = VaultThemeDefaults.filterChipColors(),
                         modifier = Modifier.heightIn(min = Dimens.Touch)
                     )
@@ -218,13 +222,14 @@ fun CalculatorUnitConverterSheet(
             )
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(category.units.size) { idx ->
+                items(category.units.size, key = { idx -> "from_${category.name}_$idx" }) { idx ->
                     val u = category.units[idx]
                     FilterChip(
                         selected = idx == fromIndex,
                         onClick = { fromIndex = idx },
-                        label = { Text(u.symbol) },
-                        colors = VaultThemeDefaults.filterChipColors()
+                        label = { Text(u.symbol, maxLines = 1) },
+                        colors = VaultThemeDefaults.filterChipColors(),
+                        modifier = Modifier.heightIn(min = Dimens.Touch)
                     )
                 }
             }
@@ -237,7 +242,10 @@ fun CalculatorUnitConverterSheet(
                 Text(
                     text = "To (${toUnit.name})",
                     style = MaterialTheme.typography.labelLarge,
-                    color = VColor.TextSecondary
+                    color = VColor.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 IconButton(
                     onClick = {
@@ -252,13 +260,14 @@ fun CalculatorUnitConverterSheet(
             }
 
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(category.units.size) { idx ->
+                items(category.units.size, key = { idx -> "to_${category.name}_$idx" }) { idx ->
                     val u = category.units[idx]
                     FilterChip(
                         selected = idx == toIndex,
                         onClick = { toIndex = idx },
-                        label = { Text(u.symbol) },
-                        colors = VaultThemeDefaults.filterChipColors()
+                        label = { Text(u.symbol, maxLines = 1) },
+                        colors = VaultThemeDefaults.filterChipColors(),
+                        modifier = Modifier.heightIn(min = Dimens.Touch)
                     )
                 }
             }
@@ -273,7 +282,7 @@ fun CalculatorUnitConverterSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -281,15 +290,21 @@ fun CalculatorUnitConverterSheet(
                         fontFamily = LocalMonoFontFamily.current,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
-                        color = VColor.TextPrimary
+                        color = VColor.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
                     )
                     Button(
                         onClick = { onApplyResult(convertedText) },
                         enabled = convertedText != "—",
-                        colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VColor.AccentSolid,
+                            contentColor = onAccentSolid()
+                        ),
                         modifier = Modifier.heightIn(min = Dimens.Touch)
                     ) {
-                        Text("Use Result", color = Color.White)
+                        Text("Use Result", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -394,7 +409,7 @@ internal fun CalculatorKeypadGrid(
                     }
 
                     val textColor = when {
-                        label == "=" -> Color.White
+                        label == "=" -> onAccentSolid()
                         isOperator -> if (isDark) VColor.AccentB else VColor.AccentSolid
                         isAction -> VColor.TextSecondary
                         else -> VColor.TextPrimary

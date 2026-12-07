@@ -5,6 +5,7 @@ import android.os.StatFs
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -36,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.MediaType
@@ -123,8 +126,9 @@ fun HomeScreenContent(
     val isSectionVisible: (String) -> Boolean = { key -> key !in hiddenSections }
 
     if (allMedia.isEmpty()) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = modifier.fillMaxSize().testTag("home_screen_content"),
+            modifier = Modifier.widthIn(max = 840.dp).fillMaxSize().testTag("home_screen_content"),
             contentPadding = PaddingValues(start = Dimens.EdgeMargin, end = Dimens.EdgeMargin, top = 12.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -208,12 +212,18 @@ fun HomeScreenContent(
                         Spacer(Modifier.height(14.dp))
                         Text("Your Private Vault is Ready", style = MaterialTheme.typography.titleMedium, color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(6.dp))
-                        Text("Import photos, scan documents, or connect Far Gallery from the actions above.", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                        Text(
+                            "Import photos, scan documents, or connect Far-Gallery from the actions above.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VColor.TextSecondary,
+                            textAlign = TextAlign.Center
+                        )
                         Spacer(Modifier.height(14.dp))
                         PrimaryButton(text = "Import Media", onClick = onImportClick, modifier = Modifier.testTag("empty_vault_import_btn"))
                     }
                 }
             }
+        }
         }
         if (showCustomizeSheet) {
             HomeDashboardCustomizeSheet(
@@ -260,8 +270,9 @@ fun HomeScreenContent(
         recentMediaWindow.ifEmpty { allMedia.sortedByDescending { it.dateAdded }.take(10) }
     }
 
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
-        modifier = modifier.fillMaxSize().testTag("home_screen_content"),
+        modifier = Modifier.widthIn(max = 840.dp).fillMaxSize().testTag("home_screen_content"),
         contentPadding = PaddingValues(start = Dimens.EdgeMargin, end = Dimens.EdgeMargin, top = 12.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -436,6 +447,7 @@ fun HomeScreenContent(
             }
         }
         item { Spacer(modifier = Modifier.height(48.dp)) }
+    }
     }
 
     if (showCustomizeSheet) {

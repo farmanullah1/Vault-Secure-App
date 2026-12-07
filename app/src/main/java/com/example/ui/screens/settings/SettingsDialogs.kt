@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -53,7 +55,12 @@ fun AutoLockDialog(
         onDismissRequest = onDismiss,
         title = { Text("Auto-Lock Timeout", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 options.forEach { (seconds, label) ->
                     Row(
                         modifier = Modifier
@@ -103,7 +110,12 @@ fun PrivacyDisclosureDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Privacy & Storage Model", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     text = "• Hidden Mode vs. Encryption:\nMedia is hidden from Android's gallery indexer using standard .nomedia markers. Files remain readable inside the vault directory via PC USB or a file explorer.",
                     color = VColor.TextPrimary,
@@ -190,7 +202,12 @@ fun HelplineDialog(
         onDismissRequest = onDismiss,
         title = { Text("Edit Carrier Helplines", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 OutlinedTextField(
                     value = jazzNum,
                     onValueChange = { jazzNum = it },
@@ -244,7 +261,12 @@ fun DisguisePickerDialog(
         onDismissRequest = onDismiss,
         title = { Text("Select Cover Disguise", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     "Choose the cover screen displayed when the app opens or locks.",
                     color = VColor.TextSecondary,
@@ -392,7 +414,12 @@ fun RadioOptionDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, color = VColor.TextPrimary, style = MaterialTheme.typography.titleMedium) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 if (description != null) {
                     Text(description, color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall)
                     Spacer(modifier = Modifier.height(4.dp))

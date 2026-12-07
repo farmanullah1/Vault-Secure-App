@@ -86,7 +86,8 @@ fun DuplicatesScreen(
 
     VaultScreenScaffold(
         title = "Duplicate Files",
-        subtitle = if (groups != null) "${groups!!.size} set(s) • ${formatFileSize(totalSavingsBytes)} reclaimable" else "Head & tail file hash check",
+        subtitle = groups?.let { "${it.size} set(s) • ${formatFileSize(totalSavingsBytes)} reclaimable" }
+            ?: "Head & tail file hash check",
         onBack = onBack,
         errorBanner = errorBanner,
         onRetryError = viewModel::retryLastError,
@@ -111,23 +112,23 @@ fun DuplicatesScreen(
         Box(
             modifier = modifier.fillMaxSize()
         ) {
+            val groupList = groups
             when {
                 isScanning -> DuplicatesScanningPane(
                     progress = progress,
                     onCancel = { viewModel.cancelDuplicateScan() }
                 )
 
-                groups == null -> DuplicatesInitialPane(
+                groupList == null -> DuplicatesInitialPane(
                     onStartScan = { viewModel.scanDuplicates() }
                 )
 
-                groups!!.isEmpty() -> DuplicatesCleanStatePane(
+                groupList.isEmpty() -> DuplicatesCleanStatePane(
                     onScanAgain = { viewModel.scanDuplicates() }
                 )
 
                 // 4. Duplicate Groups Found
                 else -> {
-                    val groupList = groups!!
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()

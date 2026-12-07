@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -126,7 +128,8 @@ fun VaultModalBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                .imePadding(),
             content = content
         )
     }
@@ -161,19 +164,22 @@ fun PrimaryButton(
     enabled: Boolean = true
 ) {
     val colors = LocalVaultColors.current
+    val onAccent = contrastingOnColor(colors.accentA)
     Box(
         modifier = modifier
             .heightIn(min = Dimens.ButtonPrimary)
             .clip(RoundedCornerShape(Dimens.RadiusButton))
             .background(if (enabled) colors.accent else SolidColor(colors.surface3))
             .pressable(onClick, enabled)
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 24.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text,
-            color = if (enabled) Color.White else colors.textTertiary,
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp)
+            color = if (enabled) onAccent else colors.textTertiary,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

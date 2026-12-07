@@ -20,13 +20,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -117,7 +117,7 @@ fun PlayerEqualizerSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Default.VolumeUp, contentDescription = null, tint = VColor.AccentB)
+                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = VColor.AccentB)
                         Column {
                             Text("Loudness Boost (+12dB)", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
                             Text("Amplify quiet recordings safely", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)

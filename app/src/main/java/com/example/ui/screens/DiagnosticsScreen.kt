@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,6 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,6 +51,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.core.DiagLog
@@ -64,6 +68,8 @@ import com.example.ui.screens.settings.SecurityTimelineSheet
 import com.example.ui.screens.settings.VerifiedSourceCleanupSheet
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
+import com.example.ui.theme.contrastingOnColor
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 import com.example.viewmodel.VaultViewModel
 import kotlinx.coroutines.Dispatchers
@@ -105,9 +111,16 @@ fun DiagnosticsScreen(
     val isDecoyActive by viewModel.isDecoyActive.collectAsState()
 
     val dbFile = remember { context.getDatabasePath("sim_vault_database.db") }
-    val backups = remember { viewModel.dbGuard.backups() }
+    var backups by remember { mutableStateOf<List<File>>(emptyList()) }
+    var usableSpaceBytes by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            val listedBackups = runCatching { viewModel.dbGuard.backups() }.getOrDefault(emptyList())
+            val freeBytes = runCatching { context.filesDir.usableSpace }.getOrDefault(0L)
+            backups = listedBackups
+            usableSpaceBytes = freeBytes
+        }
         if (healthReport == null) {
             viewModel.runVaultHealthCheck()
         }
@@ -166,8 +179,9 @@ fun DiagnosticsScreen(
             }
         }
     ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
             contentPadding = PaddingValues(
                 start = Dimens.EdgeMargin,
                 end = Dimens.EdgeMargin,
@@ -183,7 +197,7 @@ fun DiagnosticsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(Dimens.RadiusCard),
                         colors = CardDefaults.cardColors(containerColor = VColor.Warning.copy(alpha = 0.15f)),
-                        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Warning))
+                        border = BorderStroke(1.dp, VColor.Warning)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -205,13 +219,16 @@ fun DiagnosticsScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                             Button(
                                 onClick = { viewModel.exitSafeMode() },
-                                colors = ButtonDefaults.buttonColors(containerColor = VColor.Warning),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = VColor.Warning,
+                                    contentColor = contrastingOnColor(VColor.Warning)
+                                ),
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
                             ) {
-                                Text("Exit Safe Mode", color = Color.Black, fontWeight = FontWeight.Bold)
+                                Text("Exit Safe Mode", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -243,7 +260,14 @@ fun DiagnosticsScreen(
                     ) {
                         Icon(Icons.Default.History, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Audit (${securityAuditEvents.size})", color = VColor.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Audit (${securityAuditEvents.size})",
+                            color = VColor.TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                     OutlinedButton(
                         onClick = {
@@ -259,7 +283,14 @@ fun DiagnosticsScreen(
                     ) {
                         Icon(Icons.Default.CleaningServices, contentDescription = null, tint = VColor.AccentB, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Clean Sources", color = VColor.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Clean Sources",
+                            color = VColor.TextPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
@@ -291,7 +322,7 @@ fun DiagnosticsScreen(
                 DiagnosticsSystemStatusCard(
                     indexedMediaCount = allMedia.size,
                     dbFile = dbFile,
-                    usableSpaceBytes = context.filesDir.usableSpace
+                    usableSpaceBytes = usableSpaceBytes
                 )
             }
 
@@ -374,7 +405,7 @@ fun DiagnosticsScreen(
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = VColor.AccentSolid,
-                                contentColor = Color.White
+                                contentColor = onAccentSolid()
                             ),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
@@ -395,6 +426,7 @@ fun DiagnosticsScreen(
                 )
             }
         }
+        }
     }
 
     backupToRestore?.let { file ->
@@ -402,18 +434,20 @@ fun DiagnosticsScreen(
             onConfirm = {
                 val target = file
                 backupToRestore = null
-                val success = viewModel.restoreDbBackup(target)
-                if (success) {
-                    context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launchIntent ->
-                        context.startActivity(Intent.makeRestartActivityTask(launchIntent.component))
-                        Runtime.getRuntime().exit(0)
+                scope.launch {
+                    val success = withContext(Dispatchers.IO) { viewModel.restoreDbBackup(target) }
+                    if (success) {
+                        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launchIntent ->
+                            context.startActivity(Intent.makeRestartActivityTask(launchIntent.component))
+                            Runtime.getRuntime().exit(0)
+                        }
+                    } else {
+                        viewModel.reportError(
+                            title = "Backup restore failed",
+                            message = "Selected backup file could not be verified or restored.",
+                            category = ErrorCategory.BACKUP
+                        )
                     }
-                } else {
-                    viewModel.reportError(
-                        title = "Backup restore failed",
-                        message = "Selected backup file could not be verified or restored.",
-                        category = ErrorCategory.BACKUP
-                    )
                 }
             },
             onDismiss = { backupToRestore = null }

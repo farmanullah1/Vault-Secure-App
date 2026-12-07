@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -35,7 +36,6 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.AlertDialog
@@ -81,7 +81,7 @@ fun albumIconVector(iconKey: String): ImageVector = when (iconKey.lowercase()) {
     "work" -> Icons.Default.Work
     "travel" -> Icons.Default.Flight
     "scan" -> Icons.Default.DocumentScanner
-    "receipt" -> Icons.Default.ReceiptLong
+    "receipt" -> Icons.AutoMirrored.Filled.ReceiptLong
     "wallet" -> Icons.Default.Key
     else -> Icons.Default.Folder
 }

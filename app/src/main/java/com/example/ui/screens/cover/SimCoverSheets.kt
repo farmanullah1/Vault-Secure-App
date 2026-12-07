@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Dialpad
@@ -46,6 +48,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -54,6 +57,7 @@ import com.example.ui.theme.CoverRowPressed
 import com.example.ui.theme.CoverTextPrimary
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
+import com.example.ui.theme.LocalVaultColors
 import com.example.ui.theme.PostAuthSheetBackground
 import com.example.ui.theme.PostAuthSheetSurface
 import com.example.ui.theme.PostAuthTextMuted
@@ -61,6 +65,7 @@ import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAccentBrush
 import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultViolet
+import com.example.ui.theme.contrastingOnColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,9 +84,11 @@ internal fun SimPostAuthSheet(
         sheetState = sheetState,
         containerColor = PostAuthSheetBackground
     ) {
+        val onVaultAccent = contrastingOnColor(LocalVaultColors.current.accentA)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 20.dp)
                 .testTag("post_auth_sheet"),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -90,7 +97,9 @@ internal fun SimPostAuthSheet(
                 text = activeCarrierName,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = CoverTextPrimary
+                color = CoverTextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
             Text(
@@ -104,7 +113,7 @@ internal fun SimPostAuthSheet(
                 onClick = onCallHelpline,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .heightIn(min = 52.dp),
                 shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, VColor.OutlineStrong),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -123,7 +132,9 @@ internal fun SimPostAuthSheet(
                     text = if (activeHelpline.isNotBlank()) stringResource(R.string.call_helpline_format, activeHelpline) else stringResource(R.string.call_helpline),
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
-                    color = CoverTextPrimary
+                    color = CoverTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -133,7 +144,7 @@ internal fun SimPostAuthSheet(
                 onClick = onShowUssd,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .heightIn(min = 52.dp),
                 shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, VColor.OutlineStrong),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -152,7 +163,9 @@ internal fun SimPostAuthSheet(
                     text = "$activeCarrierName USSD Quick Codes",
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
-                    color = CoverTextPrimary
+                    color = CoverTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -162,7 +175,7 @@ internal fun SimPostAuthSheet(
                 onClick = onOpenSimToolkit,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .heightIn(min = 52.dp),
                 shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, VColor.OutlineStrong),
                 colors = ButtonDefaults.outlinedButtonColors(
@@ -181,7 +194,9 @@ internal fun SimPostAuthSheet(
                     text = stringResource(R.string.open_sim_toolkit),
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp,
-                    color = CoverTextPrimary
+                    color = CoverTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -191,7 +206,7 @@ internal fun SimPostAuthSheet(
                 onClick = onOpenVault,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .heightIn(min = 56.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(VaultAccentBrush)
                     .testTag("open_vault_button"),
@@ -200,15 +215,17 @@ internal fun SimPostAuthSheet(
                 Icon(
                     imageVector = Icons.Default.LockOpen,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = onVaultAccent,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.open_vault),
-                    color = Color.White,
+                    color = onVaultAccent,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
+                    fontSize = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -264,7 +281,10 @@ internal fun SimUssdCodesDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 ussdCodes.forEach { (code, desc) ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -279,10 +299,17 @@ internal fun SimUssdCodesDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(desc, color = CoverTextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                            Text(
+                                desc,
+                                color = CoverTextPrimary,
+                                fontSize = 13.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
                             Text(
                                 code,
                                 color = VaultViolet,
@@ -353,7 +380,7 @@ internal fun SimCarrierRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .heightIn(min = 64.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(if (isPressed) CoverRowPressed else Color.Transparent)
             .clickable(
@@ -361,7 +388,7 @@ internal fun SimCarrierRow(
                 indication = null,
                 onClick = onClick
             )
-            .padding(horizontal = 8.dp)
+            .padding(horizontal = 8.dp, vertical = 8.dp)
             .testTag(testTag)
             .semantics {
                 role = Role.Button

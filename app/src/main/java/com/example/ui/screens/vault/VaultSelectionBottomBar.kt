@@ -16,12 +16,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.AddLink
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -69,14 +69,14 @@ internal fun VaultSelectionBottomBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BatchBarButton(
-                    icon = Icons.Default.Label,
+                    icon = Icons.AutoMirrored.Filled.Label,
                     label = "Tag",
                     tint = VColor.AccentSolid,
                     tag = "batch_bar_tag_button",
                     onClick = onTag
                 )
                 BatchBarButton(
-                    icon = Icons.Default.DriveFileMove,
+                    icon = Icons.AutoMirrored.Filled.DriveFileMove,
                     label = "Move",
                     tint = VColor.AccentSolid,
                     tag = "batch_bar_move_button",

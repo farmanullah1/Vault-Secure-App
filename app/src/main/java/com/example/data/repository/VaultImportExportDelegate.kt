@@ -105,7 +105,17 @@ internal class VaultImportExportDelegate(
                     continue
                 }
 
-                val newDoc = targetDir!!.createFile(mimeType, fileName)
+                val dir = targetDir
+                if (dir == null) {
+                    operationJournalDao.updateStage(
+                        operationId = opId,
+                        stage = OperationJournalEntity.STAGE_FAILED,
+                        bytesTransferred = 0L,
+                        sanitizedError = "Vault folder not configured"
+                    )
+                    continue
+                }
+                val newDoc = dir.createFile(mimeType, fileName)
                 if (newDoc == null) {
                     operationJournalDao.updateStage(
                         operationId = opId,

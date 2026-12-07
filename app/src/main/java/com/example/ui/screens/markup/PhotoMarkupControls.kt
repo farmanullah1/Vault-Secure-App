@@ -1,8 +1,14 @@
 package com.example.ui.screens.markup
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,8 +19,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
 import androidx.compose.material.icons.automirrored.filled.RotateRight
@@ -38,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -48,6 +57,7 @@ import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 import kotlin.math.roundToInt
 
@@ -231,7 +241,7 @@ internal fun MarkupResizeTabContent(
             )
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(ResizePreset.entries) { preset ->
+            items(ResizePreset.entries, key = { it.name }) { preset ->
                 val selected = selectedPreset == preset
                 FilterChip(
                     selected = selected,
@@ -251,31 +261,47 @@ internal fun MarkupResizeTabContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PenColorPickerRow(
     selectedColorArgb: Long,
     onSelectColor: (Long) -> Unit
 ) {
     val palette = listOf(0xFFEF4444L, 0xFFF59E0BL, 0xFF10B981L, 0xFF38BDF8L, 0xFFFFFFFFL, 0xFF111827L)
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalAlignment = Alignment.CenterVertically
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.Center
     ) {
-        Icon(Icons.Default.Brush, contentDescription = null, tint = VColor.TextSecondary, modifier = Modifier.size(16.dp))
-        Text("Ink:", color = VColor.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.heightIn(min = Dimens.Touch)
+        ) {
+            Icon(Icons.Default.Brush, contentDescription = null, tint = VColor.TextSecondary, modifier = Modifier.size(16.dp))
+            Text("Ink:", color = VColor.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        }
         palette.forEach { argb ->
             val selected = argb == selectedColorArgb
-            Surface(
-                onClick = { Haptics.tick(); onSelectColor(argb) },
-                shape = CircleShape,
-                color = Color(argb),
-                border = BorderStroke(
-                    width = if (selected) 2.5.dp else 1.dp,
-                    color = if (selected) VColor.AccentB else VColor.Outline
-                ),
-                modifier = Modifier.size(32.dp)
-            ) {}
+            Box(
+                modifier = Modifier
+                    .size(Dimens.Touch)
+                    .clip(CircleShape)
+                    .clickable { Haptics.tick(); onSelectColor(argb) },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(Color(argb))
+                        .border(
+                            width = if (selected) 2.5.dp else 1.dp,
+                            color = if (selected) VColor.AccentB else VColor.Outline,
+                            shape = CircleShape
+                        )
+                )
+            }
         }
     }
 }
@@ -291,7 +317,12 @@ fun PhotoSaveChoiceDialog(
         containerColor = VColor.Surface1,
         title = { Text("Save Edited Photo", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     "Save as a new encrypted copy (recommended) or atomically replace the original photo after verifying compression and encryption.",
                     color = VColor.TextSecondary,
@@ -300,7 +331,10 @@ fun PhotoSaveChoiceDialog(
                 Spacer(Modifier.height(4.dp))
                 Button(
                     onClick = onSaveNewCopy,
-                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VColor.AccentSolid,
+                        contentColor = onAccentSolid()
+                    ),
                     shape = RoundedCornerShape(Dimens.RadiusButton),
                     modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch).testTag("save_copy_button")
                 ) {

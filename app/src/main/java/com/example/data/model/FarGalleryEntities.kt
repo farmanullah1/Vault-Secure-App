@@ -8,11 +8,11 @@ import androidx.room.PrimaryKey
 data class FarGalleryConnectionEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0L,
-    val displayName: String = "Far Gallery",
+    val displayName: String = "Far-Gallery",
     val connectionMethod: String = METHOD_SAF_FOLDER,
     val treeUri: String = "",
-    val targetAlbumName: String = "Far Gallery",
-    val targetDirectoryPath: String = "/Far Gallery",
+    val targetAlbumName: String = "Far-Gallery",
+    val targetDirectoryPath: String = "/Far-Gallery",
     val status: String = STATUS_DISCONNECTED,
     val autoImportPhotos: Boolean = true,
     val autoImportVideos: Boolean = true,
@@ -52,7 +52,8 @@ data class FarGalleryConnectionEntity(
         Index(value = ["connectionId"]),
         Index(value = ["connectionId", "remoteKey"], unique = true),
         Index(value = ["contentSha256"]),
-        Index(value = ["localMediaId"])
+        Index(value = ["localMediaId"]),
+        Index(value = ["transferId"])
     ]
 )
 data class FarGallerySyncItemEntity(
@@ -67,7 +68,8 @@ data class FarGallerySyncItemEntity(
     val localMediaId: Long? = null,
     val syncState: String = STATE_IMPORTED,
     val errorMessage: String = "",
-    val syncedAt: Long = System.currentTimeMillis()
+    val syncedAt: Long = System.currentTimeMillis(),
+    val transferId: String = ""
 ) {
     companion object {
         const val STATE_IMPORTED = "IMPORTED"

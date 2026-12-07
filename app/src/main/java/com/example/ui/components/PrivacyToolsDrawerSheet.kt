@@ -60,6 +60,7 @@ import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.theme.pressable
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -167,8 +168,8 @@ fun PrivacyToolsDrawerSheet(
                                 colors = VaultThemeDefaults.filterChipColors(
                                     containerColor = VColor.Surface1,
                                     selectedContainerColor = VColor.AccentSolid,
-                                    selectedLabelColor = Color.White,
-                                    selectedIconColor = Color.White
+                                    selectedLabelColor = onAccentSolid(),
+                                    selectedIconColor = onAccentSolid()
                                 ),
                                 border = FilterChipDefaults.filterChipBorder(
                                     enabled = true,
@@ -253,7 +254,7 @@ fun PrivacyToolsDrawerSheet(
                         onDismiss(); onOpenFileManager()
                     })
                     if (!isDecoyActive) {
-                        add(ToolActionItem("Far Gallery", "SAF sync & share", Icons.Default.FolderSpecial, VColor.AccentA, "tool_far_gallery") {
+                        add(ToolActionItem("Far-Gallery", "SAF sync & share", Icons.Default.FolderSpecial, VColor.AccentA, "tool_far_gallery") {
                             onDismiss(); onOpenFarGallery()
                         })
                     }

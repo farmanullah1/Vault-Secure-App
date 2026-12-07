@@ -48,6 +48,8 @@ import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.TypographyStyle
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultPalette
+import com.example.ui.theme.contrastingOnColor
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.theme.pressable
 import com.example.ui.util.Haptics
 
@@ -219,7 +221,7 @@ private fun AppearanceCoverPolicySection(
                                 .background(VColor.AccentSolid),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Default.Check, contentDescription = null, tint = onAccentSolid(), modifier = Modifier.size(14.dp))
                         }
                     }
                 }
@@ -312,7 +314,7 @@ private fun AppearanceCoverPolicySection(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (active) Color.White else VColor.TextPrimary,
+                        color = if (active) onAccentSolid() else VColor.TextPrimary,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Normal
                     )
                 }
@@ -415,7 +417,7 @@ private fun AppearanceTypographySection(
                     Text(
                         text = preset.label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) Color.White else VColor.TextPrimary,
+                        color = if (selected) onAccentSolid() else VColor.TextPrimary,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1
                     )
@@ -480,7 +482,7 @@ private fun AppearancePaletteSection(
                         contentAlignment = Alignment.Center
                     ) {
                         if (isSelected) {
-                            Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Default.Check, contentDescription = null, tint = contrastingOnColor(ringColor), modifier = Modifier.size(15.dp))
                         }
                     }
                     Text(

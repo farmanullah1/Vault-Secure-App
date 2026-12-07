@@ -289,155 +289,34 @@ class VaultSettingsAndAuditDelegate(
         "isShakeToLock" to securityManager.isShakeToLockEnabled
     )
 
-    // --- Offline Security Audit Timeline ---
-    val securityAuditEvents: StateFlow<List<SecurityAuditEventEntity>> = combine(
-        database.securityAuditDao().observeRecent(250),
-        isDecoyActive
-    ) { events, isDecoy ->
-        if (isDecoy) emptyList() else events
-    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val auditHelper = VaultAuditAndCleanupHelper(
+        context = context,
+        scope = scope,
+        database = database,
+        messenger = messenger,
+        isDecoyActive = isDecoyActive,
+        reportError = reportError
+    )
 
-    fun logAuditEvent(
-        category: AuditCategory,
-        severity: AuditSeverity = AuditSeverity.INFO,
-        title: String,
-        detail: String = ""
-    ) {
-        if (isDecoyActive.value) return
-        scope.launch {
-            runCatching {
-                database.securityAuditDao().insert(
-                    SecurityAuditEventEntity(
-                        timestamp = System.currentTimeMillis(),
-                        category = category.id,
-                        severity = severity.id,
-                        title = title,
-                        detail = detail
-                    )
-                )
-            }
-        }
-    }
+    val securityAuditEvents: StateFlow<List<SecurityAuditEventEntity>> get() = auditHelper.securityAuditEvents
+    fun logAuditEvent(category: AuditCategory, severity: AuditSeverity = AuditSeverity.INFO, title: String, detail: String = "") =
+        auditHelper.logAuditEvent(category, severity, title, detail)
+    fun clearSecurityAuditTimeline() = auditHelper.clearSecurityAuditTimeline()
 
-    fun clearSecurityAuditTimeline() {
-        if (isDecoyActive.value) return
-        scope.launch {
-            try {
-                database.securityAuditDao().clearAll()
-                messenger.show("Cleared security audit timeline")
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError("Audit clear failed", e.message ?: "Could not clear security timeline.", ErrorCategory.STORAGE, null)
-            }
-        }
-    }
+    val cleanableSources: StateFlow<List<SourceCleanupCandidate>> get() = auditHelper.cleanableSources
+    val isScanningCleanable: StateFlow<Boolean> get() = auditHelper.isScanningCleanable
+    val pendingMediaStoreDeleteRequest: StateFlow<Pair<PendingIntent, List<Long>>?> get() = auditHelper.pendingMediaStoreDeleteRequest
 
-    // --- Verified Source Cleanup ---
-    private val _cleanableSources = MutableStateFlow<List<SourceCleanupCandidate>>(emptyList())
-    val cleanableSources: StateFlow<List<SourceCleanupCandidate>> = _cleanableSources.asStateFlow()
+    fun scanCleanableOriginalSources(allMedia: List<com.example.data.model.VaultMediaItem>) =
+        auditHelper.scanCleanableOriginalSources(allMedia)
+    fun cleanVerifiedOriginalSources(candidates: List<SourceCleanupCandidate>) =
+        auditHelper.cleanVerifiedOriginalSources(candidates)
+    fun onMediaStoreDeleteConfirmed(confirmed: Boolean, affectedIds: List<Long>) =
+        auditHelper.onMediaStoreDeleteConfirmed(confirmed, affectedIds)
 
-    private val _isScanningCleanable = MutableStateFlow(false)
-    val isScanningCleanable: StateFlow<Boolean> = _isScanningCleanable.asStateFlow()
-
-    private val _pendingMediaStoreDeleteRequest = MutableStateFlow<Pair<PendingIntent, List<Long>>?>(null)
-    val pendingMediaStoreDeleteRequest: StateFlow<Pair<PendingIntent, List<Long>>?> = _pendingMediaStoreDeleteRequest.asStateFlow()
-
-    fun scanCleanableOriginalSources(allMedia: List<com.example.data.model.VaultMediaItem>) {
-        if (isDecoyActive.value || _isScanningCleanable.value) return
-        scope.launch {
-            _isScanningCleanable.value = true
-            try {
-                _cleanableSources.value = VerifiedSourceCleaner.findCleanableSources(context, allMedia)
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError("Source scan failed", e.message ?: "Unable to verify original files.", ErrorCategory.STORAGE, null)
-            } finally {
-                _isScanningCleanable.value = false
-            }
-        }
-    }
-
-    fun cleanVerifiedOriginalSources(candidates: List<SourceCleanupCandidate>) {
-        if (isDecoyActive.value || candidates.isEmpty()) return
-        scope.launch {
-            try {
-                val (clearedIds, mediaStoreUris) = VerifiedSourceCleaner.deleteDirectSafAndCollectMediaStoreUris(context, candidates)
-                if (clearedIds.isNotEmpty()) {
-                    database.mediaDao().clearOriginalSourceUris(clearedIds)
-                    val clearedSet = clearedIds.toSet()
-                    _cleanableSources.value = _cleanableSources.value.filterNot { it.item.id in clearedSet }
-                    logAuditEvent(
-                        category = AuditCategory.HYGIENE,
-                        severity = AuditSeverity.INFO,
-                        title = "Cleaned ${clearedIds.size} unencrypted source(s)",
-                        detail = "Verified encrypted vault copies intact before deletion"
-                    )
-                    messenger.show("Removed ${clearedIds.size} verified original file(s)")
-                }
-                if (mediaStoreUris.isNotEmpty()) {
-                    val pi = VerifiedSourceCleaner.buildMediaStoreDeletePendingIntent(context, mediaStoreUris)
-                    val affectedIds = candidates.filter { it.originalUri in mediaStoreUris }.map { it.item.id }
-                    if (pi != null) {
-                        _pendingMediaStoreDeleteRequest.value = pi to affectedIds
-                    }
-                }
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError("Cleanup failed", e.message ?: "Could not delete original copies.", ErrorCategory.STORAGE, null)
-            }
-        }
-    }
-
-    fun onMediaStoreDeleteConfirmed(confirmed: Boolean, affectedIds: List<Long>) {
-        _pendingMediaStoreDeleteRequest.value = null
-        if (!confirmed || affectedIds.isEmpty()) return
-        scope.launch {
-            runCatching {
-                database.mediaDao().clearOriginalSourceUris(affectedIds)
-                val set = affectedIds.toSet()
-                _cleanableSources.value = _cleanableSources.value.filterNot { it.item.id in set }
-                logAuditEvent(
-                    category = AuditCategory.HYGIENE,
-                    severity = AuditSeverity.INFO,
-                    title = "Cleaned ${affectedIds.size} gallery source(s)",
-                    detail = "Confirmed via system delete prompt after AES verification"
-                )
-                messenger.show("Freed space from ${affectedIds.size} verified source file(s)")
-            }
-        }
-    }
-
-    // --- Media Chapter Bookmarks & Speed Memory ---
-    fun observeMediaBookmarks(mediaId: Long): Flow<List<MediaBookmarkEntity>> {
-        return if (isDecoyActive.value) flowOf(emptyList())
-        else database.mediaBookmarkDao().observeForMedia(mediaId)
-    }
-
-    fun addMediaBookmark(mediaId: Long, positionMs: Long, label: String) {
-        if (isDecoyActive.value) return
-        scope.launch {
-            runCatching {
-                database.mediaBookmarkDao().insert(
-                    MediaBookmarkEntity(
-                        mediaId = mediaId,
-                        positionMs = positionMs.coerceAtLeast(0L),
-                        label = label.trim().ifBlank { "Bookmark" }.take(40)
-                    )
-                )
-                messenger.show("Saved bookmark")
-            }
-        }
-    }
-
-    fun deleteMediaBookmark(bookmarkId: Long) {
-        if (isDecoyActive.value) return
-        scope.launch {
-            runCatching { database.mediaBookmarkDao().deleteById(bookmarkId) }
-        }
-    }
+    fun observeMediaBookmarks(mediaId: Long): Flow<List<MediaBookmarkEntity>> = auditHelper.observeMediaBookmarks(mediaId)
+    fun addMediaBookmark(mediaId: Long, positionMs: Long, label: String) = auditHelper.addMediaBookmark(mediaId, positionMs, label)
+    fun deleteMediaBookmark(bookmarkId: Long) = auditHelper.deleteMediaBookmark(bookmarkId)
 
     private val _privacyCurtainEnabled = MutableStateFlow(securityManager.isPrivacyCurtainEnabled)
     val privacyCurtainEnabled: StateFlow<Boolean> = _privacyCurtainEnabled.asStateFlow()

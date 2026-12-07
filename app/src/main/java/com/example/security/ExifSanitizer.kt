@@ -217,4 +217,112 @@ object ExifSanitizer {
             bitmap
         }
     }
+
+    /**
+     * Pure in-memory JPEG privacy scrubber. Strips APP1 (EXIF/GPS/XMP), APP13 (IPTC),
+     * and COM segments without ever writing plaintext bytes to disk or cacheDir.
+     * Preserves non-default EXIF orientation using a minimal 36-byte orientation-only APP1 header.
+     */
+    fun sanitizeJpegBytesInMemory(jpegBytes: ByteArray): ByteArray {
+        if (jpegBytes.size < 4 ||
+            jpegBytes[0] != 0xFF.toByte() ||
+            jpegBytes[1] != 0xD8.toByte()
+        ) {
+            return jpegBytes
+        }
+
+        val orientation = readOrientation(jpegBytes)
+        val out = java.io.ByteArrayOutputStream(jpegBytes.size)
+        // Emit SOI
+        out.write(0xFF)
+        out.write(0xD8)
+
+        var pos = 2
+        // Keep APP0 JFIF first if present immediately after SOI so standard JFIF framing stays intact
+        if (pos + 4 <= jpegBytes.size &&
+            jpegBytes[pos] == 0xFF.toByte() &&
+            jpegBytes[pos + 1] == 0xE0.toByte()
+        ) {
+            val len = ((jpegBytes[pos + 2].toInt() and 0xFF) shl 8) or (jpegBytes[pos + 3].toInt() and 0xFF)
+            if (len >= 2 && pos + 2 + len <= jpegBytes.size) {
+                out.write(jpegBytes, pos, 2 + len)
+                pos += 2 + len
+            }
+        }
+
+        // Preserve non-default orientation with a zero-PII 36-byte TIFF APP1 segment
+        if (orientation in 2..8) {
+            out.write(buildOrientationOnlyApp1Segment(orientation))
+        }
+
+        while (pos < jpegBytes.size) {
+            // Locate 0xFF marker prefix
+            if (jpegBytes[pos] != 0xFF.toByte()) {
+                out.write(jpegBytes, pos, jpegBytes.size - pos)
+                break
+            }
+            var markerPos = pos
+            while (markerPos < jpegBytes.size && jpegBytes[markerPos] == 0xFF.toByte()) {
+                markerPos++
+            }
+            if (markerPos >= jpegBytes.size) {
+                out.write(jpegBytes, pos, jpegBytes.size - pos)
+                break
+            }
+            val marker = jpegBytes[markerPos].toInt() and 0xFF
+            // SOS (0xDA) or EOI (0xD9): copy remainder of scan/stream verbatim
+            if (marker == 0xDA || marker == 0xD9) {
+                out.write(jpegBytes, pos, jpegBytes.size - pos)
+                break
+            }
+            // Standalone markers with no 2-byte length field
+            if (marker == 0x00 || marker == 0x01 || marker in 0xD0..0xD7 || marker == 0xD8) {
+                out.write(jpegBytes, pos, (markerPos + 1) - pos)
+                pos = markerPos + 1
+                continue
+            }
+            if (markerPos + 2 >= jpegBytes.size) {
+                out.write(jpegBytes, pos, jpegBytes.size - pos)
+                break
+            }
+            val segLen = ((jpegBytes[markerPos + 1].toInt() and 0xFF) shl 8) or
+                (jpegBytes[markerPos + 2].toInt() and 0xFF)
+            val totalSegEnd = markerPos + 1 + segLen
+            if (segLen < 2 || totalSegEnd > jpegBytes.size) {
+                out.write(jpegBytes, pos, jpegBytes.size - pos)
+                break
+            }
+
+            val isSensitiveMetadataSegment = marker == 0xE1 || marker == 0xED || marker == 0xFE
+            if (!isSensitiveMetadataSegment) {
+                out.write(jpegBytes, pos, totalSegEnd - pos)
+            }
+            pos = totalSegEnd
+        }
+
+        return out.toByteArray()
+    }
+
+    private fun buildOrientationOnlyApp1Segment(orientation: Int): ByteArray = byteArrayOf(
+        0xFF.toByte(), 0xE1.toByte(),
+        0x00, 0x22,
+        'E'.code.toByte(), 'x'.code.toByte(), 'i'.code.toByte(), 'f'.code.toByte(), 0x00, 0x00,
+        'M'.code.toByte(), 'M'.code.toByte(), 0x00, 0x2A,
+        0x00, 0x00, 0x00, 0x08,
+        0x00, 0x01,
+        0x01, 0x12,
+        0x00, 0x03,
+        0x00, 0x00, 0x00, 0x01,
+        0x00, orientation.toByte(), 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00
+    )
+
+    fun readImageBounds(bytes: ByteArray): Pair<Int, Int> {
+        if (bytes.isEmpty()) return 0 to 0
+        return runCatching {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            bounds.outWidth.coerceAtLeast(0) to bounds.outHeight.coerceAtLeast(0)
+        }.getOrDefault(0 to 0)
+    }
 }

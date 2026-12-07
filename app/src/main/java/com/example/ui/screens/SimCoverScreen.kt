@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.view.HapticFeedbackConstants
@@ -15,12 +14,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,11 +49,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.fragment.app.FragmentActivity
 import com.example.R
 import com.example.core.DiagLog
+import com.example.core.findActivity
+import com.example.core.findFragmentActivity
 import com.example.security.BiometricHelper
 import com.example.ui.components.PinKeypadDialog
 import com.example.ui.components.PinSetupDialog
@@ -60,6 +66,8 @@ import com.example.ui.screens.cover.SimUssdCodesDialog
 import com.example.ui.theme.CoverBackground
 import com.example.ui.theme.CoverHairline
 import com.example.ui.theme.CoverTextPrimary
+import com.example.ui.theme.Dimens
+import com.example.ui.util.LocalReduceMotion
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
 
@@ -113,7 +121,7 @@ fun SimCoverScreen(
             return
         }
 
-        val activity = context as? FragmentActivity
+        val activity = context.findFragmentActivity()
         if (activity != null && securityManager.isBiometricEnabled && BiometricHelper.isBiometricAvailable(context)) {
             BiometricHelper.showBiometricPrompt(
                 activity = activity,
@@ -144,15 +152,24 @@ fun SimCoverScreen(
         }
     }
 
-    // Spec 8.1 Entry Animation: 150 ms fade-in with 4 dp upward settle
-    val alphaAnim = remember { Animatable(0f) }
-    val offsetYAnim = remember { Animatable(4f) }
+    val reduceMotion = LocalReduceMotion.current
 
-    LaunchedEffect(Unit) {
-        alphaAnim.animateTo(1f, animationSpec = tween(150))
+    // Spec 8.1 Entry Animation: 150 ms fade-in with 4 dp upward settle (skipped on Reduce Motion)
+    val alphaAnim = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    val offsetYAnim = remember { Animatable(if (reduceMotion) 0f else 4f) }
+
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            alphaAnim.snapTo(1f)
+            offsetYAnim.snapTo(0f)
+        } else {
+            alphaAnim.animateTo(1f, animationSpec = tween(150))
+        }
     }
-    LaunchedEffect(Unit) {
-        offsetYAnim.animateTo(0f, animationSpec = tween(150))
+    LaunchedEffect(reduceMotion) {
+        if (!reduceMotion) {
+            offsetYAnim.animateTo(0f, animationSpec = tween(150))
+        }
     }
 
     Surface(
@@ -163,22 +180,23 @@ fun SimCoverScreen(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .statusBarsPadding()
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
         ) {
             // Top Navigation Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp)
+                    .heightIn(min = 56.dp)
                     .padding(start = 4.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(
                     onClick = {
                         performHapticTick()
-                        (context as? Activity)?.finish()
+                        context.findActivity()?.finish()
                     },
                     modifier = Modifier
                         .size(48.dp)
@@ -204,7 +222,11 @@ fun SimCoverScreen(
                     fontSize = 20.sp,
                     color = CoverTextPrimary,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
+                        .weight(1f)
+                        .sizeIn(minHeight = Dimens.Touch)
+                        .padding(vertical = 12.dp)
                         .testTag("cover_title")
                         .combinedClickable(
                             onClick = {},
@@ -215,11 +237,13 @@ fun SimCoverScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.weight(0.22f))
+            Spacer(modifier = Modifier.height(36.dp))
 
             Column(
                 modifier = Modifier
+                    .widthIn(max = 600.dp)
                     .fillMaxWidth()
+                    .align(Alignment.CenterHorizontally)
                     .offset(y = offsetYAnim.value.dp)
                     .alpha(alphaAnim.value)
                     .padding(horizontal = 20.dp),
@@ -256,7 +280,7 @@ fun SimCoverScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.weight(0.78f))
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 
@@ -273,7 +297,7 @@ fun SimCoverScreen(
             },
             onDismiss = { showPinDialog = false },
             onTriggerBiometric = {
-                val activity = context as? FragmentActivity
+                val activity = context.findFragmentActivity()
                 if (activity != null) {
                     BiometricHelper.showBiometricPrompt(
                         activity = activity,

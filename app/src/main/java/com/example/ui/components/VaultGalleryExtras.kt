@@ -75,7 +75,7 @@ fun GalleryEdgeScrubBar(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxHeight()
-            .width(34.dp)
+            .width(48.dp)
             .padding(vertical = 18.dp, horizontal = 4.dp)
             .testTag("gallery_scrub_bar")
     ) {

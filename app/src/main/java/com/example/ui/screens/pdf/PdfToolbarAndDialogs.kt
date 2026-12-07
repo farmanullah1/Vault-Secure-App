@@ -2,6 +2,7 @@ package com.example.ui.screens.pdf
 
 import android.graphics.pdf.PdfRenderer
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,9 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Bookmark
@@ -28,6 +31,7 @@ import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Contrast
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ViewCarousel
@@ -36,6 +40,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +50,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +68,8 @@ import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.VColor
+import com.example.ui.theme.contrastingOnColor
+import com.example.ui.theme.onAccentSolid
 
 @Composable
 internal fun PdfTopControlBar(
@@ -119,31 +131,7 @@ internal fun PdfTopControlBar(
         }
 
         if (pageCount > 0) {
-            IconButton(
-                onClick = onCycleFilterMode,
-                modifier = Modifier
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .testTag("pdf_filter_mode_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Contrast,
-                    contentDescription = "Cycle reading filter",
-                    tint = if (filterMode != PdfColorFilterMode.NORMAL) VColor.AccentSolid else VColor.TextPrimary
-                )
-            }
-
-            IconButton(
-                onClick = onToggleScrubber,
-                modifier = Modifier
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .testTag("pdf_scrubber_toggle")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ViewCarousel,
-                    contentDescription = "Toggle thumbnail scrubber",
-                    tint = if (showScrubber) VColor.AccentB else VColor.TextPrimary
-                )
-            }
+            var showMoreMenu by remember { mutableStateOf(false) }
 
             IconButton(
                 onClick = onToggleBookmark,
@@ -158,74 +146,78 @@ internal fun PdfTopControlBar(
                 )
             }
 
-            IconButton(
-                onClick = onOpenPageNote,
-                modifier = Modifier
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .testTag("pdf_page_note_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.EditNote,
-                    contentDescription = "Add page note",
-                    tint = if (hasCurrentNote) VColor.AccentSolid else VColor.TextPrimary
-                )
-            }
-
-            IconButton(
-                onClick = onOpenBookmarksSheet,
-                modifier = Modifier
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .testTag("pdf_bookmarks_sheet_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Bookmarks,
-                    contentDescription = "Saved bookmarks and notes",
-                    tint = VColor.TextPrimary
-                )
-            }
-
-            IconButton(
-                onClick = onOpenProperties,
-                modifier = Modifier
-                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    .testTag("pdf_properties_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = "PDF properties",
-                    tint = VColor.TextPrimary
-                )
-            }
-
-            if (canShare) {
-                IconButton(
-                    onClick = onShare,
-                    modifier = Modifier
-                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                        .testTag("pdf_share_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = "Share document",
-                        tint = VColor.TextPrimary
-                    )
-                }
-            }
-
             GlassPanel(
                 radius = Dimens.RadiusChip,
                 modifier = Modifier
+                    .heightIn(min = Dimens.Touch)
                     .clip(RoundedCornerShape(Dimens.RadiusChip))
                     .clickable(onClick = onOpenJumpDialog)
                     .testTag("pdf_page_counter_pill")
             ) {
-                Text(
-                    text = "$currentPage/$pageCount",
-                    color = VColor.AccentA,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                )
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                    Text(
+                        text = "$currentPage/$pageCount",
+                        color = VColor.AccentA,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Box {
+                IconButton(
+                    onClick = { showMoreMenu = true },
+                    modifier = Modifier
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("pdf_more_menu")
+                ) {
+                    Icon(Icons.Default.MoreVert, contentDescription = "More PDF tools", tint = VColor.TextPrimary)
+                }
+                DropdownMenu(
+                    expanded = showMoreMenu,
+                    onDismissRequest = { showMoreMenu = false },
+                    modifier = Modifier.background(VColor.Surface2)
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Reading Filter (${filterMode.label})") },
+                        leadingIcon = { Icon(Icons.Default.Contrast, contentDescription = null) },
+                        onClick = { showMoreMenu = false; onCycleFilterMode() },
+                        modifier = Modifier.testTag("pdf_filter_mode_button")
+                    )
+                    DropdownMenuItem(
+                        text = { Text(if (showScrubber) "Hide Thumbnails" else "Show Thumbnails") },
+                        leadingIcon = { Icon(Icons.Default.ViewCarousel, contentDescription = null) },
+                        onClick = { showMoreMenu = false; onToggleScrubber() },
+                        modifier = Modifier.testTag("pdf_scrubber_toggle")
+                    )
+                    DropdownMenuItem(
+                        text = { Text(if (hasCurrentNote) "Edit Page Note" else "Add Page Note") },
+                        leadingIcon = { Icon(Icons.Default.EditNote, contentDescription = null) },
+                        onClick = { showMoreMenu = false; onOpenPageNote() },
+                        modifier = Modifier.testTag("pdf_page_note_button")
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Saved Bookmarks & Notes") },
+                        leadingIcon = { Icon(Icons.Default.Bookmarks, contentDescription = null) },
+                        onClick = { showMoreMenu = false; onOpenBookmarksSheet() },
+                        modifier = Modifier.testTag("pdf_bookmarks_sheet_button")
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Document Properties") },
+                        leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
+                        onClick = { showMoreMenu = false; onOpenProperties() },
+                        modifier = Modifier.testTag("pdf_properties_button")
+                    )
+                    if (canShare) {
+                        DropdownMenuItem(
+                            text = { Text("Share Document") },
+                            leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                            onClick = { showMoreMenu = false; onShare() },
+                            modifier = Modifier.testTag("pdf_share_button")
+                        )
+                    }
+                }
             }
         }
     }
@@ -270,7 +262,7 @@ internal fun PdfDocumentContentArea(
     errorMessage: String?,
     canRetry: Boolean,
     pageCount: Int,
-    pdfRenderer: PdfRenderer?,
+    pdfController: SerializedPdfController?,
     listState: LazyListState,
     pageBitmaps: Map<Int, android.graphics.Bitmap>,
     filterMode: PdfColorFilterMode,
@@ -321,7 +313,7 @@ internal fun PdfDocumentContentArea(
                                 onClick = onRetry,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = VColor.AccentSolid,
-                                    contentColor = Color.White
+                                    contentColor = onAccentSolid()
                                 ),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
@@ -343,17 +335,17 @@ internal fun PdfDocumentContentArea(
                     }
                 }
             }
-            pageCount > 0 && pdfRenderer != null -> {
+            pageCount > 0 && pdfController != null -> {
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    items(pageCount) { pageIndex ->
+                    items(pageCount, key = { "pdf_page_$it" }) { pageIndex ->
                         PdfPageCard(
                             pageIndex = pageIndex,
-                            renderer = pdfRenderer,
+                            pdfController = pdfController,
                             cachedBitmap = pageBitmaps[pageIndex],
                             filterMode = filterMode,
                             onBitmapRendered = { bmp -> onBitmapRendered(pageIndex, bmp) }
@@ -378,16 +370,17 @@ internal fun PdfShareWarningDialog(
         text = {
             Text(
                 "Decrypts '${item.fileName}' into a temporary FileProvider share cache that auto-wipes when the safe locks.",
-                color = VColor.TextSecondary
+                color = VColor.TextSecondary,
+                modifier = Modifier.verticalScroll(rememberScrollState())
             )
         },
         confirmButton = {
             Button(
                 onClick = onConfirmShare,
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.Danger),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.Danger, contentColor = contrastingOnColor(VColor.Danger)),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Share Copy", color = Color.White)
+                Text("Share Copy")
             }
         },
         dismissButton = {

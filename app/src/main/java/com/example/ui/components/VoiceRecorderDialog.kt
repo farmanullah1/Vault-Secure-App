@@ -194,7 +194,7 @@ fun VoiceRecorderDialog(
                 // Timer display
                 val mins = durationSeconds / 60
                 val secs = durationSeconds % 60
-                val timeFormatted = String.format("%02d:%02d", mins, secs)
+                val timeFormatted = String.format(Locale.US, "%02d:%02d", mins, secs)
                 Text(
                     text = timeFormatted,
                     fontSize = 32.sp,

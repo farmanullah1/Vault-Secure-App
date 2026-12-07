@@ -112,14 +112,14 @@ class VaultMaintenanceJobService : JobService() {
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
         val notification = androidx.core.app.NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(com.example.R.mipmap.ic_launcher)
+            .setSmallIcon(com.example.R.drawable.ic_stat_sim_service)
             .setContentTitle("Configuration backup due")
             .setContentText(com.example.security.BackupReminderPolicy.reminderSummary(security.lastBackupTimestampMs, intervalDays))
             .setVisibility(androidx.core.app.NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(pending)
             .build()
-        nm.notify(44020, notification)
+        runCatching { nm.notify(44020, notification) }
     }
 }
 

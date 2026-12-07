@@ -1,5 +1,6 @@
 package com.example
 
+import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.res.Configuration
@@ -52,9 +53,6 @@ class MainActivity : FragmentActivity() {
     private var isVideoPlaying by mutableStateOf(false)
     private var hasWindowFocus by mutableStateOf(true)
     private var isLifecyclePaused by mutableStateOf(false)
-
-    /** The original launching intent when started via Far-Gallery protocol, for result return. */
-    private var farGalleryLaunchIntent: Intent? = null
 
     private val screenOffReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
@@ -114,17 +112,11 @@ class MainActivity : FragmentActivity() {
             launchIntent.removeExtra(DisguiseShortcutSync.EXTRA_COVER_ACTION)
         }
 
-        // Detect Far-Gallery protocol integration intent
-        val protocolVersion = launchIntent.getIntExtra(
-            FarGalleryIntegrationContract.EXTRA_PROTOCOL_VERSION, 0
-        )
-        val sourceApp = launchIntent.getStringExtra(FarGalleryIntegrationContract.EXTRA_SOURCE_APP)
-        val isFarGalleryProtocol = protocolVersion == FarGalleryIntegrationContract.PROTOCOL_VERSION
-            && sourceApp == FarGalleryIntegrationContract.SOURCE_APP_VALUE
-
-        if (isFarGalleryProtocol) {
-            // Store the launch intent so we can return results via setResult() after import
-            farGalleryLaunchIntent = launchIntent
+        val parsedProtocol = FarGalleryIntegrationContract.parseIncomingIntent(launchIntent)
+        if (parsedProtocol.isProtocolIntent) {
+            viewModel.queueFarGalleryProtocolTransfer(parsedProtocol)
+            launchIntent.action = null
+            return
         }
 
         val action = launchIntent.action
@@ -138,8 +130,7 @@ class MainActivity : FragmentActivity() {
                     uris = uris,
                     sharedText = sharedText,
                     sharedSubject = sharedSubject,
-                    mimeType = launchIntent.type ?: "*/*",
-                    isFarGalleryTransfer = isFarGalleryProtocol
+                    mimeType = launchIntent.type ?: "*/*"
                 )
                 launchIntent.action = null
             }
@@ -153,8 +144,7 @@ class MainActivity : FragmentActivity() {
                     uris = streamUris,
                     sharedText = sharedText,
                     sharedSubject = sharedSubject,
-                    mimeType = launchIntent.type ?: "*/*",
-                    isFarGalleryTransfer = isFarGalleryProtocol
+                    mimeType = launchIntent.type ?: "*/*"
                 )
                 launchIntent.action = null
             }
@@ -165,12 +155,12 @@ class MainActivity : FragmentActivity() {
      * Builds a result Intent with per-item Far-Gallery transfer outcomes and returns it
      * to the calling app via setResult(), then finishes this activity.
      */
-    private fun returnFarGalleryResults(results: List<FarGalleryTransferResult>) {
+    private fun returnFarGalleryResults(outcome: com.example.viewmodel.FarGalleryTransferOutcome) {
         val resultIntent = Intent().apply {
-            putExtra(FarGalleryIntegrationContract.RESULT_TRANSFER_ID, farGalleryLaunchIntent?.getStringExtra(FarGalleryIntegrationContract.EXTRA_TRANSFER_ID) ?: "")
-            putExtra(FarGalleryIntegrationContract.RESULT_PROTOCOL_VERSION, FarGalleryIntegrationContract.PROTOCOL_VERSION)
+            putExtra(FarGalleryIntegrationContract.RESULT_TRANSFER_ID, outcome.transferId)
+            putExtra(FarGalleryIntegrationContract.RESULT_PROTOCOL_VERSION, outcome.protocolVersion)
             val itemBundles = ArrayList<Bundle>()
-            results.forEach { r ->
+            outcome.results.forEach { r ->
                 val b = Bundle().apply {
                     putString(FarGalleryIntegrationContract.RESULT_ITEM_ID, r.itemId)
                     putString(FarGalleryIntegrationContract.RESULT_ITEM_STATUS, r.status)
@@ -182,7 +172,7 @@ class MainActivity : FragmentActivity() {
             }
             putParcelableArrayListExtra(FarGalleryIntegrationContract.RESULT_ITEM_RESULTS, itemBundles)
         }
-        setResult(Activity.RESULT_OK, resultIntent)
+        setResult(outcome.resultCode, resultIntent)
         finish()
     }
 
@@ -208,12 +198,12 @@ class MainActivity : FragmentActivity() {
         DisguiseShortcutSync.sync(this)
         com.example.widget.DisguiseGlanceWidgetProvider.updateAll(this)
 
-        // Observe Far-Gallery protocol transfer results and return them to the caller
+        // Observe durable Far-Gallery protocol transfer outcomes and return them to the caller
         lifecycleScope.launch {
-            viewModel.farGalleryTransferResults.collect { results ->
-                if (results != null && farGalleryLaunchIntent != null) {
-                    returnFarGalleryResults(results)
-                    farGalleryLaunchIntent = null
+            viewModel.farGalleryTransferOutcome.collect { outcome ->
+                if (outcome != null) {
+                    viewModel.consumeFarGalleryTransferOutcome()
+                    returnFarGalleryResults(outcome)
                 }
             }
         }
@@ -261,7 +251,7 @@ class MainActivity : FragmentActivity() {
             val reduceBlurEnabled by viewModel.reduceBlurEnabled.collectAsState()
             val appLanguage by viewModel.appLanguage.collectAsState()
             val localizedContext = androidx.compose.runtime.remember(appLanguage, this) {
-                com.example.core.LocaleHelper.wrapContext(this, appLanguage)
+                com.example.core.LocaleHelper.wrapContextForComposition(this, appLanguage)
             }
             val layoutDirection = if (com.example.core.LocaleHelper.isRtl(appLanguage)) {
                 androidx.compose.ui.unit.LayoutDirection.Rtl

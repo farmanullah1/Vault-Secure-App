@@ -31,8 +31,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cameraswitch
@@ -65,6 +67,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.health.VaultBannerError
@@ -74,6 +77,7 @@ import com.example.ui.theme.PrimaryButton
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAmbientBackground
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.viewmodel.CameraCaptureMode
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,7 +120,9 @@ internal fun CameraPermissionPromptScaffold(
                                     CameraCaptureMode.PHOTO -> "Private Camera"
                                 },
                                 color = VColor.TextPrimary,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     )
@@ -237,12 +243,12 @@ internal fun CameraTopModeOverlay(
                     FilterChip(
                         selected = selected,
                         onClick = { onSelectMode(chipMode) },
-                        label = { Text(label) },
+                        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = VaultThemeDefaults.filterChipColors(
                             containerColor = Color.White.copy(alpha = 0.12f),
                             labelColor = Color.White.copy(alpha = 0.88f),
                             selectedContainerColor = VColor.AccentSolid,
-                            selectedLabelColor = Color.White
+                            selectedLabelColor = onAccentSolid()
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
@@ -318,7 +324,10 @@ internal fun CameraBottomDock(
                     .padding(bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                itemsIndexed(scannedPages) { index, bmp ->
+                itemsIndexed(
+                    scannedPages,
+                    key = { index, bmp -> "${index}_${System.identityHashCode(bmp)}" }
+                ) { index, bmp ->
                     Box(modifier = Modifier.size(64.dp, 84.dp)) {
                         Image(
                             bitmap = bmp.asImageBitmap(),
@@ -387,13 +396,13 @@ internal fun CameraBottomDock(
                         onClick = onSavePdfClick,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = VColor.AccentSolid,
-                            contentColor = Color.White
+                            contentColor = onAccentSolid()
                         ),
                         modifier = Modifier
                             .heightIn(min = Dimens.Touch)
                             .testTag("save_scan_pdf_button")
                     ) {
-                        Text("Save PDF")
+                        Text("Save PDF", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -413,21 +422,27 @@ internal fun CameraPdfTitleDialog(
         containerColor = VColor.Surface1,
         title = { Text("Export Multi-Page PDF", color = VColor.TextPrimary) },
         text = {
-            OutlinedTextField(
-                value = pdfTitle,
-                onValueChange = onTitleChange,
-                label = { Text("Document filename") },
-                singleLine = true,
-                colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                OutlinedTextField(
+                    value = pdfTitle,
+                    onValueChange = onTitleChange,
+                    label = { Text("Document filename") },
+                    singleLine = true,
+                    colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         },
         confirmButton = {
             Button(
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VColor.AccentSolid,
-                    contentColor = Color.White
+                    contentColor = onAccentSolid()
                 ),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {

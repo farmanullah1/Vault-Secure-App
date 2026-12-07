@@ -58,6 +58,7 @@ import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultPalette
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.theme.pressable
 import com.example.ui.util.Haptics
 import com.example.ui.util.formatClockMinutes
@@ -196,17 +197,18 @@ fun QuickAppearanceSheet(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
+                            val onAccent = onAccentSolid()
                             Icon(
                                 imageVector = modeIcon,
                                 contentDescription = null,
-                                tint = if (selected) Color.White else VColor.TextSecondary,
+                                tint = if (selected) onAccent else VColor.TextSecondary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = mode.label,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (selected) Color.White else VColor.TextPrimary,
+                                color = if (selected) onAccent else VColor.TextPrimary,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -280,7 +282,7 @@ fun QuickAppearanceSheet(
                                     text = label.replace(" PM", "p").replace(" AM", "a"),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 10.sp,
-                                    color = if (isSelected) Color.White else VColor.TextPrimary,
+                                    color = if (isSelected) onAccentSolid() else VColor.TextPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )

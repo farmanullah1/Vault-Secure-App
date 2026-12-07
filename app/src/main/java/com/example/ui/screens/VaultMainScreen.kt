@@ -17,6 +17,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -47,10 +48,13 @@ import com.example.ui.screens.vault.VaultMainTabContent
 import com.example.ui.screens.vault.VaultMainTopBar
 import com.example.ui.screens.vault.VaultNavigationRail
 import com.example.ui.screens.vault.VaultSelectionBottomBar
+import com.example.ui.screens.vault.openVaultMediaItem
+import com.example.ui.screens.vault.vaultTabAmbientTint
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAmbientBackground
 import com.example.ui.theme.WindowWidthSizeClass
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.theme.rememberWindowClass
 import com.example.ui.util.Haptics
 import com.example.viewmodel.Screen
@@ -112,6 +116,9 @@ fun VaultMainScreen(
     var showPurgeBatchConfirm by remember { mutableStateOf(false) }
     var isMoveSelected by remember { mutableStateOf(false) }
     var showFirstTimeSetup by remember { mutableStateOf(!viewModel.securityManager.isFirstTimeSetupDone) }
+    LaunchedEffect(Unit) {
+        if (viewModel.securityManager.isFirstTimeSetupDone) showFirstTimeSetup = false
+    }
     var isTimelineView by remember { mutableStateOf(false) }
     val collapsedMonths = remember { mutableStateListOf<String>() }
     var showCreateNoteDialog by remember { mutableStateOf(false) }
@@ -144,25 +151,7 @@ fun VaultMainScreen(
     }
     val hasMoreInTab = displayedTabMedia.size < filteredMedia.size
 
-    fun openMediaItem(item: VaultMediaItem) {
-        when (com.example.data.files.FileFormatHelper.classify(item)) {
-            com.example.data.files.FileKind.IMAGE -> viewModel.navigateTo(Screen.PhotoViewer(item.id))
-            com.example.data.files.FileKind.VIDEO -> viewModel.navigateTo(Screen.VideoPlayer(item.id))
-            com.example.data.files.FileKind.AUDIO -> {
-                viewModel.setActiveAudio(item)
-                viewModel.navigateTo(Screen.AudioPlayer(item.id))
-            }
-            com.example.data.files.FileKind.NOTE -> viewModel.navigateTo(Screen.NoteViewer(item.id))
-            com.example.data.files.FileKind.PDF -> viewModel.navigateTo(Screen.PdfViewer(item.id))
-            com.example.data.files.FileKind.ZIP -> viewModel.navigateTo(Screen.ZipArchiveViewer(item.id))
-            com.example.data.files.FileKind.TEXT,
-            com.example.data.files.FileKind.MARKDOWN,
-            com.example.data.files.FileKind.JSON,
-            com.example.data.files.FileKind.CSV,
-            com.example.data.files.FileKind.XML -> viewModel.navigateTo(Screen.TextFileEditor(item.id))
-            else -> viewModel.navigateTo(Screen.FileManager)
-        }
-    }
+    fun openMediaItem(item: VaultMediaItem) = openVaultMediaItem(viewModel, item)
 
     BackHandler {
         when {
@@ -292,7 +281,7 @@ fun VaultMainScreen(
                     FloatingActionButton(
                         onClick = { Haptics.tick(); showFabActionMenu = true },
                         containerColor = VColor.AccentSolid,
-                        contentColor = Color.White,
+                        contentColor = onAccentSolid(),
                         modifier = Modifier.testTag("import_media_fab")
                     ) {
                         Icon(Icons.Default.Add, contentDescription = "Add to Vault")
@@ -302,17 +291,8 @@ fun VaultMainScreen(
             containerColor = VColor.Bg,
             modifier = Modifier.weight(1f).imePadding()
         ) { innerPadding ->
-            val ambientTintColor = when (selectedTab) {
-                VaultTab.PHOTOS -> VColor.Photos
-                VaultTab.VIDEOS -> VColor.Videos
-                VaultTab.FILES -> VColor.Files
-                VaultTab.AUDIO -> VColor.Audio
-                VaultTab.DOCS_NOTES -> VColor.Files
-                VaultTab.TRASH -> VColor.Danger
-                else -> VColor.AccentSolid
-            }
             VaultAmbientBackground(
-                tintColor = ambientTintColor,
+                tintColor = vaultTabAmbientTint(selectedTab),
                 modifier = Modifier.fillMaxSize().padding(innerPadding)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {

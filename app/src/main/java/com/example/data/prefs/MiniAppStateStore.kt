@@ -21,7 +21,7 @@ data class SavedClockAlarm(
                 hour24 > 12 -> hour24 - 12
                 else -> hour24
             }
-            return String.format("%02d:%02d", h, minute)
+            return String.format(java.util.Locale.US, "%02d:%02d", h, minute)
         }
 
     val period: String

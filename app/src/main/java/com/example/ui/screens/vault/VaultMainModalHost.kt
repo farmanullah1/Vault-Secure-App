@@ -3,8 +3,6 @@ package com.example.ui.screens.vault
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import com.example.data.model.DurationBucket
-import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaItem
 import com.example.ui.components.AlbumCustomizeDialog
 import com.example.ui.components.BatchRenameDialog
@@ -18,64 +16,6 @@ import com.example.ui.components.VoiceRecorderDialog
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultTab
 import com.example.viewmodel.VaultViewModel
-
-internal class VaultMainModalState(
-    val showToolsDrawer: Boolean,
-    val onDismissToolsDrawer: () -> Unit,
-    val showUnifiedFilterSheet: Boolean,
-    val onDismissUnifiedFilterSheet: () -> Unit,
-    val showQuickThemeSheet: Boolean,
-    val onDismissQuickThemeSheet: () -> Unit,
-    val showImportChoiceDialog: Boolean,
-    val onSelectImportMode: (Boolean) -> Unit,
-    val onDismissImportChoice: () -> Unit,
-    val showBatchDeleteConfirm: Boolean,
-    val onDismissBatchDelete: () -> Unit,
-    val showEmptyTrashConfirm: Boolean,
-    val onDismissEmptyTrash: () -> Unit,
-    val showPurgeConfirm: Boolean,
-    val itemToPurge: VaultMediaItem?,
-    val onClearPurgeItem: () -> Unit,
-    val showPurgeBatchConfirm: Boolean,
-    val onDismissPurgeBatch: () -> Unit,
-    val showSecureShredOption: Boolean,
-    val onSecureShredChange: (Boolean) -> Unit,
-    val showFirstTimeSetup: Boolean,
-    val onCompleteFirstTimeSetup: () -> Unit,
-    val showFabActionMenu: Boolean,
-    val onDismissFabActionMenu: () -> Unit,
-    val onOpenDocsPicker: () -> Unit,
-    val onOpenImportChoice: () -> Unit,
-    val showCreateNoteDialog: Boolean,
-    val onOpenCreateNote: () -> Unit,
-    val onDismissCreateNote: () -> Unit,
-    val showCreateFolderDialog: Boolean,
-    val onOpenCreateFolder: () -> Unit,
-    val onDismissCreateFolder: () -> Unit,
-    val showMoveToFolderDialog: Boolean,
-    val onDismissMoveToFolder: () -> Unit,
-    val showLinkToFolderDialog: Boolean,
-    val onDismissLinkToFolder: () -> Unit,
-    val showBatchRenameDialog: Boolean,
-    val onDismissBatchRename: () -> Unit,
-    val showVoiceRecorderDialog: Boolean,
-    val onOpenVoiceRecorder: () -> Unit,
-    val onDismissVoiceRecorder: () -> Unit,
-    val showBatchTagsDialog: Boolean,
-    val onDismissBatchTags: () -> Unit,
-    val albumToCustomize: String?,
-    val onDismissAlbumCustomize: () -> Unit,
-    val onManageAlbumPin: (String) -> Unit,
-    val albumToPinConfig: String?,
-    val onDismissAlbumPinConfig: () -> Unit,
-    val pendingUnlockRequest: Pair<VaultAlbumEntity, () -> Unit>?,
-    val onSetPendingUnlock: (Pair<VaultAlbumEntity, () -> Unit>?) -> Unit,
-    val exifScrubTargets: List<VaultMediaItem>?,
-    val onDismissExifScrub: () -> Unit,
-    val isTimelineView: Boolean,
-    val onToggleTimelineView: () -> Unit,
-    val currentAlbumPath: String?
-)
 
 @Composable
 internal fun VaultMainModalHost(

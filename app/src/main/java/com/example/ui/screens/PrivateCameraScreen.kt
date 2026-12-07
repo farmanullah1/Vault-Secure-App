@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.core.DiagLog
 import com.example.data.health.ErrorCategory
@@ -128,18 +129,34 @@ fun PrivateCameraScreen(
     }
 
     DisposableEffect(mode, useFrontCamera, flashEnabled, imageCapture, lifecycleOwner, cameraRetryNonce) {
+        var disposed = false
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
         val mainExecutor = ContextCompat.getMainExecutor(context)
         cameraProviderFuture.addListener({
+            if (disposed || !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                return@addListener
+            }
             try {
                 val provider = cameraProviderFuture.get()
                 val preview = Preview.Builder().build().apply {
                     setSurfaceProvider(previewView.surfaceProvider)
                 }
-                val selector = if (useFrontCamera && !isQrMode) {
-                    CameraSelector.DEFAULT_FRONT_CAMERA
-                } else {
-                    CameraSelector.DEFAULT_BACK_CAMERA
+                val hasBack = runCatching { provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) }.getOrDefault(false)
+                val hasFront = runCatching { provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) }.getOrDefault(false)
+                if (!hasBack && !hasFront) {
+                    viewModel.reportError(
+                        title = "No Camera Available",
+                        message = "No usable camera hardware was detected on this device.",
+                        category = ErrorCategory.CAMERA,
+                        retryAction = { cameraRetryNonce++ }
+                    )
+                    return@addListener
+                }
+                val selector = when {
+                    useFrontCamera && !isQrMode && hasFront -> CameraSelector.DEFAULT_FRONT_CAMERA
+                    hasBack -> CameraSelector.DEFAULT_BACK_CAMERA
+                    hasFront -> CameraSelector.DEFAULT_FRONT_CAMERA
+                    else -> CameraSelector.DEFAULT_BACK_CAMERA
                 }
                 provider.unbindAll()
                 if (isQrMode) {
@@ -189,7 +206,9 @@ fun PrivateCameraScreen(
                         }
                     }
                     val camera = provider.bindToLifecycle(lifecycleOwner, selector, preview, imageAnalysis)
-                    camera.cameraControl.enableTorch(flashEnabled)
+                    if (camera.cameraInfo.hasFlashUnit()) {
+                        camera.cameraControl.enableTorch(flashEnabled)
+                    }
                 } else {
                     imageAnalysis.clearAnalyzer()
                     provider.bindToLifecycle(lifecycleOwner, selector, preview, imageCapture)
@@ -206,10 +225,11 @@ fun PrivateCameraScreen(
         }, mainExecutor)
 
         onDispose {
+            disposed = true
             imageAnalysis.clearAnalyzer()
-            try {
-                cameraProviderFuture.get().unbindAll()
-            } catch (_: Exception) {}
+            if (cameraProviderFuture.isDone && !cameraProviderFuture.isCancelled) {
+                runCatching { cameraProviderFuture.get().unbindAll() }
+            }
         }
     }
 
@@ -250,7 +270,9 @@ fun PrivateCameraScreen(
                 isScanMode = isScanMode,
                 isCapturing = isCapturing,
                 scannedPages = scannedPages,
-                onRemovePage = { index -> scannedPages.removeAt(index) },
+                onRemovePage = { index ->
+                    if (index in scannedPages.indices) scannedPages.removeAt(index)
+                },
                 onCapture = {
                     if (!isCapturing) {
                         Haptics.tap()

@@ -6,7 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -50,7 +50,7 @@ fun LengthChips(
 
             Row(
                 modifier = Modifier
-                    .height(34.dp)
+                    .heightIn(min = Dimens.Touch)
                     .clip(RoundedCornerShape(Dimens.RadiusChip))
                     .background(if (isSelected) VColor.Surface3 else VColor.Surface1)
                     .border(
@@ -59,7 +59,7 @@ fun LengthChips(
                         shape = RoundedCornerShape(Dimens.RadiusChip)
                     )
                     .clickable { onSelect(b) }
-                    .padding(horizontal = 12.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
                     .testTag("length_chip_${b.name}"),
                 verticalAlignment = Alignment.CenterVertically
             ) {

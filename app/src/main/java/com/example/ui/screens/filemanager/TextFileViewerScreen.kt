@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,18 +22,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.TableChart
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,6 +69,8 @@ import com.example.ui.components.VaultScreenScaffold
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.contrastingOnColor
+import com.example.ui.theme.onAccentSolid
 import com.example.viewmodel.VaultViewModel
 import kotlinx.coroutines.launch
 
@@ -91,6 +96,7 @@ fun TextFileViewerScreen(
     var isSaving by remember { mutableStateOf(false) }
     var showStructuredView by remember { mutableStateOf(true) }
     var showDiscardConfirm by remember { mutableStateOf(false) }
+    var showOverflowMenu by remember { mutableStateOf(false) }
 
     val kind = remember(item?.id, item?.fileName, item?.mimeType) {
         item?.let { FileFormatHelper.classify(it) } ?: FileKind.TEXT
@@ -156,11 +162,6 @@ fun TextFileViewerScreen(
                         Icon(Icons.Default.Edit, contentDescription = "Edit File", tint = VColor.AccentSolid)
                     }
                 } else {
-                    if (kind == FileKind.JSON && jsonValidation.second == null) {
-                        IconButton(onClick = { draftText = jsonValidation.first }, modifier = Modifier.size(Dimens.Touch)) {
-                            Icon(Icons.Default.Code, contentDescription = "Format JSON", tint = VColor.AccentSolid)
-                        }
-                    }
                     IconButton(
                         onClick = {
                             if (!isSaving) {
@@ -181,33 +182,51 @@ fun TextFileViewerScreen(
                         Icon(Icons.Default.Save, contentDescription = "Save Encrypted", tint = VColor.Success)
                     }
                 }
-                IconButton(
-                    onClick = {
-                        scope.launch {
-                            fm.buildOpenWithIntent(item)?.let { intent ->
-                                runCatching { context.startActivity(intent) }
-                            }
+                Box {
+                    IconButton(onClick = { showOverflowMenu = true }, modifier = Modifier.size(Dimens.Touch)) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "More actions", tint = VColor.TextPrimary)
+                    }
+                    DropdownMenu(expanded = showOverflowMenu, onDismissRequest = { showOverflowMenu = false }) {
+                        if (isEditing && kind == FileKind.JSON && jsonValidation.second == null) {
+                            DropdownMenuItem(
+                                text = { Text("Format JSON") },
+                                leadingIcon = { Icon(Icons.Default.Code, contentDescription = null) },
+                                onClick = {
+                                    draftText = jsonValidation.first
+                                    showOverflowMenu = false
+                                }
+                            )
                         }
-                    },
-                    modifier = Modifier.size(Dimens.Touch)
-                ) {
-                    Icon(Icons.Default.OpenInNew, contentDescription = "Open With", tint = VColor.TextPrimary)
+                        DropdownMenuItem(
+                            text = { Text("Open With External App") },
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
+                            onClick = {
+                                showOverflowMenu = false
+                                scope.launch {
+                                    fm.buildOpenWithIntent(item)?.let { intent ->
+                                        runCatching { context.startActivity(intent) }
+                                    }
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
     ) {
+        val errText = loadError
         when {
             isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = VColor.AccentSolid)
             }
-            loadError != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            errText != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(24.dp)) {
                     Icon(Icons.Default.WarningAmber, contentDescription = null, tint = VColor.Danger, modifier = Modifier.size(44.dp))
-                    Text(loadError!!, color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
+                    Text(errText, color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
                     OutlinedButton(onClick = onBack, modifier = Modifier.heightIn(min = Dimens.Touch)) { Text("Back") }
                 }
             }
-            else -> Column(modifier = Modifier.fillMaxSize().padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp)) {
+            else -> Column(modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp)) {
                 // Format Validation Banner for JSON & XML
                 if (kind == FileKind.JSON) {
                     ValidationStatusPill(
@@ -254,7 +273,7 @@ fun TextFileViewerScreen(
                                 }
                             },
                             enabled = !isSaving,
-                            colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                             modifier = Modifier.weight(1f).heightIn(min = Dimens.Touch)
                         ) { Text(if (isSaving) "Encrypting..." else "Save Safely") }
                     }
@@ -273,7 +292,7 @@ fun TextFileViewerScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxSize()
+                                .fillMaxWidth()
                                 .verticalScroll(rememberScrollState())
                                 .horizontalScroll(rememberScrollState())
                                 .padding(14.dp)
@@ -297,10 +316,19 @@ fun TextFileViewerScreen(
             onDismissRequest = { showDiscardConfirm = false },
             containerColor = VColor.Surface1,
             title = { Text("Discard Unsaved Changes?", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
-            text = { Text("Your edits haven't been saved to encrypted storage yet.", color = VColor.TextSecondary) },
+            text = {
+                Text(
+                    "Your edits haven't been saved to encrypted storage yet.",
+                    color = VColor.TextSecondary,
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                )
+            },
             confirmButton = {
-                Button(onClick = { showDiscardConfirm = false; onBack() }, colors = ButtonDefaults.buttonColors(containerColor = VColor.Danger)) {
-                    Text("Discard", color = Color.White)
+                Button(
+                    onClick = { showDiscardConfirm = false; onBack() },
+                    colors = ButtonDefaults.buttonColors(containerColor = VColor.Danger, contentColor = contrastingOnColor(VColor.Danger))
+                ) {
+                    Text("Discard")
                 }
             },
             dismissButton = {
@@ -357,7 +385,7 @@ private fun CsvTablePreview(rows: List<List<String>>, modifier: Modifier = Modif
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .horizontalScroll(rememberScrollState())
                 .padding(8.dp)

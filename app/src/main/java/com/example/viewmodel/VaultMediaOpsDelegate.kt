@@ -66,81 +66,28 @@ class VaultMediaOpsDelegate(
         }
     }
 
-    fun deleteSelectedItems(allMedia: List<VaultMediaItem>) {
-        val idsToDelete = selectedItemIds.value
-        if (idsToDelete.isEmpty()) return
-        scope.launch {
-            try {
-                val itemsToDelete = allMedia.filter { idsToDelete.contains(it.id) }
-                repository.moveToTrashBatch(itemsToDelete)
-                itemsToDelete.forEach { onItemDeleted(it.id) }
-                selectedItemIds.value = emptySet()
-            } catch (e: Exception) {
-                reportError(
-                    "Move to Recycle Bin failed",
-                    e.message ?: "Could not move selected items to Recycle Bin.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { deleteSelectedItems(allMedia) }
-            }
-        }
-    }
+    private val trashSyncHelper = VaultMediaTrashAndSyncHelper(
+        scope = scope,
+        repository = repository,
+        messenger = messenger,
+        selectedItemIds = selectedItemIds,
+        hasNoMedia = hasNoMedia,
+        importProgress = importProgress,
+        onItemDeleted = onItemDeleted,
+        reportError = reportError
+    )
 
-    fun restoreSelectedFromTrash(trashMedia: List<VaultMediaItem>) {
-        val idsToRestore = selectedItemIds.value
-        if (idsToRestore.isEmpty()) return
-        scope.launch {
-            try {
-                val items = trashMedia.filter { idsToRestore.contains(it.id) }
-                repository.restoreFromTrashBatch(items)
-                selectedItemIds.value = emptySet()
-            } catch (e: Exception) {
-                reportError(
-                    "Restore failed",
-                    e.message ?: "Could not restore selected items from Recycle Bin.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { restoreSelectedFromTrash(trashMedia) }
-            }
-        }
-    }
+    fun deleteSelectedItems(allMedia: List<VaultMediaItem>) =
+        trashSyncHelper.deleteSelectedItems(allMedia)
 
-    fun restoreAllFromTrash(trashMedia: List<VaultMediaItem>) {
-        if (trashMedia.isEmpty()) return
-        scope.launch {
-            try {
-                repository.restoreFromTrashBatch(trashMedia)
-                selectedItemIds.value = emptySet()
-                messenger.show("Restored ${trashMedia.size} item(s) from Recycle Bin")
-            } catch (e: Exception) {
-                reportError(
-                    "Restore all failed",
-                    e.message ?: "Could not restore items from Recycle Bin.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { restoreAllFromTrash(trashMedia) }
-            }
-        }
-    }
+    fun restoreSelectedFromTrash(trashMedia: List<VaultMediaItem>) =
+        trashSyncHelper.restoreSelectedFromTrash(trashMedia)
 
-    fun permanentlyDeleteSelected(trashMedia: List<VaultMediaItem>, secureShred: Boolean) {
-        val ids = selectedItemIds.value
-        if (ids.isEmpty()) return
-        scope.launch {
-            try {
-                val items = trashMedia.filter { ids.contains(it.id) }
-                repository.permanentDeleteBatch(items, secureShred)
-                selectedItemIds.value = emptySet()
-            } catch (e: Exception) {
-                reportError(
-                    "Permanent delete failed",
-                    e.message ?: "Could not permanently remove selected items.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { permanentlyDeleteSelected(trashMedia, secureShred) }
-            }
-        }
-    }
+    fun restoreAllFromTrash(trashMedia: List<VaultMediaItem>) =
+        trashSyncHelper.restoreAllFromTrash(trashMedia)
+
+    fun permanentlyDeleteSelected(trashMedia: List<VaultMediaItem>, secureShred: Boolean) =
+        trashSyncHelper.permanentlyDeleteSelected(trashMedia, secureShred)
 
     fun batchMoveSelected(folderName: String) {
         val ids = selectedItemIds.value.toList()
@@ -368,154 +315,25 @@ class VaultMediaOpsDelegate(
         }
     }
 
-    fun refreshNoMediaStatus() {
-        scope.launch {
-            try {
-                hasNoMedia.value = repository.checkNoMediaStatus()
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                DiagLog.w("storage", "Failed checking .nomedia status: ${e.javaClass.simpleName}")
-            }
-        }
-    }
+    fun refreshNoMediaStatus() = trashSyncHelper.refreshNoMediaStatus()
 
-    fun ensureNoMedia() {
-        scope.launch {
-            try {
-                hasNoMedia.value = repository.ensureNoMediaFile()
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    "Gallery shield failed",
-                    e.message ?: "Could not write .nomedia shield in vault folder.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { ensureNoMedia() }
-            }
-        }
-    }
+    fun ensureNoMedia() = trashSyncHelper.ensureNoMedia()
 
-    fun syncFolder() {
-        scope.launch {
-            try {
-                repository.syncVaultFolder()
-                refreshNoMediaStatus()
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                reportError(
-                    "Folder sync failed",
-                    e.message ?: "Could not access configured vault storage folder.",
-                    ErrorCategory.STORAGE,
-                    true
-                ) { syncFolder() }
-            }
-        }
-    }
+    fun syncFolder() = trashSyncHelper.syncFolder()
 
-    fun importMedia(uris: List<Uri>, isMove: Boolean) {
-        scope.launch {
-            try {
-                repository.importFiles(uris, isMove) { progress ->
-                    importProgress.value = progress
-                    if (!progress.errorMessage.isNullOrBlank()) {
-                        reportError(
-                            "Import incomplete",
-                            progress.errorMessage,
-                            ErrorCategory.STORAGE,
-                            true
-                        ) { importMedia(uris, isMove) }
-                    }
-                }
-            } catch (e: Exception) {
-                reportError(
-                    "Import failed",
-                    e.message ?: "Unable to read selected files.",
-                    ErrorCategory.STORAGE,
-                    true
-                ) { importMedia(uris, isMove) }
-            }
-        }
-    }
+    fun importMedia(uris: List<Uri>, isMove: Boolean) = trashSyncHelper.importMedia(uris, isMove)
 
-    fun deleteItem(item: VaultMediaItem) {
-        scope.launch {
-            try {
-                repository.moveToTrash(item)
-                onItemDeleted(item.id)
-            } catch (e: Exception) {
-                reportError(
-                    "Could not move to Trash",
-                    e.message ?: "Failed updating ${item.fileName}.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { deleteItem(item) }
-            }
-        }
-    }
+    fun deleteItem(item: VaultMediaItem) = trashSyncHelper.deleteItem(item)
 
-    fun restoreItemFromTrash(item: VaultMediaItem) {
-        scope.launch {
-            try {
-                repository.restoreFromTrash(item)
-            } catch (e: Exception) {
-                reportError(
-                    "Restore failed",
-                    e.message ?: "Could not restore ${item.fileName}.",
-                    ErrorCategory.STORAGE,
-                    true
-                ) { restoreItemFromTrash(item) }
-            }
-        }
-    }
+    fun restoreItemFromTrash(item: VaultMediaItem) = trashSyncHelper.restoreItemFromTrash(item)
 
-    fun permanentDeleteItem(item: VaultMediaItem, secureShred: Boolean) {
-        scope.launch {
-            try {
-                repository.permanentDelete(item, secureShred)
-            } catch (e: Exception) {
-                reportError(
-                    "Permanent delete failed",
-                    e.message ?: "Unable to erase ${item.fileName}.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { permanentDeleteItem(item, secureShred) }
-            }
-        }
-    }
+    fun permanentDeleteItem(item: VaultMediaItem, secureShred: Boolean) =
+        trashSyncHelper.permanentDeleteItem(item, secureShred)
 
-    fun emptyTrash(secureShred: Boolean) {
-        scope.launch {
-            try {
-                repository.emptyTrash(secureShred)
-            } catch (e: Exception) {
-                reportError(
-                    "Could not empty Trash",
-                    e.message ?: "Some items could not be removed.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { emptyTrash(secureShred) }
-            }
-        }
-    }
+    fun emptyTrash(secureShred: Boolean) = trashSyncHelper.emptyTrash(secureShred)
 
-    fun restoreMedia(item: VaultMediaItem, destinationUri: Uri, deleteFromVault: Boolean) {
-        scope.launch {
-            try {
-                repository.restoreOrExportMedia(item, destinationUri, deleteFromVault)
-                messenger.show("Exported '${item.fileName}'")
-            } catch (e: Exception) {
-                reportError(
-                    "Export failed",
-                    e.message ?: "Could not export ${item.fileName}.",
-                    ErrorCategory.STORAGE,
-                    true
-                ) { restoreMedia(item, destinationUri, deleteFromVault) }
-            }
-        }
-    }
+    fun restoreMedia(item: VaultMediaItem, destinationUri: Uri, deleteFromVault: Boolean) =
+        trashSyncHelper.restoreMedia(item, destinationUri, deleteFromVault)
 
     fun toggleFavorite(item: VaultMediaItem) {
         scope.launch {

@@ -43,6 +43,7 @@ import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAmbientBackground
 import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.WindowWidthSizeClass
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.theme.rememberWindowClass
 import com.example.ui.util.Haptics
 import com.example.viewmodel.CameraCaptureMode
@@ -207,7 +208,7 @@ fun SecretWalletScreen(
                             showEditorSheet = true
                         },
                         containerColor = VColor.AccentSolid,
-                        contentColor = Color.White,
+                        contentColor = onAccentSolid(),
                         modifier = Modifier.testTag("wallet_fab")
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null)
@@ -327,7 +328,7 @@ fun SecretWalletScreen(
                                         selectedEntryId = null
                                     },
                                     modifier = Modifier
-                                        .fillMaxSize()
+                                        .fillMaxWidth()
                                         .padding(20.dp)
                                         .verticalScroll(rememberScrollState())
                                 )

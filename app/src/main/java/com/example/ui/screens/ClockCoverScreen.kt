@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -53,9 +53,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.fragment.app.FragmentActivity
+import com.example.core.findActivity
+import com.example.core.findFragmentActivity
 import com.example.data.prefs.SavedClockAlarm
 import com.example.security.BiometricHelper
 import com.example.ui.screens.cover.AlarmEditorBottomSheet
@@ -69,6 +71,7 @@ import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.util.Haptics
+import com.example.ui.util.LocalReduceMotion
 import com.example.viewmodel.VaultViewModel
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -186,18 +189,24 @@ fun ClockCoverScreen(
         }
     }
 
-    val colonAlpha by rememberInfiniteTransition(label = "clock_colon").animateFloat(
-        initialValue = 1f,
-        targetValue = 0.25f,
-        animationSpec = infiniteRepeatable(animation = tween(durationMillis = 800), repeatMode = RepeatMode.Reverse),
-        label = "colon_alpha"
-    )
+    val reduceMotion = LocalReduceMotion.current
+    val colonAlpha = if (reduceMotion) {
+        1f
+    } else {
+        val animated by rememberInfiniteTransition(label = "clock_colon").animateFloat(
+            initialValue = 1f,
+            targetValue = 0.25f,
+            animationSpec = infiniteRepeatable(animation = tween(durationMillis = 800), repeatMode = RepeatMode.Reverse),
+            label = "colon_alpha"
+        )
+        animated
+    }
 
     BackHandler {
         when {
             showAddAlarmSheet || editingAlarm != null -> { showAddAlarmSheet = false; editingAlarm = null }
             activeMode != ClockMode.CLOCK -> activeMode = ClockMode.CLOCK
-            else -> (context as? Activity)?.finish()
+            else -> context.findActivity()?.finish()
         }
     }
 
@@ -208,11 +217,13 @@ fun ClockCoverScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
-            .testTag("clock_cover_screen")
+            .testTag("clock_cover_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Dimens.EdgeMargin, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -225,6 +236,7 @@ fun ClockCoverScreen(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
+                        .weight(1f, fill = false)
                         .heightIn(min = Dimens.Touch)
                         .clip(RoundedCornerShape(12.dp))
                         .pointerInput(Unit) {
@@ -240,14 +252,21 @@ fun ClockCoverScreen(
                         Icon(Icons.Default.AccessTime, contentDescription = "Clock", tint = VColor.AccentB, modifier = Modifier.size(20.dp))
                     }
                     Spacer(modifier = Modifier.width(10.dp))
-                    Text("Desk Clock", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+                    Text(
+                        "Desk Clock",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = VColor.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (viewModel.securityManager.isBiometricEnabled && BiometricHelper.isBiometricAvailable(context)) {
                         IconButton(
                             onClick = {
-                                val activity = context as? FragmentActivity
+                                val activity = context.findFragmentActivity()
                                 if (activity != null) {
                                     BiometricHelper.showBiometricPrompt(
                                         activity = activity,
@@ -274,7 +293,7 @@ fun ClockCoverScreen(
             Spacer(modifier = Modifier.height(10.dp))
 
             LazyRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(ClockMode.entries) { mode ->
+                items(ClockMode.entries, key = { it.name }) { mode ->
                     val selected = activeMode == mode
                     FilterChip(
                         selected = selected,

@@ -60,6 +60,7 @@ import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
+import com.example.ui.theme.onAccentSolid
 
 enum class AspectMode(val label: String, val shortLabel: String) {
     FIT("Fit", "Fit"),
@@ -192,7 +193,7 @@ fun VideoErrorOverlay(
                 ) {
                     Button(
                         onClick = onRetry,
-                        colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                        colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                         modifier = Modifier.heightIn(min = 48.dp).testTag("video_retry_button")
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))

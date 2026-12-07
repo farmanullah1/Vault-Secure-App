@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,6 +59,7 @@ import com.example.data.model.VaultMediaItem
 import com.example.security.VaultBlobUri
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.thumbs.ThumbnailGenerator
 import com.example.ui.thumbs.ThumbnailImage
 import com.example.ui.util.formatFileSize
@@ -76,17 +79,21 @@ fun MediaInspectorSidePane(
     val isEncrypted = item.isEncryptedInternal || VaultBlobUri.isVaultBlob(item.uriString)
     val isPhoto = item.mediaType == MediaType.PHOTO.name
 
-    Column(
+    Box(
         modifier = Modifier
             .width(320.dp)
-            .fillMaxSize()
+            .fillMaxHeight()
             .background(VColor.Surface1.copy(alpha = 0.85f))
             .border(1.dp, VColor.Outline)
-            .verticalScroll(rememberScrollState())
-            .padding(14.dp)
-            .testTag("media_inspector_side_pane"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .testTag("media_inspector_side_pane")
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -200,16 +207,17 @@ fun MediaInspectorSidePane(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = onOpenFullscreen,
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
-                modifier = Modifier.weight(1f)
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
+                modifier = Modifier.weight(1f).heightIn(min = Dimens.Touch)
             ) {
                 Icon(Icons.Default.OpenInFull, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Open")
+                Text("Open", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onToggleFavorite,
-                border = BorderStroke(1.dp, VColor.Outline)
+                border = BorderStroke(1.dp, VColor.Outline),
+                modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
                 Icon(
                     imageVector = if (item.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
@@ -223,12 +231,13 @@ fun MediaInspectorSidePane(
             OutlinedButton(
                 onClick = onScrubExif,
                 border = BorderStroke(1.dp, VColor.Outline),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch)
             ) {
                 Icon(Icons.Default.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Strip EXIF Metadata")
+                Text("Strip EXIF Metadata", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+        }
         }
     }
 }

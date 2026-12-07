@@ -405,45 +405,26 @@ class VaultFileManagerDelegate(
         return FileFormatHelper.buildOpenWithChooserIntent(application, item)
     }
 
+    private val archiveHelper = VaultFileManagerArchiveHelper(
+        application = application,
+        scope = scope,
+        database = database,
+        repository = repository,
+        messenger = messenger,
+        isDecoyActive = isDecoyActive,
+        archiveProgress = _archiveProgress,
+        reportError = reportError
+    )
+
     fun createZipArchive(
         items: List<VaultMediaItem>,
         archiveName: String,
         targetDirectory: VaultDirectoryEntity,
         onCreated: (ZipCreationResult) -> Unit = {}
-    ) {
-        if (isDecoyActive.value || items.isEmpty()) return
-        scope.launch {
-            val fileOps = repository.fileOperations ?: return@launch
-            val dirRepo = repository.directoryRepository ?: return@launch
-            _archiveProgress.value = Triple(0, items.size, archiveName)
-            val result = VaultArchiveEngine.createZipArchive(
-                context = application,
-                items = items,
-                archiveBaseName = archiveName,
-                targetDirectory = targetDirectory,
-                mediaDao = database.mediaDao(),
-                mediaAlbumRefDao = database.mediaAlbumRefDao(),
-                directoryRepository = dirRepo,
-                openStream = fileOps::openDecryptedStream,
-                onProgress = { idx, total, name ->
-                    _archiveProgress.value = Triple(idx, total, name)
-                }
-            )
-            _archiveProgress.value = null
-            if (result.archiveMediaId != null) {
-                messenger.show("Created encrypted archive with ${result.archivedCount} item(s)")
-            } else {
-                reportError("Archive creation failed", result.errorMessage ?: "Could not create ZIP.", ErrorCategory.STORAGE, false, null)
-            }
-            onCreated(result)
-        }
-    }
+    ) = archiveHelper.createZipArchive(items, archiveName, targetDirectory, onCreated)
 
-    suspend fun listZipEntries(item: VaultMediaItem): ZipInspectResult {
-        val fileOps = repository.fileOperations
-            ?: return ZipInspectResult.Error("File operations unavailable")
-        return VaultArchiveEngine.listZipEntries(item, fileOps::openDecryptedStream)
-    }
+    suspend fun listZipEntries(item: VaultMediaItem): ZipInspectResult =
+        archiveHelper.listZipEntries(item)
 
     fun extractZipArchive(
         zipItem: VaultMediaItem,
@@ -451,80 +432,20 @@ class VaultFileManagerDelegate(
         targetDirectory: VaultDirectoryEntity,
         conflictPolicy: FileConflictPolicy = FileConflictPolicy.KEEP_BOTH,
         onDone: (ZipExtractionResult) -> Unit = {}
-    ) {
-        if (isDecoyActive.value) return
-        scope.launch {
-            val fileOps = repository.fileOperations ?: return@launch
-            val dirRepo = repository.directoryRepository ?: return@launch
-            _archiveProgress.value = Triple(0, selectedEntryNames?.size ?: 1, zipItem.fileName)
-            val result = VaultArchiveEngine.extractZipEntries(
-                context = application,
-                zipItem = zipItem,
-                selectedEntryNames = selectedEntryNames,
-                targetDirectory = targetDirectory,
-                mediaDao = database.mediaDao(),
-                mediaAlbumRefDao = database.mediaAlbumRefDao(),
-                directoryRepository = dirRepo,
-                openStream = fileOps::openDecryptedStream,
-                conflictPolicy = conflictPolicy,
-                onProgress = { p, total, name ->
-                    _archiveProgress.value = Triple(p, total, name)
-                }
-            )
-            _archiveProgress.value = null
-            if (result.errorMessage != null) {
-                reportError("ZIP extraction notice", result.errorMessage, ErrorCategory.STORAGE, false, null)
-            } else {
-                val unsafeSuffix = if (result.skippedUnsafe > 0) " (${result.skippedUnsafe} unsafe paths blocked)" else ""
-                messenger.show("Extracted ${result.extractedCount} file(s) to ${targetDirectory.name}$unsafeSuffix")
-            }
-            onDone(result)
-        }
-    }
+    ) = archiveHelper.extractZipArchive(zipItem, selectedEntryNames, targetDirectory, conflictPolicy, onDone)
 
-    suspend fun readTextContent(item: VaultMediaItem): Result<String> {
-        val fileOps = repository.fileOperations
-            ?: return Result.failure(IllegalStateException("File operations unavailable"))
-        return VaultTextFileOps.readTextContent(item, fileOps)
-    }
+    suspend fun readTextContent(item: VaultMediaItem): Result<String> =
+        archiveHelper.readTextContent(item)
 
-    suspend fun saveEditedTextFile(item: VaultMediaItem, newText: String): Result<VaultMediaItem> {
-        val res = VaultTextFileOps.saveEditedTextFile(application, item, newText, database.mediaDao())
-        if (res.isSuccess) {
-            messenger.show("Saved encrypted '${item.fileName}'")
-        } else {
-            DiagLog.e("file_editor", "Save text failed", res.exceptionOrNull())
-        }
-        return res
-    }
+    suspend fun saveEditedTextFile(item: VaultMediaItem, newText: String): Result<VaultMediaItem> =
+        archiveHelper.saveEditedTextFile(item, newText)
 
     fun createTextFile(
         fileName: String,
         content: String,
         targetDirectory: VaultDirectoryEntity,
         onCreated: (Long?) -> Unit = {}
-    ) {
-        if (isDecoyActive.value) return
-        scope.launch {
-            val dirRepo = repository.directoryRepository ?: return@launch
-            val res = VaultTextFileOps.createEncryptedTextFile(
-                context = application,
-                requestedName = fileName,
-                content = content,
-                targetDirectory = targetDirectory,
-                mediaDao = database.mediaDao(),
-                mediaAlbumRefDao = database.mediaAlbumRefDao(),
-                directoryRepository = dirRepo
-            )
-            res.onSuccess { created ->
-                messenger.show("Created '${created.fileName}'")
-                onCreated(created.id)
-            }.onFailure { err ->
-                reportError("Create text file failed", err.message ?: "Could not save file.", ErrorCategory.STORAGE, false, null)
-                onCreated(null)
-            }
-        }
-    }
+    ) = archiveHelper.createTextFile(fileName, content, targetDirectory, onCreated)
 
     suspend fun resolveDirectoryByPathOrDefault(folderName: String): VaultDirectoryEntity? =
         withContext(Dispatchers.IO) {

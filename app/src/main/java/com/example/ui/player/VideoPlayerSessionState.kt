@@ -33,9 +33,11 @@ import com.example.ui.theme.Motion
 import com.example.ui.util.Haptics
 import com.example.ui.util.formatDuration
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Stable
 class VideoPlayerSessionState(
@@ -96,6 +98,7 @@ class VideoPlayerSessionState(
     var hud by mutableStateOf<Hud?>(null)
     private var hudJob: Job? = null
     private var hideControlsJob: Job? = null
+    private var restoreJob: Job? = null
     private var speedBeforeLongPress by mutableFloatStateOf(1f)
     var zoomScale by mutableFloatStateOf(1f)
     var panOffset by mutableStateOf(Offset.Zero)
@@ -155,39 +158,51 @@ class VideoPlayerSessionState(
 
     @OptIn(UnstableApi::class)
     fun initializePlayer(item: VaultMediaItem, startPosition: Long = -1L, playWhenReady: Boolean = true) {
+        restoreJob?.cancel()
         exoPlayer?.release()
         eqManager.release()
 
+        lateinit var createdPlayer: ExoPlayer
         val (player, _) = createVaultVideoPlayer(
             context = context,
             item = item,
             decoderMode = decoderMode,
             onLoopCreated = { loopController = it },
             onReady = { readyPlayer, duration ->
+                if (exoPlayer !== readyPlayer) return@createVaultVideoPlayer
                 totalDuration = duration
                 errorMessage = null
                 eqManager.attachToSession(readyPlayer.audioSessionId)
                 eqUiState = eqManager.currentState
             },
             onEnded = { pos, dur ->
+                if (exoPlayer !== createdPlayer) return@createVaultVideoPlayer
                 persistPosition(item.id, pos, dur)
                 showEndCard = true
             },
             onIsPlayingChanged = { playing, pos, dur ->
+                if (exoPlayer !== createdPlayer) return@createVaultVideoPlayer
                 isPlaying = playing
                 onPlayingChanged?.invoke(playing)
                 if (!playing) persistPosition(item.id, pos, dur)
             },
-            onTracksChanged = { tracks -> currentTracks = tracks },
+            onTracksChanged = { tracks ->
+                if (exoPlayer === createdPlayer) currentTracks = tracks
+            },
             onError = { msg ->
+                if (exoPlayer !== createdPlayer) return@createVaultVideoPlayer
                 errorMessage = msg
                 messenger.show("Playback error encountered. Try SW decoder or retry.", isError = true)
             }
         )
+        createdPlayer = player
         exoPlayer = player
 
-        scope.launch {
-            val savedMemory = memoryDao.get(item.id)
+        restoreJob = scope.launch {
+            val savedMemory = runCatching {
+                withContext(Dispatchers.IO) { memoryDao.get(item.id) }
+            }.getOrNull()
+            if (exoPlayer !== player) return@launch
             val resumeAt = if (startPosition >= 0) startPosition else ResumePolicy.resumePosition(savedMemory, item.durationMs)
             if (resumeAt != null && resumeMode != ResumeMode.NEVER) {
                 player.seekTo(resumeAt)

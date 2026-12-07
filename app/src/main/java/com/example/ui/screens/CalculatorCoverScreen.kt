@@ -1,9 +1,14 @@
 package com.example.ui.screens
 
-import android.app.Activity
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
@@ -33,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,7 +53,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.fragment.app.FragmentActivity
+import com.example.core.findActivity
+import com.example.core.findFragmentActivity
 import com.example.data.prefs.SavedCalcHistoryEntry
 import com.example.security.BiometricHelper
 import com.example.security.PinSecurityManager
@@ -59,8 +67,12 @@ import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.LocalVaultColors
 import com.example.ui.theme.VColor
 import com.example.ui.util.CalculatorEngine
+import com.example.ui.util.LocalReduceMotion
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun CalculatorCoverScreen(
@@ -79,6 +91,8 @@ fun CalculatorCoverScreen(
     var history by remember { mutableStateOf(miniAppStore.getCalcHistory()) }
     var showHistorySheet by remember { mutableStateOf(false) }
     var showConverterSheet by remember { mutableStateOf(false) }
+    var isCheckingPin by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
         when (viewModel.consumePendingCoverAction()) {
@@ -95,7 +109,7 @@ fun CalculatorCoverScreen(
                 expression = ""
                 resultText = "0"
             }
-            else -> (context as? Activity)?.finish()
+            else -> context.findActivity()?.finish()
         }
     }
 
@@ -111,7 +125,7 @@ fun CalculatorCoverScreen(
             return
         }
 
-        val activity = context as? FragmentActivity
+        val activity = context.findFragmentActivity()
         if (activity != null && securityManager.isBiometricEnabled && BiometricHelper.isBiometricAvailable(context)) {
             BiometricHelper.showBiometricPrompt(
                 activity = activity,
@@ -150,38 +164,49 @@ fun CalculatorCoverScreen(
                 }
             }
             "=" -> {
-                // Check if the current expression matches PIN before evaluating math
-                if (expression.length in 4..8 && expression.all { it.isDigit() }) {
-                    val verifyResult = securityManager.verifyPin(expression)
-                    when (verifyResult) {
-                        is PinSecurityManager.VerificationResult.Success -> {
-                            expression = ""
-                            viewModel.unlockVault()
-                            return
+                val exprSnapshot = expression
+                fun evaluateMath(expr: String) {
+                    if (expr.isNotBlank()) {
+                        val evaluated = CalculatorEngine.evaluate(expr, useRadians)
+                        resultText = evaluated
+                        if (evaluated != "Error" && evaluated != expr) {
+                            val updated = (listOf(
+                                SavedCalcHistoryEntry(
+                                    id = System.currentTimeMillis(),
+                                    expression = expr,
+                                    result = evaluated
+                                )
+                            ) + history).take(50)
+                            history = updated
+                            miniAppStore.saveCalcHistory(updated)
                         }
-                        is PinSecurityManager.VerificationResult.DecoySuccess -> {
-                            expression = ""
-                            viewModel.unlockVault(isDecoy = true)
-                            return
-                        }
-                        else -> Unit
                     }
                 }
-                if (expression.isNotBlank()) {
-                    val evaluated = CalculatorEngine.evaluate(expression, useRadians)
-                    resultText = evaluated
-                    if (evaluated != "Error" && evaluated != expression) {
-                        val updated = (listOf(
-                            SavedCalcHistoryEntry(
-                                id = System.currentTimeMillis(),
-                                expression = expression,
-                                result = evaluated
-                            )
-                        ) + history).take(50)
-                        history = updated
-                        miniAppStore.saveCalcHistory(updated)
+
+                // Check off main thread without incrementing failed attempts or logging intruder alerts
+                if (exprSnapshot.length in 4..8 && exprSnapshot.all { it.isDigit() }) {
+                    if (isCheckingPin) return
+                    isCheckingPin = true
+                    scope.launch {
+                        val verifyResult = withContext(Dispatchers.Default) {
+                            securityManager.verifyPinForUtilityCover(exprSnapshot)
+                        }
+                        isCheckingPin = false
+                        when (verifyResult) {
+                            is PinSecurityManager.VerificationResult.Success -> {
+                                expression = ""
+                                viewModel.unlockVault()
+                            }
+                            is PinSecurityManager.VerificationResult.DecoySuccess -> {
+                                expression = ""
+                                viewModel.unlockVault(isDecoy = true)
+                            }
+                            else -> evaluateMath(exprSnapshot)
+                        }
                     }
+                    return
                 }
+                evaluateMath(exprSnapshot)
             }
             else -> {
                 expression += key
@@ -192,6 +217,7 @@ fun CalculatorCoverScreen(
 
     val isDark = LocalVaultColors.current.isDark
     val mono = LocalMonoFontFamily.current
+    val reduceMotion = LocalReduceMotion.current
 
     BoxWithConstraints(
         modifier = modifier
@@ -201,14 +227,19 @@ fun CalculatorCoverScreen(
             .navigationBarsPadding()
             .imePadding()
             .padding(Dimens.EdgeMargin)
-            .testTag("calculator_screen")
+            .testTag("calculator_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
         val compactHeight = maxHeight < 580.dp
         val keySpacing = if (compactHeight) 6.dp else 10.dp
         val keypadRatio = if (isScientific) 0.50f else if (compactHeight) 0.54f else 0.56f
         val buttonHeight = ((maxHeight * keypadRatio) - (keySpacing * 4)) / 5f
 
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 560.dp)
+                .fillMaxSize()
+        ) {
             // Subtle top utility bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -223,7 +254,9 @@ fun CalculatorCoverScreen(
                         text = "Calculator",
                         color = VColor.TextSecondary,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Box(
                         contentAlignment = Alignment.Center,
@@ -364,7 +397,11 @@ fun CalculatorCoverScreen(
             }
 
             // Optional Scientific Strip
-            AnimatedVisibility(visible = isScientific) {
+            AnimatedVisibility(
+                visible = isScientific,
+                enter = if (reduceMotion) EnterTransition.None else fadeIn() + expandVertically(),
+                exit = if (reduceMotion) ExitTransition.None else fadeOut() + shrinkVertically()
+            ) {
                 CalculatorScientificStrip(
                     mono = mono,
                     onTokenClick = ::onKeyClick

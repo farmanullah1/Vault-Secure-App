@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 
 @Composable
 fun PassphraseExportDialog(
@@ -60,7 +63,12 @@ fun PassphraseExportDialog(
         containerColor = VColor.Surface1,
         title = { Text("Export Vault Backup", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -163,7 +171,7 @@ fun PassphraseExportDialog(
                     )
                 },
                 enabled = canSubmit,
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
                 Text("Choose File")
@@ -191,7 +199,12 @@ fun PassphraseImportDialog(
         containerColor = VColor.Surface1,
         title = { Text("Unlock Encrypted Backup", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     "This backup is locked with a PBKDF2 + AES-256-GCM passphrase. Enter it below to decrypt and restore.",
                     style = MaterialTheme.typography.bodySmall,
@@ -224,7 +237,7 @@ fun PassphraseImportDialog(
             Button(
                 onClick = { onConfirmRestore(pendingUri, passphrase) },
                 enabled = passphrase.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
                 Text("Decrypt & Restore")
@@ -252,7 +265,12 @@ fun DryRunPassphraseDialog(
         containerColor = VColor.Surface1,
         title = { Text("Verify Encrypted Archive", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     "Enter the backup passphrase to authenticate headers, chunks, and manifest entries without altering live vault data.",
                     style = MaterialTheme.typography.bodySmall,
@@ -282,7 +300,7 @@ fun DryRunPassphraseDialog(
             Button(
                 onClick = { onConfirmVerify(pendingUri, passphrase) },
                 enabled = passphrase.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
                 Text("Verify Integrity")
@@ -334,7 +352,12 @@ fun BackupDryRunResultDialog(
                     val dateLabel = java.text.SimpleDateFormat("MMM d, yyyy HH:mm", java.util.Locale.getDefault())
                         .format(java.util.Date(r.manifestCreatedAt))
                     val mbLabel = String.format(java.util.Locale.US, "%.2f MB", r.verifiedPlaintextBytes / (1024.0 * 1024.0))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Text("Zero changes were written to your live vault.", style = MaterialTheme.typography.labelMedium, color = VColor.Success)
                         Text("Format: $formatName", style = MaterialTheme.typography.bodySmall, color = VColor.TextPrimary)
                         Text("Created: $dateLabel", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
@@ -346,7 +369,7 @@ fun BackupDryRunResultDialog(
                         )
                         if (r.directoryCount > 0 || r.farGallerySyncCount > 0 || r.pdfAnnotationCount > 0) {
                             Text(
-                                "Extended: ${r.directoryCount} dirs, ${r.farGallerySyncCount} Far Gallery records, ${r.pdfAnnotationCount} PDF marks",
+                                "Extended: ${r.directoryCount} dirs, ${r.farGallerySyncCount} Far-Gallery records, ${r.pdfAnnotationCount} PDF marks",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = VColor.TextSecondary
                             )
@@ -368,7 +391,7 @@ fun BackupDryRunResultDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
                 Text(if (state is com.example.data.backup.DryRunVerificationState.Verifying) "Cancel" else "Done")
@@ -397,7 +420,12 @@ fun BackupReminderScheduleDialog(
         containerColor = VColor.Surface1,
         title = { Text("Backup Reminder Schedule", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
                     "Overdue reminders show discreetly in your Home Cockpit.",
                     style = MaterialTheme.typography.bodySmall,
@@ -440,7 +468,7 @@ fun BackupReminderScheduleDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
                 Text("Done")

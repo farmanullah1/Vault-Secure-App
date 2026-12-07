@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.app.Activity
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -16,7 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import com.example.core.findActivity
 import com.example.data.model.MediaBookmarkEntity
 import com.example.data.model.VaultMediaItem
 import com.example.ui.components.AudioWaveformCanvas
@@ -69,7 +72,7 @@ fun AudioPlayerScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val activity = context as? Activity
+    val activity = context.findActivity()
     val messenger = LocalTransientMessenger.current
     val state by controller.state.collectAsState()
 
@@ -113,8 +116,11 @@ fun AudioPlayerScreen(
     VaultAmbientBackground(tintColor = VColor.Audio, modifier = Modifier.fillMaxSize().testTag("audio_player_screen")) {
         Column(
             Modifier
-                .fillMaxSize()
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
         ) {
             AudioPlayerTopBar(
@@ -132,7 +138,7 @@ fun AudioPlayerScreen(
                 onToggleAbLoop = { controller.toggleAbLoop() }
             )
 
-            Spacer(Modifier.weight(0.3f))
+            Spacer(Modifier.height(16.dp))
             AudioVinylArtwork(isPlaying = state.isPlaying, modifier = Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.height(22.dp))
 
@@ -146,11 +152,14 @@ fun AudioPlayerScreen(
                 modifier = Modifier.basicMarquee()
             )
             Spacer(Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = "${currentItem?.folderName ?: "Vault Audio"} • Track ${state.currentIndex + 1}/${state.queue.size.coerceAtLeast(1)}",
                     color = VColor.TextSecondary,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 if (state.eqUiState.loudnessBoostEnabled) {
                     Spacer(Modifier.width(8.dp))

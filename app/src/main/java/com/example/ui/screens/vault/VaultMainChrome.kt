@@ -14,18 +14,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
@@ -239,7 +239,7 @@ internal fun VaultMainTopBar(
                         onClick = onOpenBatchTags,
                         modifier = Modifier.size(Dimens.Touch).testTag("batch_tags_button")
                     ) {
-                        Icon(Icons.Default.Label, contentDescription = "Edit Tags", tint = VColor.AccentSolid)
+                        Icon(Icons.AutoMirrored.Filled.Label, contentDescription = "Edit Tags", tint = VColor.AccentSolid)
                     }
                     IconButton(onClick = onOpenBatchDelete, modifier = Modifier.size(Dimens.Touch)) {
                         Icon(Icons.Default.Delete, contentDescription = "Delete Selected", tint = VColor.Danger)
@@ -272,7 +272,7 @@ internal fun VaultMainTopBar(
                             )
                             DropdownMenuItem(
                                 text = { Text("Move to Album", color = VColor.TextPrimary) },
-                                leadingIcon = { Icon(Icons.Default.DriveFileMove, contentDescription = null, tint = VColor.AccentSolid) },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null, tint = VColor.AccentSolid) },
                                 onClick = { showSelectionMoreMenu = false; onOpenMoveToFolder() }
                             )
                             DropdownMenuItem(

@@ -66,7 +66,7 @@
     <string name="settings_cat_security">Security</string>
     <string name="settings_cat_gallery">Gallery</string>
     <string name="settings_cat_file_manager">File Manager</string>
-    <string name="settings_cat_far_gallery">Far Gallery Integration</string>
+    <string name="settings_cat_far_gallery">Far-Gallery Integration</string>
     <string name="settings_cat_storage">Storage</string>
     <string name="settings_cat_backup">Backup</string>
     <string name="settings_cat_appearance">Appearance</string>

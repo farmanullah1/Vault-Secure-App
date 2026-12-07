@@ -2,7 +2,6 @@ package com.example.ui.screens.cover
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -30,28 +28,22 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
@@ -59,12 +51,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import com.example.data.prefs.SavedClockAlarm
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
-import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import java.util.Locale
 
 @Composable
@@ -151,18 +142,20 @@ fun ClockTimerTabContent(
                 }
                 Button(
                     onClick = onToggleRun,
-                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VColor.AccentSolid,
+                        contentColor = onAccentSolid()
+                    ),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = Dimens.Touch)
                 ) {
                     Icon(
                         if (isTimerRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White
+                        contentDescription = null
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (isTimerRunning) "Pause" else "Start", color = Color.White)
+                    Text(if (isTimerRunning) "Pause" else "Start")
                 }
             }
         }
@@ -174,7 +167,7 @@ fun ClockTimerTabContent(
 
     val presets = listOf(60 to "1 min", 300 to "5 min", 600 to "10 min", 1500 to "25 min", 2700 to "45 min")
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(presets) { (sec, label) ->
+        items(presets, key = { it.first }) { (sec, label) ->
             FilterChip(
                 selected = timerPresetSeconds == sec,
                 onClick = { onSelectPreset(sec) },
@@ -250,18 +243,20 @@ fun ClockStopwatchTabContent(
 
                 Button(
                     onClick = onToggleRun,
-                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VColor.AccentSolid,
+                        contentColor = onAccentSolid()
+                    ),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = Dimens.Touch)
                 ) {
                     Icon(
                         if (isRunning) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White
+                        contentDescription = null
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (isRunning) "Pause" else "Start", color = Color.White)
+                    Text(if (isRunning) "Pause" else "Start")
                 }
             }
         }
@@ -350,137 +345,6 @@ fun ClockStopwatchTabContent(
                     }
                 }
             }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun AlarmEditorBottomSheet(
-    sheetAlarm: SavedClockAlarm,
-    isNew: Boolean,
-    onDismiss: () -> Unit,
-    onDelete: (Int) -> Unit,
-    onSave: (SavedClockAlarm) -> Unit
-) {
-    var hour by remember(sheetAlarm.id) { mutableIntStateOf(sheetAlarm.hour24) }
-    var minute by remember(sheetAlarm.id) { mutableIntStateOf(sheetAlarm.minute) }
-    var label by remember(sheetAlarm.id) { mutableStateOf(sheetAlarm.label) }
-    var days by remember(sheetAlarm.id) { mutableStateOf(sheetAlarm.days) }
-
-    VaultModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = if (isNew) "New Alarm" else "Edit Alarm",
-                style = MaterialTheme.typography.titleLarge,
-                color = VColor.TextPrimary
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Hour", fontSize = 12.sp, color = VColor.TextSecondary)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { hour = (hour + 23) % 24 }, modifier = Modifier.sizeIn(minWidth = Dimens.Touch, minHeight = Dimens.Touch)) {
-                            Text("−", fontSize = 20.sp, color = VColor.AccentSolid)
-                        }
-                        Text(
-                            text = String.format(Locale.US, "%02d", hour),
-                            fontFamily = LocalMonoFontFamily.current,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = VColor.TextPrimary
-                        )
-                        TextButton(onClick = { hour = (hour + 1) % 24 }, modifier = Modifier.sizeIn(minWidth = Dimens.Touch, minHeight = Dimens.Touch)) {
-                            Text("+", fontSize = 20.sp, color = VColor.AccentSolid)
-                        }
-                    }
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Minute", fontSize = 12.sp, color = VColor.TextSecondary)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { minute = (minute + 55) % 60 }, modifier = Modifier.sizeIn(minWidth = Dimens.Touch, minHeight = Dimens.Touch)) {
-                            Text("−", fontSize = 20.sp, color = VColor.AccentSolid)
-                        }
-                        Text(
-                            text = String.format(Locale.US, "%02d", minute),
-                            fontFamily = LocalMonoFontFamily.current,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = VColor.TextPrimary
-                        )
-                        TextButton(onClick = { minute = (minute + 5) % 60 }, modifier = Modifier.sizeIn(minWidth = Dimens.Touch, minHeight = Dimens.Touch)) {
-                            Text("+", fontSize = 20.sp, color = VColor.AccentSolid)
-                        }
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = label,
-                onValueChange = { label = it },
-                label = { Text("Label") },
-                singleLine = true,
-                colors = VaultThemeDefaults.outlinedTextFieldColors(),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            val dayPresets = listOf("Every day", "Mon–Fri", "Sat, Sun", "Once")
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(dayPresets) { preset ->
-                    FilterChip(
-                        selected = days == preset,
-                        onClick = { days = preset },
-                        label = { Text(preset) },
-                        colors = VaultThemeDefaults.filterChipColors()
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                if (!isNew) {
-                    OutlinedButton(
-                        onClick = { onDelete(sheetAlarm.id) },
-                        modifier = Modifier.heightIn(min = Dimens.Touch)
-                    ) {
-                        Icon(Icons.Default.DeleteOutline, contentDescription = "Delete", tint = VColor.Danger)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Delete", color = VColor.Danger)
-                    }
-                }
-                Button(
-                    onClick = {
-                        onSave(
-                            sheetAlarm.copy(
-                                hour24 = hour,
-                                minute = minute,
-                                label = label.trim().ifBlank { "Alarm" },
-                                days = days,
-                                isEnabled = true
-                            )
-                        )
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = Dimens.Touch)
-                ) {
-                    Text("Save Alarm", color = Color.White)
-                }
-            }
-            HorizontalDivider(color = Color.Transparent, modifier = Modifier.height(8.dp))
         }
     }
 }

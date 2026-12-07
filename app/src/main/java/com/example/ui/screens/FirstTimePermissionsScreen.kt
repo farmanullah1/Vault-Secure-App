@@ -10,9 +10,9 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,6 +64,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -76,6 +78,7 @@ import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAmbientBackground
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
@@ -155,17 +158,19 @@ fun FirstTimePermissionsScreen(
     ) {
         VaultAmbientBackground(
             tintColor = VColor.AccentSolid,
-            modifier = Modifier.fillMaxSize()
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
+            modifier = Modifier.fillMaxSize(),
+            content = {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .widthIn(max = 640.dp)
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .imePadding()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
                 if (errorBanner != null) {
                     item {
                         VaultErrorBanner(
@@ -210,6 +215,7 @@ fun FirstTimePermissionsScreen(
                             text = "Tailor your visual comfort, cover stealth, and storage permissions before entering.",
                             style = MaterialTheme.typography.bodySmall,
                             color = VColor.TextSecondary,
+                            textAlign = TextAlign.Center,
                             modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
                         )
                     }
@@ -221,7 +227,7 @@ fun FirstTimePermissionsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(Dimens.RadiusCard),
                         colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
-                        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
+                        border = BorderStroke(Dimens.Border, VColor.Outline)
                     ) {
                         Row(
                             modifier = Modifier.padding(14.dp),
@@ -280,7 +286,7 @@ fun FirstTimePermissionsScreen(
                             ) {
                                 Text(
                                     text = if (selectedFolderUri != null) "Change" else "Choose Folder",
-                                    color = if (selectedFolderUri != null) VColor.TextPrimary else Color.White,
+                                    color = if (selectedFolderUri != null) VColor.TextPrimary else onAccentSolid(),
                                     style = MaterialTheme.typography.labelMedium
                                 )
                             }
@@ -313,7 +319,7 @@ fun FirstTimePermissionsScreen(
                                         .heightIn(min = 48.dp)
                                         .testTag("setup_notifications_button")
                                 ) {
-                                    Text("Allow", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                                    Text("Allow", color = onAccentSolid(), style = MaterialTheme.typography.labelMedium)
                                 }
                             } else {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -400,13 +406,12 @@ fun FirstTimePermissionsScreen(
                     Button(
                         onClick = {
                             Haptics.tick()
-                            securityManager.isFirstTimeSetupDone = true
                             viewModel.ensureNoMedia()
-                            viewModel.navigateTo(Screen.VaultMain)
+                            viewModel.completeFirstTimeOnboarding()
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
+                            .heightIn(min = 54.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(VColor.Accent)
                             .testTag("continue_to_vault_button"),
@@ -414,14 +419,16 @@ fun FirstTimePermissionsScreen(
                     ) {
                         Text(
                             text = "Enter Private Safe",
-                            color = Color.White,
+                            color = onAccentSolid(),
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp)
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
+                    }
+                }
             }
-        }
+        )
     }
 }

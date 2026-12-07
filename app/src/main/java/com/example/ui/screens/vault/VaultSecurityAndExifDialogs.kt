@@ -6,11 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CleaningServices
@@ -40,13 +43,16 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaItem
 import com.example.data.repository.BatchExifInspection
+import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 
 @Composable
@@ -68,7 +74,12 @@ fun AlbumUnlockPinDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     text = "Enter the 4–8 digit album PIN to view its files and subfolders.",
                     color = VColor.TextSecondary,
@@ -87,9 +98,9 @@ fun AlbumUnlockPinDialog(
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
                     modifier = Modifier.fillMaxWidth().testTag("album_unlock_pin_input")
                 )
-                if (errorMsg != null) {
+                errorMsg?.let { msg ->
                     Text(
-                        text = errorMsg!!,
+                        text = msg,
                         color = VColor.Danger,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -109,14 +120,14 @@ fun AlbumUnlockPinDialog(
                         errorMsg = "Incorrect album PIN"
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
-                modifier = Modifier.testTag("album_unlock_confirm_button")
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
+                modifier = Modifier.heightIn(min = Dimens.Touch).testTag("album_unlock_confirm_button")
             ) {
                 Text("Unlock")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
                 Text("Cancel", color = VColor.TextSecondary)
             }
         },
@@ -146,7 +157,12 @@ fun AlbumPinLockConfigDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
                     text = "Requires a 4–8 digit PBKDF2-HMAC-SHA256 PIN before opening this album or previewing its thumbnails.",
                     color = VColor.TextSecondary,
@@ -178,8 +194,8 @@ fun AlbumPinLockConfigDialog(
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (errorMsg != null) {
-                    Text(text = errorMsg!!, color = VColor.Danger, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                errorMsg?.let { msg ->
+                    Text(text = msg, color = VColor.Danger, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 if (isCurrentlyLocked) {
                     OutlinedButton(
@@ -210,14 +226,14 @@ fun AlbumPinLockConfigDialog(
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
-                modifier = Modifier.testTag("album_save_pin_button")
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
+                modifier = Modifier.heightIn(min = Dimens.Touch).testTag("album_save_pin_button")
             ) {
                 Text("Save PIN")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
                 Text("Cancel", color = VColor.TextSecondary)
             }
         },
@@ -249,7 +265,10 @@ fun BatchExifScrubDialog(
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth().testTag("batch_exif_scrub_dialog")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .testTag("batch_exif_scrub_dialog")
             ) {
                 val stats = inspection
                 if (stats == null) {
@@ -320,7 +339,8 @@ fun BatchExifScrubDialog(
                                         text = "$name — $gpsPart • $camPart",
                                         color = if (exif.hasGps) VColor.Danger else VColor.TextSecondary,
                                         fontSize = 11.sp,
-                                        maxLines = 1
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -342,8 +362,8 @@ fun BatchExifScrubDialog(
                     onScrub(selectedPhotos)
                 },
                 enabled = inspection != null && selectedPhotos.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
-                modifier = Modifier.testTag("confirm_scrub_exif_button")
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
+                modifier = Modifier.heightIn(min = Dimens.Touch).testTag("confirm_scrub_exif_button")
             ) {
                 Icon(Icons.Default.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
@@ -351,7 +371,7 @@ fun BatchExifScrubDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
                 Text("Cancel", color = VColor.TextSecondary)
             }
         },

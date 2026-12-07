@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrightnessLow
 import androidx.compose.material.icons.filled.Check
@@ -43,6 +45,8 @@ import com.example.ui.theme.Dimens
 import com.example.ui.theme.TextScalePreset
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultPalette
+import com.example.ui.theme.contrastingOnColor
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.theme.pressable
 import com.example.ui.util.Haptics
 import com.example.ui.util.formatClockMinutes
@@ -93,7 +97,7 @@ internal fun QuickTextScaleAndPaletteSection(
                     Text(
                         text = preset.label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) Color.White else VColor.TextPrimary,
+                        color = if (selected) onAccentSolid() else VColor.TextPrimary,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1
                     )
@@ -115,6 +119,7 @@ internal fun QuickTextScaleAndPaletteSection(
         ) {
             VaultPalette.entries.forEach { palette ->
                 val isSelected = activePalette == palette
+                val swatchCheckTint = contrastingOnColor(if (isDark) palette.secondaryAccent else palette.lightSolidAccent)
                 Box(
                     modifier = Modifier
                         .size(48.dp)
@@ -135,7 +140,7 @@ internal fun QuickTextScaleAndPaletteSection(
                     contentAlignment = Alignment.Center
                 ) {
                     if (isSelected) {
-                        Icon(Icons.Default.Check, contentDescription = palette.displayName, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Check, contentDescription = palette.displayName, tint = swatchCheckTint, modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -199,7 +204,10 @@ fun CustomScheduleWindowDialog(
         containerColor = VColor.Surface1,
         title = { Text("Custom Dark Schedule", color = VColor.TextPrimary) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
                 ScheduleTimeStepperRow(
                     label = "Turn Dark On",
                     minutes = startMin,
@@ -213,15 +221,16 @@ fun CustomScheduleWindowDialog(
             }
         },
         confirmButton = {
+            val onAccent = onAccentSolid()
             Button(
                 onClick = { onConfirm(startMin, endMin) },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VColor.AccentSolid,
-                    contentColor = Color.White
+                    contentColor = onAccent
                 ),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Apply", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Apply", color = onAccent, fontWeight = FontWeight.SemiBold)
             }
         },
         dismissButton = {
@@ -246,8 +255,8 @@ private fun ScheduleTimeStepperRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = VColor.TextSecondary)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = VColor.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(formatClockMinutes(minutes), style = MaterialTheme.typography.titleMedium, color = VColor.TextPrimary)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

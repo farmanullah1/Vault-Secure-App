@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,9 +29,12 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,6 +63,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.VaultMediaItem
 import com.example.security.EphemeralShareBridge
@@ -115,6 +120,7 @@ fun NoteViewerScreen(
     var findQuery by remember { mutableStateOf("") }
     var activeMatchIdx by remember { mutableIntStateOf(0) }
     var showOutlineSheet by remember { mutableStateOf(false) }
+    var showMoreMenu by remember { mutableStateOf(false) }
     var bookmarkedLines by remember(item.id) { mutableStateOf(miniAppStore.getDocumentBookmarks(item.id)) }
 
     val errorBanner by viewModel.errorBanner.collectAsState()
@@ -192,11 +198,20 @@ fun NoteViewerScreen(
                         colors = TopAppBarDefaults.topAppBarColors(containerColor = VColor.Bg.copy(alpha = 0.94f)),
                         title = {
                             Column {
-                                Text("Encrypted Note", style = MaterialTheme.typography.titleMedium, color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Encrypted Note",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = VColor.TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                                 Text(
                                     text = "$wordCount words • $charCount chars" + if (isDirty) " • Unsaved" else "",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (isDirty) VColor.Warning else VColor.TextSecondary
+                                    color = if (isDirty) VColor.Warning else VColor.TextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         },
@@ -209,48 +224,6 @@ fun NoteViewerScreen(
                             }
                         },
                         actions = {
-                            IconButton(
-                                onClick = { showOutlineSheet = true },
-                                modifier = Modifier.size(Dimens.Touch).testTag("note_bookmarks_button")
-                            ) {
-                                Icon(
-                                    Icons.Default.Bookmarks,
-                                    contentDescription = "Outline and Bookmarks",
-                                    tint = if (bookmarkedLines.isNotEmpty() || headings.isNotEmpty()) VColor.AccentB else VColor.TextPrimary
-                                )
-                            }
-                            IconButton(
-                                onClick = { viewModel.copySensitive("Note content", contentField.text) },
-                                modifier = Modifier.size(Dimens.Touch).testTag("note_copy_button")
-                            ) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = "Copy Note", tint = VColor.TextPrimary)
-                            }
-                            IconButton(
-                                onClick = {
-                                    save()
-                                    scope.launch {
-                                        val noteSnapshot = item.copy(
-                                            fileName = title.ifBlank { item.fileName },
-                                            noteContent = MasterVaultCipher.sealText(contentField.text)
-                                        )
-                                        val shared = EphemeralShareBridge.prepareShareUri(context, noteSnapshot)
-                                        if (shared != null) {
-                                            val intent = Intent(Intent.ACTION_SEND).apply {
-                                                type = shared.second
-                                                putExtra(Intent.EXTRA_STREAM, shared.first)
-                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                            }
-                                            runCatching { context.startActivity(Intent.createChooser(intent, "Share Note")) }
-                                                .onFailure { viewModel.messenger.show("Unable to launch share chooser", isError = true) }
-                                        } else {
-                                            viewModel.messenger.show("Note is empty or could not prepare share file", isError = true)
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.size(Dimens.Touch).testTag("note_share_button")
-                            ) {
-                                Icon(Icons.Default.Share, contentDescription = "Share Note", tint = VColor.TextPrimary)
-                            }
                             IconButton(
                                 onClick = { showFindBar = !showFindBar },
                                 modifier = Modifier.size(Dimens.Touch).testTag("note_find_toggle")
@@ -274,11 +247,77 @@ fun NoteViewerScreen(
                                     Icon(Icons.Default.Check, contentDescription = "Save", tint = VColor.Success)
                                 }
                             }
-                            IconButton(
-                                onClick = { viewModel.deleteItem(item); onBack() },
-                                modifier = Modifier.size(Dimens.Touch).testTag("note_delete_button")
-                            ) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = VColor.Danger)
+                            Box {
+                                IconButton(
+                                    onClick = { showMoreMenu = true },
+                                    modifier = Modifier.size(Dimens.Touch).testTag("note_more_menu")
+                                ) {
+                                    Icon(Icons.Default.MoreVert, contentDescription = "More note options", tint = VColor.TextPrimary)
+                                }
+                                DropdownMenu(
+                                    expanded = showMoreMenu,
+                                    onDismissRequest = { showMoreMenu = false },
+                                    modifier = Modifier.background(VColor.Surface2)
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Outline & Bookmarks") },
+                                        leadingIcon = {
+                                            Icon(
+                                                Icons.Default.Bookmarks,
+                                                contentDescription = null,
+                                                tint = if (bookmarkedLines.isNotEmpty() || headings.isNotEmpty()) VColor.AccentB else VColor.TextPrimary
+                                            )
+                                        },
+                                        onClick = { showMoreMenu = false; showOutlineSheet = true },
+                                        modifier = Modifier.testTag("note_bookmarks_button")
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Copy Note") },
+                                        leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
+                                        onClick = {
+                                            showMoreMenu = false
+                                            viewModel.copySensitive("Note content", contentField.text)
+                                        },
+                                        modifier = Modifier.testTag("note_copy_button")
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Share Copy") },
+                                        leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
+                                        onClick = {
+                                            showMoreMenu = false
+                                            save()
+                                            scope.launch {
+                                                val noteSnapshot = item.copy(
+                                                    fileName = title.ifBlank { item.fileName },
+                                                    noteContent = MasterVaultCipher.sealText(contentField.text)
+                                                )
+                                                val shared = EphemeralShareBridge.prepareShareUri(context, noteSnapshot)
+                                                if (shared != null) {
+                                                    val intent = Intent(Intent.ACTION_SEND).apply {
+                                                        type = shared.second
+                                                        putExtra(Intent.EXTRA_STREAM, shared.first)
+                                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                    }
+                                                    runCatching { context.startActivity(Intent.createChooser(intent, "Share Note")) }
+                                                        .onFailure { viewModel.messenger.show("Unable to launch share chooser", isError = true) }
+                                                } else {
+                                                    viewModel.messenger.show("Note is empty or could not prepare share file", isError = true)
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.testTag("note_share_button")
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Delete Note", color = VColor.Danger) },
+                                        leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null, tint = VColor.Danger) },
+                                        onClick = {
+                                            showMoreMenu = false
+                                            viewModel.deleteItem(item)
+                                            onBack()
+                                        },
+                                        modifier = Modifier.testTag("note_delete_button")
+                                    )
+                                }
                             }
                         }
                     )

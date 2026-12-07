@@ -3,7 +3,6 @@ package com.example.ui.screens
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,13 +13,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -61,13 +61,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.fragment.app.FragmentActivity
+import com.example.core.findFragmentActivity
 import com.example.data.prefs.SavedDecoyNote
 import com.example.security.BiometricHelper
 import com.example.ui.screens.cover.DecoyNoteCard
 import com.example.ui.screens.cover.DecoyNoteEditorDialog
+import com.example.ui.screens.cover.NotesCoverEmptyState
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
@@ -136,7 +138,7 @@ fun NotesCoverScreen(
             return
         }
 
-        val activity = context as? FragmentActivity
+        val activity = context.findFragmentActivity()
         if (activity != null && securityManager.isBiometricEnabled && BiometricHelper.isBiometricAvailable(context)) {
             BiometricHelper.showBiometricPrompt(
                 activity = activity,
@@ -193,7 +195,9 @@ fun NotesCoverScreen(
                                 text = "My Notes",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
-                                color = VColor.TextPrimary
+                                color = VColor.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     },
@@ -285,6 +289,7 @@ fun NotesCoverScreen(
                 contentColor = Color.White,
                 shadowElevation = 6.dp,
                 modifier = Modifier
+                    .sizeIn(minWidth = 56.dp, minHeight = 56.dp)
                     .size(56.dp)
                     .clip(RoundedCornerShape(16.dp))
                     .combinedClickable(
@@ -308,85 +313,120 @@ fun NotesCoverScreen(
             }
         }
     ) { padding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding),
+            contentAlignment = Alignment.TopCenter
         ) {
-            // Search Bar
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Search personal notes...", color = VColor.TextTertiary, fontSize = 14.sp) },
-                singleLine = true,
-                leadingIcon = {
-                    Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(18.dp))
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(
-                            onClick = { searchQuery = "" },
-                            modifier = Modifier.size(Dimens.Touch)
-                        ) {
-                            Icon(imageVector = Icons.Default.Close, contentDescription = "Clear", tint = VColor.TextSecondary, modifier = Modifier.size(16.dp))
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 720.dp)
+                    .fillMaxSize()
+            ) {
+                // Search Bar
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = {
+                        Text(
+                            "Search personal notes...",
+                            color = VColor.TextTertiary,
+                            fontSize = 14.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    singleLine = true,
+                    leadingIcon = {
+                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(18.dp))
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(
+                                onClick = { searchQuery = "" },
+                                modifier = Modifier.size(Dimens.Touch)
+                            ) {
+                                Icon(imageVector = Icons.Default.Close, contentDescription = "Clear", tint = VColor.TextSecondary, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    },
+                    colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Dimens.EdgeMargin, vertical = 6.dp)
+                )
+
+                // Category Chips
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val categories = listOf("All", "Personal", "Work", "Ideas")
+                    items(categories, key = { it }) { category ->
+                        val isSelected = selectedCategory == category
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { selectedCategory = category },
+                            label = { Text(category, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = VColor.AccentSolid,
+                                selectedLabelColor = Color.White,
+                                containerColor = VColor.Surface1,
+                                labelColor = VColor.TextSecondary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = isSelected,
+                                borderColor = if (isSelected) VColor.AccentSolid else VColor.Outline
+                            ),
+                            modifier = Modifier.heightIn(min = Dimens.Touch)
+                        )
+                    }
+                }
+
+                // Notes List or Empty State
+                if (filteredNotes.isEmpty()) {
+                    NotesCoverEmptyState(
+                        isFiltered = searchQuery.isNotBlank() || selectedCategory != "All",
+                        onClearFilters = {
+                            searchQuery = ""
+                            selectedCategory = "All"
+                        },
+                        onCreateNote = {
+                            isEditingNewNote = true
+                            activeNote = SavedDecoyNote(
+                                id = System.currentTimeMillis(),
+                                title = "",
+                                snippet = "",
+                                date = "Just now",
+                                category = "Personal"
+                            )
+                        }
+                    )
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(start = Dimens.EdgeMargin, end = Dimens.EdgeMargin, top = 4.dp, bottom = 84.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(filteredNotes, key = { it.id }) { note ->
+                            DecoyNoteCard(
+                                note = note,
+                                onOpen = {
+                                    isEditingNewNote = false
+                                    activeNote = note
+                                },
+                                onTogglePin = {
+                                    vibrate()
+                                    persistNotes(notes.map {
+                                        if (it.id == note.id) it.copy(isPinned = !it.isPinned) else it
+                                    })
+                                }
+                            )
                         }
                     }
-                },
-                colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = Dimens.EdgeMargin, vertical = 6.dp)
-            )
-
-            // Category Chips
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val categories = listOf("All", "Personal", "Work", "Ideas")
-                items(categories) { category ->
-                    val isSelected = selectedCategory == category
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { selectedCategory = category },
-                        label = { Text(category, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = VColor.AccentSolid,
-                            selectedLabelColor = Color.White,
-                            containerColor = VColor.Surface1,
-                            labelColor = VColor.TextSecondary
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isSelected,
-                            borderColor = if (isSelected) VColor.AccentSolid else VColor.Outline
-                        ),
-                        modifier = Modifier.heightIn(min = Dimens.Touch)
-                    )
-                }
-            }
-
-            // Notes List
-            LazyColumn(
-                contentPadding = PaddingValues(start = Dimens.EdgeMargin, end = Dimens.EdgeMargin, top = 4.dp, bottom = 84.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(filteredNotes, key = { it.id }) { note ->
-                    DecoyNoteCard(
-                        note = note,
-                        onOpen = {
-                            isEditingNewNote = false
-                            activeNote = note
-                        },
-                        onTogglePin = {
-                            vibrate()
-                            persistNotes(notes.map {
-                                if (it.id == note.id) it.copy(isPinned = !it.isPinned) else it
-                            })
-                        }
-                    )
                 }
             }
         }

@@ -281,7 +281,8 @@ internal class VaultMediaCreationDelegate(
         }
 
         // SAF fallback path
-        val targetDir = DocumentFile.fromTreeUri(context, folderUri!!)
+        val safeFolderUri = folderUri ?: throw IllegalStateException("Cannot access vault folder")
+        val targetDir = DocumentFile.fromTreeUri(context, safeFolderUri)
             ?: throw IllegalStateException("Cannot access vault folder")
         val newDoc = targetDir.createFile("image/jpeg", targetFileName)
             ?: throw IllegalStateException("Could not create edited image file")

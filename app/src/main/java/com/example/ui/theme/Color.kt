@@ -6,6 +6,17 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+
+/**
+ * Returns dark ink or crisp white depending on background perceptual luminance for WCAG legibility.
+ */
+fun contrastingOnColor(background: Color): Color =
+    if (background.luminance() > 0.45f) Color(0xFF0F172A) else Color.White
+
+@Composable
+@ReadOnlyComposable
+fun onAccentSolid(): Color = contrastingOnColor(VColor.AccentSolid)
 
 /**
  * Semantic dual-polarity color scheme supporting AMOLED Black, Midnight Dusk,

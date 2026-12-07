@@ -51,6 +51,8 @@ import com.example.ui.theme.TextScalePreset
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.TypographyStyle
 import com.example.ui.theme.VColor
+import com.example.ui.theme.contrastingOnColor
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.theme.pressable
 import com.example.ui.util.Haptics
 import com.example.ui.util.formatClockMinutes
@@ -87,7 +89,7 @@ internal fun AppearanceStudioLivePreviewCard(
                             .background(VColor.Accent),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Lock, contentDescription = null, tint = contrastingOnColor(colors.accentA), modifier = Modifier.size(16.dp))
                     }
                     Column {
                         Text(
@@ -114,7 +116,7 @@ internal fun AppearanceStudioLivePreviewCard(
                         fontFamily = mono,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = onAccentSolid()
                     )
                 }
             }
@@ -188,17 +190,18 @@ internal fun AppearanceThemePolaritySection(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
+                    val onAccent = onAccentSolid()
                     Icon(
                         imageVector = modeIcon,
                         contentDescription = null,
-                        tint = if (selected) Color.White else VColor.TextSecondary,
+                        tint = if (selected) onAccent else VColor.TextSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(
                         text = mode.label,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) Color.White else VColor.TextPrimary,
+                        color = if (selected) onAccent else VColor.TextPrimary,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -264,7 +267,7 @@ internal fun AppearanceThemePolaritySection(
                                 text = label.replace(" PM", "p").replace(" AM", "a"),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 10.sp,
-                                color = if (selected) Color.White else VColor.TextPrimary,
+                                color = if (selected) onAccentSolid() else VColor.TextPrimary,
                                 maxLines = 1
                             )
                         }

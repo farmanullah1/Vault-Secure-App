@@ -14,6 +14,7 @@ import com.example.data.repository.ErrorLogRepository
 import com.example.ui.components.TransientMessenger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class ErrorLogExportFormat(val label: String, val extension: String, val mimeType: String) {
     JSON("Scrubbed JSON", "json", "application/json"),
@@ -111,7 +113,7 @@ class ErrorLogDelegate(
     }
 
     fun ingestPendingCrashSpools() {
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             runCatching { repository.ingestPendingSpools() }
         }
     }
@@ -126,7 +128,7 @@ class ErrorLogDelegate(
     ) {
         if (isDecoyActive.value) return
         val capturedSteps = ErrorBreadcrumbTracker.snapshotSteps()
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             runCatching {
                 repository.recordError(
                     title = title,
@@ -173,7 +175,7 @@ class ErrorLogDelegate(
         if (isDecoyActive.value) return
         scope.launch {
             try {
-                repository.updateStatus(id, status)
+                withContext(Dispatchers.IO) { repository.updateStatus(id, status) }
                 ErrorBreadcrumbTracker.recordAction("Marked error #$id as ${status.label}")
                 messenger.show("Status set to ${status.label}")
             } catch (ce: CancellationException) {
@@ -188,7 +190,7 @@ class ErrorLogDelegate(
         if (isDecoyActive.value) return
         scope.launch {
             try {
-                repository.updateUserNotes(id, notes)
+                withContext(Dispatchers.IO) { repository.updateUserNotes(id, notes) }
                 ErrorBreadcrumbTracker.recordAction("Saved reproduction notes on error #$id")
                 messenger.show("Reproduction notes saved")
             } catch (ce: CancellationException) {
@@ -204,7 +206,7 @@ class ErrorLogDelegate(
         if (_selectedEntryId.value == id) _selectedEntryId.value = null
         scope.launch {
             try {
-                repository.deleteById(id)
+                withContext(Dispatchers.IO) { repository.deleteById(id) }
                 messenger.show("Error entry removed")
             } catch (ce: CancellationException) {
                 throw ce
@@ -218,7 +220,7 @@ class ErrorLogDelegate(
         if (isDecoyActive.value) return
         scope.launch {
             try {
-                repository.clearResolved()
+                withContext(Dispatchers.IO) { repository.clearResolved() }
                 messenger.show("Cleared resolved error entries")
             } catch (ce: CancellationException) {
                 throw ce
@@ -233,7 +235,7 @@ class ErrorLogDelegate(
         _selectedEntryId.value = null
         scope.launch {
             try {
-                repository.clearAll()
+                withContext(Dispatchers.IO) { repository.clearAll() }
                 messenger.show("Cleared all saved error logs")
             } catch (ce: CancellationException) {
                 throw ce
@@ -265,11 +267,13 @@ class ErrorLogDelegate(
         if (isDecoyActive.value) return
         val content = buildExportPayloadSnapshot(format, exportScope)
         scope.launch {
-            val pair = repository.prepareShareUri(
-                content = content,
-                extension = format.extension,
-                mimeType = format.mimeType
-            )
+            val pair = withContext(Dispatchers.IO) {
+                repository.prepareShareUri(
+                    content = content,
+                    extension = format.extension,
+                    mimeType = format.mimeType
+                )
+            }
             if (pair != null) {
                 onReady(pair.first, pair.second)
             } else {

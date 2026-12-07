@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Folder
@@ -47,13 +49,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalVaultColors
 import com.example.ui.theme.VColor
+import com.example.ui.theme.contrastingOnColor
 import com.example.ui.util.Haptics
 import com.example.viewmodel.VaultViewModel
 
@@ -117,6 +122,7 @@ fun FirstTimeSetupDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -186,7 +192,7 @@ fun FirstTimeSetupDialog(
                                 .heightIn(min = Dimens.Touch),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                         ) {
-                            Text(label, fontSize = 11.sp, color = VColor.TextPrimary, maxLines = 1)
+                            Text(label, fontSize = 11.sp, color = VColor.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -284,6 +290,7 @@ fun FirstTimeSetupDialog(
                 }
 
                 // Enter Vault Button
+                val onAccent = contrastingOnColor(LocalVaultColors.current.accentA)
                 Button(
                     onClick = {
                         Haptics.tick()
@@ -293,7 +300,7 @@ fun FirstTimeSetupDialog(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .heightIn(min = 50.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(VColor.Accent)
                         .testTag("finish_first_time_setup_button"),
@@ -301,9 +308,11 @@ fun FirstTimeSetupDialog(
                 ) {
                     Text(
                         text = "Enter Private Safe",
-                        color = Color.White,
+                        color = onAccent,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

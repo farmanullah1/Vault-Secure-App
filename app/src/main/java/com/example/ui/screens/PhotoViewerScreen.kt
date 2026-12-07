@@ -3,57 +3,21 @@ package com.example.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AspectRatio
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material.icons.filled.RotateRight
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Slideshow
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -76,7 +40,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.request.ImageRequest
 import com.example.core.DiagLog
 import com.example.data.model.VaultMediaAlbumCrossRef
@@ -85,14 +48,12 @@ import com.example.security.EphemeralShareBridge
 import com.example.ui.components.LocalTransientMessenger
 import com.example.ui.components.WatermarkOverlay
 import com.example.ui.player.PhoneLockGuard
-import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.Motion
 import com.example.ui.theme.VColor
 import com.example.ui.util.Haptics
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 @Composable
 fun PhotoViewerScreen(
@@ -123,6 +84,18 @@ fun PhotoViewerScreen(
     }
 
     val pagerState = rememberPagerState(initialPage = startIndex) { safeList.size }
+    var didSyncInitialPage by remember(initialMediaId) { mutableStateOf(false) }
+    LaunchedEffect(safeList, initialMediaId) {
+        if (!didSyncInitialPage && safeList.isNotEmpty()) {
+            val targetIdx = safeList.indexOfFirst { it.id == initialMediaId }
+            if (targetIdx >= 0) {
+                if (pagerState.currentPage != targetIdx) {
+                    pagerState.scrollToPage(targetIdx)
+                }
+                didSyncInitialPage = true
+            }
+        }
+    }
     var isZoomed by remember { mutableStateOf(false) }
     var zoomScale by remember { mutableFloatStateOf(1f) }
     var isFillScale by remember { mutableStateOf(false) }
@@ -263,178 +236,47 @@ fun PhotoViewerScreen(
             }
         }
 
-        AnimatedVisibility(
+        PhotoViewerTopBar(
             visible = chromeVisible && !isDraggingDismiss,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 16.dp, vertical = 10.dp)
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.Black.copy(alpha = 0.68f))
-                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(24.dp))
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
-            ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = { Haptics.tick(); onBack() },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("photo_back_button")
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
-                    }
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = if (safeList.isNotEmpty()) "${pagerState.currentPage + 1} / ${safeList.size}" else "",
-                            color = Color.White,
-                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = mono, fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        if (isZoomed) {
-                            Box(
-                                modifier = Modifier.clip(CircleShape).background(VColor.AccentSolid.copy(alpha = 0.85f)).padding(horizontal = 8.dp, vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = "${String.format(Locale.US, "%.1f", zoomScale)}×",
-                                    color = Color.White, fontFamily = mono, fontSize = 11.sp, fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            Haptics.tick()
-                            isFillScale = !isFillScale
-                            messenger.show(if (isFillScale) "Fill Screen" else "Fit Screen")
-                        },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("photo_fit_fill_button")
-                    ) {
-                        Icon(
-                            Icons.Default.AspectRatio,
-                            contentDescription = if (isFillScale) "Fit screen" else "Fill screen",
-                            tint = if (isFillScale) VColor.AccentB else Color.White
-                        )
-                    }
-                    IconButton(
-                        onClick = { Haptics.tick(); currentItem?.let { onMarkupPhoto?.invoke(it) } },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("photo_markup_button")
-                    ) {
-                        Icon(Icons.Default.Edit, contentDescription = "Edit & Redact", tint = Color.White)
-                    }
-                    IconButton(
-                        onClick = { Haptics.tick(); showInfoSheet = true },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("photo_info_button")
-                    ) {
-                        Icon(Icons.Default.Info, contentDescription = "Info", tint = Color.White)
-                    }
-                }
-            }
-        }
+            currentPage = pagerState.currentPage,
+            totalCount = safeList.size,
+            isZoomed = isZoomed,
+            zoomScale = zoomScale,
+            isFillScale = isFillScale,
+            mono = mono,
+            currentItem = currentItem,
+            onBack = onBack,
+            onToggleFillScale = {
+                isFillScale = !isFillScale
+                messenger.show(if (isFillScale) "Fill Screen" else "Fit Screen")
+            },
+            onMarkupPhoto = onMarkupPhoto,
+            onShowInfo = { showInfoSheet = true },
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
 
-        AnimatedVisibility(
+        PhotoViewerBottomBar(
             visible = chromeVisible && !isDraggingDismiss,
-            enter = fadeIn(),
-            exit = fadeOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(Color.Black.copy(alpha = 0.68f))
-                    .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(28.dp))
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
-            ) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = { Haptics.tick(); rotationAngle = (rotationAngle + 90) % 360 },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(Icons.Default.RotateRight, contentDescription = "Rotate preview", tint = Color.White)
-                    }
-                    IconButton(
-                        onClick = {
-                            Haptics.tick()
-                            if (onStartSlideshow != null && currentItem != null) onStartSlideshow(currentItem.id)
-                            else { isSlideshow = !isSlideshow; messenger.show(if (isSlideshow) "Slideshow started" else "Slideshow stopped") }
-                        },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(Icons.Default.Slideshow, contentDescription = "Slideshow", tint = if (isSlideshow) VColor.AccentB else Color.White)
-                    }
-                    if (onMoveToAlbum != null || onLinkToAlbum != null) {
-                        IconButton(
-                            onClick = { Haptics.tick(); if (currentItem != null) showAlbumPicker = true },
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("photo_album_button")
-                        ) {
-                            Icon(Icons.Default.CreateNewFolder, contentDescription = "Move or Link to Album", tint = Color.White)
-                        }
-                    }
-                    IconButton(
-                        onClick = {
-                            Haptics.tick()
-                            currentItem?.let { item ->
-                                onToggleFavorite(item)
-                                messenger.show(if (item.isFavorite) "Removed from favorites" else "Added to favorites")
-                            }
-                        },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (currentItem?.isFavorite == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                            contentDescription = "Favorite",
-                            tint = if (currentItem?.isFavorite == true) Color(0xFFFF5252) else Color.White
-                        )
-                    }
-                    IconButton(
-                        onClick = { Haptics.tick(); if (currentItem != null) showShareWarning = true },
-                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(Icons.Default.Share, contentDescription = "Share", tint = Color.White)
-                    }
-                    if (currentItem?.isTrash == true && onRestoreFromTrash != null) {
-                        IconButton(
-                            onClick = {
-                                Haptics.tick()
-                                onRestoreFromTrash(currentItem)
-                                messenger.show("Restored from Recycle Bin")
-                            },
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("photo_restore_trash_button")
-                        ) {
-                            Icon(Icons.Default.RestoreFromTrash, contentDescription = "Restore from Recycle Bin", tint = VColor.AccentB)
-                        }
-                    } else {
-                        IconButton(
-                            onClick = {
-                                Haptics.heavy()
-                                currentItem?.let { item ->
-                                    onDelete(item)
-                                    messenger.show("Moved to trash", "Undo") { onRestore?.invoke(item, Uri.parse(item.uriString)) }
-                                }
-                            },
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                        ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.White)
-                        }
-                    }
+            currentItem = currentItem,
+            isSlideshow = isSlideshow,
+            hasAlbumActions = onMoveToAlbum != null || onLinkToAlbum != null,
+            onRotate = { rotationAngle = (rotationAngle + 90) % 360 },
+            onSlideshowClick = {
+                if (onStartSlideshow != null && currentItem != null) onStartSlideshow(currentItem.id)
+                else {
+                    isSlideshow = !isSlideshow
+                    messenger.show(if (isSlideshow) "Slideshow started" else "Slideshow stopped")
                 }
-            }
-        }
+            },
+            onOpenAlbumPicker = { showAlbumPicker = true },
+            onToggleFavorite = onToggleFavorite,
+            onRequestShare = { showShareWarning = true },
+            onRestoreFromTrash = onRestoreFromTrash,
+            onDelete = onDelete,
+            onRestore = onRestore,
+            messenger = messenger,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
 
         if (showInfoSheet && currentItem != null) {
             val linked = remember(currentItem.id, mediaAlbumRefs) {
@@ -492,71 +334,4 @@ fun PhotoViewerScreen(
             )
         }
     }
-}
-
-@Composable
-private fun PhotoAlbumAssignDialog(
-    availableFolders: List<String>,
-    currentFolder: String,
-    onMove: (String) -> Unit,
-    onLink: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var folderInput by remember { mutableStateOf(currentFolder) }
-    val presets = (listOf("Default", "Favorites", "Private") + availableFolders).distinct()
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = VColor.Surface1,
-        title = { Text("Move or Link to Album", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Move changes the primary folder; Link adds an album cross-reference without duplicating the encrypted blob.",
-                    color = VColor.TextSecondary,
-                    style = MaterialTheme.typography.bodySmall
-                )
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(presets) { folder ->
-                        FilterChip(
-                            selected = folderInput.equals(folder, ignoreCase = true),
-                            onClick = { folderInput = folder },
-                            label = { Text(folder, maxLines = 1) },
-                            modifier = Modifier.heightIn(min = Dimens.Touch)
-                        )
-                    }
-                }
-                OutlinedTextField(
-                    value = folderInput,
-                    onValueChange = { folderInput = it },
-                    label = { Text("Album Name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(
-                        onClick = { if (folderInput.isNotBlank()) onLink(folderInput.trim()) },
-                        enabled = folderInput.isNotBlank(),
-                        modifier = Modifier.weight(1f).heightIn(min = Dimens.Touch).testTag("photo_link_album_confirm")
-                    ) {
-                        Text("Link", color = VColor.AccentB)
-                    }
-                    Button(
-                        onClick = { if (folderInput.isNotBlank()) onMove(folderInput.trim()) },
-                        enabled = folderInput.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
-                        modifier = Modifier.weight(1f).heightIn(min = Dimens.Touch).testTag("photo_move_album_confirm")
-                    ) {
-                        Text("Move")
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
-            }
-        }
-    )
 }

@@ -2,7 +2,10 @@ package com.example.core
 
 import android.app.LocaleManager
 import android.content.Context
+import android.content.ContextWrapper
+import android.content.res.AssetManager
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
 import java.util.Locale
@@ -52,6 +55,18 @@ object LocaleHelper {
         config.setLocale(locale)
         config.setLayoutDirection(locale)
         return base.createConfigurationContext(config)
+    }
+
+    /**
+     * Wraps [base] for Jetpack Compose LocalContext without stripping its underlying
+     * Activity/FragmentActivity identity, preserving BiometricPrompt and window access.
+     */
+    fun wrapContextForComposition(base: Context, languageCode: String): Context {
+        val localized = wrapContext(base, languageCode)
+        return object : ContextWrapper(base) {
+            override fun getResources(): Resources = localized.resources
+            override fun getAssets(): AssetManager = localized.assets
+        }
     }
 
     fun applyPlatformAppLocale(context: Context, languageCode: String) {

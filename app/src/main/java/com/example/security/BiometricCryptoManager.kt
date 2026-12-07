@@ -47,8 +47,10 @@ object BiometricCryptoManager {
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
 
     private fun isStrongBiometricEnrolled(context: Context): Boolean {
-        return BiometricManager.from(context)
-            .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+        return runCatching {
+            BiometricManager.from(context)
+                .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
+        }.getOrDefault(false)
     }
 
     fun inspectHardwareMode(context: Context): BiometricHardwareMode {
@@ -59,9 +61,11 @@ object BiometricCryptoManager {
         if (isStrongBiometricEnrolled(context)) {
             return BiometricHardwareMode.STRONG_CRYPTO_READY
         }
-        val weakOrAny = BiometricManager.from(context).canAuthenticate(
-            BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK
-        )
+        val weakOrAny = runCatching {
+            BiometricManager.from(context).canAuthenticate(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.BIOMETRIC_WEAK
+            )
+        }.getOrDefault(BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE)
         return if (weakOrAny == BiometricManager.BIOMETRIC_SUCCESS) {
             BiometricHardwareMode.STANDARD_PROMPT_READY
         } else {

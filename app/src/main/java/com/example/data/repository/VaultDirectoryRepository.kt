@@ -44,20 +44,19 @@ class VaultDirectoryRepository(
         val now = System.currentTimeMillis()
         var root = directoryDao.getByFullPath(VaultDirectoryEntity.ROOT_PATH)
         if (root == null) {
-            directoryDao.upsert(
-                VaultDirectoryEntity(
-                    id = VaultDirectoryEntity.ROOT_ID,
-                    parentId = null,
-                    name = "Internal Vault",
-                    fullPath = VaultDirectoryEntity.ROOT_PATH,
-                    isHidden = false,
-                    isSystemVirtual = true,
-                    virtualKind = VaultDirectoryEntity.KIND_ROOT,
-                    createdAt = now,
-                    updatedAt = now
-                )
+            val rootEntity = VaultDirectoryEntity(
+                id = VaultDirectoryEntity.ROOT_ID,
+                parentId = null,
+                name = "Internal Vault",
+                fullPath = VaultDirectoryEntity.ROOT_PATH,
+                isHidden = false,
+                isSystemVirtual = true,
+                virtualKind = VaultDirectoryEntity.KIND_ROOT,
+                createdAt = now,
+                updatedAt = now
             )
-            root = directoryDao.getByFullPath(VaultDirectoryEntity.ROOT_PATH)!!
+            directoryDao.upsert(rootEntity)
+            root = directoryDao.getByFullPath(VaultDirectoryEntity.ROOT_PATH) ?: rootEntity
         }
 
         val defaults = listOf(
@@ -68,7 +67,7 @@ class VaultDirectoryRepository(
             "Scans" to VaultDirectoryEntity.KIND_SCANS,
             "Browser" to VaultDirectoryEntity.KIND_BROWSER,
             "Shared" to VaultDirectoryEntity.KIND_SHARED,
-            "Far Gallery" to VaultDirectoryEntity.KIND_FAR_GALLERY
+            "Far-Gallery" to VaultDirectoryEntity.KIND_FAR_GALLERY
         )
         for ((folder, kind) in defaults) {
             getOrCreatePath(folder, virtualKind = kind)
@@ -82,20 +81,19 @@ class VaultDirectoryRepository(
     ): VaultDirectoryEntity = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         val rootDir: VaultDirectoryEntity = directoryDao.getByFullPath(VaultDirectoryEntity.ROOT_PATH) ?: run {
-            directoryDao.upsert(
-                VaultDirectoryEntity(
-                    id = VaultDirectoryEntity.ROOT_ID,
-                    parentId = null,
-                    name = "Internal Vault",
-                    fullPath = VaultDirectoryEntity.ROOT_PATH,
-                    isHidden = false,
-                    isSystemVirtual = true,
-                    virtualKind = VaultDirectoryEntity.KIND_ROOT,
-                    createdAt = now,
-                    updatedAt = now
-                )
+            val rootEntity = VaultDirectoryEntity(
+                id = VaultDirectoryEntity.ROOT_ID,
+                parentId = null,
+                name = "Internal Vault",
+                fullPath = VaultDirectoryEntity.ROOT_PATH,
+                isHidden = false,
+                isSystemVirtual = true,
+                virtualKind = VaultDirectoryEntity.KIND_ROOT,
+                createdAt = now,
+                updatedAt = now
             )
-            directoryDao.getByFullPath(VaultDirectoryEntity.ROOT_PATH)!!
+            directoryDao.upsert(rootEntity)
+            directoryDao.getByFullPath(VaultDirectoryEntity.ROOT_PATH) ?: rootEntity
         }
 
         val segments = folderOrVirtualPath
@@ -121,20 +119,20 @@ class VaultDirectoryRepository(
                 } else {
                     inferVirtualKind(accPath)
                 }
-                val newId = directoryDao.insert(
-                    VaultDirectoryEntity(
-                        parentId = current.id,
-                        name = seg,
-                        fullPath = accPath,
-                        isHidden = false,
-                        isSystemVirtual = leafKind.isNotEmpty(),
-                        virtualKind = leafKind,
-                        createdAt = now,
-                        updatedAt = now
-                    )
+                val entity = VaultDirectoryEntity(
+                    parentId = current.id,
+                    name = seg,
+                    fullPath = accPath,
+                    isHidden = false,
+                    isSystemVirtual = leafKind.isNotEmpty(),
+                    virtualKind = leafKind,
+                    createdAt = now,
+                    updatedAt = now
                 )
+                val newId = directoryDao.insert(entity)
                 (if (newId > 0L) directoryDao.getById(newId) else null)
-                    ?: directoryDao.getByFullPath(accPath)!!
+                    ?: directoryDao.getByFullPath(accPath)
+                    ?: entity.copy(id = newId.coerceAtLeast(0L))
             }
         }
         current
@@ -151,20 +149,19 @@ class VaultDirectoryRepository(
         if (existing != null) return@withContext existing
 
         val now = System.currentTimeMillis()
-        val id = directoryDao.insert(
-            VaultDirectoryEntity(
-                parentId = parent.id,
-                name = cleanName,
-                fullPath = fullPath,
-                isHidden = parent.isHidden,
-                isSystemVirtual = false,
-                virtualKind = "",
-                createdAt = now,
-                updatedAt = now
-            )
+        val entity = VaultDirectoryEntity(
+            parentId = parent.id,
+            name = cleanName,
+            fullPath = fullPath,
+            isHidden = parent.isHidden,
+            isSystemVirtual = false,
+            virtualKind = "",
+            createdAt = now,
+            updatedAt = now
         )
+        val id = directoryDao.insert(entity)
         val created = if (id > 0L) directoryDao.getById(id) else null
-        created ?: directoryDao.getByFullPath(fullPath)!!
+        created ?: directoryDao.getByFullPath(fullPath) ?: entity.copy(id = id.coerceAtLeast(0L))
     }
 
     suspend fun renameDirectory(directoryId: Long, newName: String): Boolean = withContext(Dispatchers.IO) {
@@ -406,7 +403,7 @@ class VaultDirectoryRepository(
 
     private fun inferVirtualKind(fullPath: String): String = when (fullPath) {
         VaultDirectoryEntity.ROOT_PATH -> VaultDirectoryEntity.KIND_ROOT
-        "/Far Gallery" -> VaultDirectoryEntity.KIND_FAR_GALLERY
+        "/Far-Gallery", "/Far Gallery" -> VaultDirectoryEntity.KIND_FAR_GALLERY
         "/Downloads" -> VaultDirectoryEntity.KIND_DOWNLOADS
         "/Documents" -> VaultDirectoryEntity.KIND_DOCUMENTS
         "/Shared" -> VaultDirectoryEntity.KIND_SHARED

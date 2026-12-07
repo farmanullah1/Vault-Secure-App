@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,8 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -51,6 +52,7 @@ import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -113,6 +115,7 @@ fun GlobalSearchModalSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
                 .heightIn(min = 400.dp, max = 660.dp)
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp)
@@ -175,7 +178,7 @@ fun GlobalSearchModalSheet(
                             containerColor = VColor.Surface2,
                             selectedContainerColor = VColor.AccentSolid,
                             labelColor = VColor.TextSecondary,
-                            selectedLabelColor = Color.White
+                            selectedLabelColor = onAccentSolid()
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
@@ -183,7 +186,9 @@ fun GlobalSearchModalSheet(
                             borderColor = VColor.Outline,
                             selectedBorderColor = VColor.AccentSolid
                         ),
-                        modifier = Modifier.testTag("global_search_scope_${scope.id.lowercase()}")
+                        modifier = Modifier
+                            .heightIn(min = Dimens.Touch)
+                            .testTag("global_search_scope_${scope.id.lowercase()}")
                     )
                 }
             }
@@ -211,7 +216,7 @@ fun GlobalSearchModalSheet(
                                         onFilterByTag(tag)
                                     },
                                     leadingIcon = {
-                                        Icon(Icons.Default.Label, contentDescription = null, modifier = Modifier.size(14.dp))
+                                        Icon(Icons.AutoMirrored.Filled.Label, contentDescription = null, modifier = Modifier.size(14.dp))
                                     },
                                     label = { Text(tag, fontSize = 12.sp) },
                                     colors = VaultThemeDefaults.filterChipColors(
@@ -231,8 +236,8 @@ fun GlobalSearchModalSheet(
                 }
 
                 if (matches.albums.isNotEmpty()) {
-                    item { GlobalSearchSectionHeader(if (q.isBlank()) "ALBUMS" else "MATCHING ALBUMS") }
-                    items(matches.albums) { folder ->
+                    item(key = "header_albums") { GlobalSearchSectionHeader(if (q.isBlank()) "ALBUMS" else "MATCHING ALBUMS") }
+                    items(matches.albums, key = { "album_$it" }) { folder ->
                         GlobalSearchAlbumRow(
                             folder = folder,
                             meta = albumMetadata[folder],

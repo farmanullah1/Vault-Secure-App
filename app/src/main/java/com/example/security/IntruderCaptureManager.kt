@@ -15,20 +15,21 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.example.data.db.VaultDatabase
 import com.example.data.model.IntruderEntryPoint
 import com.example.data.model.IntruderEventEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Headless front-camera capture for failed authentication attempts.
@@ -50,7 +51,8 @@ class IntruderCaptureManager(
 
     private val db = VaultDatabase.getInstance(context)
     private val cameraExecutor = Executors.newSingleThreadExecutor()
-    private val coroutineScope = CoroutineScope(Dispatchers.IO)
+    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val fileSeq = AtomicInteger(0)
 
     private var lastCaptureElapsedRealtime: Long = 0L
 
@@ -129,6 +131,11 @@ class IntruderCaptureManager(
         val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
 
         cameraProviderFuture.addListener({
+            if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                logEventWithoutPhoto(attemptNumber, entryPoint, isDeviceLocked)
+                callback?.invoke(false, "Lifecycle stopped before camera capture")
+                return@addListener
+            }
             try {
                 val cameraProvider = cameraProviderFuture.get()
 
@@ -215,8 +222,9 @@ class IntruderCaptureManager(
             try { noMedia.createNewFile() } catch (e: Exception) { /* Ignore */ }
         }
 
-        val timestampStr = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        return File(internalDir, "intruder_${timestampStr}.jpg")
+        val timestampStr = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
+        val seq = fileSeq.incrementAndGet()
+        return File(internalDir, "intruder_${timestampStr}_$seq.jpg")
     }
 
     private fun copyToVaultFolderIfPossible(internalPhoto: File) {
@@ -250,20 +258,24 @@ class IntruderCaptureManager(
         isDeviceLocked: Boolean
     ) {
         coroutineScope.launch {
-            val event = IntruderEventEntity(
-                timestamp = System.currentTimeMillis(),
-                attemptNumber = attemptNumber,
-                entryPoint = entryPoint.name,
-                photoUri = photoUri,
-                seen = false,
-                deviceLockedState = isDeviceLocked
-            )
-            db.intruderEventDao().insertEvent(event)
+            runCatching {
+                val event = IntruderEventEntity(
+                    timestamp = System.currentTimeMillis(),
+                    attemptNumber = attemptNumber,
+                    entryPoint = entryPoint.name,
+                    photoUri = photoUri,
+                    seen = false,
+                    deviceLockedState = isDeviceLocked
+                )
+                db.intruderEventDao().insertEvent(event)
 
-            // Auto prune oldest events
-            val retention = securityManager.intruderRetentionCount
-            if (retention > 0) {
-                db.intruderEventDao().pruneOldEvents(retention)
+                // Auto prune oldest events
+                val retention = securityManager.intruderRetentionCount
+                if (retention > 0) {
+                    db.intruderEventDao().pruneOldEvents(retention)
+                }
+            }.onFailure { err ->
+                Log.w(TAG, "Failed persisting intruder event: ${err.javaClass.simpleName}")
             }
         }
     }

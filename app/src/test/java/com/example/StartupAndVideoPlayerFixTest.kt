@@ -16,11 +16,13 @@ class StartupAndVideoPlayerFixTest {
     fun playbackMemoryEntityDeclaresUpdatedAtIndexMatchingMigration15To16() {
         val entityFile = File("src/main/java/com/example/data/model/PlaybackMemoryEntity.kt")
         val dbFile = File("src/main/java/com/example/data/db/VaultDatabase.kt")
+        val migrationsFile = File("src/main/java/com/example/data/db/VaultDatabaseMigrations.kt")
         assertTrue(entityFile.exists())
         assertTrue(dbFile.exists())
+        assertTrue(migrationsFile.exists())
 
         val entitySrc = entityFile.readText()
-        val dbSrc = dbFile.readText()
+        val combinedDbSrc = dbFile.readText() + "\n" + migrationsFile.readText()
 
         assertTrue(
             "PlaybackMemoryEntity must declare index on updatedAt to match MIGRATION_15_16",
@@ -28,7 +30,7 @@ class StartupAndVideoPlayerFixTest {
         )
         assertTrue(
             "VaultDatabase MIGRATION_15_16 must create index_playback_memory_updatedAt",
-            dbSrc.contains("index_playback_memory_updatedAt ON playback_memory(updatedAt)")
+            combinedDbSrc.contains("index_playback_memory_updatedAt ON playback_memory(updatedAt)")
         )
     }
 

@@ -23,6 +23,7 @@ import com.example.ui.components.TransientMessenger
 import com.example.ui.thumbs.ThumbnailGenerator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.URLEncoder
 
@@ -258,7 +260,9 @@ class VaultSessionDelegate(
             )
             scope.launch {
                 try {
-                    val unseen = database.intruderEventDao().getUnseenEventsSync()
+                    val unseen = withContext(Dispatchers.IO) {
+                        database.intruderEventDao().getUnseenEventsSync()
+                    }
                     if (unseen.isNotEmpty()) {
                         _unseenEventsForAlert.value = unseen
                         _showSecurityAlertSheet.value = true
@@ -287,6 +291,22 @@ class VaultSessionDelegate(
         onUnlockedRefresh(isDecoy)
     }
 
+    fun completeFirstTimeOnboarding() {
+        securityManager.isFirstTimeSetupDone = true
+        screenBackStack.clear()
+        if (!_isUnlocked.value) {
+            unlockVault(isDecoy = _isDecoyActive.value)
+            return
+        }
+        val decoy = _isDecoyActive.value
+        if (!decoy) {
+            ErrorBreadcrumbTracker.recordAction("Completed first-time onboarding")
+            ErrorBreadcrumbTracker.recordScreen(Screen.VaultMain.safeBreadcrumbLabel())
+        }
+        _currentScreen.value = Screen.VaultMain
+        onUnlockedRefresh(decoy)
+    }
+
     fun checkAutoWipe() {
         val days = securityManager.autoWipeDays
         val lastUnlock = securityManager.lastUnlockTimestamp
@@ -298,7 +318,7 @@ class VaultSessionDelegate(
 
     fun dismissSecurityAlert() {
         _showSecurityAlertSheet.value = false
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
             try {
                 database.intruderEventDao().markAllAsSeen()
             } catch (ce: CancellationException) {
@@ -313,16 +333,18 @@ class VaultSessionDelegate(
         _showSecurityAlertSheet.value = false
         scope.launch {
             try {
-                val events = database.intruderEventDao().getUnseenEventsSync()
-                events.forEach { event ->
-                    event.photoUri?.let { uriStr ->
-                        runCatching {
-                            val file = File(Uri.parse(uriStr).path ?: "")
-                            if (file.exists()) file.delete()
+                withContext(Dispatchers.IO) {
+                    val events = database.intruderEventDao().getUnseenEventsSync()
+                    events.forEach { event ->
+                        event.photoUri?.let { uriStr ->
+                            runCatching {
+                                val file = File(Uri.parse(uriStr).path ?: "")
+                                if (file.exists()) file.delete()
+                            }
                         }
                     }
+                    database.intruderEventDao().clearAll()
                 }
-                database.intruderEventDao().clearAll()
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {

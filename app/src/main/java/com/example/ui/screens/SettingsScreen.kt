@@ -6,25 +6,6 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,36 +17,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.security.PinSecurityManager
 import com.example.security.VaultBlobUri
-import com.example.ui.screens.settings.EmptySearchCard
-import com.example.ui.screens.settings.SettingsAboutHubSection
-import com.example.ui.screens.settings.SettingsAppearanceHubSection
-import com.example.ui.screens.settings.SettingsBackupHubSection
-import com.example.ui.screens.settings.SettingsBrowserHubSection
-import com.example.ui.screens.settings.SettingsCategoryRail
-import com.example.ui.screens.settings.SettingsFarGalleryHubSection
-import com.example.ui.screens.settings.SettingsFileManagerHubSection
-import com.example.ui.screens.settings.SettingsGalleryHubSection
+import com.example.ui.screens.settings.SettingsCategoryProps
 import com.example.ui.screens.settings.SettingsHubCategory
-import com.example.ui.screens.settings.SettingsLanguageHubSection
+import com.example.ui.screens.settings.SettingsHubLayout
 import com.example.ui.screens.settings.SettingsModalHost
 import com.example.ui.screens.settings.SettingsModalState
-import com.example.ui.screens.settings.SettingsPlaybackHubSection
-import com.example.ui.screens.settings.SettingsPrivacyHubSection
-import com.example.ui.screens.settings.SettingsSecurityHubSection
-import com.example.ui.screens.settings.SettingsStorageHubSection
 import com.example.ui.screens.settings.evaluateSettingsFilter
-import com.example.ui.theme.Dimens
-import com.example.ui.theme.VColor
-import com.example.ui.theme.VaultThemeDefaults
 import com.example.viewmodel.VaultViewModel
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -254,316 +217,118 @@ fun SettingsScreen(
         )
     }
 
-    @Composable
-    fun renderCategory(cat: SettingsHubCategory, forceExpanded: Boolean) {
-        when (cat) {
-            SettingsHubCategory.SECURITY -> SettingsSecurityHubSection(
-                context = context,
-                securityManager = securityManager,
-                isDecoyActive = isDecoyActive,
-                currentAutoLockLabel = getAutoLockLabel(currentAutoLock),
-                biometricEnabled = biometricEnabled,
-                onBiometricChange = { biometricEnabled = it },
-                lockOnScreenOff = lockOnScreenOff,
-                onLockOnScreenOffChange = { lockOnScreenOff = it },
-                flipToLockEnabled = flipToLockEnabled,
-                onFlipToLockChange = { flipToLockEnabled = it },
-                shakeToLock = shakeToLock,
-                onShakeToLockChange = { shakeToLock = it },
-                shakeSensitivityLevel = shakeSensitivityLevel,
-                shuffleKeypadEnabled = shuffleKeypadEnabled,
-                onShuffleKeypadChange = { shuffleKeypadEnabled = it },
-                hapticEnabled = hapticEnabled,
-                onHapticChange = { hapticEnabled = it },
-                sensitiveActionReauth = sensitiveActionReauth,
-                onSensitiveActionReauthChange = { sensitiveActionReauth = it },
-                autoWipeDays = autoWipeDays,
-                currentDisguise = currentDisguise,
-                directPinLaunch = directPinLaunch,
-                onDirectPinLaunchChange = { directPinLaunch = it },
-                goStraightToVault = goStraightToVault,
-                onGoStraightToVaultChange = { goStraightToVault = it },
-                shortcutSyncEnabled = shortcutSyncEnabled,
-                onShortcutSyncChange = { shortcutSyncEnabled = it },
-                filters = filters,
-                expanded = forceExpanded || isExpanded(SettingsHubCategory.SECURITY),
-                onToggleExpand = { toggleExpanded(SettingsHubCategory.SECURITY) },
-                onShowAutoLockDialog = { showAutoLockDialog = true },
-                onShowPinChangeDialog = { showPinChangeDialog = true },
-                onShowDecoyPinDialog = { showDecoyPinDialog = true },
-                onShowShakeSensitivityDialog = { showShakeSensitivityDialog = true },
-                onShowAutoWipeDialog = { showAutoWipeDialog = true },
-                onShowDisguiseDialog = { showDisguiseDialog = true },
-                onShowHelplineDialog = { showHelplineDialog = true },
-                onShowMessage = { viewModel.messenger.show(it) }
-            )
-
-            SettingsHubCategory.GALLERY -> SettingsGalleryHubSection(
-                viewModel = viewModel,
-                filters = filters,
-                expanded = forceExpanded || isExpanded(SettingsHubCategory.GALLERY),
-                onToggleExpand = { toggleExpanded(SettingsHubCategory.GALLERY) }
-            )
-
-            SettingsHubCategory.FILE_MANAGER -> SettingsFileManagerHubSection(
-                viewModel = viewModel,
-                filters = filters,
-                expanded = forceExpanded || isExpanded(SettingsHubCategory.FILE_MANAGER),
-                onToggleExpand = { toggleExpanded(SettingsHubCategory.FILE_MANAGER) }
-            )
-
-            SettingsHubCategory.FAR_GALLERY -> if (!isDecoyActive) {
-                SettingsFarGalleryHubSection(
-                    viewModel = viewModel,
-                    filters = filters,
-                    expanded = forceExpanded || isExpanded(SettingsHubCategory.FAR_GALLERY),
-                    onToggleExpand = { toggleExpanded(SettingsHubCategory.FAR_GALLERY) }
-                )
-            }
-
-            SettingsHubCategory.STORAGE -> SettingsStorageHubSection(
-                viewModel = viewModel,
-                hasNoMedia = hasNoMedia,
-                trashRetentionDays = trashRetentionDays,
-                preferEncryptedInternalVault = preferEncryptedInternalVault,
-                unencryptedCount = unencryptedCount,
-                migrationProgress = migrationProgress,
-                isDecoyActive = isDecoyActive,
-                hasNotificationPermission = hasNotificationPermission,
-                filters = filters,
-                expanded = forceExpanded || isExpanded(SettingsHubCategory.STORAGE),
-                onToggleExpand = { toggleExpanded(SettingsHubCategory.STORAGE) },
-                onLaunchFolderPicker = { folderPicker.launch(null) },
-                onShowTrashRetentionDialog = { showTrashRetentionDialog = true },
-                onRequestNotificationPermission = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
+    SettingsHubLayout(
+        searchQuery = searchQuery,
+        onSearchQueryChange = { searchQuery = it },
+        selectedCategory = selectedCategory,
+        onSelectCategory = { selectedCategory = it },
+        modifier = modifier,
+        props = SettingsCategoryProps(
+            context = context,
+            lifecycleOwner = lifecycleOwner,
+            viewModel = viewModel,
+            securityManager = securityManager,
+            isDecoyActive = isDecoyActive,
+            hasNoMedia = hasNoMedia,
+            trashRetentionDays = trashRetentionDays,
+            preferEncryptedInternalVault = preferEncryptedInternalVault,
+            unencryptedCount = unencryptedCount,
+            migrationProgress = migrationProgress,
+            hasNotificationPermission = hasNotificationPermission,
+            privacyCurtainEnabled = privacyCurtainEnabled,
+            unseenIntruderCount = unseenIntruderCount,
+            currentAutoLockLabel = getAutoLockLabel(currentAutoLock),
+            biometricEnabled = biometricEnabled,
+            onBiometricChange = { biometricEnabled = it },
+            lockOnScreenOff = lockOnScreenOff,
+            onLockOnScreenOffChange = { lockOnScreenOff = it },
+            flipToLockEnabled = flipToLockEnabled,
+            onFlipToLockChange = { flipToLockEnabled = it },
+            shakeToLock = shakeToLock,
+            onShakeToLockChange = { shakeToLock = it },
+            shakeSensitivityLevel = shakeSensitivityLevel,
+            shuffleKeypadEnabled = shuffleKeypadEnabled,
+            onShuffleKeypadChange = { shuffleKeypadEnabled = it },
+            hapticEnabled = hapticEnabled,
+            onHapticChange = { hapticEnabled = it },
+            sensitiveActionReauth = sensitiveActionReauth,
+            onSensitiveActionReauthChange = { sensitiveActionReauth = it },
+            autoWipeDays = autoWipeDays,
+            currentDisguise = currentDisguise,
+            directPinLaunch = directPinLaunch,
+            onDirectPinLaunchChange = { directPinLaunch = it },
+            goStraightToVault = goStraightToVault,
+            onGoStraightToVaultChange = { goStraightToVault = it },
+            shortcutSyncEnabled = shortcutSyncEnabled,
+            onShortcutSyncChange = { shortcutSyncEnabled = it },
+            themeMode = themeMode,
+            highContrastDaylight = highContrastDaylight,
+            coverThemePolicy = coverThemePolicy,
+            typographyStyle = typographyStyle,
+            activePalette = activePalette,
+            darkSurfaceStyle = darkSurfaceStyle,
+            lightSurfaceStyle = lightSurfaceStyle,
+            textScalePreset = textScalePreset,
+            scheduleStartMinutes = scheduleStartMinutes,
+            scheduleEndMinutes = scheduleEndMinutes,
+            ambientTintEnabled = ambientTintEnabled,
+            oledExtraDimPercent = oledExtraDimPercent,
+            perCoverPolicies = perCoverPolicies,
+            disguiseIconStyleId = disguiseIconStyleId,
+            dashboardGreeting = dashboardGreeting,
+            defaultLoopMode = defaultLoopMode,
+            stopOnHeadphoneDisconnect = stopOnHeadphoneDisconnect,
+            onStopHeadphoneChange = { stopOnHeadphoneDisconnect = it },
+            setVolumeZeroOnDisconnect = setVolumeZeroOnDisconnect,
+            onSetVolumeZeroChange = { setVolumeZeroOnDisconnect = it },
+            showResumeBanner = showResumeBanner,
+            onShowResumeBannerChange = { showResumeBanner = it },
+            pauseAudioOnLock = pauseAudioOnLock,
+            onPauseAudioOnLockChange = { pauseAudioOnLock = it },
+            autoResumeAfterUnlock = autoResumeAfterUnlock,
+            onAutoResumeChange = { autoResumeAfterUnlock = it },
+            flagSecureEnabled = flagSecureEnabled,
+            onFlagSecureChange = { flagSecureEnabled = it },
+            watermarkEnabled = watermarkEnabled,
+            onWatermarkChange = { watermarkEnabled = it },
+            clipboardClearSeconds = clipboardClearSeconds,
+            intruderPhotoEnabled = intruderPhotoEnabled,
+            onIntruderPhotoChange = { intruderPhotoEnabled = it },
+            intruderThreshold = intruderThreshold,
+            captureOnBiometricFailure = captureOnBiometricFailure,
+            onCaptureBiometricChange = { captureOnBiometricFailure = it },
+            intruderRetention = intruderRetention,
+            isTestingCapture = isTestingCapture,
+            onTestingCaptureChange = { isTestingCapture = it },
+            filters = filters,
+            isExpanded = ::isExpanded,
+            onToggleExpand = ::toggleExpanded,
+            onShowAutoLockDialog = { showAutoLockDialog = true },
+            onShowPinChangeDialog = { showPinChangeDialog = true },
+            onShowDecoyPinDialog = { showDecoyPinDialog = true },
+            onShowShakeSensitivityDialog = { showShakeSensitivityDialog = true },
+            onShowAutoWipeDialog = { showAutoWipeDialog = true },
+            onShowDisguiseDialog = { showDisguiseDialog = true },
+            onShowHelplineDialog = { showHelplineDialog = true },
+            onLaunchFolderPicker = { folderPicker.launch(null) },
+            onShowTrashRetentionDialog = { showTrashRetentionDialog = true },
+            onRequestNotificationPermission = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-            )
-
-            SettingsHubCategory.BACKUP -> if (!isDecoyActive) {
-                SettingsBackupHubSection(
-                    viewModel = viewModel,
-                    hasNotificationPermission = hasNotificationPermission,
-                    filters = filters,
-                    expanded = forceExpanded || isExpanded(SettingsHubCategory.BACKUP),
-                    onToggleExpand = { toggleExpanded(SettingsHubCategory.BACKUP) },
-                    onRequestNotificationPermission = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
-                    },
-                    onStartEncryptedExport = ::launchBackupExport,
-                    onLaunchImportBackup = { importBackupLauncher.launch(arrayOf("*/*")) }
-                )
-            }
-
-            SettingsHubCategory.APPEARANCE -> SettingsAppearanceHubSection(
-                viewModel = viewModel,
-                themeMode = themeMode,
-                highContrastDaylight = highContrastDaylight,
-                coverThemePolicy = coverThemePolicy,
-                typographyStyle = typographyStyle,
-                activePalette = activePalette,
-                darkSurfaceStyle = darkSurfaceStyle,
-                lightSurfaceStyle = lightSurfaceStyle,
-                textScalePreset = textScalePreset,
-                scheduleStartMinutes = scheduleStartMinutes,
-                scheduleEndMinutes = scheduleEndMinutes,
-                ambientTintEnabled = ambientTintEnabled,
-                oledExtraDimPercent = oledExtraDimPercent,
-                perCoverPolicies = perCoverPolicies,
-                disguiseIconStyleId = disguiseIconStyleId,
-                dashboardGreeting = dashboardGreeting,
-                filters = filters,
-                expanded = forceExpanded || isExpanded(SettingsHubCategory.APPEARANCE),
-                onToggleExpand = { toggleExpanded(SettingsHubCategory.APPEARANCE) },
-                onShowGreetingDialog = { showGreetingDialog = true }
-            )
-
-            SettingsHubCategory.PLAYBACK -> SettingsPlaybackHubSection(
-                securityManager = securityManager,
-                defaultLoopMode = defaultLoopMode,
-                stopOnHeadphoneDisconnect = stopOnHeadphoneDisconnect,
-                onStopHeadphoneChange = { stopOnHeadphoneDisconnect = it },
-                setVolumeZeroOnDisconnect = setVolumeZeroOnDisconnect,
-                onSetVolumeZeroChange = { setVolumeZeroOnDisconnect = it },
-                showResumeBanner = showResumeBanner,
-                onShowResumeBannerChange = { showResumeBanner = it },
-                pauseAudioOnLock = pauseAudioOnLock,
-                onPauseAudioOnLockChange = { pauseAudioOnLock = it },
-                autoResumeAfterUnlock = autoResumeAfterUnlock,
-                onAutoResumeChange = { autoResumeAfterUnlock = it },
-                filters = filters,
-                expanded = forceExpanded || isExpanded(SettingsHubCategory.PLAYBACK),
-                onToggleExpand = { toggleExpanded(SettingsHubCategory.PLAYBACK) },
-                onShowLoopDialog = { showLoopDialog = true }
-            )
-
-            SettingsHubCategory.BROWSER -> SettingsBrowserHubSection(
-                viewModel = viewModel,
-                filters = filters,
-                expanded = forceExpanded || isExpanded(SettingsHubCategory.BROWSER),
-                onToggleExpand = { toggleExpanded(SettingsHubCategory.BROWSER) }
-            )
-
-            SettingsHubCategory.PRIVACY -> SettingsPrivacyHubSection(
-                context = context,
-                lifecycleOwner = lifecycleOwner,
-                viewModel = viewModel,
-                securityManager = securityManager,
-                isDecoyActive = isDecoyActive,
-                privacyCurtainEnabled = privacyCurtainEnabled,
-                onPrivacyCurtainChange = viewModel::setPrivacyCurtainEnabled,
-                flagSecureEnabled = flagSecureEnabled,
-                onFlagSecureChange = { flagSecureEnabled = it },
-                watermarkEnabled = watermarkEnabled,
-                onWatermarkChange = { watermarkEnabled = it },
-                clipboardClearSeconds = clipboardClearSeconds,
-                unseenIntruderCount = unseenIntruderCount,
-                intruderPhotoEnabled = intruderPhotoEnabled,
-                onIntruderPhotoChange = { intruderPhotoEnabled = it },
-                intruderThreshold = intruderThreshold,
-                captureOnBiometricFailure = captureOnBiometricFailure,
-                onCaptureBiometricChange = { captureOnBiometricFailure = it },
-                intruderRetention = intruderRetention,
-                isTestingCapture = isTestingCapture,
-                onTestingCaptureChange = { isTestingCapture = it },
-                filters = filters,
-                expanded = forceExpanded || isExpanded(SettingsHubCategory.PRIVACY),
-                onToggleExpand = { toggleExpanded(SettingsHubCategory.PRIVACY) },
-                onShowClipboardClearDialog = { showClipboardClearDialog = true },
-                onRequestCameraPermission = { cameraPermissionLauncher.launch(Manifest.permission.CAMERA) },
-                onShowThresholdDialog = { showThresholdDialog = true },
-                onShowRetentionDialog = { showRetentionDialog = true }
-            )
-
-            SettingsHubCategory.LANGUAGE -> SettingsLanguageHubSection(
-                viewModel = viewModel,
-                filters = filters,
-                expanded = forceExpanded || isExpanded(SettingsHubCategory.LANGUAGE),
-                onToggleExpand = { toggleExpanded(SettingsHubCategory.LANGUAGE) }
-            )
-
-            SettingsHubCategory.ABOUT -> SettingsAboutHubSection(
-                viewModel = viewModel,
-                isDecoyActive = isDecoyActive,
-                filters = filters,
-                expanded = forceExpanded || isExpanded(SettingsHubCategory.ABOUT),
-                onToggleExpand = { toggleExpanded(SettingsHubCategory.ABOUT) },
-                onShowPrivacyDisclosure = { showAboutPrivacyDialog = true },
-                onShowSafeReset = { showSafeResetDialog = true }
-            )
-        }
-    }
-
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        if (maxWidth >= 600.dp) {
-            val visibleCategories = remember(isDecoyActive) {
-                if (isDecoyActive) {
-                    SettingsHubCategory.entries.filter {
-                        it != SettingsHubCategory.FAR_GALLERY && it != SettingsHubCategory.BACKUP
-                    }
-                } else {
-                    SettingsHubCategory.entries
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                SettingsCategoryRail(
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { searchQuery = it },
-                    visibleCategories = visibleCategories,
-                    selectedCategory = selectedCategory,
-                    isQueryEmpty = filters.queryNormalized.isEmpty(),
-                    onSelectCategory = { cat -> searchQuery = ""; selectedCategory = cat }
-                )
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (filters.queryNormalized.isNotEmpty()) {
-                        if (!filters.anyHubMatches) item { EmptySearchCard(onClear = { searchQuery = "" }) }
-                        else {
-                            if (filters.showSecurityHub) item { renderCategory(SettingsHubCategory.SECURITY, true) }
-                            if (filters.showGalleryHub) item { renderCategory(SettingsHubCategory.GALLERY, true) }
-                            if (filters.showFileManagerHub) item { renderCategory(SettingsHubCategory.FILE_MANAGER, true) }
-                            if (filters.showFarGalleryHub) item { renderCategory(SettingsHubCategory.FAR_GALLERY, true) }
-                            if (filters.showStorageHub) item { renderCategory(SettingsHubCategory.STORAGE, true) }
-                            if (filters.showBackupHub) item { renderCategory(SettingsHubCategory.BACKUP, true) }
-                            if (filters.showAppearanceHub) item { renderCategory(SettingsHubCategory.APPEARANCE, true) }
-                            if (filters.showPlaybackHub) item { renderCategory(SettingsHubCategory.PLAYBACK, true) }
-                            if (filters.showBrowserHub) item { renderCategory(SettingsHubCategory.BROWSER, true) }
-                            if (filters.showPrivacyHub) item { renderCategory(SettingsHubCategory.PRIVACY, true) }
-                            if (filters.showLanguageHub) item { renderCategory(SettingsHubCategory.LANGUAGE, true) }
-                            if (filters.showAboutHub) item { renderCategory(SettingsHubCategory.ABOUT, true) }
-                        }
-                    } else {
-                        item { renderCategory(selectedCategory, true) }
-                    }
-                    item { Spacer(modifier = Modifier.height(84.dp)) }
-                }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = Dimens.EdgeMargin),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item { Spacer(modifier = Modifier.height(4.dp)) }
-                item {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("settings_search_input"),
-                        placeholder = {
-                            Text(
-                                stringResource(R.string.settings_search_placeholder),
-                                color = VColor.TextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = VColor.TextSecondary) },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear search", tint = VColor.TextSecondary)
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1)
-                    )
-                }
-                if (!filters.anyHubMatches) item { EmptySearchCard(onClear = { searchQuery = "" }) }
-                if (filters.showSecurityHub) item { renderCategory(SettingsHubCategory.SECURITY, false) }
-                if (filters.showGalleryHub) item { renderCategory(SettingsHubCategory.GALLERY, false) }
-                if (filters.showFileManagerHub) item { renderCategory(SettingsHubCategory.FILE_MANAGER, false) }
-                if (filters.showFarGalleryHub) item { renderCategory(SettingsHubCategory.FAR_GALLERY, false) }
-                if (filters.showStorageHub) item { renderCategory(SettingsHubCategory.STORAGE, false) }
-                if (filters.showBackupHub) item { renderCategory(SettingsHubCategory.BACKUP, false) }
-                if (filters.showAppearanceHub) item { renderCategory(SettingsHubCategory.APPEARANCE, false) }
-                if (filters.showPlaybackHub) item { renderCategory(SettingsHubCategory.PLAYBACK, false) }
-                if (filters.showBrowserHub) item { renderCategory(SettingsHubCategory.BROWSER, false) }
-                if (filters.showPrivacyHub) item { renderCategory(SettingsHubCategory.PRIVACY, false) }
-                if (filters.showLanguageHub) item { renderCategory(SettingsHubCategory.LANGUAGE, false) }
-                if (filters.showAboutHub) item { renderCategory(SettingsHubCategory.ABOUT, false) }
-                item { Spacer(modifier = Modifier.height(84.dp)) }
-            }
-        }
-    }
+            },
+            onStartEncryptedExport = ::launchBackupExport,
+            onLaunchImportBackup = { importBackupLauncher.launch(arrayOf("*/*")) },
+            onShowGreetingDialog = { showGreetingDialog = true },
+            onShowLoopDialog = { showLoopDialog = true },
+            onShowClipboardClearDialog = { showClipboardClearDialog = true },
+            onRequestCameraPermission = { cameraPermissionLauncher.launch(Manifest.permission.CAMERA) },
+            onShowThresholdDialog = { showThresholdDialog = true },
+            onShowRetentionDialog = { showRetentionDialog = true },
+            onShowPrivacyDisclosure = { showAboutPrivacyDialog = true },
+            onShowSafeReset = { showSafeResetDialog = true }
+        )
+    )
 
     SettingsModalHost(
         context = context,

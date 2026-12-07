@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,7 +85,7 @@ internal fun PinEntryKeypad(
                                     .testTag("pin_backspace_button")
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Backspace,
+                                    imageVector = Icons.AutoMirrored.Filled.Backspace,
                                     contentDescription = "Delete",
                                     tint = if (canBackspace) VColor.TextPrimary else VColor.TextTertiary,
                                     modifier = Modifier.size(26.dp)
@@ -95,7 +99,11 @@ internal fun PinEntryKeypad(
                                     .clip(CircleShape)
                                     .background(VColor.Surface1)
                                     .border(1.dp, VColor.Outline, CircleShape)
-                                    .clickable(enabled = !isLockedOut) { onDigitPress(key) }
+                                    .clickable(enabled = !isLockedOut, role = Role.Button) { onDigitPress(key) }
+                                    .semantics {
+                                        role = Role.Button
+                                        contentDescription = "Digit $key"
+                                    }
                                     .testTag("pin_screen_key_$key"),
                                 contentAlignment = Alignment.Center
                             ) {

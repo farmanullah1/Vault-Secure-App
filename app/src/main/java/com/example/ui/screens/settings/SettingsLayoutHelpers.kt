@@ -57,7 +57,7 @@ enum class SettingsHubCategory(
     SECURITY(R.string.settings_cat_security, "Security"),
     GALLERY(R.string.settings_cat_gallery, "Gallery"),
     FILE_MANAGER(R.string.settings_cat_file_manager, "File Manager"),
-    FAR_GALLERY(R.string.settings_cat_far_gallery, "Far Gallery Integration"),
+    FAR_GALLERY(R.string.settings_cat_far_gallery, "Far-Gallery Integration"),
     STORAGE(R.string.settings_cat_storage, "Storage"),
     BACKUP(R.string.settings_cat_backup, "Backup"),
     APPEARANCE(R.string.settings_cat_appearance, "Appearance"),
@@ -178,9 +178,9 @@ fun evaluateSettingsFilter(searchQuery: String, isDecoyActive: Boolean): Setting
         "list", "grid", "sort", "zip", "archive"
     )
 
-    // Far Gallery Integration
+    // Far-Gallery Integration
     val showFarGalleryHub = !isDecoyActive && matches(
-        "far gallery", "integration", "saf", "share import", "sync", "duplicate", "sha256", "exif"
+        "far-gallery", "far gallery", "integration", "saf", "share import", "sync", "duplicate", "sha256", "exif"
     )
 
     // Storage
@@ -342,7 +342,7 @@ fun SettingsCategoryRail(
             verticalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.weight(1f)
         ) {
-            items(visibleCategories.size) { idx ->
+            items(visibleCategories.size, key = { visibleCategories[it].name }) { idx ->
                 val cat = visibleCategories[idx]
                 val isSel = selectedCategory == cat && isQueryEmpty
                 val catIcon = when (cat) {

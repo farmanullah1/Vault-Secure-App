@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material3.AlertDialog
@@ -34,12 +36,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 
 @Composable
 fun BatchRenameDialog(
@@ -77,7 +81,9 @@ fun BatchRenameDialog(
         },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
@@ -133,7 +139,8 @@ fun BatchRenameDialog(
                                     color = VColor.TextTertiary,
                                     fontSize = 11.sp,
                                     modifier = Modifier.weight(1f),
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(" → ", color = VColor.AccentB, fontSize = 11.sp)
                                 Text(
@@ -142,7 +149,8 @@ fun BatchRenameDialog(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.weight(1f),
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -165,14 +173,14 @@ fun BatchRenameDialog(
                 },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VColor.AccentSolid,
-                    contentColor = Color.White
+                    contentColor = onAccentSolid()
                 ),
                 shape = RoundedCornerShape(Dimens.RadiusButton),
                 modifier = Modifier
                     .heightIn(min = Dimens.Touch)
                     .testTag("batch_rename_confirm_button")
             ) {
-                Text("Rename All", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Rename All", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

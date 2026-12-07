@@ -51,9 +51,11 @@ class SleepTimerManager(private val scope: CoroutineScope) {
             }
 
             if (currentSec <= 0 && player != null) {
-                player.volume = 0f
-                player.pause()
-                player.volume = baseVolume // Reset volume for next session
+                runCatching {
+                    player.volume = 0f
+                    player.pause()
+                    player.volume = baseVolume
+                }
                 _isActive.value = false
                 _remainingSeconds.value = 0
                 onExpired()
@@ -65,7 +67,7 @@ class SleepTimerManager(private val scope: CoroutineScope) {
         timerJob?.cancel()
         timerJob = null
         if (player != null && _isActive.value) {
-            player.volume = baseVolume
+            runCatching { player.volume = baseVolume }
         }
         _isActive.value = false
         _remainingSeconds.value = 0
@@ -75,6 +77,6 @@ class SleepTimerManager(private val scope: CoroutineScope) {
         val totalSec = _remainingSeconds.value
         val m = totalSec / 60
         val s = totalSec % 60
-        return String.format("%02d:%02d", m, s)
+        return String.format(java.util.Locale.US, "%02d:%02d", m, s)
     }
 }

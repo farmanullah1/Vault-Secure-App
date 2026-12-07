@@ -122,131 +122,144 @@ fun BrowserWebHost(
     val latestAllowOnce by rememberUpdatedState(allowOnceHosts)
     val latestDarkPages by rememberUpdatedState(isDarkPagesEnabled)
 
-    AndroidView(
+    AndroidView<android.view.View>(
         modifier = modifier.clip(RoundedCornerShape(Dimens.RadiusChip)),
-        update = { wv ->
-            BrowserPageHelper.applyDarkPagesStyle(wv, latestDarkPages)
+        update = { view ->
+            (view as? WebView)?.let { wv ->
+                BrowserPageHelper.applyDarkPagesStyle(wv, latestDarkPages)
+            }
         },
         factory = { ctx ->
-            WebView(ctx).apply {
-                settings.javaScriptEnabled = true
-                settings.domStorageEnabled = true
-                settings.cacheMode = WebSettings.LOAD_NO_CACHE
-                settings.allowFileAccess = false
-                settings.allowContentAccess = false
-                if (Build.VERSION.SDK_INT >= 33) {
-                    runCatching { settings.isAlgorithmicDarkeningAllowed = latestDarkPages }
-                }
-                setFindListener { activeMatchOrdinal, numberOfMatches, isDoneCounting ->
-                    if (isDoneCounting) {
-                        onFindMatchesChanged(activeMatchOrdinal, numberOfMatches)
+            runCatching {
+                WebView(ctx).apply {
+                    settings.javaScriptEnabled = true
+                    settings.domStorageEnabled = true
+                    settings.cacheMode = WebSettings.LOAD_NO_CACHE
+                    settings.allowFileAccess = false
+                    settings.allowContentAccess = false
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        runCatching { settings.isAlgorithmicDarkeningAllowed = latestDarkPages }
                     }
-                }
-                webViewClient = object : WebViewClient() {
-                    override fun shouldOverrideUrlLoading(
-                        view: WebView?,
-                        request: WebResourceRequest?
-                    ): Boolean {
-                        if (request?.isForMainFrame != true) return false
-                        val target = request.url?.toString().orEmpty()
-                        val lower = target.lowercase()
-                        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
-                            return true
+                    setFindListener { activeMatchOrdinal, numberOfMatches, isDoneCounting ->
+                        if (isDoneCounting) {
+                            onFindMatchesChanged(activeMatchOrdinal, numberOfMatches)
                         }
-                        val (upgraded, didUpgrade) = BrowserAdBlocker.upgradeToHttpsIfNeeded(
-                            url = target,
-                            httpsOnlyEnabled = latestHttpsOnly,
-                            allowOnceHosts = latestAllowOnce
-                        )
-                        if (didUpgrade) {
-                            onHttpsUpgradeAttempted(target, upgraded)
-                            view?.loadUrl(upgraded)
-                            return true
-                        }
-                        return false
                     }
+                    webViewClient = object : WebViewClient() {
+                        override fun shouldOverrideUrlLoading(
+                            view: WebView?,
+                            request: WebResourceRequest?
+                        ): Boolean {
+                            if (request?.isForMainFrame != true) return false
+                            val target = request.url?.toString().orEmpty()
+                            val lower = target.lowercase()
+                            if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
+                                return true
+                            }
+                            val (upgraded, didUpgrade) = BrowserAdBlocker.upgradeToHttpsIfNeeded(
+                                url = target,
+                                httpsOnlyEnabled = latestHttpsOnly,
+                                allowOnceHosts = latestAllowOnce
+                            )
+                            if (didUpgrade) {
+                                onHttpsUpgradeAttempted(target, upgraded)
+                                view?.loadUrl(upgraded)
+                                return true
+                            }
+                            return false
+                        }
 
-                    override fun shouldInterceptRequest(
-                        view: WebView?,
-                        request: WebResourceRequest?
-                    ): WebResourceResponse? {
-                        if (latestAdBlock) {
-                            val reqUrl = request?.url?.toString()
-                            if (!reqUrl.isNullOrBlank() && BrowserAdBlocker.shouldBlock(reqUrl)) {
-                                val host = BrowserAdBlocker.extractHost(reqUrl) ?: reqUrl
-                                view?.post { onBlockedTracker(host) }
-                                return BrowserAdBlocker.emptyBlockedResponse()
+                        override fun shouldInterceptRequest(
+                            view: WebView?,
+                            request: WebResourceRequest?
+                        ): WebResourceResponse? {
+                            if (latestAdBlock) {
+                                val reqUrl = request?.url?.toString()
+                                if (!reqUrl.isNullOrBlank() && BrowserAdBlocker.shouldBlock(reqUrl)) {
+                                    val host = BrowserAdBlocker.extractHost(reqUrl) ?: reqUrl
+                                    view?.post { onBlockedTracker(host) }
+                                    return BrowserAdBlocker.emptyBlockedResponse()
+                                }
+                            }
+                            return super.shouldInterceptRequest(view, request)
+                        }
+
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            BrowserPageHelper.applyDarkPagesStyle(view, latestDarkPages)
+                            onPageFinished(
+                                url,
+                                view?.title,
+                                view?.canGoBack() == true,
+                                view?.canGoForward() == true
+                            )
+                        }
+
+                        override fun onReceivedError(
+                            view: WebView?,
+                            request: WebResourceRequest?,
+                            error: WebResourceError?
+                        ) {
+                            if (request?.isForMainFrame == true) {
+                                val code = error?.errorCode ?: -1
+                                DiagLog.w("PrivateBrowser", "Page load error code=$code")
+                                val msg = error?.description?.toString()?.takeIf { it.isNotBlank() }
+                                    ?: "Network connection unavailable or host unreachable."
+                                onLoadError(request.url?.toString() ?: view?.url, msg)
                             }
                         }
-                        return super.shouldInterceptRequest(view, request)
-                    }
 
-                    override fun onPageFinished(view: WebView?, url: String?) {
-                        BrowserPageHelper.applyDarkPagesStyle(view, latestDarkPages)
-                        onPageFinished(
-                            url,
-                            view?.title,
-                            view?.canGoBack() == true,
-                            view?.canGoForward() == true
-                        )
-                    }
-
-                    override fun onReceivedError(
-                        view: WebView?,
-                        request: WebResourceRequest?,
-                        error: WebResourceError?
-                    ) {
-                        if (request?.isForMainFrame == true) {
-                            val code = error?.errorCode ?: -1
-                            DiagLog.w("PrivateBrowser", "Page load error code=$code")
-                            val msg = error?.description?.toString()?.takeIf { it.isNotBlank() }
-                                ?: "Network connection unavailable or host unreachable."
-                            onLoadError(request.url?.toString() ?: view?.url, msg)
+                        override fun onReceivedSslError(
+                            view: WebView?,
+                            handler: SslErrorHandler?,
+                            error: SslError?
+                        ) {
+                            handler?.cancel()
+                            val code = error?.primaryError ?: -1
+                            DiagLog.w("PrivateBrowser", "Blocked invalid SSL certificate code=$code")
+                            onSslError(error?.url ?: view?.url)
                         }
                     }
+                    webChromeClient = object : WebChromeClient() {
+                        override fun onProgressChanged(view: WebView?, newProgress: Int) {
+                            onProgressChanged(newProgress)
+                        }
 
-                    override fun onReceivedSslError(
-                        view: WebView?,
-                        handler: SslErrorHandler?,
-                        error: SslError?
-                    ) {
-                        handler?.cancel()
-                        val code = error?.primaryError ?: -1
-                        DiagLog.w("PrivateBrowser", "Blocked invalid SSL certificate code=$code")
-                        onSslError(error?.url ?: view?.url)
-                    }
-                }
-                webChromeClient = object : WebChromeClient() {
-                    override fun onProgressChanged(view: WebView?, newProgress: Int) {
-                        onProgressChanged(newProgress)
-                    }
-
-                    override fun onReceivedTitle(view: WebView?, title: String?) {
-                        if (!title.isNullOrBlank()) {
-                            onTitleChanged(title)
+                        override fun onReceivedTitle(view: WebView?, title: String?) {
+                            if (!title.isNullOrBlank()) {
+                                onTitleChanged(title)
+                            }
                         }
                     }
-                }
-                setDownloadListener { url, _, contentDisposition, mimeType, contentLength ->
-                    if (url.isNullOrBlank()) return@setDownloadListener
-                    val lower = url.lowercase()
-                    if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
-                        onInvalidDownloadScheme()
-                        return@setDownloadListener
-                    }
-                    val guessedName = URLUtil.guessFileName(url, contentDisposition, mimeType)
-                    val safeMime = mimeType ?: "application/octet-stream"
-                    onDownloadRequest(
-                        PendingBrowserDownload(
-                            url = url,
-                            fileName = guessedName,
-                            mimeType = safeMime,
-                            contentLength = contentLength
+                    setDownloadListener { url, _, contentDisposition, mimeType, contentLength ->
+                        if (url.isNullOrBlank()) return@setDownloadListener
+                        val lower = url.lowercase()
+                        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
+                            onInvalidDownloadScheme()
+                            return@setDownloadListener
+                        }
+                        val guessedName = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                        val safeMime = mimeType ?: "application/octet-stream"
+                        onDownloadRequest(
+                            PendingBrowserDownload(
+                                url = url,
+                                fileName = guessedName,
+                                mimeType = safeMime,
+                                contentLength = contentLength
+                            )
                         )
-                    )
+                    }
+                    loadUrl(initialUrl)
+                    onWebViewReady(this)
                 }
-                loadUrl(initialUrl)
-                onWebViewReady(this)
+            }.getOrElse { err ->
+                DiagLog.e("PrivateBrowser", "Android WebView unavailable", err)
+                onLoadError(initialUrl, "System WebView is currently unavailable on this device.")
+                android.widget.TextView(ctx).apply {
+                    text = "System WebView is updating or disabled on this device. Please retry once Android System WebView is active."
+                    setTextColor(android.graphics.Color.LTGRAY)
+                    setPadding(48, 64, 48, 64)
+                    gravity = android.view.Gravity.CENTER
+                }
             }
         }
     )

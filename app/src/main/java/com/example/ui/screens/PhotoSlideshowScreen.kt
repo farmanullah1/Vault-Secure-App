@@ -74,6 +74,7 @@ import com.example.data.model.MediaType
 import com.example.ui.components.WatermarkOverlay
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
+import com.example.ui.theme.onAccentSolid
 import com.example.viewmodel.VaultViewModel
 import kotlinx.coroutines.delay
 
@@ -91,12 +92,45 @@ fun PhotoSlideshowScreen(
     val allMedia by viewModel.allMedia.collectAsState()
     val isWatermarkEnabled = viewModel.securityManager.isWatermarkEnabled
 
-    val photoItems = remember(allMedia) {
-        allMedia.filter { it.mediaType == MediaType.PHOTO.name }
+    val resolvedFallback by androidx.compose.runtime.produceState<com.example.data.model.VaultMediaItem?>(initialValue = null, initialMediaId) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            viewModel.repository.getMediaById(initialMediaId)
+        }
+    }
+
+    val photoItems = remember(allMedia, resolvedFallback) {
+        val list = allMedia.filter { it.mediaType == MediaType.PHOTO.name }
+        if (list.isEmpty() && resolvedFallback?.mediaType == MediaType.PHOTO.name) {
+            listOfNotNull(resolvedFallback)
+        } else {
+            list
+        }
+    }
+
+    var emptyGraceElapsed by remember { mutableStateOf(false) }
+    LaunchedEffect(photoItems.isEmpty()) {
+        if (photoItems.isEmpty()) {
+            emptyGraceElapsed = false
+            delay(300L)
+            emptyGraceElapsed = true
+            onClose()
+        } else {
+            emptyGraceElapsed = false
+        }
     }
 
     if (photoItems.isEmpty()) {
-        onClose()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black)
+                .testTag("photo_slideshow_screen"),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!emptyGraceElapsed) {
+                androidx.compose.material3.CircularProgressIndicator(color = VColor.AccentSolid)
+            }
+        }
         return
     }
 
@@ -323,7 +357,7 @@ fun PhotoSlideshowScreen(
                                     label = { Text("${sec}s", fontSize = 12.sp) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = VColor.AccentSolid,
-                                        selectedLabelColor = Color.White,
+                                        selectedLabelColor = onAccentSolid(),
                                         containerColor = Color.Black.copy(alpha = 0.65f),
                                         labelColor = Color.White
                                     ),
@@ -367,7 +401,7 @@ fun PhotoSlideshowScreen(
                                 Icon(
                                     imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                     contentDescription = if (isPlaying) "Pause" else "Play",
-                                    tint = Color.White,
+                                    tint = onAccentSolid(),
                                     modifier = Modifier.size(32.dp)
                                 )
                             }

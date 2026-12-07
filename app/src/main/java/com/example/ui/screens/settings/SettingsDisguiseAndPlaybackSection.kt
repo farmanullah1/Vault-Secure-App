@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeMute
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Fingerprint
@@ -30,7 +31,6 @@ import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SimCard
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VolumeMute
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Button
@@ -339,7 +339,7 @@ fun SettingsPlaybackSectionContent(
                 onSetVolumeZeroChange(it)
                 securityManager.isSetVolumeZeroOnDisconnectEnabled = it
             },
-            icon = Icons.Default.VolumeMute
+            icon = Icons.AutoMirrored.Filled.VolumeMute
         )
     }
     if (matchResumeBanner) {

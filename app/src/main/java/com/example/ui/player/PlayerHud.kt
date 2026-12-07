@@ -7,8 +7,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BrightnessMedium
-import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,7 +54,7 @@ fun PlayerHudView(hud: Hud?) {
                         Text("  ${(h.f * 100).roundToInt()}%", color = Color.White)
                     }
                     is Hud.Volume -> {
-                        Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color.White)
+                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = Color.White)
                         val text = if (h.isBoosted) {
                             "  Boost ${(h.f * 100).roundToInt()}%"
                         } else {

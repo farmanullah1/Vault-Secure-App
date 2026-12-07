@@ -455,6 +455,8 @@ class PinSecurityManager(context: Context) {
 
     fun verifyPin(pin: String): VerificationResult = authDelegate.verifyPin(pin)
 
+    fun verifyPinForUtilityCover(pin: String): VerificationResult = authDelegate.verifyPinForUtilityCover(pin)
+
     fun getLockoutRemainingMs(): Long = authDelegate.getLockoutRemainingMs()
 
     fun safeResetAuth() = authDelegate.safeResetAuth()

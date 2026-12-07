@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Audiotrack
@@ -33,7 +34,6 @@ import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOff
 import androidx.compose.material.icons.filled.HealthAndSafety
-import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
@@ -219,7 +219,7 @@ fun StorageAnalyzerScreen(
                     AnalyzerStatRow("Documents & Notes", analysis.documentsBytes, Icons.Default.Description, VColor.Files),
                     AnalyzerStatRow("Archives (ZIP/RAR)", analysis.archivesBytes, Icons.Default.Archive, VColor.Warning),
                     AnalyzerStatRow("APK Installers", analysis.apkBytes, Icons.Default.Android, VColor.Success),
-                    AnalyzerStatRow("Far Gallery Sync (${analysis.farGalleryItemCount})", analysis.farGalleryBytes, Icons.Default.Collections, VColor.AccentB),
+                    AnalyzerStatRow("Far-Gallery Sync (${analysis.farGalleryItemCount})", analysis.farGalleryBytes, Icons.Default.Collections, VColor.AccentB),
                     AnalyzerStatRow("Recoverable Trash (${trashMedia.size})", storageBreakdown.trashBytes, Icons.Default.DeleteOutline, VColor.Danger)
                 )
                 Surface(
@@ -379,7 +379,7 @@ fun StorageAnalyzerScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(Icons.Default.InsertDriveFile, contentDescription = null, tint = VColor.Files, modifier = Modifier.size(20.dp))
+                            Icon(Icons.AutoMirrored.Filled.InsertDriveFile, contentDescription = null, tint = VColor.Files, modifier = Modifier.size(20.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(fileItem.fileName, fontWeight = FontWeight.SemiBold, color = VColor.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(fileItem.folderName, style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)

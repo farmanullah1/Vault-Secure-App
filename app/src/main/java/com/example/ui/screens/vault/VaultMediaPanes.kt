@@ -27,9 +27,9 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -145,7 +145,7 @@ internal fun GallerySubViewStrip(
             GallerySubView.RECENTLY_PLAYED to "Played",
             GallerySubView.CONTINUE_PLAYING to "Continue",
             GallerySubView.FAVORITES to "Favorites",
-            GallerySubView.FAR_GALLERY to "Far Gallery",
+            GallerySubView.FAR_GALLERY to "Far-Gallery",
             GallerySubView.HIDDEN_ALBUMS to "Hidden"
         )
     }
@@ -260,7 +260,7 @@ fun PhotosTabPane(
                                         ) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Icon(
-                                                    imageVector = if (isCollapsed) Icons.Default.KeyboardArrowRight else Icons.Default.KeyboardArrowDown,
+                                                    imageVector = if (isCollapsed) Icons.AutoMirrored.Filled.KeyboardArrowRight else Icons.Default.KeyboardArrowDown,
                                                     contentDescription = if (isCollapsed) "Expand $month" else "Collapse $month",
                                                     tint = VColor.AccentSolid,
                                                     modifier = Modifier.size(20.dp)

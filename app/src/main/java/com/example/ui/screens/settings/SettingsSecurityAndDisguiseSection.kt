@@ -1,7 +1,7 @@
 package com.example.ui.screens.settings
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrandingWatermark
+import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Lock
@@ -138,7 +138,7 @@ fun SettingsSecuritySectionContent(
                 securityManager.isWatermarkEnabled = it
                 onShowMessage(if (it) "Watermark overlay enabled" else "Watermark overlay disabled")
             },
-            icon = Icons.Default.BrandingWatermark
+            icon = Icons.AutoMirrored.Filled.BrandingWatermark
         )
     }
     if (matchScreenOff) {

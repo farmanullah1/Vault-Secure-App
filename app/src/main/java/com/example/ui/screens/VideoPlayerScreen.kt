@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.app.Activity
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -29,6 +28,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
+import com.example.core.findActivity
 import com.example.data.db.VaultDatabase
 import com.example.data.model.MediaBookmarkEntity
 import com.example.data.model.ResumeMode
@@ -70,7 +70,7 @@ fun VideoPlayerScreen(
     onRequestPip: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val activity = context as? Activity
+    val activity = context.findActivity()
     val scope = rememberCoroutineScope()
     val messenger = LocalTransientMessenger.current
 

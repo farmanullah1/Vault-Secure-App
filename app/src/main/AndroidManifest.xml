@@ -172,7 +172,7 @@
         <service
             android:name=".security.VaultLockTileService"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
+            android:icon="@drawable/ic_stat_sim_service"
             android:label="@string/qs_tile_lock_label"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>

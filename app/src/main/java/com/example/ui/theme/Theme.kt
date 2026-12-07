@@ -1,6 +1,5 @@
 package com.example.ui.theme
 
-import android.app.Activity
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.example.R
+import com.example.core.findActivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -224,18 +224,22 @@ fun VaultTheme(
     }
 
     val dynamicMaterialScheme = remember(resolvedColors) {
+        val onPrimaryColor = contrastingOnColor(resolvedColors.accentSolid)
+        val onSecondaryColor = contrastingOnColor(resolvedColors.accentB)
+        val onTertiaryColor = contrastingOnColor(resolvedColors.accentA)
+        val onErrorColor = contrastingOnColor(resolvedColors.danger)
         if (resolvedColors.isDark) {
             darkColorScheme(
                 primary = resolvedColors.accentSolid,
-                onPrimary = Color.White,
+                onPrimary = onPrimaryColor,
                 primaryContainer = resolvedColors.accentContainer,
                 onPrimaryContainer = resolvedColors.textPrimary,
                 secondary = resolvedColors.accentB,
-                onSecondary = Color.White,
+                onSecondary = onSecondaryColor,
                 secondaryContainer = resolvedColors.surface3,
                 onSecondaryContainer = resolvedColors.textPrimary,
                 tertiary = resolvedColors.accentA,
-                onTertiary = Color.White,
+                onTertiary = onTertiaryColor,
                 tertiaryContainer = resolvedColors.amberContainer,
                 onTertiaryContainer = resolvedColors.textPrimary,
                 background = resolvedColors.bg,
@@ -253,7 +257,7 @@ fun VaultTheme(
                 outline = resolvedColors.outline,
                 outlineVariant = resolvedColors.outlineStrong,
                 error = resolvedColors.danger,
-                onError = Color.White,
+                onError = onErrorColor,
                 errorContainer = resolvedColors.dangerContainer,
                 onErrorContainer = resolvedColors.textPrimary,
                 inverseSurface = resolvedColors.textPrimary,
@@ -263,15 +267,15 @@ fun VaultTheme(
         } else {
             lightColorScheme(
                 primary = resolvedColors.accentSolid,
-                onPrimary = Color.White,
+                onPrimary = onPrimaryColor,
                 primaryContainer = resolvedColors.accentContainer,
                 onPrimaryContainer = resolvedColors.textPrimary,
                 secondary = resolvedColors.accentB,
-                onSecondary = Color.White,
+                onSecondary = onSecondaryColor,
                 secondaryContainer = resolvedColors.surface3,
                 onSecondaryContainer = resolvedColors.textPrimary,
                 tertiary = resolvedColors.accentA,
-                onTertiary = Color.White,
+                onTertiary = onTertiaryColor,
                 tertiaryContainer = resolvedColors.amberContainer,
                 onTertiaryContainer = resolvedColors.textPrimary,
                 background = resolvedColors.bg,
@@ -289,7 +293,7 @@ fun VaultTheme(
                 outline = resolvedColors.outline,
                 outlineVariant = resolvedColors.outlineStrong,
                 error = resolvedColors.danger,
-                onError = Color.White,
+                onError = onErrorColor,
                 errorContainer = resolvedColors.dangerContainer,
                 onErrorContainer = resolvedColors.textPrimary,
                 inverseSurface = resolvedColors.textPrimary,
@@ -306,7 +310,7 @@ fun VaultTheme(
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
-            val window = (view.context as? Activity)?.window
+            val window = view.context.findActivity()?.window
             if (window != null) {
                 window.setBackgroundDrawable(
                     android.graphics.drawable.ColorDrawable(resolvedColors.bg.toArgb())
@@ -370,8 +374,8 @@ object VaultThemeDefaults {
         labelColor: Color = VColor.TextSecondary,
         iconColor: Color = VColor.TextSecondary,
         selectedContainerColor: Color = VColor.AccentSolid,
-        selectedLabelColor: Color = Color.White,
-        selectedIconColor: Color = Color.White
+        selectedLabelColor: Color = contrastingOnColor(selectedContainerColor),
+        selectedIconColor: Color = contrastingOnColor(selectedContainerColor)
     ) = androidx.compose.material3.FilterChipDefaults.filterChipColors(
         containerColor = containerColor,
         labelColor = labelColor,
@@ -390,14 +394,14 @@ object VaultThemeDefaults {
     fun checkboxColors() = androidx.compose.material3.CheckboxDefaults.colors(
         checkedColor = VColor.AccentSolid,
         uncheckedColor = VColor.OutlineStrong,
-        checkmarkColor = Color.White,
+        checkmarkColor = onAccentSolid(),
         disabledCheckedColor = VColor.TextTertiary,
         disabledUncheckedColor = VColor.Outline
     )
 
     @Composable
     fun switchColors() = androidx.compose.material3.SwitchDefaults.colors(
-        checkedThumbColor = Color.White,
+        checkedThumbColor = onAccentSolid(),
         checkedTrackColor = VColor.AccentSolid,
         checkedBorderColor = VColor.AccentSolid,
         uncheckedThumbColor = VColor.TextSecondary,

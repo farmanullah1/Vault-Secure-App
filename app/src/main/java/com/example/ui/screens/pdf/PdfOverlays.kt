@@ -1,8 +1,6 @@
 package com.example.ui.screens.pdf
 
 import android.graphics.Bitmap
-import android.graphics.Color as AndroidColor
-import android.graphics.pdf.PdfRenderer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -79,18 +77,17 @@ import kotlin.math.roundToInt
 internal fun PdfThumbnailScrubberStrip(
     pageCount: Int,
     currentPageIndex: Int,
-    renderer: PdfRenderer,
+    pdfController: SerializedPdfController,
     filterMode: PdfColorFilterMode,
     bookmarkedPages: Set<Int>,
     pageNotes: Map<Int, String>,
     onSelectPage: (Int) -> Unit
 ) {
-    val thumbBitmaps = remember(renderer) { mutableStateMapOf<Int, Bitmap>() }
+    val thumbBitmaps = remember(pdfController) { mutableStateMapOf<Int, Bitmap>() }
     val stripListState = rememberLazyListState()
 
-    DisposableEffect(renderer) {
+    DisposableEffect(pdfController) {
         onDispose {
-            thumbBitmaps.values.forEach { runCatching { it.recycle() } }
             thumbBitmaps.clear()
         }
     }
@@ -113,36 +110,21 @@ internal fun PdfThumbnailScrubberStrip(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(pageCount) { pageIndex ->
+            items(pageCount, key = { "thumb_$it" }) { pageIndex ->
                 val isCurrent = pageIndex == currentPageIndex
                 val hasBm = pageIndex in bookmarkedPages
                 val hasNote = !pageNotes[pageIndex].isNullOrBlank()
                 val cachedThumb = thumbBitmaps[pageIndex]?.takeIf { !it.isRecycled }
 
-                LaunchedEffect(pageIndex, renderer) {
+                LaunchedEffect(pageIndex, pdfController) {
                     if (thumbBitmaps[pageIndex] == null) {
-                        val rendered = withContext(Dispatchers.IO) {
-                            runCatching {
-                                synchronized(renderer) {
-                                    val page = renderer.openPage(pageIndex)
-                                    val targetW = 72
-                                    val targetH = ((page.height.toFloat() / page.width.coerceAtLeast(1)) * targetW)
-                                        .roundToInt()
-                                        .coerceIn(72, 120)
-                                    val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
-                                    bmp.eraseColor(AndroidColor.WHITE)
-                                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                                    page.close()
-                                    bmp
-                                }
-                            }.getOrNull()
-                        }
+                        val rendered = pdfController.renderThumbnail(pageIndex)
                         if (rendered != null) {
                             // Keep bounded thumbnail cache (max 24 small bitmaps)
                             if (thumbBitmaps.size >= 24) {
                                 val farKey = thumbBitmaps.keys.maxByOrNull { kotlin.math.abs(it - pageIndex) }
                                 if (farKey != null && farKey != pageIndex) {
-                                    thumbBitmaps.remove(farKey)?.let { runCatching { it.recycle() } }
+                                    thumbBitmaps.remove(farKey)
                                 }
                             }
                             thumbBitmaps[pageIndex] = rendered

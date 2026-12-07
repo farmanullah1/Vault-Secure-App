@@ -167,6 +167,62 @@ internal class PinAuthDelegate(
         }
     }
 
+    /**
+     * Verifies whether a typed utility expression (e.g. Calculator `=`, Alarm/Timer code)
+     * matches the Decoy or Master PIN WITHOUT recording failed attempts or intruder alerts.
+     */
+    fun verifyPinForUtilityCover(pin: String): VerificationResult {
+        val lockoutRemainingMs = getLockoutRemainingMs()
+        if (lockoutRemainingMs > 0) {
+            return VerificationResult.LockedOut(lockoutRemainingMs)
+        }
+
+        val storedDecoyHash = prefs.getString(KEY_DECOY_PIN_HASH, null)
+        val storedDecoySalt = prefs.getString(KEY_DECOY_PIN_SALT, null)
+        if (storedDecoyHash != null && storedDecoySalt != null) {
+            val decoySaltBytes = Base64.decode(storedDecoySalt, Base64.NO_WRAP)
+            val decoyHashBytes = Base64.decode(storedDecoyHash, Base64.NO_WRAP)
+            val decoyIterations = prefs.getInt(KEY_DECOY_PIN_ITERATIONS, LEGACY_ITERATIONS)
+            val decoyRecord = PinHasher.Record(decoySaltBytes, decoyHashBytes, decoyIterations)
+            if (pinHasher.verify(pin.toCharArray(), decoyRecord)) {
+                onDecoyActiveChanged(true)
+                prefs.edit().putInt(KEY_FAILED_ATTEMPTS, 0).apply()
+                onRecordSensitiveAuth()
+                return VerificationResult.DecoySuccess
+            }
+        }
+
+        val storedHashBase64 = prefs.getString(KEY_PIN_HASH, null)
+        val storedSaltBase64 = prefs.getString(KEY_PIN_SALT, null)
+        if (storedHashBase64 == null || storedSaltBase64 == null) {
+            return VerificationResult.NoPinConfigured
+        }
+
+        val record = PinHasher.Record(
+            salt = Base64.decode(storedSaltBase64, Base64.NO_WRAP),
+            hash = Base64.decode(storedHashBase64, Base64.NO_WRAP),
+            iterations = prefs.getInt(KEY_PIN_ITERATIONS, LEGACY_ITERATIONS),
+            version = prefs.getInt(KEY_PIN_VERSION, PinHasher.VERSION_LEGACY_PBKDF2_12K)
+        )
+        val verification = pinHasher.verifyAndCheckMigration(pin.toCharArray(), record)
+        return if (verification.isValid) {
+            onDecoyActiveChanged(false)
+            if (verification.needsMigration) {
+                setPin(pin)
+            } else {
+                prefs.edit()
+                    .putInt(KEY_FAILED_ATTEMPTS, 0)
+                    .putLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, 0L)
+                    .putLong(KEY_LOCKOUT_UNTIL_WALL_TIME_MS, 0L)
+                    .apply()
+            }
+            onRecordSensitiveAuth()
+            VerificationResult.Success
+        } else {
+            VerificationResult.Failed(LockoutPolicy.ATTEMPTS_BEFORE_LOCKOUT)
+        }
+    }
+
     fun getLockoutRemainingMs(): Long {
         val lockoutUntilElapsed = prefs.getLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, 0L)
         val lockoutUntilWall = prefs.getLong(KEY_LOCKOUT_UNTIL_WALL_TIME_MS, 0L)

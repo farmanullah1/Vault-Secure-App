@@ -1,6 +1,5 @@
 package com.example.ui.screens
 
-import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -27,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,9 +63,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.fragment.app.FragmentActivity
+import com.example.core.findActivity
+import com.example.core.findFragmentActivity
 import com.example.data.prefs.MiniAppStateStore
 import com.example.security.BiometricHelper
 import com.example.ui.screens.cover.WeatherCityPickerSheet
@@ -78,6 +80,7 @@ import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.LocalVaultColors
 import com.example.ui.theme.VColor
 import com.example.ui.util.Haptics
+import com.example.ui.util.LocalReduceMotion
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
 import java.text.SimpleDateFormat
@@ -124,7 +127,7 @@ fun WeatherCoverScreen(
         if (showCitySheet) {
             showCitySheet = false
         } else {
-            (context as? Activity)?.finish()
+            context.findActivity()?.finish()
         }
     }
 
@@ -141,16 +144,22 @@ fun WeatherCoverScreen(
         SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(lastRefreshMillis))
     }
 
-    val infiniteTransition = rememberInfiniteTransition(label = "weather_pulse")
-    val sunGlow by infiniteTransition.animateFloat(
-        initialValue = 0.85f,
-        targetValue = 1.15f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2400),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "sun_pulse"
-    )
+    val reduceMotion = LocalReduceMotion.current
+    val sunGlow = if (reduceMotion) {
+        1f
+    } else {
+        val infiniteTransition = rememberInfiniteTransition(label = "weather_pulse")
+        val animated by infiniteTransition.animateFloat(
+            initialValue = 0.85f,
+            targetValue = 1.15f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2400),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "sun_pulse"
+        )
+        animated
+    }
 
     val currentTempC = activeCity.baseTempC + refreshDelta
     val hourlyList = remember(activeCity, useFahrenheit, refreshDelta) {
@@ -172,11 +181,13 @@ fun WeatherCoverScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
-            .testTag("weather_cover_screen")
+            .testTag("weather_cover_screen"),
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Dimens.EdgeMargin, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -217,7 +228,9 @@ fun WeatherCoverScreen(
                         text = "${activeCity.name}, ${activeCity.region}",
                         color = VColor.TextPrimary,
                         fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -270,7 +283,7 @@ fun WeatherCoverScreen(
                     if (viewModel.securityManager.isBiometricEnabled && BiometricHelper.isBiometricAvailable(context)) {
                         IconButton(
                             onClick = {
-                                val activity = context as? FragmentActivity
+                                val activity = context.findFragmentActivity()
                                 if (activity != null) {
                                     BiometricHelper.showBiometricPrompt(
                                         activity = activity,

@@ -84,13 +84,13 @@ class VaultFarGalleryDelegate(
                 FarGallerySyncScheduler.reschedule(application, conn)
                 val summary = syncRepository.syncConnection(conn.id, isVaultUnlocked = true)
                 _lastSyncSummary.value = summary
-                messenger.show(summary.message.ifBlank { "Far Gallery folder connected" })
+                messenger.show(summary.message.ifBlank { "Far-Gallery folder connected" })
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
                 reportError(
-                    "Far Gallery connection failed",
-                    e.message ?: "Could not connect selected Far Gallery folder.",
+                    "Far-Gallery connection failed",
+                    e.message ?: "Could not connect selected Far-Gallery folder.",
                     ErrorCategory.STORAGE,
                     false
                 ) { connectSafFolder(treeUri) }
@@ -106,12 +106,12 @@ class VaultFarGalleryDelegate(
             try {
                 val conn = syncRepository.enableShareFallbackMode()
                 FarGallerySyncScheduler.reschedule(application, conn)
-                messenger.show("Far Gallery Share Import mode enabled")
+                messenger.show("Far-Gallery Share Import mode enabled")
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
                 reportError(
-                    "Far Gallery update failed",
+                    "Far-Gallery update failed",
                     e.message ?: "Could not enable Share Import mode.",
                     ErrorCategory.STORAGE,
                     false,
@@ -126,7 +126,7 @@ class VaultFarGalleryDelegate(
         scope.launch {
             val conn = database.farGalleryDao().getPrimaryConnection()
             if (conn == null) {
-                messenger.show("Choose a Far Gallery folder or enable Share Import first")
+                messenger.show("Choose a Far-Gallery folder or enable Share Import first")
                 return@launch
             }
             _isSyncing.value = true
@@ -142,8 +142,8 @@ class VaultFarGalleryDelegate(
                 throw ce
             } catch (e: Exception) {
                 reportError(
-                    "Far Gallery sync failed",
-                    e.message ?: "Could not complete Far Gallery sync.",
+                    "Far-Gallery sync failed",
+                    e.message ?: "Could not complete Far-Gallery sync.",
                     ErrorCategory.STORAGE,
                     true
                 ) { syncNow(retryFailedOnly) }
@@ -187,7 +187,7 @@ class VaultFarGalleryDelegate(
             syncRepository.setPaused(conn.id, willPause)
             val refreshed = database.farGalleryDao().getConnectionById(conn.id)
             FarGallerySyncScheduler.reschedule(application, refreshed)
-            messenger.show(if (willPause) "Far Gallery sync paused" else "Far Gallery sync resumed")
+            messenger.show(if (willPause) "Far-Gallery sync paused" else "Far-Gallery sync resumed")
         }
     }
 
@@ -197,7 +197,7 @@ class VaultFarGalleryDelegate(
             val conn = database.farGalleryDao().getPrimaryConnection() ?: return@launch
             syncRepository.disconnect(conn.id)
             FarGallerySyncScheduler.reschedule(application, null)
-            messenger.show("Far Gallery disconnected. Encrypted copies stay safe in vault.")
+            messenger.show("Far-Gallery disconnected. Encrypted copies stay safe in vault.")
         }
     }
 

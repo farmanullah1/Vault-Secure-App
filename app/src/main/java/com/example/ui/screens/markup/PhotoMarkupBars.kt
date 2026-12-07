@@ -3,6 +3,7 @@ package com.example.ui.screens.markup
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,15 +23,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.BlurOn
-import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Compare
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.LayersClear
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,8 +35,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 
 @Composable
@@ -150,7 +145,7 @@ fun PhotoMarkupTopBar(
                     Icon(
                         imageVector = Icons.Default.Compare,
                         contentDescription = "Hold to compare original",
-                        tint = if (isComparingOriginal) Color.White else VColor.AccentB,
+                        tint = if (isComparingOriginal) onAccentSolid() else VColor.AccentB,
                         modifier = Modifier.padding(12.dp).size(20.dp)
                     )
                 }
@@ -205,21 +200,22 @@ fun PhotoMarkupTopBar(
                 enabled = !isSaving && canSave,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VColor.AccentSolid,
-                    contentColor = Color.White,
+                    contentColor = onAccentSolid(),
                     disabledContainerColor = VColor.Surface3,
                     disabledContentColor = VColor.TextTertiary
                 ),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 shape = RoundedCornerShape(Dimens.RadiusButton),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("markup_save_button")
             ) {
                 if (isSaving) {
-                    CircularProgressIndicator(color = VColor.TextPrimary, strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                    CircularProgressIndicator(color = onAccentSolid(), strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
                 } else {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Save", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    Text("Save", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
                 }
             }
         }
@@ -284,7 +280,7 @@ fun PhotoMarkupBottomPanel(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(CropAspectPreset.entries) { preset ->
+                    items(CropAspectPreset.entries, key = { it.name }) { preset ->
                         val selected = cropAspect == preset
                         FilterChip(
                             selected = selected,
@@ -324,7 +320,10 @@ fun PhotoMarkupBottomPanel(
                     }
                     Button(
                         onClick = onApplyCrop,
-                        colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VColor.AccentSolid,
+                            contentColor = onAccentSolid()
+                        ),
                         shape = RoundedCornerShape(Dimens.RadiusButton),
                         modifier = Modifier
                             .weight(1f)
@@ -333,7 +332,7 @@ fun PhotoMarkupBottomPanel(
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Apply Crop", fontWeight = FontWeight.SemiBold)
+                        Text("Apply Crop", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             } else {
@@ -341,7 +340,7 @@ fun PhotoMarkupBottomPanel(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(EditorTab.entries) { tab ->
+                    items(EditorTab.entries, key = { it.name }) { tab ->
                         val selected = activeTab == tab
                         FilterChip(
                             selected = selected,
@@ -388,7 +387,7 @@ fun PhotoMarkupBottomPanel(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(PhotoFilter.entries) { filter ->
+                            items(PhotoFilter.entries, key = { it.name }) { filter ->
                                 val isSelected = activeFilter == filter
                                 FilterChip(
                                     selected = isSelected,
@@ -434,87 +433,5 @@ fun PhotoMarkupBottomPanel(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun DrawMaskTabSection(
-    drawMode: MarkupDrawMode,
-    penColorArgb: Long,
-    redactionStrength: Float,
-    onSelectDrawMode: (MarkupDrawMode) -> Unit,
-    onSelectPenColor: (Long) -> Unit,
-    onRedactionStrengthChange: (Float) -> Unit
-) {
-    val chips = listOf(
-        Triple(MarkupDrawMode.BOX_PIXEL_BLUR, "Pixel Blur", Icons.Default.BlurOn),
-        Triple(MarkupDrawMode.BOX_BLACKOUT, "Blackout", Icons.Default.VisibilityOff),
-        Triple(MarkupDrawMode.BOX_TAPE_YELLOW, "Tape Mask", Icons.Default.Edit),
-        Triple(MarkupDrawMode.FREEHAND_PEN, "Freehand Pen", Icons.Default.Brush),
-        Triple(MarkupDrawMode.FREEHAND_MOSAIC, "Mosaic Brush", Icons.Default.GridOn)
-    )
-    LazyRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        items(chips) { (mode, label, icon) ->
-            val selected = drawMode == mode
-            val isTape = mode == MarkupDrawMode.BOX_TAPE_YELLOW
-            FilterChip(
-                selected = selected,
-                onClick = { onSelectDrawMode(mode); Haptics.tick() },
-                label = { Text(label) },
-                leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                colors = if (isTape) {
-                    VaultThemeDefaults.filterChipColors(
-                        containerColor = VColor.Surface2,
-                        selectedContainerColor = Color(0xFFFFD54F),
-                        selectedLabelColor = Color.Black,
-                        selectedIconColor = Color.Black
-                    )
-                } else {
-                    VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2)
-                },
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = selected,
-                    borderColor = VColor.Outline,
-                    selectedBorderColor = if (isTape) Color(0xFFB45309) else VColor.AccentSolid
-                ),
-                modifier = Modifier
-                    .heightIn(min = Dimens.Touch)
-                    .testTag("tool_${mode.name.lowercase()}")
-            )
-        }
-    }
-
-    if (drawMode == MarkupDrawMode.FREEHAND_PEN) {
-        PenColorPickerRow(selectedColorArgb = penColorArgb, onSelectColor = onSelectPenColor)
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text = if (drawMode == MarkupDrawMode.FREEHAND_PEN) "BRUSH ${(redactionStrength * 100).toInt()}%"
-            else "STRENGTH ${(redactionStrength * 100).toInt()}%",
-            color = VColor.TextSecondary,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-        Slider(
-            value = redactionStrength,
-            onValueChange = onRedactionStrengthChange,
-            valueRange = 0.25f..1.0f,
-            colors = SliderDefaults.colors(
-                thumbColor = VColor.AccentSolid,
-                activeTrackColor = VColor.AccentSolid
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .testTag("markup_strength_slider")
-        )
     }
 }

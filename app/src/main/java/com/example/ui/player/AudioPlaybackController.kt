@@ -20,6 +20,7 @@ import com.example.security.VaultMediaDataSourceFactory
 import com.example.ui.components.TransientMessenger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class AudioMiniPlayerState(
     val activeItem: VaultMediaItem? = null,
@@ -74,6 +76,7 @@ class AudioPlaybackController(
     private val sleepTimer = SleepTimerManager(scope)
     private var headphoneGuard: HeadphoneGuard? = null
     private var tickerJob: Job? = null
+    private var prepareJob: Job? = null
 
     init {
         scope.launch {
@@ -187,6 +190,7 @@ class AudioPlaybackController(
 
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(stateInt: Int) {
+                if (exoPlayer !== player) return
                 if (stateInt == Player.STATE_READY) {
                     eqManager.attachToSession(player.audioSessionId)
                     _state.value = _state.value.copy(
@@ -205,11 +209,13 @@ class AudioPlaybackController(
             }
 
             override fun onIsPlayingChanged(playing: Boolean) {
+                if (exoPlayer !== player) return
                 _state.value = _state.value.copy(isPlaying = playing)
                 if (!playing) persistCurrentState()
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                if (exoPlayer !== player) return
                 DiagLog.e("AudioController", "Playback failed id=${item.id}", error)
                 _state.value = _state.value.copy(
                     isPlaying = false,
@@ -221,9 +227,12 @@ class AudioPlaybackController(
         exoPlayer = player
         startProgressTicker()
 
-        scope.launch {
+        prepareJob = scope.launch {
             try {
-                val saved = database.playbackMemoryDao().get(item.id)
+                val saved = withContext(Dispatchers.IO) {
+                    database.playbackMemoryDao().get(item.id)
+                }
+                if (exoPlayer !== player) return@launch
                 val restoredSpeed = saved?.speed?.takeIf { it in 0.25f..3.0f } ?: 1.0f
                 _state.value = _state.value.copy(playbackSpeed = restoredSpeed)
                 player.setPlaybackSpeed(restoredSpeed)
@@ -232,7 +241,9 @@ class AudioPlaybackController(
                 throw ce
             } catch (e: Exception) {
                 DiagLog.w("AudioController", "Failed restoring speed: ${e.javaClass.simpleName}")
-                player.playWhenReady = true
+                if (exoPlayer === player) {
+                    player.playWhenReady = true
+                }
             }
         }
     }
@@ -392,10 +403,12 @@ class AudioPlaybackController(
     }
 
     private fun releasePlayerOnly() {
+        prepareJob?.cancel()
+        prepareJob = null
         tickerJob?.cancel()
         tickerJob = null
         eqManager.release()
-        exoPlayer?.release()
+        runCatching { exoPlayer?.release() }
         exoPlayer = null
         loopController = null
     }

@@ -19,16 +19,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.WarningAmber
@@ -139,7 +139,7 @@ fun ZipArchiveViewerScreen(
                     },
                     modifier = Modifier.size(Dimens.Touch).testTag("zip_open_with_button")
                 ) {
-                    Icon(Icons.Default.OpenInNew, contentDescription = "Open With External App", tint = VColor.TextPrimary)
+                    Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "Open With External App", tint = VColor.TextPrimary)
                 }
             }
             if (fileEntries.isNotEmpty()) {
@@ -240,7 +240,7 @@ fun ZipArchiveViewerScreen(
                                             colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
                                             modifier = Modifier.heightIn(min = Dimens.Touch).testTag("zip_error_open_with")
                                         ) {
-                                            Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(8.dp))
                                             Text("Open With External App")
                                         }
@@ -346,7 +346,10 @@ fun ZipArchiveViewerScreen(
                                 contentPadding = PaddingValues(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                items(res.entries, key = { "${it.name}_${it.isDirectory}" }) { entry ->
+                                itemsIndexed(
+                                    res.entries,
+                                    key = { idx, entry -> "${idx}_${entry.name}_${entry.isDirectory}" }
+                                ) { _, entry ->
                                     ZipEntryRow(
                                         entry = entry,
                                         isSelected = entry.name in selectedEntryNames,
@@ -430,7 +433,7 @@ private fun ZipEntryRow(
                     .background((if (entry.isDirectory) VColor.AccentSolid else VColor.Files).copy(alpha = 0.14f))
             ) {
                 Icon(
-                    imageVector = if (entry.isDirectory) Icons.Default.Folder else Icons.Default.InsertDriveFile,
+                    imageVector = if (entry.isDirectory) Icons.Default.Folder else Icons.AutoMirrored.Filled.InsertDriveFile,
                     contentDescription = null,
                     tint = if (entry.isDirectory) VColor.AccentSolid else VColor.Files,
                     modifier = Modifier.size(18.dp)

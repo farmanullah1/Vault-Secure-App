@@ -265,8 +265,9 @@ object FileFormatHelper {
                     }
                     else -> {
                         val uri = Uri.parse(item.uriString)
-                        if (uri.scheme == "file" && !uri.path.isNullOrBlank()) {
-                            uri.path!!
+                        val uriPath = uri.path
+                        if (uri.scheme == "file" && !uriPath.isNullOrBlank()) {
+                            uriPath
                         } else {
                             val tmp = File(EphemeralShareBridge.getShareDir(context), "apk_meta_${UUID.randomUUID()}.apk")
                             tempFile = tmp
@@ -414,6 +415,8 @@ object FileFormatHelper {
         for (item in activeMedia) {
             val sz = item.fileSizeBytes.coerceAtLeast(0L)
             if (item.sourceId.equals("far_gallery", ignoreCase = true) ||
+                item.folderName.equals("Far-Gallery", ignoreCase = true) ||
+                item.folderName.startsWith("Far-Gallery/", ignoreCase = true) ||
                 item.folderName.equals("Far Gallery", ignoreCase = true) ||
                 item.folderName.startsWith("Far Gallery/", ignoreCase = true)
             ) {

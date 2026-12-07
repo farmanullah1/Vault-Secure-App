@@ -291,7 +291,7 @@ class Phase4FileManagerTest {
         val projectDir = dirRepo.getOrCreatePath("/Work/ProjectA")
         val archiveTarget = dirRepo.getOrCreatePath("/ArchiveDest")
         val emptyCustom = dirRepo.createDirectory(VaultDirectoryEntity.ROOT_ID, "EmptyBucket")
-        val farDir = dirRepo.getOrCreatePath("/Far Gallery")
+        val farDir = dirRepo.getOrCreatePath("/Far-Gallery")
 
         insertEncryptedDoc("spec.txt", "Specification", projectDir)
         val apkItem = insertEncryptedDoc("installer.apk", "fake-apk-bytes", archiveTarget, "application/vnd.android.package-archive")
@@ -302,7 +302,7 @@ class Phase4FileManagerTest {
             mediaType = MediaType.PHOTO.name,
             fileSizeBytes = 2048L,
             dateAdded = System.currentTimeMillis(),
-            folderName = "Far Gallery",
+            folderName = "Far-Gallery",
             directoryId = farDir.id,
             sourceId = "far_gallery"
         ).let { it.copy(id = db.mediaDao().insert(it)) }

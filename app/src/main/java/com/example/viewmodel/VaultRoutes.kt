@@ -59,7 +59,7 @@ sealed class Screen {
         is TextFileEditor -> "Text File Editor"
         is ZipArchiveViewer -> "ZIP Archive Viewer"
         is StorageAnalyzer -> "Storage Analyzer"
-        is FarGallery -> "Far Gallery"
+        is FarGallery -> "Far-Gallery"
         is ErrorLog -> "Error Log"
     }
 }

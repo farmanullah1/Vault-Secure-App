@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Save
@@ -44,6 +46,7 @@ import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.formatDuration
 import com.example.ui.util.formatFileSize
 
@@ -101,6 +104,7 @@ fun VideoTrimDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -183,25 +187,26 @@ fun VideoTrimDialog(
             }
         },
         confirmButton = {
-            Button(
-                onClick = {
-                    val finalName = if (clipName.isNotBlank()) clipName.trim() else defaultClipName
-                    onSaveClip(startMs, endMs, finalName)
-                    onDismiss()
-                },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = VColor.AccentSolid,
-                    contentColor = Color.White
-                ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier
-                    .heightIn(min = Dimens.Touch)
-                    .testTag("video_trim_save_button")
-            ) {
-                Icon(imageVector = Icons.Default.Save, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Save Clip", color = Color.White, fontWeight = FontWeight.Bold)
-            }
+                val accentContent = onAccentSolid()
+                Button(
+                    onClick = {
+                        val finalName = if (clipName.isNotBlank()) clipName.trim() else defaultClipName
+                        onSaveClip(startMs, endMs, finalName)
+                        onDismiss()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VColor.AccentSolid,
+                        contentColor = accentContent
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .heightIn(min = Dimens.Touch)
+                        .testTag("video_trim_save_button")
+                ) {
+                    Icon(imageVector = Icons.Default.Save, contentDescription = null, tint = accentContent, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Save Clip", color = accentContent, fontWeight = FontWeight.Bold)
+                }
         },
         dismissButton = {
             TextButton(

@@ -25,10 +25,12 @@ import com.example.ui.theme.TypographyStyle
 import com.example.ui.theme.VaultPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * ViewModel delegate coordinating database integrity, health diagnostics/repair,
@@ -71,6 +73,7 @@ class VaultHealthAndDbDelegate(
     fun restoreDbBackup(file: java.io.File): Boolean {
         return try {
             database.close()
+            VaultDatabase.resetInstance()
             val ok = dbGuard.restore(file)
             DiagLog.i("diagnostics", "Restore backup ${file.name}: $ok")
             ok
@@ -93,13 +96,17 @@ class VaultHealthAndDbDelegate(
             _isAuditingHealth.value = true
             _lastRepairResult.value = null
             try {
-                val dbOk = checkDbIntegrity()
-                _healthReport.value = healthAuditor.audit(
-                    activeMedia = activeMedia,
-                    trashMedia = trashMedia,
-                    retentionDays = retentionDays,
-                    dbIntegrityOk = dbOk
-                )
+                _healthReport.value = withContext(Dispatchers.IO) {
+                    val dbOk = checkDbIntegrity()
+                    healthAuditor.audit(
+                        activeMedia = activeMedia,
+                        trashMedia = trashMedia,
+                        retentionDays = retentionDays,
+                        dbIntegrityOk = dbOk
+                    )
+                }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 reportError(
                     "Health scan failed",
@@ -119,17 +126,24 @@ class VaultHealthAndDbDelegate(
         scope.launch {
             _isAuditingHealth.value = true
             try {
-                val result = healthAuditor.repair(current, retentionDays)
+                val (result, noMedia, report) = withContext(Dispatchers.IO) {
+                    val repairResult = healthAuditor.repair(current, retentionDays)
+                    val noMediaStatus = repository.checkNoMediaStatus()
+                    val dbOk = checkDbIntegrity()
+                    val updatedReport = healthAuditor.audit(
+                        activeMedia = activeMedia,
+                        trashMedia = trashMedia,
+                        retentionDays = retentionDays,
+                        dbIntegrityOk = dbOk
+                    )
+                    Triple(repairResult, noMediaStatus, updatedReport)
+                }
                 _lastRepairResult.value = result
-                hasNoMedia.value = repository.checkNoMediaStatus()
-                val dbOk = checkDbIntegrity()
-                _healthReport.value = healthAuditor.audit(
-                    activeMedia = activeMedia,
-                    trashMedia = trashMedia,
-                    retentionDays = retentionDays,
-                    dbIntegrityOk = dbOk
-                )
+                hasNoMedia.value = noMedia
+                _healthReport.value = report
                 messenger.show("Repaired ${result.removedBrokenEntries} broken record(s)")
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 reportError(
                     "Health repair failed",
@@ -149,15 +163,21 @@ class VaultHealthAndDbDelegate(
         scope.launch {
             _isAuditingHealth.value = true
             try {
-                val reclaimed = healthAuditor.purgeUnreferencedBlobs(current.unreferencedBlobNames)
-                val dbOk = checkDbIntegrity()
-                _healthReport.value = healthAuditor.audit(
-                    activeMedia = activeMedia,
-                    trashMedia = trashMedia,
-                    retentionDays = retentionDays,
-                    dbIntegrityOk = dbOk
-                )
+                val (reclaimed, updatedReport) = withContext(Dispatchers.IO) {
+                    val reclaimedBytes = healthAuditor.purgeUnreferencedBlobs(current.unreferencedBlobNames)
+                    val dbOk = checkDbIntegrity()
+                    val auditReport = healthAuditor.audit(
+                        activeMedia = activeMedia,
+                        trashMedia = trashMedia,
+                        retentionDays = retentionDays,
+                        dbIntegrityOk = dbOk
+                    )
+                    reclaimedBytes to auditReport
+                }
+                _healthReport.value = updatedReport
                 messenger.show("Reclaimed ${com.example.ui.util.formatFileSize(reclaimed)} from orphaned blobs")
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 reportError(
                     "Orphan cleanup failed",
@@ -187,7 +207,10 @@ class VaultHealthAndDbDelegate(
                     playbackPositions = playRecords,
                     settings = settingsMap
                 )
-                when (val res = backupManager.exportBackup(destUri, data)) {
+                val res = withContext(Dispatchers.IO) {
+                    backupManager.exportBackup(destUri, data)
+                }
+                when (res) {
                     is Outcome.Ok -> messenger.show("Metadata backup exported successfully")
                     is Outcome.Fail -> reportError(
                         "Backup export failed",
@@ -196,6 +219,8 @@ class VaultHealthAndDbDelegate(
                         false
                     ) { exportMetadataBackup(destUri, allMedia, folders, playRecords, settingsMap) }
                 }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 reportError(
                     "Backup export failed",
@@ -218,13 +243,17 @@ class VaultHealthAndDbDelegate(
                 return@launch
             }
             try {
-                when (val res = backupManager.importBackup(srcUri)) {
+                when (val res = withContext(Dispatchers.IO) { backupManager.importBackup(srcUri) }) {
                     is Outcome.Ok -> {
                         val data = res.value
                         if (data.favorites.isNotEmpty()) {
                             val favSet = data.favorites.toSet()
                             val toFav = allMedia.filter { it.fileName in favSet }.map { it.id }
-                            if (toFav.isNotEmpty()) repository.batchSetFavorite(toFav, true)
+                            if (toFav.isNotEmpty()) {
+                                withContext(Dispatchers.IO) {
+                                    repository.batchSetFavorite(toFav, true)
+                                }
+                            }
                         }
                         (data.settings["activePalette"] as? String)?.let { settingsDelegate.selectPalette(VaultPalette.fromId(it)) }
                         (data.settings["themeMode"] as? String)?.let { settingsDelegate.selectThemeMode(ThemeMode.fromId(it)) }
@@ -249,6 +278,8 @@ class VaultHealthAndDbDelegate(
                         false
                     ) { importMetadataBackup(srcUri, allMedia, settingsDelegate) }
                 }
+            } catch (ce: CancellationException) {
+                throw ce
             } catch (e: Exception) {
                 reportError(
                     "Backup restore failed",
@@ -263,7 +294,9 @@ class VaultHealthAndDbDelegate(
     fun safeResetApp(onResetLocked: () -> Unit) {
         scope.launch {
             try {
-                repository.safeResetDatabase()
+                withContext(Dispatchers.IO) {
+                    repository.safeResetDatabase()
+                }
                 onResetLocked()
             } catch (ce: CancellationException) {
                 throw ce

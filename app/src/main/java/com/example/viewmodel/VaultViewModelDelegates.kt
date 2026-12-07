@@ -32,13 +32,16 @@ import com.example.ui.player.AudioPlaybackController
 import com.example.ui.thumbs.ThumbnailGenerator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 internal class VaultViewModelDelegates(
     private val application: Application,
@@ -47,7 +50,7 @@ internal class VaultViewModelDelegates(
     private val repository: VaultRepository,
     private val securityManager: PinSecurityManager,
     private val miniAppStateStore: MiniAppStateStore,
-    private val messenger: TransientMessenger,
+    internal val messenger: TransientMessenger,
     private val scrollStore: ScrollStore,
     private val thumbnailGenerator: ThumbnailGenerator,
     private val healthAuditor: VaultHealthAuditor,
@@ -323,7 +326,8 @@ internal class VaultViewModelDelegates(
     val storageBreakdown: StateFlow<StorageBreakdown> = combine(allMedia, trashMedia) { active, trash ->
         val (freeBytes, totalBytes) = VaultHealthAuditor.readDeviceStorageStats()
         StorageAnalyzerCalculator.compute(active, trash, freeBytes, totalBytes)
-    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), StorageBreakdown())
+    }.flowOn(Dispatchers.IO)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), StorageBreakdown())
 
     val vaultDirectories: StateFlow<List<VaultDirectoryEntity>> = combine(
         database.directoryDao().observeAll(),
@@ -378,9 +382,11 @@ internal class VaultViewModelDelegates(
         scope.launch {
             try {
                 errorLog.ingestPendingCrashSpools()
-                repository.directoryRepository?.ensureRootAndStandardDirectories()
-                repository.reconcilePendingOperations()
-                repository.purgeOldTrash(settingsAndAudit.trashRetentionDays.value)
+                withContext(Dispatchers.IO) {
+                    repository.directoryRepository?.ensureRootAndStandardDirectories()
+                    repository.reconcilePendingOperations()
+                    repository.purgeOldTrash(settingsAndAudit.trashRetentionDays.value)
+                }
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
@@ -388,7 +394,8 @@ internal class VaultViewModelDelegates(
                     title = "Startup maintenance failed",
                     message = e.message ?: "Could not finish background vault housekeeping.",
                     category = ErrorCategory.STORAGE,
-                    showHealthShortcut = true
+                    showHealthShortcut = true,
+                    throwable = e
                 )
             }
         }

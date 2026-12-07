@@ -12,13 +12,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.EnhancedEncryption
-import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
@@ -191,7 +191,7 @@ fun SettingsStorageSectionContent(
         )
         SettingsNavigationButton(
             label = "Gallery Visibility Checklist",
-            icon = Icons.Default.FactCheck,
+            icon = Icons.AutoMirrored.Filled.FactCheck,
             onClick = { viewModel.navigateTo(Screen.GalleryChecklist) },
             modifier = Modifier.testTag("open_checklist_button")
         )

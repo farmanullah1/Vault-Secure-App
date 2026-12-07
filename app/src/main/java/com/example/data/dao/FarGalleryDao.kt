@@ -48,6 +48,9 @@ interface FarGalleryDao {
     @Query("SELECT * FROM far_gallery_sync_items WHERE connectionId = :connectionId AND remoteKey = :remoteKey LIMIT 1")
     suspend fun getSyncItemByRemoteKey(connectionId: Long, remoteKey: String): FarGallerySyncItemEntity?
 
+    @Query("SELECT * FROM far_gallery_sync_items WHERE transferId = :transferId AND remoteKey = :remoteKey LIMIT 1")
+    suspend fun getSyncItemByTransferAndKey(transferId: String, remoteKey: String): FarGallerySyncItemEntity?
+
     @Query("SELECT * FROM far_gallery_sync_items WHERE connectionId = :connectionId AND contentSha256 = :sha256 AND syncState = 'IMPORTED' LIMIT 1")
     suspend fun getImportedBySha256(connectionId: Long, sha256: String): FarGallerySyncItemEntity?
 

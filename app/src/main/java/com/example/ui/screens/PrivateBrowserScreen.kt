@@ -184,8 +184,8 @@ fun PrivateBrowserScreen(
     LaunchedEffect(browserEpoch) { wipeIncognitoWebSession(webViewRef) }
     DisposableEffect(Unit) {
         onDispose {
-            wipeIncognitoWebSession(webViewRef)
-            webViewRef?.destroy()
+            runCatching { wipeIncognitoWebSession(webViewRef) }
+            runCatching { webViewRef?.destroy() }
         }
     }
 
@@ -458,8 +458,14 @@ fun PrivateBrowserScreen(
         onSwitchTab = { switchToTab(it) },
         onCloseTab = { tab ->
             val remaining = tabs.filterNot { it.id == tab.id }
-            persistTabs(remaining)
-            if (tab.id == activeTabId && remaining.isNotEmpty()) switchToTab(remaining.first())
+            if (remaining.isEmpty()) {
+                val fresh = BrowserTabState(id = System.currentTimeMillis(), title = "DuckDuckGo", url = "https://duckduckgo.com/")
+                persistTabs(listOf(fresh))
+                switchToTab(fresh)
+            } else {
+                persistTabs(remaining)
+                if (tab.id == activeTabId) switchToTab(remaining.first())
+            }
         },
         onDismissTabs = { showTabsSheet = false },
         onSelectCredential = { user, pass -> injectWalletCredential(user, pass) },

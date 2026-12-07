@@ -1,10 +1,13 @@
 package com.example.ui.screens.cover
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -12,19 +15,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -40,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,6 +60,7 @@ import com.example.data.prefs.SavedDecoyNote
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 
 @Composable
 internal fun DecoyNoteCard(
@@ -219,17 +233,23 @@ internal fun DecoyNoteEditorDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(listOf("Personal", "Work", "Ideas")) { cat ->
+                    items(listOf("Personal", "Work", "Ideas"), key = { it }) { cat ->
                         FilterChip(
                             selected = noteCategory == cat,
                             onClick = { noteCategory = cat },
-                            label = { Text(cat, fontSize = 11.sp) },
-                            colors = VaultThemeDefaults.filterChipColors()
+                            label = { Text(cat, fontSize = 11.sp, maxLines = 1) },
+                            colors = VaultThemeDefaults.filterChipColors(),
+                            modifier = Modifier.heightIn(min = Dimens.Touch)
                         )
                     }
-                    item {
+                    item(key = "checklist_insert") {
                         AssistChip(
                             onClick = {
                                 val prefix = if (noteBody.isEmpty() || noteBody.endsWith("\n")) "" else "\n"
@@ -238,8 +258,9 @@ internal fun DecoyNoteEditorDialog(
                             leadingIcon = {
                                 Icon(Icons.Default.AddTask, contentDescription = null, modifier = Modifier.size(14.dp), tint = VColor.AccentSolid)
                             },
-                            label = { Text("Checklist", fontSize = 11.sp, color = VColor.TextPrimary) },
-                            colors = AssistChipDefaults.assistChipColors(containerColor = VColor.Surface2)
+                            label = { Text("Checklist", fontSize = 11.sp, color = VColor.TextPrimary, maxLines = 1) },
+                            colors = AssistChipDefaults.assistChipColors(containerColor = VColor.Surface2),
+                            modifier = Modifier.heightIn(min = Dimens.Touch)
                         )
                     }
                 }
@@ -281,4 +302,73 @@ internal fun DecoyNoteEditorDialog(
         },
         containerColor = VColor.Surface1
     )
+}
+
+@Composable
+internal fun NotesCoverEmptyState(
+    isFiltered: Boolean,
+    onClearFilters: () -> Unit,
+    onCreateNote: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 32.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(VColor.AccentSolid.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (isFiltered) Icons.Default.Search else Icons.Default.EditNote,
+                contentDescription = null,
+                tint = VColor.AccentSolid,
+                modifier = Modifier.size(30.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+        Text(
+            text = if (isFiltered) "No matching notes" else "No notes yet",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = VColor.TextPrimary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = if (isFiltered) {
+                "Try a different search term or reset the category filter."
+            } else {
+                "Tap + below to capture a quick note, checklist, or reminder."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = VColor.TextSecondary,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        if (isFiltered) {
+            OutlinedButton(
+                onClick = onClearFilters,
+                modifier = Modifier.heightIn(min = Dimens.Touch)
+            ) {
+                Text("Clear Filters")
+            }
+        } else {
+            Button(
+                onClick = onCreateNote,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = VColor.AccentSolid,
+                    contentColor = onAccentSolid()
+                ),
+                modifier = Modifier.heightIn(min = Dimens.Touch)
+            ) {
+                Text("Create Note")
+            }
+        }
+    }
 }

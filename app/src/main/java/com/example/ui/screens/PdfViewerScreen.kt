@@ -46,6 +46,7 @@ import com.example.ui.screens.pdf.PdfPropertiesDialog
 import com.example.ui.screens.pdf.PdfShareWarningDialog
 import com.example.ui.screens.pdf.PdfThumbnailScrubberStrip
 import com.example.ui.screens.pdf.PdfTopControlBar
+import com.example.ui.screens.pdf.SerializedPdfController
 import com.example.ui.theme.VColor
 import com.example.ui.util.Haptics
 import kotlinx.coroutines.Dispatchers
@@ -73,8 +74,7 @@ fun PdfViewerScreen(
     val miniAppStore = remember(context) { MiniAppStateStore(context) }
     val docKey = item?.id ?: 0L
 
-    var pfd by remember { mutableStateOf<ParcelFileDescriptor?>(null) }
-    var pdfRenderer by remember { mutableStateOf<PdfRenderer?>(null) }
+    var pdfController by remember { mutableStateOf<SerializedPdfController?>(null) }
     var pageCount by remember { mutableIntStateOf(0) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(true) }
@@ -103,16 +103,11 @@ fun PdfViewerScreen(
     var showPropertiesDialog by remember { mutableStateOf(false) }
     var currentPageSizePt by remember { mutableStateOf(0 to 0) }
 
-    LaunchedEffect(pdfRenderer, currentPage, showPropertiesDialog) {
-        val renderer = pdfRenderer
-        if (showPropertiesDialog && renderer != null && pageCount > 0) {
-            val dims = withContext(Dispatchers.IO) {
-                runCatching {
-                    val idx = (currentPage - 1).coerceIn(0, pageCount - 1)
-                    renderer.openPage(idx).use { p -> p.width to p.height }
-                }.getOrDefault(0 to 0)
-            }
-            currentPageSizePt = dims
+    LaunchedEffect(pdfController, currentPage, showPropertiesDialog) {
+        val controller = pdfController
+        if (showPropertiesDialog && controller != null && pageCount > 0) {
+            val idx = (currentPage - 1).coerceIn(0, pageCount - 1)
+            currentPageSizePt = controller.getPageDimensions(idx)
         }
     }
 
@@ -164,7 +159,8 @@ fun PdfViewerScreen(
                             tmp.writeBytes(plainBytes)
                             ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY)
                         } finally {
-                            tmp.delete()
+                            plainBytes.fill(0)
+                            runCatching { tmp.delete() }
                         }
                     } else null
                 } else {
@@ -172,11 +168,16 @@ fun PdfViewerScreen(
                     context.contentResolver.openFileDescriptor(uri, "r")
                 }
                 if (descriptor != null) {
-                    val renderer = PdfRenderer(descriptor)
+                    val renderer = try {
+                        PdfRenderer(descriptor)
+                    } catch (t: Throwable) {
+                        runCatching { descriptor.close() }
+                        throw t
+                    }
+                    val controller = SerializedPdfController(descriptor, renderer)
                     withContext(Dispatchers.Main) {
-                        pfd = descriptor
-                        pdfRenderer = renderer
-                        pageCount = renderer.pageCount
+                        pdfController = controller
+                        pageCount = controller.pageCount
                         isLoading = false
                     }
                 } else {
@@ -199,13 +200,10 @@ fun PdfViewerScreen(
             loadJob.cancel()
             synchronized(lruOrder) {
                 lruOrder.clear()
-                pageBitmaps.values.forEach { runCatching { it.recycle() } }
                 pageBitmaps.clear()
             }
-            runCatching { pdfRenderer?.close() }
-            runCatching { pfd?.close() }
-            pdfRenderer = null
-            pfd = null
+            pdfController?.closeAsync()
+            pdfController = null
         }
     }
 
@@ -295,7 +293,7 @@ fun PdfViewerScreen(
             errorMessage = errorMessage,
             canRetry = !item?.uriString.isNullOrBlank(),
             pageCount = pageCount,
-            pdfRenderer = pdfRenderer,
+            pdfController = pdfController,
             listState = listState,
             pageBitmaps = pageBitmaps,
             filterMode = filterMode,
@@ -306,12 +304,12 @@ fun PdfViewerScreen(
         )
 
         // Bottom Thumbnail Scrubber Strip
-        AnimatedVisibility(visible = showScrubber && pageCount > 1 && pdfRenderer != null) {
-            pdfRenderer?.let { renderer ->
+        AnimatedVisibility(visible = showScrubber && pageCount > 1 && pdfController != null) {
+            pdfController?.let { controller ->
                 PdfThumbnailScrubberStrip(
                     pageCount = pageCount,
                     currentPageIndex = currentPageIndex,
-                    renderer = renderer,
+                    pdfController = controller,
                     filterMode = filterMode,
                     bookmarkedPages = bookmarkedPages,
                     pageNotes = pageNotes,
@@ -383,7 +381,11 @@ fun PdfViewerScreen(
                             putExtra(Intent.EXTRA_STREAM, shareUri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        context.startActivity(Intent.createChooser(intent, "Share Document"))
+                        runCatching {
+                            context.startActivity(Intent.createChooser(intent, "Share Document"))
+                        }.onFailure {
+                            messenger.show("No compatible app found to share PDF")
+                        }
                     } else {
                         messenger.show("Unable to prepare document for sharing")
                     }

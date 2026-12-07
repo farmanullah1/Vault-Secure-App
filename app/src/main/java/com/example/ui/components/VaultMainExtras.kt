@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -33,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -62,7 +65,10 @@ fun BatchTagsDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -106,8 +112,8 @@ fun BatchTagsDialog(
                                 colors = VaultThemeDefaults.filterChipColors(
                                     containerColor = VColor.Surface1,
                                     selectedContainerColor = VColor.AccentSolid,
-                                    selectedLabelColor = Color.White,
-                                    selectedIconColor = Color.White
+                                    selectedLabelColor = onAccentSolid(),
+                                    selectedIconColor = onAccentSolid()
                                 )
                             )
                         }
@@ -135,8 +141,8 @@ fun BatchTagsDialog(
                             colors = VaultThemeDefaults.filterChipColors(
                                 containerColor = VColor.Surface1,
                                 selectedContainerColor = VColor.AccentSolid,
-                                selectedLabelColor = Color.White,
-                                selectedIconColor = Color.White
+                                selectedLabelColor = onAccentSolid(),
+                                selectedIconColor = onAccentSolid()
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,

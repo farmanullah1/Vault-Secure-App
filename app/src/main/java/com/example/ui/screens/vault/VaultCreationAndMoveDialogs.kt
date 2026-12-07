@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DocumentScanner
@@ -21,7 +22,6 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -81,7 +81,7 @@ fun VaultFabActionDialog(
                     onClick = onImportDocuments
                 )
                 FabActionOptionCard(
-                    icon = Icons.Default.NoteAdd,
+                    icon = Icons.AutoMirrored.Filled.NoteAdd,
                     title = "Write Secret Note",
                     subtitle = "Private passwords, text records, thoughts",
                     onClick = onWriteSecretNote
