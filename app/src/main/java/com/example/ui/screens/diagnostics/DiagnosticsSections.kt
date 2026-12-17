@@ -42,6 +42,7 @@ import com.example.data.health.VaultHealthReport
 import com.example.data.health.VaultRepairResult
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 import com.example.ui.util.formatFileSize
 import java.io.File
@@ -105,7 +106,7 @@ fun DiagnosticsHealthRecoveryCard(
                     enabled = !isAuditingHealth,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = VColor.AccentSolid,
-                        contentColor = Color.White
+                        contentColor = onAccentSolid()
                     ),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier
@@ -115,7 +116,7 @@ fun DiagnosticsHealthRecoveryCard(
                     if (isAuditingHealth) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),
-                            color = Color.White,
+                            color = onAccentSolid(),
                             strokeWidth = 2.dp
                         )
                     } else {

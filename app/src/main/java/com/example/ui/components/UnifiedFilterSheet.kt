@@ -40,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -389,7 +388,7 @@ fun UnifiedFilterSheet(
                     enabled = saveViewName.isNotBlank(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = VColor.AccentSolid,
-                        contentColor = Color.White,
+                        contentColor = com.example.ui.theme.onAccentSolid(),
                         disabledContainerColor = VColor.Surface3,
                         disabledContentColor = VColor.TextTertiary
                     ),
@@ -410,7 +409,5 @@ fun UnifiedFilterSheet(
 @Composable
 private fun unifiedFilterChipColors() = VaultThemeDefaults.filterChipColors(
     containerColor = VColor.Surface2,
-    selectedContainerColor = VColor.AccentSolid,
-    selectedLabelColor = Color.White,
-    selectedIconColor = Color.White
+    selectedContainerColor = VColor.AccentSolid
 )

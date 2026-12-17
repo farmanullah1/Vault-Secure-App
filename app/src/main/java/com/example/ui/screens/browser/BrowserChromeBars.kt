@@ -55,7 +55,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -332,7 +331,7 @@ fun BrowserBottomNavBar(
                 BadgedBox(
                     badge = {
                         if (downloadsBadgeCount > 0) {
-                            Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) {
+                            Badge(containerColor = VColor.AccentSolid, contentColor = com.example.ui.theme.onAccentSolid()) {
                                 Text("$downloadsBadgeCount")
                             }
                         }

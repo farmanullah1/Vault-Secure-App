@@ -56,7 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -73,6 +72,7 @@ import com.example.ui.screens.cover.NotesCoverEmptyState
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
 
@@ -286,7 +286,7 @@ fun NotesCoverScreen(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = VColor.AccentSolid,
-                contentColor = Color.White,
+                contentColor = onAccentSolid(),
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .sizeIn(minWidth = 56.dp, minHeight = 56.dp)
@@ -308,7 +308,7 @@ fun NotesCoverScreen(
                     .testTag("notes_fab")
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = "New Note", tint = Color.White)
+                    Icon(imageVector = Icons.Default.Add, contentDescription = "New Note", tint = onAccentSolid())
                 }
             }
         }
@@ -370,9 +370,8 @@ fun NotesCoverScreen(
                             selected = isSelected,
                             onClick = { selectedCategory = category },
                             label = { Text(category, fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium) },
-                            colors = FilterChipDefaults.filterChipColors(
+                            colors = VaultThemeDefaults.filterChipColors(
                                 selectedContainerColor = VColor.AccentSolid,
-                                selectedLabelColor = Color.White,
                                 containerColor = VColor.Surface1,
                                 labelColor = VColor.TextSecondary
                             ),

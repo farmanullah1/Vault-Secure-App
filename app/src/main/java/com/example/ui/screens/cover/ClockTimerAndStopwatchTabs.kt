@@ -1,5 +1,6 @@
 package com.example.ui.screens.cover
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -51,11 +52,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
+import androidx.compose.material3.MaterialTheme
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.onAccentSolid
+import com.example.ui.theme.tabular
+import com.example.ui.util.LocalReduceMotion
 import java.util.Locale
 
 @Composable
@@ -96,13 +100,20 @@ fun ClockTimerTabContent(
             Text("COUNTDOWN TIMER", color = VColor.TextTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text(
                 text = formattedTimer,
-                fontFamily = mono,
-                fontSize = 56.sp,
-                fontWeight = FontWeight.Light,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 56.sp,
+                    fontWeight = FontWeight.Light
+                ).tabular(mono),
                 color = if (timerRemainingSeconds == 0) VColor.Danger else VColor.TextPrimary
             )
+            val reduceMotion = LocalReduceMotion.current
+            val animatedProgress by animateFloatAsState(
+                targetValue = progress.coerceIn(0f, 1f),
+                animationSpec = com.example.ui.theme.Motion.standard(reduceMotion),
+                label = "timer_progress"
+            )
             LinearProgressIndicator(
-                progress = { progress.coerceIn(0f, 1f) },
+                progress = { animatedProgress },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp)
@@ -216,9 +227,10 @@ fun ClockStopwatchTabContent(
             Text("STOPWATCH", color = VColor.TextTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text(
                 text = formattedSw,
-                fontFamily = mono,
-                fontSize = 48.sp,
-                fontWeight = FontWeight.Light,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 48.sp,
+                    fontWeight = FontWeight.Light
+                ).tabular(mono),
                 color = VColor.TextPrimary
             )
             Row(
@@ -340,8 +352,8 @@ fun ClockStopwatchTabContent(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("Lap ${lap.index}", fontWeight = FontWeight.SemiBold, color = VColor.TextSecondary)
-                        Text(formatMillisLap(lap.lapMillis), fontFamily = mono, color = VColor.AccentSolid)
-                        Text(formatMillisLap(lap.totalMillis), fontFamily = mono, color = VColor.TextPrimary)
+                        Text(formatMillisLap(lap.lapMillis), style = MaterialTheme.typography.bodyMedium.tabular(mono), color = VColor.AccentSolid)
+                        Text(formatMillisLap(lap.totalMillis), style = MaterialTheme.typography.bodyMedium.tabular(mono), color = VColor.TextPrimary)
                     }
                 }
             }

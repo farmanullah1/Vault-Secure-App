@@ -25,7 +25,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,15 +46,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.core.DiagLog
 import com.example.data.db.VaultDatabase
 import com.example.data.health.ErrorCategory
 import com.example.data.model.IntruderEventEntity
+import com.example.ui.components.EmptyArtworkVaultState
 import com.example.ui.components.VaultScreenScaffold
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
@@ -133,42 +133,11 @@ fun IntruderLogsScreen(
         }
     ) {
         if (events.isEmpty()) {
-            Column(
-                modifier = modifier
-                    .fillMaxSize()
-                    .padding(Dimens.screenEdgeExpanded),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(CircleShape)
-                        .background(VColor.AccentSolid.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Shield,
-                        contentDescription = null,
-                        tint = VColor.AccentSolid,
-                        modifier = Modifier.size(40.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.height(Dimens.space4))
-                Text(
-                    text = "No Intrusion Attempts",
-                    color = VColor.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
-                Spacer(modifier = Modifier.height(Dimens.space2))
-                Text(
-                    text = "No unauthorized PIN entries or break-in attempts have been detected on this device.",
-                    color = VColor.TextSecondary,
-                    fontSize = 14.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
+            EmptyArtworkVaultState(
+                title = "No Intrusion Attempts",
+                subtitle = "No unauthorized PIN entries or break-in attempts have been detected on this device.",
+                artworkResId = R.drawable.img_empty_shield_1797418353801
+            )
         } else {
             LazyColumn(
                 modifier = modifier.fillMaxSize(),

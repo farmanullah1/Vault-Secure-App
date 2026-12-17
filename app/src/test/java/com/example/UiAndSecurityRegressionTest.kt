@@ -1,14 +1,23 @@
 package com.example
 
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
+import com.example.data.db.VaultDatabase
 import com.example.security.PinSecurityManager
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +31,16 @@ class UiAndSecurityRegressionTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun resetDbBefore() {
+        VaultDatabase.resetInstance()
+    }
+
+    @After
+    fun resetDbAfter() {
+        VaultDatabase.resetInstance()
+    }
 
     @Test
     fun firstRunOnboardingCompletesAndUnlocksRealOrDecoySessionCleanly() {
@@ -182,5 +201,48 @@ class UiAndSecurityRegressionTest {
 
         assertTrue("Files >= 500 lines found: $oversized", oversized.isEmpty())
         assertTrue("Locale-unsafe String.format calls found: $unsafeFormat", unsafeFormat.isEmpty())
+    }
+
+    @Test
+    fun obsidianAuroraEmptyStateArtworkAndSecondaryScreensRenderCleanly() {
+        val ctx = ApplicationProvider.getApplicationContext<VaultApplication>()
+        val drawables = listOf(
+            R.drawable.img_empty_audio_1797418353172,
+            R.drawable.img_empty_trash_1797418352144,
+            R.drawable.img_empty_shield_1797418353801,
+            R.drawable.img_empty_notes_1797418353713,
+            R.drawable.img_vault_hero_aurora_1797419496780,
+            R.drawable.img_audio_vinyl_center_1797419518867,
+            R.drawable.img_onboarding_shield_1797419496384,
+            R.drawable.img_empty_notes_cover_1797419496921,
+            R.drawable.img_duplicates_radar_1797419496724
+        )
+        drawables.forEach { resId ->
+            assertTrue("Missing drawable resource $resId", ctx.resources.getDrawable(resId, ctx.theme) != null)
+        }
+
+        val activity = composeRule.activity
+        val vm = ViewModelProvider(activity)[VaultViewModel::class.java]
+        composeRule.runOnUiThread {
+            vm.securityManager.isFirstTimeSetupDone = true
+            vm.unlockVault(isDecoy = false)
+            vm.navigateTo(Screen.IntruderLogs)
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("No Intrusion Attempts").assertExists()
+
+        composeRule.runOnUiThread { vm.navigateTo(Screen.Duplicates) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Find Duplicate Files").assertExists()
+
+        composeRule.runOnUiThread { vm.navigateTo(Screen.ErrorLog) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("error_log_summary_card").assertExists()
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasTestTag("error_log_empty_state"))
+        composeRule.onNodeWithText("No errors or crashes logged").assertExists()
+
+        composeRule.runOnUiThread { vm.navigateTo(Screen.FirstTimePermissions) }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("Set Up Private Safe").assertExists()
     }
 }

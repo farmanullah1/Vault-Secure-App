@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.PrimaryButton
 import com.example.ui.theme.VColor
+import com.example.ui.theme.VaultAuroraHalo
 import com.example.ui.util.Haptics
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -182,16 +183,25 @@ fun EmptyArtworkVaultState(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Image(
-                painter = painterResource(id = artworkResId),
-                contentDescription = title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(164.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .border(1.dp, VColor.Outline, RoundedCornerShape(24.dp))
-            )
-            Spacer(modifier = Modifier.height(18.dp))
+            Box(
+                modifier = Modifier.size(212.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                VaultAuroraHalo(
+                    modifier = Modifier.size(212.dp),
+                    pulse = false
+                )
+                Image(
+                    painter = painterResource(id = artworkResId),
+                    contentDescription = title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(168.dp)
+                        .clip(RoundedCornerShape(26.dp))
+                        .border(1.dp, VColor.OutlineStrong.copy(alpha = 0.55f), RoundedCornerShape(26.dp))
+                )
+            }
+            Spacer(modifier = Modifier.height(14.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,

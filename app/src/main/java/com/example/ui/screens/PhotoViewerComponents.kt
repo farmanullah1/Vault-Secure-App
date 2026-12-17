@@ -46,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -172,7 +171,7 @@ fun ZoomableImage(
                 Text("The file may have been moved or is unavailable.", color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
                 Button(
                     onClick = { loadFailed = false; retryNonce++ },
-                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = com.example.ui.theme.onAccentSolid()),
                     modifier = Modifier.heightIn(min = 48.dp).testTag("photo_retry_button")
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))

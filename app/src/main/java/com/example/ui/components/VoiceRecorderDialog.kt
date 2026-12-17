@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -301,7 +300,7 @@ fun VoiceRecorderDialog(
                 enabled = isRecording && durationSeconds > 0,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VColor.AccentSolid,
-                    contentColor = Color.White,
+                    contentColor = com.example.ui.theme.onAccentSolid(),
                     disabledContainerColor = VColor.Surface3,
                     disabledContentColor = VColor.TextTertiary
                 ),

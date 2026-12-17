@@ -6,7 +6,6 @@ import com.example.data.health.ErrorCategory
 import com.example.data.model.DurationBucket
 import com.example.data.model.MediaType
 import com.example.data.model.SavedFilterViewEntity
-import com.example.data.model.SmartTagEngine
 import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaAlbumCrossRef
 import com.example.data.model.VaultMediaItem

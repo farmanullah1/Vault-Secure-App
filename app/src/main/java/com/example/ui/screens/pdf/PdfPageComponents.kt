@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
+import com.example.ui.theme.onAccentSolid
 
 enum class PdfColorFilterMode(val label: String) {
     NORMAL("Original"),
@@ -178,7 +179,7 @@ internal fun PdfPageCard(
                     onClick = { pageRetryNonce++ },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = VColor.AccentSolid,
-                        contentColor = Color.White
+                        contentColor = onAccentSolid()
                     ),
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {

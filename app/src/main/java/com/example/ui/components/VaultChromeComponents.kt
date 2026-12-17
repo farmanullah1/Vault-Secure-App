@@ -62,9 +62,12 @@ import com.example.data.health.ErrorCategory
 import com.example.data.health.StorageBreakdown
 import com.example.data.health.VaultBannerError
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.LocalVaultColors
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultAmbientBackground
+import com.example.ui.theme.contrastingOnColor
+import com.example.ui.theme.tabular
 import com.example.ui.util.formatFileSize
 
 // =========================================================================
@@ -154,7 +157,7 @@ fun VaultErrorBanner(
                                     onClick = onRetry,
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = VColor.Danger,
-                                        contentColor = Color.White
+                                        contentColor = contrastingOnColor(VColor.Danger)
                                     ),
                                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                                     shape = RoundedCornerShape(10.dp),
@@ -360,7 +363,7 @@ fun StorageAnalyzerCard(
                         )
                         Text(
                             text = "${formatFileSize(breakdown.totalVaultBytes)} used • ${formatFileSize(breakdown.deviceFreeBytes)} free on device",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodySmall.tabular(LocalMonoFontFamily.current),
                             color = VColor.TextSecondary
                         )
                     }
@@ -456,7 +459,7 @@ private fun StorageLegendPill(label: String, bytes: Long, color: Color) {
         }
         Text(
             text = formatFileSize(bytes),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.tabular(LocalMonoFontFamily.current),
             fontWeight = FontWeight.SemiBold,
             color = VColor.TextPrimary
         )

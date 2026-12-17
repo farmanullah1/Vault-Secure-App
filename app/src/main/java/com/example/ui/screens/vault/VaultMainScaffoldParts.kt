@@ -45,7 +45,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -72,9 +71,11 @@ import com.example.data.model.DurationBucket
 import com.example.data.model.SavedFilterViewEntity
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
+import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.LocalReduceBlur
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 import com.example.viewmodel.VaultTab
 
@@ -120,7 +121,15 @@ internal fun VaultNavigationRail(
             selected = isGallerySelected,
             onClick = { Haptics.tick(); onOpenGallery() },
             icon = {
-                BadgedBox(badge = { if (galleryCount > 0) Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$galleryCount") } }) {
+                BadgedBox(
+                    badge = {
+                        if (galleryCount > 0) {
+                            Badge(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()) {
+                                Text("$galleryCount", fontFamily = LocalMonoFontFamily.current)
+                            }
+                        }
+                    }
+                ) {
                     Icon(Icons.Default.PhotoLibrary, contentDescription = stringResource(R.string.nav_gallery))
                 }
             },
@@ -148,7 +157,15 @@ internal fun VaultNavigationRail(
             selected = selectedTab == VaultTab.AUDIO,
             onClick = { Haptics.tick(); onSelectTab(VaultTab.AUDIO) },
             icon = {
-                BadgedBox(badge = { if (audioCount > 0) Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$audioCount") } }) {
+                BadgedBox(
+                    badge = {
+                        if (audioCount > 0) {
+                            Badge(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()) {
+                                Text("$audioCount", fontFamily = LocalMonoFontFamily.current)
+                            }
+                        }
+                    }
+                ) {
                     Icon(Icons.Default.Audiotrack, contentDescription = "Audio")
                 }
             },
@@ -160,7 +177,15 @@ internal fun VaultNavigationRail(
             selected = selectedTab == VaultTab.DOCS_NOTES,
             onClick = { Haptics.tick(); onSelectTab(VaultTab.DOCS_NOTES) },
             icon = {
-                BadgedBox(badge = { if (docsNotesCount > 0) Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$docsNotesCount") } }) {
+                BadgedBox(
+                    badge = {
+                        if (docsNotesCount > 0) {
+                            Badge(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()) {
+                                Text("$docsNotesCount", fontFamily = LocalMonoFontFamily.current)
+                            }
+                        }
+                    }
+                ) {
                     Icon(Icons.Default.Description, contentDescription = "Docs & Notes")
                 }
             },
@@ -234,7 +259,15 @@ internal fun VaultFloatingBottomBar(
                     selected = isGallerySelected,
                     onClick = { Haptics.tick(); onOpenGallery() },
                     icon = {
-                        BadgedBox(badge = { if (galleryCount > 0) Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$galleryCount") } }) {
+                        BadgedBox(
+                            badge = {
+                                if (galleryCount > 0) {
+                                    Badge(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()) {
+                                        Text("$galleryCount", fontFamily = LocalMonoFontFamily.current)
+                                    }
+                                }
+                            }
+                        ) {
                             Icon(Icons.Default.PhotoLibrary, contentDescription = stringResource(R.string.nav_gallery))
                         }
                     },
@@ -329,9 +362,7 @@ internal fun CompactFilterBar(
                     containerColor = VColor.Surface1,
                     labelColor = VColor.TextPrimary,
                     iconColor = VColor.AccentSolid,
-                    selectedContainerColor = VColor.AccentSolid,
-                    selectedLabelColor = Color.White,
-                    selectedIconColor = Color.White
+                    selectedContainerColor = VColor.AccentSolid
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
@@ -365,9 +396,7 @@ internal fun CompactFilterBar(
                 label = { Text("Find", fontSize = 12.sp) },
                 colors = VaultThemeDefaults.filterChipColors(
                     containerColor = VColor.Surface1,
-                    selectedContainerColor = VColor.AccentSolid,
-                    selectedLabelColor = Color.White,
-                    selectedIconColor = Color.White
+                    selectedContainerColor = VColor.AccentSolid
                 ),
                 border = FilterChipDefaults.filterChipBorder(enabled = true, selected = showSearch, borderColor = VColor.Outline, selectedBorderColor = VColor.AccentSolid),
                 modifier = Modifier.testTag("quick_tab_find_chip")
@@ -382,9 +411,7 @@ internal fun CompactFilterBar(
                 label = { Text("Favorites", fontSize = 12.sp) },
                 colors = VaultThemeDefaults.filterChipColors(
                     containerColor = VColor.Surface1,
-                    selectedContainerColor = VColor.AccentSolid,
-                    selectedLabelColor = Color.White,
-                    selectedIconColor = Color.White
+                    selectedContainerColor = VColor.AccentSolid
                 ),
                 border = FilterChipDefaults.filterChipBorder(enabled = true, selected = showFavoritesOnly, borderColor = VColor.Outline, selectedBorderColor = VColor.AccentSolid),
                 modifier = Modifier.testTag("quick_favorites_chip")
@@ -398,7 +425,7 @@ internal fun CompactFilterBar(
                     onClick = { Haptics.tick(); onClearDurationBucket() },
                     label = { Text(selectedDurationBucket.label, fontSize = 12.sp) },
                     trailingIcon = { Icon(Icons.Default.Close, contentDescription = "Clear length filter", modifier = Modifier.size(14.dp)) },
-                    colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface1, selectedContainerColor = VColor.AccentSolid, selectedLabelColor = Color.White, selectedIconColor = Color.White)
+                    colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface1, selectedContainerColor = VColor.AccentSolid)
                 )
             }
         }
@@ -425,7 +452,7 @@ internal fun CompactFilterBar(
                     leadingIcon = { Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(15.dp)) },
                     trailingIcon = { Icon(Icons.Default.Close, contentDescription = "Clear album", modifier = Modifier.size(14.dp)) },
                     label = { Text(selectedFolder, fontSize = 12.sp) },
-                    colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface1, selectedContainerColor = VColor.AccentSolid, selectedLabelColor = Color.White, selectedIconColor = Color.White)
+                    colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface1, selectedContainerColor = VColor.AccentSolid)
                 )
             }
         }

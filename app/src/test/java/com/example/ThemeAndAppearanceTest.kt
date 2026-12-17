@@ -2,17 +2,23 @@ package com.example
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontFamily
 import com.example.data.health.ErrorCategory
 import com.example.security.PinSecurityManager
 import com.example.ui.theme.CoverThemePolicy
 import com.example.ui.theme.DarkSurfaceStyle
+import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LightSurfaceStyle
 import com.example.ui.theme.TextScalePreset
 import com.example.ui.theme.ThemeMode
+import com.example.ui.theme.Typography
 import com.example.ui.theme.TypographyStyle
 import com.example.ui.theme.VaultPalette
+import com.example.ui.theme.VaultType
 import com.example.ui.theme.buildVaultColorScheme
 import com.example.ui.theme.buildVaultTypography
+import com.example.ui.theme.contrastingOnColor
+import com.example.ui.theme.tabular
 import com.example.ui.util.countWords
 import com.example.ui.util.formatClockMinutes
 import com.example.ui.util.formatRelativeTime
@@ -27,8 +33,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import kotlin.math.max
+import kotlin.math.min
 
 @RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
 class ThemeAndAppearanceTest {
 
     @Test
@@ -260,5 +270,48 @@ class ThemeAndAppearanceTest {
         assertNotNull(vm.errorBanner.value)
         vm.lockVault()
         assertNull(vm.errorBanner.value)
+    }
+
+    @Test
+    fun `all 15 typography slots use bundled fonts and support tabular numerals`() {
+        assertEquals(VaultType.displayLarge, Typography.displayLarge)
+        TypographyStyle.entries.forEach { style ->
+            val t = buildVaultTypography(style)
+            val slots = listOf(
+                t.displayLarge, t.displayMedium, t.displaySmall,
+                t.headlineLarge, t.headlineMedium, t.headlineSmall,
+                t.titleLarge, t.titleMedium, t.titleSmall,
+                t.bodyLarge, t.bodyMedium, t.bodySmall,
+                t.labelLarge, t.labelMedium, t.labelSmall
+            )
+            slots.forEach { textStyle ->
+                assertNotNull("Expected bundled fontFamily on $style", textStyle.fontFamily)
+                assertNotEquals(FontFamily.Default, textStyle.fontFamily)
+            }
+            val tabularNumeric = t.displayMedium.tabular(JetBrainsMonoFontFamily)
+            assertEquals("tnum", tabularNumeric.fontFeatureSettings)
+            assertEquals(JetBrainsMonoFontFamily, tabularNumeric.fontFamily)
+        }
+    }
+
+    @Test
+    fun `contrastingOnColor maintains WCAG readability across every VaultPalette`() {
+        fun contrastRatio(a: Color, b: Color): Float {
+            val l1 = max(a.luminance(), b.luminance()) + 0.05f
+            val l2 = min(a.luminance(), b.luminance()) + 0.05f
+            return l1 / l2
+        }
+
+        VaultPalette.entries.forEach { palette ->
+            listOf(true, false).forEach { isDark ->
+                val scheme = buildVaultColorScheme(isDark = isDark, palette = palette)
+                val fgOnSolid = contrastingOnColor(scheme.accentSolid)
+                val ratio = contrastRatio(scheme.accentSolid, fgOnSolid)
+                assertTrue(
+                    "Expected >= 3.0 contrast on ${palette.name} (dark=$isDark), got $ratio",
+                    ratio >= 3.0f
+                )
+            }
+        }
     }
 }

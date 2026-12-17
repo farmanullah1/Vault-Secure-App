@@ -72,4 +72,4 @@
   2. `inMemoryExifScrubber_stripsSensitiveMetadataPreservesOrientationAndCreatesZeroTempFiles`
   3. `migration19To20_addsTransferIdAndUnifiesLegacyFarGalleryIntoHyphenatedDestination`
   4. `protocolTransfer_endToEndVerifyDeduplicateCancelAndDecoyBlock`
-- Full unit + Robolectric suite: **`gradle :app:testDebugUnitTest`** — **53 suites, 214 tests passing, 0 failures, 0 errors**.
+- Full unit + Robolectric suite: **`./gradlew :app:testDebugUnitTest`** — **56 suites, 228 tests passing, 0 failures, 0 errors**.

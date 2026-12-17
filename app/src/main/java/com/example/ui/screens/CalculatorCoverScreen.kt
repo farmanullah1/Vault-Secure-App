@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Straighten
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,6 +67,7 @@ import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.LocalVaultColors
 import com.example.ui.theme.VColor
+import com.example.ui.theme.tabular
 import com.example.ui.util.CalculatorEngine
 import com.example.ui.util.LocalReduceMotion
 import com.example.viewmodel.Screen
@@ -371,8 +373,9 @@ fun CalculatorCoverScreen(
                 Text(
                     text = expression.ifEmpty { "0" },
                     color = if (expression.isEmpty()) VColor.TextTertiary else VColor.TextSecondary,
-                    fontFamily = mono,
-                    fontSize = if (compactHeight) 20.sp else if (expression.length > 14) 22.sp else 30.sp,
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontSize = if (compactHeight) 20.sp else if (expression.length > 14) 22.sp else 30.sp
+                    ).tabular(mono),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.End,
@@ -384,9 +387,10 @@ fun CalculatorCoverScreen(
                 Text(
                     text = resultText,
                     color = if (resultText == "Error") VColor.Danger else VColor.TextPrimary,
-                    fontFamily = mono,
-                    fontSize = if (compactHeight) 34.sp else 46.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = if (compactHeight) 34.sp else 46.sp,
+                        fontWeight = FontWeight.Bold
+                    ).tabular(mono),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.End,

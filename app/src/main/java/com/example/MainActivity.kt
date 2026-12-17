@@ -1,6 +1,5 @@
 package com.example
 
-import android.app.Activity
 import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.res.Configuration
@@ -35,8 +34,6 @@ import com.example.security.PinSecurityManager
 import com.example.integration.FarGalleryIntegrationContract
 import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
-import com.example.viewmodel.FarGalleryTransferResult
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {

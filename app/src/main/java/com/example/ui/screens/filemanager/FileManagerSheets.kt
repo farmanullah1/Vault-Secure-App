@@ -47,9 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,8 +59,10 @@ import com.example.data.files.PdfQuickProperties
 import com.example.data.model.TransferHistoryEntity
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.formatFileSize
 import com.example.ui.util.formatRelativeTime
 import kotlinx.coroutines.launch
@@ -225,7 +225,7 @@ fun FilePropertiesSheet(
                     if (!currentSha256.isNullOrBlank()) {
                         Text(
                             text = currentSha256,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = LocalMonoFontFamily.current,
                             fontSize = 11.sp,
                             color = VColor.TextSecondary
                         )
@@ -249,11 +249,11 @@ fun FilePropertiesSheet(
                                 }
                             },
                             enabled = !isHashing,
-                            colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                            colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                             modifier = Modifier.heightIn(min = Dimens.Touch).testTag("compute_sha256_button")
                         ) {
                             if (isHashing) {
-                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = onAccentSolid())
                                 Spacer(Modifier.width(8.dp))
                                 Text("Hashing...")
                             } else {
@@ -292,7 +292,7 @@ fun FilePropertiesSheet(
 
             Button(
                 onClick = { showOpenWithWarning = true },
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch).testTag("prop_open_with_button")
             ) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -320,7 +320,7 @@ fun FilePropertiesSheet(
                         onDismiss()
                         onOpenWithExternal(item)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) { Text("Continue") }
             },

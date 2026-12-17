@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -33,6 +32,7 @@ import com.example.core.DiagLog
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
+import com.example.ui.theme.contrastingOnColor
 
 @Composable
 fun DiagnosticsLogSection(
@@ -127,12 +127,12 @@ fun DiagnosticsRestoreDialog(
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VColor.Danger,
-                    contentColor = Color.White
+                    contentColor = contrastingOnColor(VColor.Danger)
                 ),
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Restore & Restart", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("Restore & Restart", color = contrastingOnColor(VColor.Danger), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

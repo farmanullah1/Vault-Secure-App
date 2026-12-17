@@ -54,8 +54,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.example.R
 import com.example.data.model.MediaType
 import com.example.data.model.VaultMediaItem
+import com.example.ui.components.EmptyArtworkVaultState
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.thumbs.ThumbnailGenerator
@@ -77,10 +79,10 @@ fun TrashScreenContent(
     modifier: Modifier = Modifier
 ) {
     if (trashList.isEmpty()) {
-        EmptyVaultState(
+        EmptyArtworkVaultState(
             title = "Recycle Bin is Empty",
             subtitle = "Items moved to the Recycle Bin will be stored here for up to $retentionDays days before being automatically purged.",
-            icon = Icons.Default.DeleteSweep
+            artworkResId = R.drawable.img_empty_trash_1797418352144
         )
     } else {
         val totalRecoverableBytes = trashList.sumOf { it.fileSizeBytes }
@@ -248,7 +250,7 @@ fun TrashListItem(
                     contentAlignment = Alignment.Center
                 ) {
                     if (isSelected) {
-                        Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                        Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = com.example.ui.theme.onAccentSolid(), modifier = Modifier.size(15.dp))
                     }
                 }
                 Spacer(modifier = Modifier.width(10.dp))

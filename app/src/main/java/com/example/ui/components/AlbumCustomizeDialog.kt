@@ -323,9 +323,7 @@ fun AlbumCustomizeDialog(
                             label = { Text(label, fontSize = 11.sp) },
                             colors = VaultThemeDefaults.filterChipColors(
                                 containerColor = VColor.Surface1,
-                                selectedContainerColor = Color(accentHex),
-                                selectedLabelColor = Color.White,
-                                selectedIconColor = Color.White
+                                selectedContainerColor = Color(accentHex)
                             ),
                             border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected, borderColor = VColor.Outline, selectedBorderColor = Color(accentHex))
                         )

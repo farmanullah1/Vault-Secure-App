@@ -192,8 +192,7 @@ fun SecurityTimelineSheet(
                     colors = VaultThemeDefaults.filterChipColors(
                         containerColor = VColor.Surface2,
                         selectedContainerColor = VColor.AccentSolid,
-                        labelColor = VColor.TextSecondary,
-                        selectedLabelColor = Color.White
+                        labelColor = VColor.TextSecondary
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
@@ -214,8 +213,7 @@ fun SecurityTimelineSheet(
                         colors = VaultThemeDefaults.filterChipColors(
                             containerColor = VColor.Surface2,
                             selectedContainerColor = VColor.AccentSolid,
-                            labelColor = VColor.TextSecondary,
-                            selectedLabelColor = Color.White
+                            labelColor = VColor.TextSecondary
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,

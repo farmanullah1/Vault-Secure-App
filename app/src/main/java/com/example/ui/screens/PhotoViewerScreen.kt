@@ -229,7 +229,7 @@ fun PhotoViewerScreen(
             ) {
                 Text(
                     text = if (passedDismissThreshold) "Release to close" else "Pull down to close",
-                    color = Color.White,
+                    color = if (passedDismissThreshold) com.example.ui.theme.onAccentSolid() else Color.White,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold
                 )

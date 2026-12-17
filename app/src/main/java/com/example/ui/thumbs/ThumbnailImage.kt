@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,11 +27,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.VColor
+import com.example.ui.theme.VaultShimmerBox
 
 /**
  * Fallback typed icon tile when thumbnails are hidden or fail to load.
@@ -115,18 +114,7 @@ fun ThumbnailImage(
                         modifier = Modifier.fillMaxSize()
                     )
                 } else if (isLoading) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(VColor.Surface2),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            color = VColor.AccentB.copy(alpha = 0.6f),
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                    VaultShimmerBox(modifier = Modifier.fillMaxSize())
                 } else {
                     TypeIconTile(item.mediaType, item.fileName, Modifier.fillMaxSize())
                 }
@@ -142,6 +130,9 @@ fun ThumbnailImage(
                     contentDescription = item.fileName,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                    loading = {
+                        VaultShimmerBox(modifier = Modifier.fillMaxSize())
+                    },
                     error = {
                         TypeIconTile(item.mediaType, item.fileName, Modifier.fillMaxSize())
                     }

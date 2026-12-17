@@ -38,7 +38,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.components.VaultScreenScaffold
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
+import com.example.ui.theme.onAccentSolid
 import com.example.viewmodel.VaultViewModel
 
 @Composable
@@ -130,7 +130,7 @@ fun GalleryChecklistScreen(
                                 onClick = { viewModel.ensureNoMedia() },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = VColor.AccentSolid,
-                                    contentColor = Color.White
+                                    contentColor = onAccentSolid()
                                 ),
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier

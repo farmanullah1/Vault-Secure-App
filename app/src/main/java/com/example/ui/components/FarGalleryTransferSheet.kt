@@ -39,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -249,7 +248,7 @@ fun FarGalleryTransferSheet(
                                 onClick = { onConfirm(stripExifPhotos) },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = VColor.AccentSolid,
-                                    contentColor = Color.White
+                                    contentColor = com.example.ui.theme.onAccentSolid()
                                 ),
                                 modifier = Modifier
                                     .weight(1f)

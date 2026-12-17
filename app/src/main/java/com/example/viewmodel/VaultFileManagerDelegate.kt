@@ -3,13 +3,10 @@ package com.example.viewmodel
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
-import com.example.core.DiagLog
 import com.example.data.db.VaultDatabase
 import com.example.data.files.ApkPackageMetadata
 import com.example.data.files.FileFormatHelper
 import com.example.data.files.PdfQuickProperties
-import com.example.data.files.VaultArchiveEngine
-import com.example.data.files.VaultTextFileOps
 import com.example.data.files.ZipCreationResult
 import com.example.data.files.ZipExtractionResult
 import com.example.data.files.ZipInspectResult

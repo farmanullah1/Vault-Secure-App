@@ -110,7 +110,7 @@ fun PhotoGridItem(
                     contentAlignment = Alignment.Center
                 ) {
                     if (isSelected) {
-                        Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                        Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = com.example.ui.theme.onAccentSolid(), modifier = Modifier.size(15.dp))
                     }
                 }
             } else if (item.isEncryptedInternal || VaultBlobUri.isVaultBlob(item.uriString)) {
@@ -232,7 +232,7 @@ fun VideoGridItem(
                         contentAlignment = Alignment.Center
                     ) {
                         if (isSelected) {
-                            Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                            Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = com.example.ui.theme.onAccentSolid(), modifier = Modifier.size(15.dp))
                         }
                     }
                 } else {

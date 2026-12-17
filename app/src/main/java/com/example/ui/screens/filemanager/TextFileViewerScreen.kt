@@ -1,6 +1,5 @@
 package com.example.ui.screens.filemanager
 
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -57,7 +56,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -67,6 +65,7 @@ import com.example.data.files.FileKind
 import com.example.data.model.VaultMediaItem
 import com.example.ui.components.VaultScreenScaffold
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.contrastingOnColor
@@ -248,7 +247,7 @@ fun TextFileViewerScreen(
                     OutlinedTextField(
                         value = draftText,
                         onValueChange = { draftText = it },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, color = VColor.TextPrimary),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = LocalMonoFontFamily.current, color = VColor.TextPrimary),
                         colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
                         modifier = Modifier.weight(1f).fillMaxWidth().testTag("text_editor_field")
                     )
@@ -299,7 +298,7 @@ fun TextFileViewerScreen(
                         ) {
                             Text(
                                 text = displayContent.ifEmpty { "(Empty file)" },
-                                fontFamily = FontFamily.Monospace,
+                                fontFamily = LocalMonoFontFamily.current,
                                 fontSize = 13.sp,
                                 lineHeight = 20.sp,
                                 color = if (displayContent.isEmpty()) VColor.TextTertiary else VColor.TextPrimary

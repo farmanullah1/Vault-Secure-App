@@ -39,7 +39,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,6 +48,7 @@ import com.example.data.repository.DirectoryStats
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.VColor
+import com.example.ui.theme.onAccentSolid
 import com.example.viewmodel.FileManagerCategory
 
 @Composable
@@ -152,7 +152,7 @@ internal fun FileManagerDirectoryContents(
                 Text("Create a folder, compose a text file, or import files into encrypted storage.", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = onNewFolder, modifier = Modifier.heightIn(min = Dimens.Touch)) { Text("New Folder") }
-                    Button(onClick = onImportFiles, colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White), modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                    Button(onClick = onImportFiles, colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()), modifier = Modifier.heightIn(min = Dimens.Touch)) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Import")

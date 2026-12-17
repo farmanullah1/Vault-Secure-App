@@ -1,5 +1,6 @@
 package com.example.ui.screens.vault
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,13 +37,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
@@ -69,18 +76,42 @@ fun VaultStorageHeroCard(
     usedRatio: Float,
     onOpenDuplicates: () -> Unit
 ) {
+    val isDarkBg = VColor.Bg.luminance() < 0.3f
+    val scrimColor = VColor.Surface1
     GlassPanel(
         modifier = Modifier
             .fillMaxWidth()
             .border(Dimens.Border, VColor.Accent, RoundedCornerShape(Dimens.RadiusCard)),
         radius = Dimens.RadiusCard
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Image(
+                painter = painterResource(id = R.drawable.img_vault_hero_aurora_1797419496780),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .matchParentSize()
+                    .alpha(if (isDarkBg) 0.38f else 0.14f)
+            )
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(
+                                scrimColor.copy(alpha = 0.88f),
+                                scrimColor.copy(alpha = 0.56f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
             Box(contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     progress = { usedRatio },
@@ -179,6 +210,7 @@ fun VaultStorageHeroCard(
                     )
                 }
             }
+        }
         }
     }
 }

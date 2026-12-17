@@ -206,7 +206,7 @@ fun BrowserReaderModeDialog(
                                 label = { Text(mode.label, fontSize = 11.sp) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = VColor.AccentSolid,
-                                    selectedLabelColor = Color.White,
+                                    selectedLabelColor = com.example.ui.theme.onAccentSolid(),
                                     containerColor = readerTheme.fg.copy(alpha = 0.08f),
                                     labelColor = readerTheme.fg
                                 ),
@@ -383,7 +383,7 @@ fun BrowserDownloadConfirmDialog(
                     val finalName = dlFileName.trim().ifBlank { dlReq.fileName }
                     onConfirm(finalName, dlFolder, dlEncrypt, dlScrubExif)
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = com.example.ui.theme.onAccentSolid()),
                 modifier = Modifier
                     .heightIn(min = Dimens.Touch)
                     .testTag("browser_download_confirm_button")

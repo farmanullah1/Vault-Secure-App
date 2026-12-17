@@ -48,7 +48,6 @@ import com.example.ui.screens.pin.PinEntryHeader
 import com.example.ui.screens.pin.PinEntryKeypad
 import com.example.ui.screens.pin.PinEntryTopBar
 import com.example.ui.theme.CoverBackground
-import com.example.ui.theme.VColor
 import com.example.ui.util.LocalReduceMotion
 import com.example.viewmodel.VaultViewModel
 import kotlinx.coroutines.Dispatchers

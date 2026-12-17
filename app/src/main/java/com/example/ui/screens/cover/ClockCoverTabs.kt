@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +43,7 @@ import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.tabular
 import com.example.ui.util.Haptics
 
 enum class ClockMode(val label: String) {
@@ -79,77 +79,90 @@ fun ClockFaceTabContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 28.dp, horizontal = 16.dp),
+                .padding(vertical = 22.dp, horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.Center
+            val secondsInt = formattedSeconds.toIntOrNull() ?: 0
+            ClockPrecisionBezel(
+                secondsValue = secondsInt,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 6.dp)
             ) {
-                val mono = LocalMonoFontFamily.current
-                val parts = formattedTime.split(":")
-                val hours = parts.getOrNull(0) ?: "12"
-                val minutes = parts.getOrNull(1) ?: "00"
-
-                Text(
-                    text = hours,
-                    fontSize = 64.sp,
-                    fontWeight = FontWeight.Light,
-                    fontFamily = mono,
-                    color = VColor.TextPrimary,
-                    letterSpacing = (-2).sp
-                )
-                Text(
-                    text = ":",
-                    fontSize = 64.sp,
-                    fontWeight = FontWeight.Light,
-                    fontFamily = mono,
-                    color = VColor.AccentB.copy(alpha = colonAlpha),
-                    letterSpacing = (-2).sp
-                )
-                Text(
-                    text = minutes,
-                    fontSize = 64.sp,
-                    fontWeight = FontWeight.Light,
-                    fontFamily = mono,
-                    color = VColor.TextPrimary,
-                    letterSpacing = (-2).sp
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Column(
-                    horizontalAlignment = Alignment.Start,
-                    modifier = Modifier.padding(bottom = 10.dp)
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.padding(vertical = 22.dp, horizontal = 12.dp)
                 ) {
+                    val mono = LocalMonoFontFamily.current
+                    val parts = formattedTime.split(":")
+                    val hours = parts.getOrNull(0) ?: "12"
+                    val minutes = parts.getOrNull(1) ?: "00"
+
                     Text(
-                        text = formattedAmPm,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = VColor.AccentB
+                        text = hours,
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = 60.sp,
+                            fontWeight = FontWeight.Light,
+                            letterSpacing = (-2).sp
+                        ).tabular(mono),
+                        color = VColor.TextPrimary
+                    )
+                    Text(
+                        text = ":",
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = 60.sp,
+                            fontWeight = FontWeight.Light,
+                            letterSpacing = (-2).sp
+                        ).tabular(mono),
+                        color = VColor.AccentB.copy(alpha = colonAlpha)
+                    )
+                    Text(
+                        text = minutes,
+                        style = MaterialTheme.typography.displayLarge.copy(
+                            fontSize = 60.sp,
+                            fontWeight = FontWeight.Light,
+                            letterSpacing = (-2).sp
+                        ).tabular(mono),
+                        color = VColor.TextPrimary
                     )
 
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .sizeIn(minWidth = Dimens.Touch, minHeight = Dimens.Touch)
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { onRegisterSecretTap() }
-                            .testTag("clock_seconds_tappable")
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Column(
+                        horizontalAlignment = Alignment.Start,
+                        modifier = Modifier.padding(bottom = 10.dp)
                     ) {
+                        Text(
+                            text = formattedAmPm,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = VColor.AccentB
+                        )
+
                         Box(
+                            contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(VColor.Surface2)
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                                .sizeIn(minWidth = Dimens.Touch, minHeight = Dimens.Touch)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onRegisterSecretTap() }
+                                .testTag("clock_seconds_tappable")
                         ) {
-                            Text(
-                                text = formattedSeconds,
-                                fontSize = 14.sp,
-                                fontFamily = mono,
-                                fontWeight = FontWeight.SemiBold,
-                                color = VColor.TextSecondary
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(VColor.Surface2)
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = formattedSeconds,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    ).tabular(mono),
+                                    color = VColor.TextSecondary
+                                )
+                            }
                         }
                     }
                 }
@@ -286,12 +299,15 @@ fun ClockAlarmTabContent(
         }
         Button(
             onClick = onNewAlarmClick,
-            colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = VColor.AccentSolid,
+                contentColor = com.example.ui.theme.onAccentSolid()
+            ),
             modifier = Modifier.heightIn(min = Dimens.Touch)
         ) {
-            Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
+            Icon(Icons.Default.Add, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
-            Text("New Alarm", color = Color.White)
+            Text("New Alarm")
         }
     }
 
@@ -344,9 +360,10 @@ fun AlarmCardRow(
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         text = alarm.displayTime12,
-                        fontSize = 28.sp,
-                        fontFamily = LocalMonoFontFamily.current,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ).tabular(LocalMonoFontFamily.current),
                         color = if (alarm.isEnabled) VColor.TextPrimary else VColor.TextSecondary
                     )
                     Spacer(modifier = Modifier.width(4.dp))

@@ -26,7 +26,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -48,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -66,6 +64,7 @@ import com.example.security.TotpGenerator
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -336,7 +335,7 @@ internal fun WalletEditorDialog(
                 enabled = title.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VColor.AccentSolid,
-                    contentColor = Color.White,
+                    contentColor = onAccentSolid(),
                     disabledContainerColor = VColor.Surface3,
                     disabledContentColor = VColor.TextTertiary
                 ),
@@ -412,7 +411,7 @@ fun BatchTotpMigrationDialog(
                                         selectedIndices.remove(idx)
                                     }
                                 },
-                                colors = CheckboxDefaults.colors(checkedColor = VColor.AccentSolid)
+                                colors = VaultThemeDefaults.checkboxColors()
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -445,7 +444,7 @@ fun BatchTotpMigrationDialog(
             Button(
                 onClick = { onImportSelected(chosen) },
                 enabled = chosen.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch).testTag("confirm_batch_totp_import_button")
             ) {
                 Text("Import ${chosen.size} Account(s)", fontWeight = FontWeight.Bold)

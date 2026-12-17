@@ -11,6 +11,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryAlert
@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -59,15 +58,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.example.R
 import com.example.core.DiagLog
 import com.example.data.health.ErrorCategory
 import com.example.security.BiometricHelper
@@ -80,7 +82,6 @@ import com.example.ui.theme.VaultAmbientBackground
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
-import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
 
 /**
@@ -188,21 +189,30 @@ fun FirstTimePermissionsScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(60.dp)
-                                .clip(CircleShape)
-                                .background(VColor.AccentSolid.copy(alpha = 0.14f))
-                                .border(1.dp, VColor.AccentSolid.copy(alpha = 0.4f), CircleShape),
-                            contentAlignment = Alignment.Center
+                                .widthIn(max = 420.dp)
+                                .fillMaxWidth()
+                                .height(144.dp)
+                                .clip(RoundedCornerShape(Dimens.RadiusCard))
+                                .border(Dimens.Border, VColor.Accent, RoundedCornerShape(Dimens.RadiusCard))
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Shield,
-                                contentDescription = "Shield",
-                                tint = VColor.AccentSolid,
-                                modifier = Modifier.size(30.dp)
+                            Image(
+                                painter = painterResource(id = R.drawable.img_onboarding_shield_1797419496384),
+                                contentDescription = "Private Safe crystalline shield",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(Color.Transparent, VColor.Bg.copy(alpha = 0.72f))
+                                        )
+                                    )
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
                         Text(
                             text = "Set Up Private Safe",

@@ -75,16 +75,34 @@ fun VaultAmbientBackground(
         else -> 0.10f
     }
     val secondaryWashAlpha = if (reduceBlur) 0.0f else if (colors.isDark) 0.08f else 0.05f
+    val auroraCornerAlpha = if (reduceBlur) 0f else if (colors.isDark) 0.11f else 0.07f
     val gradientModifier = if (enabled) {
-        Modifier.background(
-            Brush.verticalGradient(
-                colorStops = arrayOf(
-                    0.0f to animTint.copy(alpha = washAlpha),
-                    0.28f to colors.accentB.copy(alpha = secondaryWashAlpha),
-                    0.68f to Color.Transparent
+        Modifier
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to animTint.copy(alpha = washAlpha),
+                        0.28f to colors.accentB.copy(alpha = secondaryWashAlpha),
+                        0.68f to Color.Transparent
+                    )
                 )
             )
-        )
+            .then(
+                if (auroraCornerAlpha > 0f) {
+                    Modifier.background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                colors.accentB.copy(alpha = auroraCornerAlpha),
+                                Color.Transparent
+                            ),
+                            center = androidx.compose.ui.geometry.Offset.Zero,
+                            radius = 900f
+                        )
+                    )
+                } else {
+                    Modifier
+                }
+            )
     } else {
         Modifier
     }

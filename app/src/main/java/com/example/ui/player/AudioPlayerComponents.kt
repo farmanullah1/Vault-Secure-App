@@ -2,10 +2,13 @@ package com.example.ui.player
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,17 +50,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.Motion
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.util.Haptics
+import com.example.ui.util.LocalReduceMotion
 import com.example.ui.util.formatDuration
 
 @Composable
@@ -65,13 +77,28 @@ fun AudioVinylArtwork(
     isPlaying: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "vinyl")
-    val vinylAngle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(animation = tween(20000, easing = LinearEasing)),
-        label = "vinyl_rotate"
+    val reduceMotion = LocalReduceMotion.current
+    val vinylAngle = if (isPlaying && !reduceMotion) {
+        val infiniteTransition = rememberInfiniteTransition(label = "vinyl")
+        val animated by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(animation = tween(20000, easing = LinearEasing)),
+            label = "vinyl_rotate"
+        )
+        animated
+    } else {
+        0f
+    }
+    val tonearmAngle by animateFloatAsState(
+        targetValue = if (isPlaying) 24f else 6f,
+        animationSpec = Motion.standard(reduceMotion),
+        label = "tonearm_angle"
     )
+    val armStrokeColor = VColor.TextSecondary.copy(alpha = 0.78f)
+    val armPivotFill = VColor.Surface3
+    val armPivotBorder = VColor.OutlineStrong
+    val stylusGlow = if (isPlaying) VColor.AccentB else VColor.TextTertiary
 
     Box(
         modifier = modifier
@@ -103,9 +130,22 @@ fun AudioVinylArtwork(
                         colors = listOf(Color(0xFF2C2D30), Color(0xFF141517), Color(0xFF0A0A0C))
                     )
                 )
-                .rotate(if (isPlaying) vinylAngle else 0f),
+                .rotate(vinylAngle),
             contentAlignment = Alignment.Center
         ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val maxR = size.minDimension * 0.48f
+                val grooveColor = Color.White.copy(alpha = 0.06f)
+                for (step in 1..6) {
+                    val fraction = 0.46f + step * 0.085f
+                    drawCircle(
+                        color = grooveColor,
+                        radius = maxR * fraction,
+                        center = center,
+                        style = Stroke(width = 0.8.dp.toPx())
+                    )
+                }
+            }
             Box(
                 Modifier
                     .fillMaxSize(0.68f)
@@ -115,22 +155,74 @@ fun AudioVinylArtwork(
             ) {
                 Box(
                     Modifier
-                        .size(108.dp)
+                        .size(116.dp)
                         .clip(CircleShape)
-                        .background(VColor.Audio.copy(alpha = 0.90f)),
+                        .border(1.dp, VColor.AccentB.copy(alpha = 0.45f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_audio_vinyl_center_1797419518867),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
                     Box(
                         Modifier
-                            .size(34.dp)
+                            .size(28.dp)
                             .clip(CircleShape)
-                            .background(Color.Black),
+                            .background(Color.Black.copy(alpha = 0.85f))
+                            .border(1.dp, VColor.OutlineStrong, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.MusicNote, contentDescription = null, tint = VColor.AccentB, modifier = Modifier.size(18.dp))
+                        Icon(
+                            Icons.Default.MusicNote,
+                            contentDescription = null,
+                            tint = VColor.AccentB,
+                            modifier = Modifier.size(14.dp)
+                        )
                     }
                 }
             }
+        }
+
+        // Stylized Obsidian Aurora turntable tonearm overlay
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val pivot = Offset(size.width * 0.88f, size.height * 0.14f)
+            val armLength = size.minDimension * 0.44f
+            rotate(degrees = tonearmAngle, pivot = pivot) {
+                val elbow = Offset(pivot.x, pivot.y + armLength * 0.72f)
+                val head = Offset(pivot.x - armLength * 0.18f, pivot.y + armLength)
+                drawLine(
+                    color = armStrokeColor,
+                    start = pivot,
+                    end = elbow,
+                    strokeWidth = 3.5.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+                drawLine(
+                    color = armStrokeColor,
+                    start = elbow,
+                    end = head,
+                    strokeWidth = 3.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+                drawCircle(
+                    color = stylusGlow,
+                    radius = 4.dp.toPx(),
+                    center = head
+                )
+            }
+            drawCircle(
+                color = armPivotFill,
+                radius = 9.dp.toPx(),
+                center = pivot
+            )
+            drawCircle(
+                color = armPivotBorder,
+                radius = 9.dp.toPx(),
+                center = pivot,
+                style = Stroke(width = 1.5.dp.toPx())
+            )
         }
     }
 }

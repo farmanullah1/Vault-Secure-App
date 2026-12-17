@@ -63,7 +63,21 @@ fun buildVaultTypography(
             fontWeight = FontWeight.Bold,
             fontSize = scaledSp(32f),
             lineHeight = scaledLineSp(40f),
-            letterSpacing = (-0.4).sp
+            letterSpacing = (-0.5).sp
+        ),
+        displayMedium = TextStyle(
+            fontFamily = displayFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = scaledSp(28f),
+            lineHeight = scaledLineSp(35f),
+            letterSpacing = (-0.35).sp
+        ),
+        displaySmall = TextStyle(
+            fontFamily = displayFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = scaledSp(24f),
+            lineHeight = scaledLineSp(31f),
+            letterSpacing = (-0.25).sp
         ),
         headlineLarge = TextStyle(
             fontFamily = displayFamily,
@@ -76,7 +90,15 @@ fun buildVaultTypography(
             fontFamily = displayFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = scaledSp(23f),
-            lineHeight = scaledLineSp(30f)
+            lineHeight = scaledLineSp(30f),
+            letterSpacing = (-0.15).sp
+        ),
+        headlineSmall = TextStyle(
+            fontFamily = displayFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = scaledSp(21f),
+            lineHeight = scaledLineSp(28f),
+            letterSpacing = (-0.1).sp
         ),
         titleLarge = TextStyle(
             fontFamily = displayFamily,
@@ -89,6 +111,12 @@ fun buildVaultTypography(
             fontWeight = FontWeight.SemiBold,
             fontSize = scaledSp(17f),
             lineHeight = scaledLineSp(24f)
+        ),
+        titleSmall = TextStyle(
+            fontFamily = displayFamily,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = scaledSp(14f),
+            lineHeight = scaledLineSp(20f)
         ),
         bodyLarge = TextStyle(
             fontFamily = bodyFamily,

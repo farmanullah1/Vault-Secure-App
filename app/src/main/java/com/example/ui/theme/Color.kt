@@ -11,8 +11,14 @@ import androidx.compose.ui.graphics.luminance
 /**
  * Returns dark ink or crisp white depending on background perceptual luminance for WCAG legibility.
  */
-fun contrastingOnColor(background: Color): Color =
-    if (background.luminance() > 0.45f) Color(0xFF0F172A) else Color.White
+fun contrastingOnColor(background: Color): Color {
+    val bgLum = background.luminance()
+    val darkInk = Color(0xFF0F172A)
+    val darkLum = darkInk.luminance()
+    val darkContrast = (maxOf(bgLum, darkLum) + 0.05f) / (minOf(bgLum, darkLum) + 0.05f)
+    val whiteContrast = 1.05f / (bgLum + 0.05f)
+    return if (darkContrast >= whiteContrast) darkInk else Color.White
+}
 
 @Composable
 @ReadOnlyComposable

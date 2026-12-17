@@ -50,6 +50,7 @@ import com.example.security.TotpConfig
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 
 @Composable
 fun QrScannerReticleOverlay(
@@ -172,7 +173,7 @@ fun ScannedQr2FaConfirmDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirmSave(title.trim().ifBlank { "2FA Account" }, account.trim(), issuer.trim(), rawPayload) },
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch).testTag("qr_2fa_save_button")
             ) {
                 Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(16.dp))

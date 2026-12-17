@@ -16,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -27,6 +26,7 @@ import androidx.compose.ui.window.Dialog
 import com.example.data.repository.ImportProgress
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
+import com.example.ui.theme.onAccentSolid
 
 @Composable
 fun ImportProgressDialog(
@@ -106,7 +106,7 @@ fun ImportProgressDialog(
                         onClick = onDismiss,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = VColor.AccentSolid,
-                            contentColor = Color.White
+                            contentColor = onAccentSolid()
                         ),
                         shape = RoundedCornerShape(Dimens.RadiusButton),
                         modifier = Modifier
@@ -114,7 +114,7 @@ fun ImportProgressDialog(
                             .heightIn(min = Dimens.Touch)
                             .testTag("import_done_button")
                     ) {
-                        Text("Done", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Done", color = onAccentSolid(), fontWeight = FontWeight.Bold)
                     }
                 }
             }

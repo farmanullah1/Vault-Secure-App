@@ -1,6 +1,8 @@
 package com.example.ui.screens.duplicates
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -30,16 +31,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.PrimaryButton
 import com.example.ui.theme.SecondaryButton
 import com.example.ui.theme.VColor
+import com.example.ui.theme.contrastingOnColor
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.formatFileSize
 
 @Composable
@@ -129,20 +134,15 @@ fun DuplicatesInitialPane(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
+        Image(
+            painter = painterResource(id = R.drawable.img_duplicates_radar_1797419496724),
+            contentDescription = "Duplicate hash radar illustration",
+            contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(72.dp)
-                .clip(CircleShape)
-                .background(VColor.Surface2),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.ContentCopy,
-                contentDescription = null,
-                tint = VColor.AccentB,
-                modifier = Modifier.size(36.dp)
-            )
-        }
+                .size(width = 168.dp, height = 126.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .border(Dimens.Border, VColor.Accent, RoundedCornerShape(18.dp))
+        )
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -186,20 +186,15 @@ fun DuplicatesCleanStatePane(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
+        Image(
+            painter = painterResource(id = R.drawable.img_duplicates_radar_1797419496724),
+            contentDescription = "Clean storage prism illustration",
+            contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(72.dp)
-                .clip(CircleShape)
-                .background(VColor.Success.copy(alpha = 0.2f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.CheckCircle,
-                contentDescription = null,
-                tint = VColor.Success,
-                modifier = Modifier.size(36.dp)
-            )
-        }
+                .size(width = 160.dp, height = 120.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .border(Dimens.Border, VColor.Success.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+        )
 
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -261,14 +256,14 @@ fun DuplicatesConfirmDialogs(
                     onClick = { onConfirmTrash(ids) },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = VColor.Danger,
-                        contentColor = Color.White
+                        contentColor = contrastingOnColor(VColor.Danger)
                     ),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Icon(imageVector = Icons.Default.Delete, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    Icon(imageVector = Icons.Default.Delete, contentDescription = null, tint = contrastingOnColor(VColor.Danger), modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Move to Trash", color = Color.White)
+                    Text("Move to Trash", color = contrastingOnColor(VColor.Danger))
                 }
             },
             dismissButton = {
@@ -305,12 +300,12 @@ fun DuplicatesConfirmDialogs(
                     onClick = onConfirmAutoResolve,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = VColor.AccentSolid,
-                        contentColor = Color.White
+                        contentColor = onAccentSolid()
                     ),
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Clean All Duplicates", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("Clean All Duplicates", color = onAccentSolid(), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {

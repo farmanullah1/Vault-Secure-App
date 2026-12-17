@@ -1,6 +1,8 @@
 package com.example.ui.screens.cover
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
@@ -35,6 +36,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -51,16 +53,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.prefs.SavedDecoyNote
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.onAccentSolid
+import com.example.ui.theme.tabular
 
 @Composable
 internal fun DecoyNoteCard(
@@ -129,6 +136,18 @@ internal fun DecoyNoteCard(
             val lines = note.snippet.lines()
             val taskTotal = lines.count { it.trimStart().startsWith("- [ ]") || it.trimStart().startsWith("- [x]", ignoreCase = true) }
             val taskDone = lines.count { it.trimStart().startsWith("- [x]", ignoreCase = true) }
+            if (taskTotal > 0) {
+                LinearProgressIndicator(
+                    progress = { (taskDone.toFloat() / taskTotal.toFloat()).coerceIn(0f, 1f) },
+                    color = VColor.AccentSolid,
+                    trackColor = VColor.Surface3,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(3.dp)
+                        .clip(CircleShape)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -147,8 +166,8 @@ internal fun DecoyNoteCard(
                     if (taskTotal > 0) {
                         Text(
                             text = "✓ $taskDone/$taskTotal",
+                            style = MaterialTheme.typography.labelSmall.tabular(LocalMonoFontFamily.current),
                             color = VColor.AccentSolid,
-                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -317,18 +336,30 @@ internal fun NotesCoverEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(CircleShape)
-                .background(VColor.AccentSolid.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = if (isFiltered) Icons.Default.Search else Icons.Default.EditNote,
-                contentDescription = null,
-                tint = VColor.AccentSolid,
-                modifier = Modifier.size(30.dp)
+        if (isFiltered) {
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(VColor.AccentSolid.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = VColor.AccentSolid,
+                    modifier = Modifier.size(30.dp)
+                )
+            }
+        } else {
+            Image(
+                painter = painterResource(id = R.drawable.img_empty_notes_cover_1797419496921),
+                contentDescription = "Notebook and stylus illustration",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(width = 168.dp, height = 126.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .border(Dimens.Border, VColor.Outline, RoundedCornerShape(18.dp))
             )
         }
         Spacer(modifier = Modifier.height(14.dp))

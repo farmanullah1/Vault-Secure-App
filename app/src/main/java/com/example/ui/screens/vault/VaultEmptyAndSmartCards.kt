@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.PrimaryButton
 import com.example.ui.theme.VColor
+import com.example.ui.theme.VaultAuroraHalo
 import com.example.ui.theme.pressable
 import com.example.ui.util.Haptics
 
@@ -57,25 +58,34 @@ fun EmptyVaultState(
             verticalArrangement = Arrangement.Center
         ) {
             Box(
-                modifier = Modifier
-                    .size(104.dp)
-                    .clip(CircleShape)
-                    .background(VColor.AccentSolid.copy(alpha = 0.08f)),
+                modifier = Modifier.size(124.dp),
                 contentAlignment = Alignment.Center
             ) {
+                VaultAuroraHalo(
+                    modifier = Modifier.size(124.dp),
+                    pulse = false
+                )
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
+                        .size(96.dp)
                         .clip(CircleShape)
-                        .background(VColor.AccentSolid.copy(alpha = 0.16f)),
+                        .background(VColor.AccentSolid.copy(alpha = 0.08f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = VColor.AccentSolid,
-                        modifier = Modifier.size(34.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(68.dp)
+                            .clip(CircleShape)
+                            .background(VColor.AccentSolid.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = VColor.AccentSolid,
+                            modifier = Modifier.size(32.dp)
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(18.dp))

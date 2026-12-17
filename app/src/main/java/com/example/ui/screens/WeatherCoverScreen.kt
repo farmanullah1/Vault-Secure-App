@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -56,8 +55,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -71,14 +68,15 @@ import com.example.core.findFragmentActivity
 import com.example.data.prefs.MiniAppStateStore
 import com.example.security.BiometricHelper
 import com.example.ui.screens.cover.WeatherCityPickerSheet
+import com.example.ui.screens.cover.WeatherHeroAtmosphere
 import com.example.ui.screens.cover.WeatherHourlyForecastCard
 import com.example.ui.screens.cover.WeatherMetricCard
 import com.example.ui.screens.cover.buildHourlyForecast
-import com.example.ui.screens.cover.weatherConditionIcon
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.LocalVaultColors
 import com.example.ui.theme.VColor
+import com.example.ui.theme.tabular
 import com.example.ui.util.Haptics
 import com.example.ui.util.LocalReduceMotion
 import com.example.viewmodel.Screen
@@ -332,45 +330,22 @@ fun WeatherCoverScreen(
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            // Main Weather Visual Icon
-            Box(
-                modifier = Modifier
-                    .size(110.dp)
-                    .graphicsLayer {
-                        scaleX = sunGlow
-                        scaleY = sunGlow
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(90.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                listOf(
-                                    sunColor.copy(alpha = 0.35f),
-                                    Color.Transparent
-                                )
-                            )
-                        )
-                )
-                Icon(
-                    imageVector = weatherConditionIcon(activeCity.condition),
-                    contentDescription = activeCity.condition,
-                    tint = sunColor,
-                    modifier = Modifier.size(72.dp)
-                )
-            }
+            // Main Weather Visual Atmosphere
+            WeatherHeroAtmosphere(
+                condition = activeCity.condition,
+                sunColor = sunColor,
+                pulseScale = sunGlow
+            )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             // Secret Long-press trigger on Temperature
             Text(
                 text = formatTemp(currentTempC),
-                fontSize = 72.sp,
-                fontFamily = LocalMonoFontFamily.current,
-                fontWeight = FontWeight.Light,
+                style = androidx.compose.material3.MaterialTheme.typography.displayLarge.copy(
+                    fontSize = 72.sp,
+                    fontWeight = FontWeight.Light
+                ).tabular(LocalMonoFontFamily.current),
                 color = VColor.TextPrimary,
                 modifier = Modifier
                     .pointerInput(Unit) {

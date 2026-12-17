@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,6 +22,7 @@ import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,8 +41,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.security.BiometricHardwareMode
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.Motion
 import com.example.ui.theme.VColor
+import com.example.ui.theme.VaultAuroraHalo
+import com.example.ui.theme.tabular
 import kotlin.math.roundToInt
 
 @Composable
@@ -88,19 +91,28 @@ internal fun PinEntryHeader(
     hardwareMode: BiometricHardwareMode
 ) {
     Box(
-        modifier = Modifier
-            .size(64.dp)
-            .clip(CircleShape)
-            .background(VColor.AccentSolid.copy(alpha = 0.14f))
-            .border(1.dp, VColor.AccentSolid.copy(alpha = 0.4f), CircleShape),
+        modifier = Modifier.size(92.dp),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = if (isSetupMode) Icons.Default.Shield else Icons.Default.Lock,
-            contentDescription = "Security Status",
-            tint = VColor.AccentSolid,
-            modifier = Modifier.size(32.dp)
+        VaultAuroraHalo(
+            modifier = Modifier.size(92.dp),
+            pulse = true
         )
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(VColor.AccentSolid.copy(alpha = 0.14f))
+                .border(1.dp, VColor.AccentSolid.copy(alpha = 0.45f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = if (isSetupMode) Icons.Default.Shield else Icons.Default.Lock,
+                contentDescription = "Security Status",
+                tint = VColor.AccentSolid,
+                modifier = Modifier.size(30.dp)
+            )
+        }
     }
 
     Spacer(modifier = Modifier.height(16.dp))
@@ -212,8 +224,10 @@ internal fun PinDotsAndStatus(
                 Text(
                     text = message,
                     color = VColor.Danger,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ).tabular(LocalMonoFontFamily.current),
                     textAlign = TextAlign.Center
                 )
             }

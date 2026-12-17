@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Card
@@ -245,10 +244,10 @@ fun AudioTabPane(
     onLoadMore: () -> Unit = {}
 ) {
     if (filteredMedia.isEmpty()) {
-        EmptyVaultState(
+        EmptyArtworkVaultState(
             title = if (showFavoritesOnly) "No Favorite Audio" else "No Secured Audio",
             subtitle = "Record confidential voice notes or import audio files into your private safe.",
-            icon = Icons.Default.Audiotrack,
+            artworkResId = R.drawable.img_empty_audio_1797418353172,
             actionText = if (showFavoritesOnly) null else "Record Voice Note",
             onAction = if (showFavoritesOnly) null else onOpenVoiceRecorder
         )
@@ -361,7 +360,7 @@ fun DocsNotesTabPane(
         EmptyArtworkVaultState(
             title = if (showFavoritesOnly) "No Favorite Notes" else "No Documents or Notes",
             subtitle = "Write a Markdown note or scan confidential documents into PDF.",
-            artworkResId = R.drawable.img_empty_scanner,
+            artworkResId = R.drawable.img_empty_notes_1797418353713,
             actionText = "New Private Note",
             onAction = onCreateNote
         )

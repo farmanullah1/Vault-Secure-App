@@ -65,6 +65,7 @@ import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.onAccentSolid
+import com.example.ui.theme.pressable
 import com.example.ui.util.CalculatorEngine
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -426,13 +427,15 @@ internal fun CalculatorKeypadGrid(
                                 if (!isOperator && !isAction) Modifier.border(1.dp, VColor.Outline, keyShape)
                                 else Modifier
                             )
-                            .clickable {
-                                if (label == "( )") {
-                                    onUnlockTrigger()
-                                } else {
-                                    onKeyClick(label)
+                            .pressable(
+                                onClick = {
+                                    if (label == "( )") {
+                                        onUnlockTrigger()
+                                    } else {
+                                        onKeyClick(label)
+                                    }
                                 }
-                            }
+                            )
                             .testTag("calc_btn_$label"),
                         contentAlignment = Alignment.Center
                     ) {

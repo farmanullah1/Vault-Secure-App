@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,6 +48,7 @@ import com.example.ui.screens.duplicates.DuplicatesScanningPane
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.VColor
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.formatFileSize
 import com.example.viewmodel.VaultViewModel
 
@@ -175,7 +175,7 @@ fun DuplicatesScreen(
                                             onClick = { showAutoResolveConfirm = true },
                                             colors = ButtonDefaults.buttonColors(
                                                 containerColor = VColor.AccentSolid,
-                                                contentColor = Color.White
+                                                contentColor = onAccentSolid()
                                             ),
                                             shape = RoundedCornerShape(8.dp),
                                             modifier = Modifier
@@ -185,11 +185,11 @@ fun DuplicatesScreen(
                                             Icon(
                                                 imageVector = Icons.Default.AutoAwesome,
                                                 contentDescription = null,
-                                                tint = Color.White,
+                                                tint = onAccentSolid(),
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Clean All", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text("Clean All", color = onAccentSolid(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                         }
                                     }
                                 }

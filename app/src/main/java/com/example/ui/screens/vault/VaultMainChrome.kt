@@ -63,9 +63,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.LocalReduceBlur
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 import com.example.ui.util.formatFileSize
 import com.example.viewmodel.VaultTab
@@ -300,7 +302,9 @@ internal fun VaultMainTopBar(
                         BadgedBox(
                             badge = {
                                 if (trashCount > 0) {
-                                    Badge(containerColor = VColor.AccentSolid, contentColor = Color.White) { Text("$trashCount") }
+                                    Badge(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()) {
+                                        Text("$trashCount", fontFamily = LocalMonoFontFamily.current)
+                                    }
                                 }
                             }
                         ) {
