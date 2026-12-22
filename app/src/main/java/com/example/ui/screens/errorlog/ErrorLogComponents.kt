@@ -50,6 +50,7 @@ import com.example.core.ErrorCause
 import com.example.core.ErrorSeverity
 import com.example.core.ErrorStatus
 import com.example.data.model.ErrorLogRecord
+import androidx.compose.ui.res.stringResource
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
@@ -135,10 +136,12 @@ internal fun ErrorLogFilterStrip(
     selectedSeverity: ErrorSeverity?,
     selectedCause: ErrorCause?,
     selectedStatus: ErrorStatus?,
+    groupByFingerprint: Boolean = false,
     hasActiveFilters: Boolean,
     onSelectSeverity: (ErrorSeverity?) -> Unit,
     onSelectCause: (ErrorCause?) -> Unit,
     onSelectStatus: (ErrorStatus?) -> Unit,
+    onToggleGroupByFingerprint: () -> Unit = {},
     onResetFilters: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -209,6 +212,16 @@ internal fun ErrorLogFilterStrip(
                         .testTag("filter_status_${st.name.lowercase()}")
                 )
             }
+            FilterChip(
+                selected = groupByFingerprint,
+                onClick = onToggleGroupByFingerprint,
+                label = { Text(stringResource(R.string.error_log_group_by_issue), fontSize = 12.sp) },
+                colors = VaultThemeDefaults.filterChipColors(),
+                border = FilterChipDefaults.filterChipBorder(enabled = true, selected = groupByFingerprint, borderColor = VColor.Outline),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("filter_group_by_fingerprint")
+            )
             if (hasActiveFilters) {
                 TextButton(
                     onClick = onResetFilters,

@@ -13,11 +13,15 @@ import com.example.data.model.AuditCategory
 import com.example.data.model.AuditSeverity
 import com.example.data.model.IntruderEventEntity
 import com.example.data.prefs.MiniAppStateStore
+import com.example.core.PreUnlockCrashSpool
 import com.example.security.AutoWipePolicy
 import com.example.security.DisguiseMode
 import com.example.security.EphemeralShareBridge
+import com.example.security.MasterVaultCipher
 import com.example.security.PinSecurityManager
+import com.example.security.SecretWalletCrypto
 import com.example.security.SensitiveClipboardManager
+import com.example.security.VaultCryptoException
 import com.example.ui.components.ScrollStore
 import com.example.ui.components.TransientMessenger
 import com.example.ui.thumbs.ThumbnailGenerator
@@ -246,6 +250,33 @@ class VaultSessionDelegate(
     }
 
     fun unlockVault(isDecoy: Boolean = false) {
+        try {
+            MasterVaultCipher.ensureKeyAvailable()
+            SecretWalletCrypto.ensureKeyAvailable()
+        } catch (e: VaultCryptoException) {
+            _isDecoyActive.value = false
+            securityManager.isDecoySessionActive = false
+            _isUnlocked.value = false
+            PreUnlockCrashSpool(application).writeSpoolRecord(
+                threadName = Thread.currentThread().name,
+                throwable = e,
+                isFatal = false
+            )
+            DiagLog.e("security", "Keystore unlock block: ${e.message}", t = e, notifyPersistentHook = false)
+            pendingRetryAction = { unlockVault(isDecoy) }
+            _errorBanner.value = VaultBannerError(
+                id = System.currentTimeMillis(),
+                title = "Keystore Unavailable",
+                message = e.message ?: VaultCryptoException.DEFAULT_MESSAGE,
+                category = ErrorCategory.SECURITY,
+                canRetry = true,
+                showHealthShortcut = false
+            )
+            return
+        }
+
+        _errorBanner.value = null
+        pendingRetryAction = null
         _isDecoyActive.value = isDecoy
         securityManager.isDecoySessionActive = isDecoy
         _isUnlocked.value = true

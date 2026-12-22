@@ -410,6 +410,22 @@ fun FirstTimePermissionsScreen(
                     )
                 }
 
+                // 5. Guided Disguise & Recovery Readiness Check
+                item {
+                    var recoveryVerified by remember { mutableStateOf(securityManager.isRecoveryVerified) }
+                    val lastBackupTs by viewModel.lastBackupTimestampMs.collectAsState()
+                    com.example.ui.screens.settings.RecoveryReadinessCard(
+                        hasBackup = lastBackupTs > 0L,
+                        isRecoveryVerified = recoveryVerified,
+                        disguiseMode = securityManager.disguiseMode,
+                        onMarkVerified = {
+                            securityManager.isRecoveryVerified = true
+                            recoveryVerified = true
+                            viewModel.messenger.show("Unlock gesture & recovery note confirmed")
+                        }
+                    )
+                }
+
                 // Complete Button
                 item {
                     Spacer(modifier = Modifier.height(6.dp))

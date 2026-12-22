@@ -30,6 +30,7 @@ import java.io.File
 import java.net.SocketTimeoutException
 
 @RunWith(RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [36])
 class ErrorLogFeatureTest {
 
     private lateinit var context: Context
@@ -38,12 +39,14 @@ class ErrorLogFeatureTest {
     @Before
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
+        PreUnlockCrashSpool.clearInMemoryQueue()
         ErrorBreadcrumbTracker.clear()
         File(context.filesDir, "error_spool").deleteRecursively()
     }
 
     @After
     fun tearDown() {
+        PreUnlockCrashSpool.clearInMemoryQueue()
         ErrorBreadcrumbTracker.clear()
         File(context.filesDir, "error_spool").deleteRecursively()
         tempDbFiles.forEach { file ->

@@ -1,16 +1,10 @@
 package com.example.security
 
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import java.util.Base64
-import java.security.KeyStore
-import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.Base64
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.SecretKeySpec
 
 enum class PasswordStrength(val label: String, val score: Int) {
     WEAK("Weak", 1),
@@ -31,31 +25,14 @@ object SecretWalletCrypto {
     private const val IV_SIZE = 12
     private const val TAG_BITS = 128
 
+    private const val FALLBACK_SEED = "sim_vault_local_fallback_wallet_key_v1"
+
     private fun getOrCreateKey(): SecretKey {
-        return try {
-            val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-            val existing = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
-            if (existing != null) {
-                existing
-            } else {
-                val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
-                val spec = KeyGenParameterSpec.Builder(
-                    KEY_ALIAS,
-                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-                )
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(256)
-                    .build()
-                generator.init(spec)
-                generator.generateKey()
-            }
-        } catch (_: Throwable) {
-            // Local JVM / Robolectric fallback key derivation
-            val digest = MessageDigest.getInstance("SHA-256")
-                .digest("sim_vault_local_fallback_wallet_key_v1".toByteArray(Charsets.UTF_8))
-            SecretKeySpec(digest, "AES")
-        }
+        return SecurityTestHooks.getOrCreateAesKey(KEY_ALIAS, FALLBACK_SEED)
+    }
+
+    fun ensureKeyAvailable() {
+        getOrCreateKey()
     }
 
     fun seal(plainText: String): String {
@@ -74,14 +51,17 @@ object SecretWalletCrypto {
     fun unseal(sealedText: String): String {
         if (sealedText.isEmpty()) return ""
         if (!sealedText.startsWith("v1:")) return sealedText
+        val key = getOrCreateKey()
         return try {
             val raw = Base64.getDecoder().decode(sealedText.removePrefix("v1:"))
             if (raw.size <= IV_SIZE) return ""
             val iv = raw.copyOfRange(0, IV_SIZE)
             val cipherBytes = raw.copyOfRange(IV_SIZE, raw.size)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(TAG_BITS, iv))
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_BITS, iv))
             String(cipher.doFinal(cipherBytes), Charsets.UTF_8)
+        } catch (e: VaultCryptoException) {
+            throw e
         } catch (_: Throwable) {
             ""
         }

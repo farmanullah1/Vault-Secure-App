@@ -340,6 +340,21 @@ class VaultSettingsAndAuditDelegate(
         _lastBackupTimestampMs.value = now
     }
 
+    private val _lastBackupVerifiedTimestampMs = MutableStateFlow(securityManager.lastBackupVerifiedTimestampMs)
+    val lastBackupVerifiedTimestampMs: StateFlow<Long> = _lastBackupVerifiedTimestampMs.asStateFlow()
+
+    private val _lastBackupVerifiedFormat = MutableStateFlow(securityManager.lastBackupVerifiedFormat)
+    val lastBackupVerifiedFormat: StateFlow<String> = _lastBackupVerifiedFormat.asStateFlow()
+
+    fun recordBackupVerifiedNow(formatLabel: String) {
+        val now = System.currentTimeMillis()
+        val cleanFormat = formatLabel.trim().take(24)
+        securityManager.lastBackupVerifiedTimestampMs = now
+        securityManager.lastBackupVerifiedFormat = cleanFormat
+        _lastBackupVerifiedTimestampMs.value = now
+        _lastBackupVerifiedFormat.value = cleanFormat
+    }
+
     private val _backupReminderNotifications = MutableStateFlow(securityManager.isBackupReminderNotificationsEnabled)
     val backupReminderNotifications: StateFlow<Boolean> = _backupReminderNotifications.asStateFlow()
 

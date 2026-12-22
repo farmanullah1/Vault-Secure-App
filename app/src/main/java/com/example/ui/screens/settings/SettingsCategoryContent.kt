@@ -1,34 +1,8 @@
 package com.example.ui.screens.settings
 
 import android.content.Context
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LifecycleOwner
-import com.example.R
 import com.example.data.repository.EncryptedMigrationProgress
 import com.example.security.DisguiseMode
 import com.example.security.PinSecurityManager
@@ -39,9 +13,6 @@ import com.example.ui.theme.TextScalePreset
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.TypographyStyle
 import com.example.ui.theme.VaultPalette
-import com.example.ui.theme.Dimens
-import com.example.ui.theme.VColor
-import com.example.ui.theme.VaultThemeDefaults
 import com.example.viewmodel.VaultViewModel
 
 internal data class SettingsCategoryProps(
@@ -134,7 +105,12 @@ internal data class SettingsCategoryProps(
     val onLaunchFolderPicker: () -> Unit,
     val onShowTrashRetentionDialog: () -> Unit,
     val onRequestNotificationPermission: () -> Unit,
-    val onStartEncryptedExport: (passphrase: String?, includeWalletAndBookmarks: Boolean, portableMediaPack: Boolean) -> Unit,
+    val onStartEncryptedExport: (
+        passphrase: String?,
+        includeWalletAndBookmarks: Boolean,
+        portableMediaPack: Boolean,
+        exportFilter: com.example.data.backup.BackupExportFilter
+    ) -> Unit,
     val onLaunchImportBackup: () -> Unit,
     val onShowGreetingDialog: () -> Unit,
     val onShowLoopDialog: () -> Unit,
@@ -150,6 +126,7 @@ internal data class SettingsCategoryProps(
 internal fun SettingsCategoryContent(
     cat: SettingsHubCategory,
     forceExpanded: Boolean,
+    isHighlighted: Boolean = false,
     props: SettingsCategoryProps
 ) {
     when (cat) {
@@ -183,6 +160,7 @@ internal fun SettingsCategoryContent(
             onShortcutSyncChange = props.onShortcutSyncChange,
             filters = props.filters,
             expanded = forceExpanded || props.isExpanded(SettingsHubCategory.SECURITY),
+            isHighlighted = isHighlighted,
             onToggleExpand = { props.onToggleExpand(SettingsHubCategory.SECURITY) },
             onShowAutoLockDialog = props.onShowAutoLockDialog,
             onShowPinChangeDialog = props.onShowPinChangeDialog,
@@ -198,6 +176,7 @@ internal fun SettingsCategoryContent(
             viewModel = props.viewModel,
             filters = props.filters,
             expanded = forceExpanded || props.isExpanded(SettingsHubCategory.GALLERY),
+            isHighlighted = isHighlighted,
             onToggleExpand = { props.onToggleExpand(SettingsHubCategory.GALLERY) }
         )
 
@@ -205,6 +184,7 @@ internal fun SettingsCategoryContent(
             viewModel = props.viewModel,
             filters = props.filters,
             expanded = forceExpanded || props.isExpanded(SettingsHubCategory.FILE_MANAGER),
+            isHighlighted = isHighlighted,
             onToggleExpand = { props.onToggleExpand(SettingsHubCategory.FILE_MANAGER) }
         )
 
@@ -213,6 +193,7 @@ internal fun SettingsCategoryContent(
                 viewModel = props.viewModel,
                 filters = props.filters,
                 expanded = forceExpanded || props.isExpanded(SettingsHubCategory.FAR_GALLERY),
+                isHighlighted = isHighlighted,
                 onToggleExpand = { props.onToggleExpand(SettingsHubCategory.FAR_GALLERY) }
             )
         }
@@ -228,6 +209,7 @@ internal fun SettingsCategoryContent(
             hasNotificationPermission = props.hasNotificationPermission,
             filters = props.filters,
             expanded = forceExpanded || props.isExpanded(SettingsHubCategory.STORAGE),
+            isHighlighted = isHighlighted,
             onToggleExpand = { props.onToggleExpand(SettingsHubCategory.STORAGE) },
             onLaunchFolderPicker = props.onLaunchFolderPicker,
             onShowTrashRetentionDialog = props.onShowTrashRetentionDialog,
@@ -240,6 +222,7 @@ internal fun SettingsCategoryContent(
                 hasNotificationPermission = props.hasNotificationPermission,
                 filters = props.filters,
                 expanded = forceExpanded || props.isExpanded(SettingsHubCategory.BACKUP),
+                isHighlighted = isHighlighted,
                 onToggleExpand = { props.onToggleExpand(SettingsHubCategory.BACKUP) },
                 onRequestNotificationPermission = props.onRequestNotificationPermission,
                 onStartEncryptedExport = props.onStartEncryptedExport,
@@ -266,6 +249,7 @@ internal fun SettingsCategoryContent(
             dashboardGreeting = props.dashboardGreeting,
             filters = props.filters,
             expanded = forceExpanded || props.isExpanded(SettingsHubCategory.APPEARANCE),
+            isHighlighted = isHighlighted,
             onToggleExpand = { props.onToggleExpand(SettingsHubCategory.APPEARANCE) },
             onShowGreetingDialog = props.onShowGreetingDialog
         )
@@ -285,6 +269,7 @@ internal fun SettingsCategoryContent(
             onAutoResumeChange = props.onAutoResumeChange,
             filters = props.filters,
             expanded = forceExpanded || props.isExpanded(SettingsHubCategory.PLAYBACK),
+            isHighlighted = isHighlighted,
             onToggleExpand = { props.onToggleExpand(SettingsHubCategory.PLAYBACK) },
             onShowLoopDialog = props.onShowLoopDialog
         )
@@ -293,6 +278,7 @@ internal fun SettingsCategoryContent(
             viewModel = props.viewModel,
             filters = props.filters,
             expanded = forceExpanded || props.isExpanded(SettingsHubCategory.BROWSER),
+            isHighlighted = isHighlighted,
             onToggleExpand = { props.onToggleExpand(SettingsHubCategory.BROWSER) }
         )
 
@@ -320,6 +306,7 @@ internal fun SettingsCategoryContent(
             onTestingCaptureChange = props.onTestingCaptureChange,
             filters = props.filters,
             expanded = forceExpanded || props.isExpanded(SettingsHubCategory.PRIVACY),
+            isHighlighted = isHighlighted,
             onToggleExpand = { props.onToggleExpand(SettingsHubCategory.PRIVACY) },
             onShowClipboardClearDialog = props.onShowClipboardClearDialog,
             onRequestCameraPermission = props.onRequestCameraPermission,
@@ -331,6 +318,7 @@ internal fun SettingsCategoryContent(
             viewModel = props.viewModel,
             filters = props.filters,
             expanded = forceExpanded || props.isExpanded(SettingsHubCategory.LANGUAGE),
+            isHighlighted = isHighlighted,
             onToggleExpand = { props.onToggleExpand(SettingsHubCategory.LANGUAGE) }
         )
 
@@ -339,127 +327,10 @@ internal fun SettingsCategoryContent(
             isDecoyActive = props.isDecoyActive,
             filters = props.filters,
             expanded = forceExpanded || props.isExpanded(SettingsHubCategory.ABOUT),
+            isHighlighted = isHighlighted,
             onToggleExpand = { props.onToggleExpand(SettingsHubCategory.ABOUT) },
             onShowPrivacyDisclosure = props.onShowPrivacyDisclosure,
             onShowSafeReset = props.onShowSafeReset
         )
-    }
-}
-
-@Composable
-internal fun SettingsHubLayout(
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    selectedCategory: SettingsHubCategory,
-    onSelectCategory: (SettingsHubCategory) -> Unit,
-    props: SettingsCategoryProps,
-    modifier: Modifier = Modifier
-) {
-    val filters = props.filters
-    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        if (maxWidth >= 600.dp) {
-            val visibleCategories = remember(props.isDecoyActive) {
-                if (props.isDecoyActive) {
-                    SettingsHubCategory.entries.filter {
-                        it != SettingsHubCategory.FAR_GALLERY && it != SettingsHubCategory.BACKUP
-                    }
-                } else {
-                    SettingsHubCategory.entries
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                SettingsCategoryRail(
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = onSearchQueryChange,
-                    visibleCategories = visibleCategories,
-                    selectedCategory = selectedCategory,
-                    isQueryEmpty = filters.queryNormalized.isEmpty(),
-                    onSelectCategory = { cat -> onSearchQueryChange(""); onSelectCategory(cat) }
-                )
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (filters.queryNormalized.isNotEmpty()) {
-                        if (!filters.anyHubMatches) item { EmptySearchCard(onClear = { onSearchQueryChange("") }) }
-                        else {
-                            if (filters.showSecurityHub) item { SettingsCategoryContent(SettingsHubCategory.SECURITY, true, props) }
-                            if (filters.showGalleryHub) item { SettingsCategoryContent(SettingsHubCategory.GALLERY, true, props) }
-                            if (filters.showFileManagerHub) item { SettingsCategoryContent(SettingsHubCategory.FILE_MANAGER, true, props) }
-                            if (filters.showFarGalleryHub) item { SettingsCategoryContent(SettingsHubCategory.FAR_GALLERY, true, props) }
-                            if (filters.showStorageHub) item { SettingsCategoryContent(SettingsHubCategory.STORAGE, true, props) }
-                            if (filters.showBackupHub) item { SettingsCategoryContent(SettingsHubCategory.BACKUP, true, props) }
-                            if (filters.showAppearanceHub) item { SettingsCategoryContent(SettingsHubCategory.APPEARANCE, true, props) }
-                            if (filters.showPlaybackHub) item { SettingsCategoryContent(SettingsHubCategory.PLAYBACK, true, props) }
-                            if (filters.showBrowserHub) item { SettingsCategoryContent(SettingsHubCategory.BROWSER, true, props) }
-                            if (filters.showPrivacyHub) item { SettingsCategoryContent(SettingsHubCategory.PRIVACY, true, props) }
-                            if (filters.showLanguageHub) item { SettingsCategoryContent(SettingsHubCategory.LANGUAGE, true, props) }
-                            if (filters.showAboutHub) item { SettingsCategoryContent(SettingsHubCategory.ABOUT, true, props) }
-                        }
-                    } else {
-                        item { SettingsCategoryContent(selectedCategory, true, props) }
-                    }
-                    item { Spacer(modifier = Modifier.height(84.dp)) }
-                }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = Dimens.EdgeMargin),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item { Spacer(modifier = Modifier.height(4.dp)) }
-                item {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = onSearchQueryChange,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("settings_search_input"),
-                        placeholder = {
-                            Text(
-                                stringResource(R.string.settings_search_placeholder),
-                                color = VColor.TextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = VColor.TextSecondary) },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { onSearchQueryChange("") }, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear search", tint = VColor.TextSecondary)
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1)
-                    )
-                }
-                if (!filters.anyHubMatches) item { EmptySearchCard(onClear = { onSearchQueryChange("") }) }
-                if (filters.showSecurityHub) item { SettingsCategoryContent(SettingsHubCategory.SECURITY, false, props) }
-                if (filters.showGalleryHub) item { SettingsCategoryContent(SettingsHubCategory.GALLERY, false, props) }
-                if (filters.showFileManagerHub) item { SettingsCategoryContent(SettingsHubCategory.FILE_MANAGER, false, props) }
-                if (filters.showFarGalleryHub) item { SettingsCategoryContent(SettingsHubCategory.FAR_GALLERY, false, props) }
-                if (filters.showStorageHub) item { SettingsCategoryContent(SettingsHubCategory.STORAGE, false, props) }
-                if (filters.showBackupHub) item { SettingsCategoryContent(SettingsHubCategory.BACKUP, false, props) }
-                if (filters.showAppearanceHub) item { SettingsCategoryContent(SettingsHubCategory.APPEARANCE, false, props) }
-                if (filters.showPlaybackHub) item { SettingsCategoryContent(SettingsHubCategory.PLAYBACK, false, props) }
-                if (filters.showBrowserHub) item { SettingsCategoryContent(SettingsHubCategory.BROWSER, false, props) }
-                if (filters.showPrivacyHub) item { SettingsCategoryContent(SettingsHubCategory.PRIVACY, false, props) }
-                if (filters.showLanguageHub) item { SettingsCategoryContent(SettingsHubCategory.LANGUAGE, false, props) }
-                if (filters.showAboutHub) item { SettingsCategoryContent(SettingsHubCategory.ABOUT, false, props) }
-                item { Spacer(modifier = Modifier.height(84.dp)) }
-            }
-        }
     }
 }

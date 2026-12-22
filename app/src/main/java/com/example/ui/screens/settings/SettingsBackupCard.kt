@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
@@ -23,6 +25,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -31,16 +34,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.backup.DryRunVerificationState
 import com.example.security.BackupReminderPolicy
 import com.example.ui.theme.VColor
+import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 import com.example.viewmodel.VaultViewModel
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.launch
 
 @Composable
@@ -55,6 +64,8 @@ fun SettingsBackupSection(
     val dryRunState by viewModel.dryRunVerificationState.collectAsState()
     val reminderIntervalDays by viewModel.backupReminderIntervalDays.collectAsState()
     val lastBackupTs by viewModel.lastBackupTimestampMs.collectAsState()
+    val lastVerifiedTs by viewModel.lastBackupVerifiedTimestampMs.collectAsState()
+    val lastVerifiedFormat by viewModel.lastBackupVerifiedFormat.collectAsState()
     val reminderNotifications by viewModel.backupReminderNotifications.collectAsState()
 
     var pendingDryRunUri by remember { mutableStateOf<Uri?>(null) }
@@ -85,15 +96,49 @@ fun SettingsBackupSection(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                "Encrypted Vault Backup (v2 & v3 .vaultpack)",
+                stringResource(R.string.backup_card_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = VColor.TextPrimary
             )
             Text(
-                "Export PBKDF2 + AES-256-GCM passphrase-locked metadata (VBK2) or full Portable .vaultpack (VBK3) bundling your encrypted photos, videos, audio, docs & notes.",
+                stringResource(R.string.backup_card_subtitle),
                 style = MaterialTheme.typography.bodySmall,
                 color = VColor.TextSecondary
             )
+            if (lastVerifiedTs > 0L) {
+                val formattedDate = remember(lastVerifiedTs) {
+                    DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault())
+                        .format(Date(lastVerifiedTs))
+                }
+                val badgeText = if (lastVerifiedFormat.isNotBlank()) {
+                    stringResource(R.string.backup_last_verified_badge, formattedDate, lastVerifiedFormat)
+                } else {
+                    stringResource(R.string.backup_last_verified_badge_no_fmt, formattedDate)
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = VColor.Success.copy(alpha = 0.14f),
+                    modifier = Modifier.testTag("backup_last_verified_badge")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = VColor.Success,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = VColor.Success
+                        )
+                    }
+                }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -110,7 +155,11 @@ fun SettingsBackupSection(
                         .heightIn(min = 48.dp)
                         .testTag("export_backup_button")
                 ) {
-                    Text("Export", color = VColor.TextPrimary, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        stringResource(R.string.backup_action_export),
+                        color = VColor.TextPrimary,
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
                 Button(
                     onClick = {
@@ -124,7 +173,11 @@ fun SettingsBackupSection(
                         .heightIn(min = 48.dp)
                         .testTag("restore_backup_button")
                 ) {
-                    Text("Restore", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        stringResource(R.string.backup_action_restore),
+                        color = onAccentSolid(),
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             }
 
@@ -141,7 +194,11 @@ fun SettingsBackupSection(
             ) {
                 Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = VColor.AccentSolid)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Verify Archive (Dry Run)", color = VColor.AccentSolid, style = MaterialTheme.typography.labelLarge)
+                Text(
+                    stringResource(R.string.backup_action_verify_dry_run),
+                    color = VColor.AccentSolid,
+                    style = MaterialTheme.typography.labelLarge
+                )
             }
         }
     }
@@ -153,8 +210,23 @@ fun SettingsBackupSection(
         BackupReminderPolicy.reminderSummary(lastBackupTs, reminderIntervalDays)
     }
 
+    var recoveryVerified by remember { mutableStateOf(viewModel.securityManager.isRecoveryVerified) }
+    if (!recoveryVerified || lastBackupTs <= 0L) {
+        RecoveryReadinessCard(
+            hasBackup = lastBackupTs > 0L,
+            isRecoveryVerified = recoveryVerified,
+            disguiseMode = viewModel.securityManager.disguiseMode,
+            onMarkVerified = {
+                viewModel.securityManager.isRecoveryVerified = true
+                recoveryVerified = true
+                viewModel.messenger.show("Recovery readiness confirmed")
+            },
+            onExportNow = onShowExportDialog
+        )
+    }
+
     SettingsActionRow(
-        title = "Backup Reminder Schedule",
+        title = stringResource(R.string.backup_reminder_schedule_title),
         subtitle = reminderSub,
         icon = Icons.Default.NotificationsActive,
         iconTint = if (isOverdue) VColor.Warning else VColor.AccentSolid,

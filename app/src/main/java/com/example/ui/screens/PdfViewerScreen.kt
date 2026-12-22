@@ -1,10 +1,6 @@
 package com.example.ui.screens
 
-import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.pdf.PdfRenderer
-import android.net.Uri
-import android.os.ParcelFileDescriptor
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -29,30 +25,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import com.example.core.DiagLog
 import com.example.data.model.VaultMediaItem
 import com.example.data.prefs.MiniAppStateStore
-import com.example.security.EphemeralShareBridge
-import com.example.security.MasterVaultCipher
-import com.example.security.VaultBlobUri
 import com.example.ui.components.LocalTransientMessenger
 import com.example.ui.screens.pdf.PdfBookmarksSheet
 import com.example.ui.screens.pdf.PdfColorFilterMode
 import com.example.ui.screens.pdf.PdfDocumentContentArea
 import com.example.ui.screens.pdf.PdfJumpPageDialog
+import com.example.ui.screens.pdf.PdfOpenResult
 import com.example.ui.screens.pdf.PdfPageNoteBanner
 import com.example.ui.screens.pdf.PdfPageNoteDialog
+import com.example.ui.screens.pdf.PdfPageRedactions
 import com.example.ui.screens.pdf.PdfPropertiesDialog
+import com.example.ui.screens.pdf.PdfRedactionDock
+import com.example.ui.screens.pdf.PdfRedactionEngine
+import com.example.ui.screens.pdf.PdfRedactionSaveDialog
+import com.example.ui.screens.pdf.PdfRedactionTool
 import com.example.ui.screens.pdf.PdfShareWarningDialog
 import com.example.ui.screens.pdf.PdfThumbnailScrubberStrip
 import com.example.ui.screens.pdf.PdfTopControlBar
 import com.example.ui.screens.pdf.SerializedPdfController
+import com.example.ui.screens.pdf.applyPageToIndices
+import com.example.ui.screens.pdf.applyTemplateToIndices
+import com.example.ui.screens.pdf.openSerializedPdfController
+import com.example.ui.screens.pdf.shareVaultPdfDocument
 import com.example.ui.theme.VColor
 import com.example.ui.util.Haptics
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private const val MAX_PDF_CACHED_PAGES = 8
 
@@ -66,6 +66,9 @@ fun PdfViewerScreen(
     item: VaultMediaItem?,
     initialPageIndex: Int = 0,
     onSavePageProgress: ((pageIndex: Int, pageCount: Int) -> Unit)? = null,
+    onSaveRedactedPdf: ((originalItem: VaultMediaItem, pdfBytes: ByteArray, replaceOriginal: Boolean, onFailed: () -> Unit, onSaved: (Long) -> Unit) -> Unit)? = null,
+    onSavedRedactedCopy: ((savedId: Long) -> Unit)? = null,
+    onOpenPdfStudio: ((mediaId: Long) -> Unit)? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -102,6 +105,9 @@ fun PdfViewerScreen(
     var showShareWarning by remember { mutableStateOf(false) }
     var showPropertiesDialog by remember { mutableStateOf(false) }
     var currentPageSizePt by remember { mutableStateOf(0 to 0) }
+    var isRedactMode by remember(docKey) { mutableStateOf(false) }; var activeRedactTool by remember { mutableStateOf(PdfRedactionTool.BLACKOUT) }
+    var pageEdits by remember(docKey) { mutableStateOf<Map<Int, PdfPageRedactions>>(emptyMap()) }
+    var showSaveRedactionDialog by remember { mutableStateOf(false) }; var isSavingRedaction by remember { mutableStateOf(false) }
 
     LaunchedEffect(pdfController, currentPage, showPropertiesDialog) {
         val controller = pdfController
@@ -127,6 +133,9 @@ fun PdfViewerScreen(
 
     BackHandler {
         when {
+            isSavingRedaction -> Unit
+            showSaveRedactionDialog -> showSaveRedactionDialog = false
+            isRedactMode -> isRedactMode = false
             showPropertiesDialog -> showPropertiesDialog = false
             showBookmarksSheet -> showBookmarksSheet = false
             showJumpDialog -> showJumpDialog = false
@@ -148,49 +157,15 @@ fun PdfViewerScreen(
         errorMessage = null
         pageCount = 0
 
-        val loadJob = scope.launch(Dispatchers.IO) {
-            try {
-                val descriptor = if (VaultBlobUri.isVaultBlob(uriStr)) {
-                    val blobFile = VaultBlobUri.resolveFile(context, uriStr)
-                    if (blobFile != null && blobFile.exists()) {
-                        val plainBytes = MasterVaultCipher.decryptToBytes(blobFile)
-                        val tmp = java.io.File.createTempFile("pdf_mem_", ".pdf", context.cacheDir)
-                        try {
-                            tmp.writeBytes(plainBytes)
-                            ParcelFileDescriptor.open(tmp, ParcelFileDescriptor.MODE_READ_ONLY)
-                        } finally {
-                            plainBytes.fill(0)
-                            runCatching { tmp.delete() }
-                        }
-                    } else null
-                } else {
-                    val uri = Uri.parse(uriStr)
-                    context.contentResolver.openFileDescriptor(uri, "r")
+        val loadJob = scope.launch {
+            when (val result = openSerializedPdfController(context, item)) {
+                is PdfOpenResult.Ready -> {
+                    pdfController = result.controller
+                    pageCount = result.controller.pageCount
+                    isLoading = false
                 }
-                if (descriptor != null) {
-                    val renderer = try {
-                        PdfRenderer(descriptor)
-                    } catch (t: Throwable) {
-                        runCatching { descriptor.close() }
-                        throw t
-                    }
-                    val controller = SerializedPdfController(descriptor, renderer)
-                    withContext(Dispatchers.Main) {
-                        pdfController = controller
-                        pageCount = controller.pageCount
-                        isLoading = false
-                    }
-                } else {
-                    DiagLog.w("PdfViewer", "Null file descriptor id=${item.id}")
-                    withContext(Dispatchers.Main) {
-                        errorMessage = "Unable to open document file descriptor"
-                        isLoading = false
-                    }
-                }
-            } catch (e: Exception) {
-                DiagLog.e("PdfViewer", "Failed opening PDF id=${item.id}", e)
-                withContext(Dispatchers.Main) {
-                    errorMessage = "Failed to load PDF: ${e.localizedMessage ?: "File may be encrypted or corrupted"}"
+                is PdfOpenResult.Failed -> {
+                    errorMessage = result.message
                     isLoading = false
                 }
             }
@@ -239,6 +214,11 @@ fun PdfViewerScreen(
 
     val isCurrentBookmarked = currentPageIndex in bookmarkedPages
     val hasCurrentNote = !pageNotes[currentPageIndex].isNullOrBlank()
+    val currentPageEdits = pageEdits[currentPageIndex]
+    val hasAnyRedactions = pageEdits.values.any { !it.isEmpty }
+    val editedPageCount = pageEdits.values.count { !it.isEmpty }
+    val totalMarksCount = pageEdits.values.sumOf { it.boxes.size + it.strokes.size }
+    val canRedact = item != null && onSaveRedactedPdf != null
 
     Column(
         modifier = Modifier
@@ -247,7 +227,6 @@ fun PdfViewerScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .testTag("pdf_viewer_screen")
     ) {
-        // Top App Bar
         PdfTopControlBar(
             fileName = item?.fileName,
             pageCount = pageCount,
@@ -257,6 +236,8 @@ fun PdfViewerScreen(
             isCurrentBookmarked = isCurrentBookmarked,
             hasCurrentNote = hasCurrentNote,
             canShare = item != null,
+            isRedactMode = isRedactMode,
+            canRedact = canRedact,
             onBack = onBack,
             onCycleFilterMode = {
                 Haptics.tick()
@@ -271,8 +252,15 @@ fun PdfViewerScreen(
                 miniAppStore.saveDocumentBookmarks(docKey, next)
                 messenger.show(if (isCurrentBookmarked) "Bookmark removed" else "Bookmarked page $currentPage")
             },
+            onToggleRedactMode = {
+                Haptics.tick()
+                isRedactMode = !isRedactMode
+            },
             onOpenPageNote = { showPageNoteDialog = true },
             onOpenBookmarksSheet = { showBookmarksSheet = true },
+            onOpenPdfStudio = if (item != null && onOpenPdfStudio != null) {
+                { onOpenPdfStudio(item.id) }
+            } else null,
             onShare = { showShareWarning = true },
             onOpenProperties = { showPropertiesDialog = true },
             onOpenJumpDialog = { showJumpDialog = true }
@@ -280,14 +268,9 @@ fun PdfViewerScreen(
 
         val visibleNote = pageNotes[currentPageIndex]
         if (!visibleNote.isNullOrBlank()) {
-            PdfPageNoteBanner(
-                currentPage = currentPage,
-                noteText = visibleNote,
-                onClick = { showPageNoteDialog = true }
-            )
+            PdfPageNoteBanner(currentPage = currentPage, noteText = visibleNote) { showPageNoteDialog = true }
         }
 
-        // Content Area
         PdfDocumentContentArea(
             isLoading = isLoading,
             errorMessage = errorMessage,
@@ -297,14 +280,53 @@ fun PdfViewerScreen(
             listState = listState,
             pageBitmaps = pageBitmaps,
             filterMode = filterMode,
+            isRedactMode = isRedactMode,
+            activeTool = activeRedactTool,
+            pageEdits = pageEdits,
+            onAddBox = { pageIdx, box ->
+                val prev = pageEdits[pageIdx] ?: PdfPageRedactions()
+                pageEdits = pageEdits + (pageIdx to prev.addBox(box))
+            },
+            onAddStroke = { pageIdx, stroke ->
+                val prev = pageEdits[pageIdx] ?: PdfPageRedactions()
+                pageEdits = pageEdits + (pageIdx to prev.addStroke(stroke))
+            },
             onBitmapRendered = ::cachePageBitmap,
             onRetry = { retryNonce++ },
             onBack = onBack,
             modifier = Modifier.weight(1f)
         )
 
-        // Bottom Thumbnail Scrubber Strip
-        AnimatedVisibility(visible = showScrubber && pageCount > 1 && pdfController != null) {
+        AnimatedVisibility(visible = isRedactMode && pageCount > 0 && pdfController != null) {
+            PdfRedactionDock(
+                activeTool = activeRedactTool,
+                pageCount = pageCount,
+                currentPageIndex = currentPageIndex,
+                canUndo = currentPageEdits?.isEmpty == false,
+                canClearPage = currentPageEdits?.isEmpty == false,
+                hasAnyEdits = hasAnyRedactions,
+                isSaving = isSavingRedaction,
+                onSelectTool = { activeRedactTool = it },
+                onApplyTemplateToPages = { template, targetIndices ->
+                    pageEdits = pageEdits.applyTemplateToIndices(template, targetIndices, pageCount)
+                    messenger.show("Applied mask to ${targetIndices.size} page(s)")
+                },
+                onApplyPageToPages = { targetIndices ->
+                    val otherTargets = targetIndices.filter { it != currentPageIndex }.toSet()
+                    if (otherTargets.isEmpty()) {
+                        messenger.show("Select another page range to copy marks")
+                    } else {
+                        pageEdits = pageEdits.applyPageToIndices(currentPageIndex, otherTargets, pageCount)
+                        messenger.show("Copied page $currentPage marks to ${otherTargets.size} page(s)")
+                    }
+                },
+                onUndo = { pageEdits[currentPageIndex]?.let { pageEdits = pageEdits + (currentPageIndex to it.undoLast()) } },
+                onClearPage = { pageEdits = pageEdits - currentPageIndex },
+                onOpenSaveDialog = { showSaveRedactionDialog = true }
+            )
+        }
+
+        AnimatedVisibility(visible = !isRedactMode && showScrubber && pageCount > 1 && pdfController != null) {
             pdfController?.let { controller ->
                 PdfThumbnailScrubberStrip(
                     pageCount = pageCount,
@@ -372,23 +394,7 @@ fun PdfViewerScreen(
             onConfirmShare = {
                 showShareWarning = false
                 scope.launch {
-                    val shareUri = withContext(Dispatchers.IO) {
-                        EphemeralShareBridge.prepareShareUri(context, item)
-                    }
-                    if (shareUri != null) {
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = item.mimeType.ifBlank { "application/pdf" }
-                            putExtra(Intent.EXTRA_STREAM, shareUri)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                        }
-                        runCatching {
-                            context.startActivity(Intent.createChooser(intent, "Share Document"))
-                        }.onFailure {
-                            messenger.show("No compatible app found to share PDF")
-                        }
-                    } else {
-                        messenger.show("Unable to prepare document for sharing")
-                    }
+                    shareVaultPdfDocument(context, item) { msg -> messenger.show(msg) }
                 }
             },
             onDismiss = { showShareWarning = false }
@@ -407,6 +413,41 @@ fun PdfViewerScreen(
             bookmarksCount = bookmarkedPages.size,
             notesCount = pageNotes.count { it.value.isNotBlank() },
             onDismiss = { showPropertiesDialog = false }
+        )
+    }
+
+    if (showSaveRedactionDialog && item != null && pdfController != null && onSaveRedactedPdf != null) {
+        PdfRedactionSaveDialog(
+            editedPageCount = editedPageCount,
+            totalMarksCount = totalMarksCount,
+            isSaving = isSavingRedaction,
+            onConfirmSave = { replaceOriginal ->
+                val controller = pdfController ?: return@PdfRedactionSaveDialog
+                showSaveRedactionDialog = false
+                isSavingRedaction = true
+                scope.launch {
+                    val bytes = runCatching { PdfRedactionEngine.exportRedactedPdfBytes(controller, pageEdits) }
+                        .getOrNull()
+                    if (bytes == null) {
+                        isSavingRedaction = false
+                        messenger.show("Failed flattening PDF pages")
+                        return@launch
+                    }
+                    onSaveRedactedPdf(
+                        item,
+                        bytes,
+                        replaceOriginal,
+                        { isSavingRedaction = false },
+                        { savedId ->
+                            isSavingRedaction = false
+                            isRedactMode = false
+                            pageEdits = emptyMap()
+                            onSavedRedactedCopy?.invoke(savedId)
+                        }
+                    )
+                }
+            },
+            onDismiss = { showSaveRedactionDialog = false }
         )
     }
 }

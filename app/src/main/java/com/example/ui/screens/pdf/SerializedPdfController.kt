@@ -5,6 +5,8 @@ import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.example.core.DiagLog
+import com.example.security.SecureTempFiles
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -22,7 +24,8 @@ import kotlin.math.roundToInt
  */
 class SerializedPdfController(
     private val pfd: ParcelFileDescriptor,
-    private val renderer: PdfRenderer
+    private val renderer: PdfRenderer,
+    private val backingTempFile: File? = null
 ) {
     private val mutex = Mutex()
 
@@ -61,6 +64,27 @@ class SerializedPdfController(
         }
     }
 
+    suspend fun renderPageForExport(pageIndex: Int, maxEdgePx: Int = 1600): Bitmap? = withContext(Dispatchers.IO) {
+        if (closed) return@withContext null
+        mutex.withLock {
+            if (closed || pageIndex !in 0 until pageCount) return@withLock null
+            runCatching {
+                renderer.openPage(pageIndex).use { page ->
+                    val longest = maxOf(page.width, page.height).coerceAtLeast(1)
+                    val scale = (maxEdgePx.toFloat() / longest.toFloat()).coerceIn(1f, 2f)
+                    val width = (page.width * scale).roundToInt().coerceAtLeast(1)
+                    val height = (page.height * scale).roundToInt().coerceAtLeast(1)
+                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    bitmap.eraseColor(AndroidColor.WHITE)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bitmap
+                }
+            }.onFailure { e ->
+                DiagLog.e("PdfViewer", "Failed exporting page=$pageIndex", e)
+            }.getOrNull()
+        }
+    }
+
     suspend fun renderThumbnail(pageIndex: Int): Bitmap? = withContext(Dispatchers.IO) {
         if (closed) return@withContext null
         mutex.withLock {
@@ -87,6 +111,7 @@ class SerializedPdfController(
             mutex.withLock {
                 runCatching { renderer.close() }
                 runCatching { pfd.close() }
+                SecureTempFiles.shredAndDelete(backingTempFile)
             }
         }
     }

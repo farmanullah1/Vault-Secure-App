@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -77,7 +78,7 @@ fun DuplicatesScanningPane(
         Spacer(modifier = Modifier.height(24.dp))
 
         Text(
-            text = "Scanning for Duplicates...",
+            text = stringResource(R.string.duplicates_scanning_title),
             color = VColor.TextPrimary,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
@@ -105,9 +106,9 @@ fun DuplicatesScanningPane(
 
         Text(
             text = if (progress.second > 0) {
-                "Checking collision ${progress.first} of ${progress.second} size candidates"
+                stringResource(R.string.duplicates_scanning_progress, progress.first, progress.second)
             } else {
-                "Reading vault metadata and hash index..."
+                stringResource(R.string.duplicates_scanning_index)
             },
             color = VColor.TextSecondary,
             style = MaterialTheme.typography.bodySmall
@@ -116,7 +117,7 @@ fun DuplicatesScanningPane(
         Spacer(modifier = Modifier.height(20.dp))
 
         SecondaryButton(
-            text = "Cancel",
+            text = stringResource(R.string.cancel),
             onClick = onCancel,
             modifier = Modifier.testTag("cancel_scan_button")
         )
@@ -147,7 +148,7 @@ fun DuplicatesInitialPane(
         Spacer(modifier = Modifier.height(20.dp))
 
         Text(
-            text = "Find Duplicate Files",
+            text = stringResource(R.string.duplicates_initial_title),
             color = VColor.TextPrimary,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
@@ -156,7 +157,7 @@ fun DuplicatesInitialPane(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Scans photos, videos, audio, and documents in your vault for exact identical copies. Fast 2-stage verification via size and head/tail hash check.",
+            text = stringResource(R.string.duplicates_initial_desc),
             color = VColor.TextSecondary,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -166,7 +167,7 @@ fun DuplicatesInitialPane(
         Spacer(modifier = Modifier.height(24.dp))
 
         PrimaryButton(
-            text = "Start Duplicate Scan",
+            text = stringResource(R.string.duplicates_start_scan),
             onClick = onStartScan,
             modifier = Modifier
                 .fillMaxWidth(0.75f)
@@ -199,7 +200,7 @@ fun DuplicatesCleanStatePane(
         Spacer(modifier = Modifier.height(20.dp))
 
         Text(
-            text = "No Duplicates Found",
+            text = stringResource(R.string.duplicates_none_title),
             color = VColor.TextPrimary,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
@@ -208,7 +209,7 @@ fun DuplicatesCleanStatePane(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Every file in your vault is unique. No redundant storage was detected.",
+            text = stringResource(R.string.duplicates_none_desc),
             color = VColor.TextSecondary,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center
@@ -217,7 +218,7 @@ fun DuplicatesCleanStatePane(
         Spacer(modifier = Modifier.height(24.dp))
 
         SecondaryButton(
-            text = "Scan Again",
+            text = stringResource(R.string.duplicates_scan_again),
             onClick = onScanAgain
         )
     }
@@ -239,14 +240,14 @@ fun DuplicatesConfirmDialogs(
             onDismissRequest = onDismissTrash,
             title = {
                 Text(
-                    text = "Move ${ids.size} duplicate(s) to Trash?",
+                    text = stringResource(R.string.duplicates_trash_dialog_title, ids.size),
                     color = VColor.TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    text = "The selected duplicates will be safely moved to the Vault Recycle Bin. The original copy remains in your vault. You can undo this action immediately or restore items later.",
+                    text = stringResource(R.string.duplicates_trash_dialog_body),
                     color = VColor.TextSecondary,
                     fontSize = 14.sp
                 )
@@ -263,7 +264,7 @@ fun DuplicatesConfirmDialogs(
                 ) {
                     Icon(imageVector = Icons.Default.Delete, contentDescription = null, tint = contrastingOnColor(VColor.Danger), modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Move to Trash", color = contrastingOnColor(VColor.Danger))
+                    Text(stringResource(R.string.duplicates_move_to_trash), color = contrastingOnColor(VColor.Danger))
                 }
             },
             dismissButton = {
@@ -271,7 +272,7 @@ fun DuplicatesConfirmDialogs(
                     onClick = onDismissTrash,
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Cancel", color = VColor.TextPrimary)
+                    Text(stringResource(R.string.cancel), color = VColor.TextPrimary)
                 }
             },
             containerColor = VColor.Surface1
@@ -283,14 +284,18 @@ fun DuplicatesConfirmDialogs(
             onDismissRequest = onDismissAutoResolve,
             title = {
                 Text(
-                    text = "Auto-resolve All Groups?",
+                    text = stringResource(R.string.duplicates_auto_resolve_title),
                     color = VColor.TextPrimary,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    text = "This will keep the oldest original copy in each duplicate set and move $totalAutoResolveCount redundant copies to Trash. Recoverable space: ${formatFileSize(totalSavingsBytes)}.",
+                    text = stringResource(
+                        R.string.duplicates_auto_resolve_body,
+                        totalAutoResolveCount,
+                        formatFileSize(totalSavingsBytes)
+                    ),
                     color = VColor.TextSecondary,
                     fontSize = 14.sp
                 )
@@ -305,7 +310,7 @@ fun DuplicatesConfirmDialogs(
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Clean All Duplicates", color = onAccentSolid(), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.duplicates_clean_all_confirm), color = onAccentSolid(), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -313,7 +318,7 @@ fun DuplicatesConfirmDialogs(
                     onClick = onDismissAutoResolve,
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Cancel", color = VColor.TextPrimary)
+                    Text(stringResource(R.string.cancel), color = VColor.TextPrimary)
                 }
             },
             containerColor = VColor.Surface1

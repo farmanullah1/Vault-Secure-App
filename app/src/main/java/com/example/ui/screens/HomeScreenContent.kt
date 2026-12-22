@@ -164,7 +164,8 @@ fun HomeScreenContent(
                         onGallery = { viewModel.openGalleryTab() },
                         onFiles = { onNavigateTab(VaultTab.FILES) },
                         onWallet = { viewModel.navigateTo(Screen.SecretWallet) },
-                        onBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) }
+                        onBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) },
+                        onPdfStudio = { viewModel.navigateTo(Screen.PdfStudio()) }
                     )
                 }
             }
@@ -316,7 +317,8 @@ fun HomeScreenContent(
                     onGallery = { viewModel.openGalleryTab() },
                     onFiles = { onNavigateTab(VaultTab.FILES) },
                     onWallet = { viewModel.navigateTo(Screen.SecretWallet) },
-                    onBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) }
+                    onBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) },
+                    onPdfStudio = { viewModel.navigateTo(Screen.PdfStudio()) }
                 )
             }
         }

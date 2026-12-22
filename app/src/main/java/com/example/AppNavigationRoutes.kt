@@ -54,6 +54,7 @@ import com.example.ui.screens.filemanager.FileManagerScreen
 import com.example.ui.screens.filemanager.StorageAnalyzerScreen
 import com.example.ui.screens.filemanager.TextFileViewerScreen
 import com.example.ui.screens.filemanager.ZipArchiveViewerScreen
+import com.example.ui.screens.pdfstudio.PdfStudioScreen
 import com.example.ui.theme.Motion
 import com.example.ui.theme.VColor
 import com.example.viewmodel.Screen
@@ -293,6 +294,19 @@ internal fun AppNavigationRouteContent(
                 onSavePageProgress = { pageIdx, total ->
                     viewModel.savePdfPageProgress(screen.mediaId, pageIdx, total)
                 },
+                onSaveRedactedPdf = { orig, bytes, replaceOrig, onFailed, onSaved ->
+                    viewModel.saveRedactedPdf(orig, bytes, replaceOrig, onFailed, onSaved)
+                },
+                onSavedRedactedCopy = { savedId ->
+                    if (savedId != screen.mediaId) {
+                        viewModel.navigateTo(Screen.PdfViewer(savedId), addToBackStack = false)
+                    }
+                },
+                onOpenPdfStudio = { mediaId ->
+                    viewModel.navigateTo(
+                        Screen.PdfStudio(initialMode = "ORGANIZE", preselectedIds = listOf(mediaId))
+                    )
+                },
                 onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
@@ -348,6 +362,7 @@ internal fun AppNavigationRouteContent(
         is Screen.ErrorLog -> {
             ErrorLogScreen(
                 viewModel = viewModel,
+                onOpenDiagnostics = { viewModel.navigateTo(Screen.Diagnostics) },
                 onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
@@ -431,6 +446,15 @@ internal fun AppNavigationRouteContent(
         is Screen.FarGallery -> {
             FarGallerySettingsScreen(
                 viewModel = viewModel,
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.PdfStudio -> {
+            PdfStudioScreen(
+                viewModel = viewModel,
+                initialModeKey = screen.initialMode,
+                preselectedIds = screen.preselectedIds,
                 onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }

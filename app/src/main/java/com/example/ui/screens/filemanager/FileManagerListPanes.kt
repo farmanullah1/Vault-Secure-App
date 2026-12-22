@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material3.Button
@@ -42,6 +43,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.files.FileFormatHelper
+import com.example.data.files.FileKind
+import com.example.data.model.MediaType
 import com.example.data.model.VaultDirectoryEntity
 import com.example.data.model.VaultMediaItem
 import com.example.data.repository.DirectoryStats
@@ -63,6 +67,7 @@ internal fun FileManagerSelectionBar(
     onMove: () -> Unit,
     onZip: () -> Unit,
     onCompare: (VaultMediaItem, VaultMediaItem) -> Unit,
+    onOpenPdfStudio: ((mode: String, ids: List<Long>) -> Unit)? = null,
     onSelectAll: () -> Unit,
     onClearSelection: () -> Unit
 ) {
@@ -96,6 +101,34 @@ internal fun FileManagerSelectionBar(
                 }
                 IconButton(onClick = onZip, modifier = Modifier.size(Dimens.Touch).testTag("fm_action_zip")) {
                     Icon(Icons.Default.Archive, contentDescription = "Create ZIP", tint = VColor.Warning)
+                }
+                if (onOpenPdfStudio != null) {
+                    val selectedPdfs = selectedItems.filter { FileFormatHelper.classify(it) == FileKind.PDF }
+                    val selectedPhotos = selectedItems.filter { it.mediaType == MediaType.PHOTO.name }
+                    when {
+                        selectedPdfs.size >= 2 -> {
+                            IconButton(
+                                onClick = {
+                                    onOpenPdfStudio("MERGE", selectedPdfs.map { it.id })
+                                    onClearSelection()
+                                },
+                                modifier = Modifier.size(Dimens.Touch).testTag("fm_action_merge_pdfs")
+                            ) {
+                                Icon(Icons.Default.PictureAsPdf, contentDescription = "Merge PDFs in Studio", tint = VColor.AccentSolid)
+                            }
+                        }
+                        selectedPdfs.isEmpty() && selectedPhotos.isNotEmpty() -> {
+                            IconButton(
+                                onClick = {
+                                    onOpenPdfStudio("PHOTOS_TO_PDF", selectedPhotos.map { it.id })
+                                    onClearSelection()
+                                },
+                                modifier = Modifier.size(Dimens.Touch).testTag("fm_action_photos_to_pdf")
+                            ) {
+                                Icon(Icons.Default.PictureAsPdf, contentDescription = "Build PDF from Photos", tint = VColor.AccentSolid)
+                            }
+                        }
+                    }
                 }
                 if (selectedItems.size == 2) {
                     IconButton(onClick = { onCompare(selectedItems[0], selectedItems[1]) }, modifier = Modifier.size(Dimens.Touch).testTag("fm_action_compare")) {

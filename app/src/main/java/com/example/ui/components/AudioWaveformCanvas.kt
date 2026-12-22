@@ -17,7 +17,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.VColor
 import kotlin.math.sin
@@ -57,6 +59,8 @@ fun AudioWaveformCanvas(
         label = "waveform_bounce"
     )
 
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -72,7 +76,8 @@ fun AudioWaveformCanvas(
         )
 
         for (i in 0 until barCount) {
-            val normalizedIndex = i.toFloat() / barCount
+            val logicalIndex = if (isRtl) (barCount - 1 - i) else i
+            val normalizedIndex = logicalIndex.toFloat() / barCount
             // Harmonic wave equation
             val wave = if (isPlaying) {
                 val s1 = sin((normalizedIndex * 4.0 + phase)).toFloat()

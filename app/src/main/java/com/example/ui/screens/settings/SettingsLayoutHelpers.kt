@@ -168,8 +168,8 @@ fun evaluateSettingsFilter(searchQuery: String, isDecoyActive: Boolean): Setting
 
     // Gallery
     val showGalleryHub = matches(
-        "gallery", "grid", "columns", "masonry", "filename", "timeline",
-        "day", "month", "year", "sort", "length", "duration"
+        "gallery", "grid", "columns", "masonry", "filename", "caption", "timeline",
+        "day", "month", "year", "sort", "length", "duration", "blur", "hide", "folder privacy", "thumbnail"
     )
 
     // File Manager
@@ -198,11 +198,12 @@ fun evaluateSettingsFilter(searchQuery: String, isDecoyActive: Boolean): Setting
     // Appearance
     val matchAppearanceTheme = matches("theme", "dark", "light", "system", "mode", "polarity", "appearance", "scheduled", "sunset", "bedtime", "sepia", "midnight", "dusk", "amoled", "glass")
     val matchAppearanceContrast = matches("contrast", "daylight", "sunlight", "readability", "high contrast", "ambient", "tint", "gradient", "appearance")
-    val matchAppearanceCover = matches("cover", "disguise theme", "stealth", "sync vault", "polarity", "appearance")
-    val matchAppearanceFont = matches("font", "typography", "text", "editorial", "geometric", "compact", "size", "scale", "large", "comfort", "appearance")
-    val matchAppearancePalette = matches("palette", "accent", "color", "emerald", "cyan", "violet", "amber", "mono", "appearance")
+    val matchAppearanceCover = matches("cover", "disguise theme", "stealth", "sync vault", "polarity", "appearance", "title", "branding", "weather")
+    val matchAppearanceFont = matches("font", "typography", "text", "editorial", "geometric", "compact", "size", "scale", "large", "comfort", "appearance", "density", "spacious")
+    val matchAppearancePalette = matches("palette", "accent", "color", "hue", "corner", "radius", "sharp", "soft", "emerald", "cyan", "violet", "amber", "mono", "appearance")
     val showAppearanceHub = matchAppearanceTheme || matchAppearanceContrast || matchAppearanceCover ||
-        matchAppearanceFont || matchAppearancePalette || matches("greeting", "coach", "tips", "appearance")
+        matchAppearanceFont || matchAppearancePalette ||
+        matches("greeting", "coach", "tips", "appearance", "tab", "bottom bar", "landing", "quick action", "order", "reset")
 
     // Playback
     val matchHeadphone = matches("headphone", "earphone", "disconnect", "unplug", "pause", "playback")
@@ -221,7 +222,7 @@ fun evaluateSettingsFilter(searchQuery: String, isDecoyActive: Boolean): Setting
 
     // Privacy
     val matchFlagSecure = matches("flag_secure", "screen privacy", "screenshot", "recents", "curtain", "blur", "switcher", "privacy")
-    val matchWatermark = matches("watermark", "leak", "stamp", "privacy")
+    val matchWatermark = matches("watermark", "leak", "stamp", "privacy", "opacity", "angle", "timestamp", "export", "prefix", "folder")
     val matchReduceEffects = matches("reduce motion", "reduce blur", "glass", "animation", "battery", "privacy")
     val matchClipboard = matches("clipboard", "copy", "auto-clear", "secret", "timer", "privacy")
     val matchIntruder = !isDecoyActive && matches("intruder", "camera", "selfie", "photo", "break-in", "log", "threshold", "retention", "biometric", "privacy")

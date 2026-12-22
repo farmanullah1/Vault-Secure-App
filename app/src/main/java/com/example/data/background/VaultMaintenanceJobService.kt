@@ -61,11 +61,16 @@ class VaultMaintenanceJobService : JobService() {
                 }
 
                 val prunedThumbs = ThumbnailGenerator(ctx).enforceDiskCacheCap()
+                val healthWatcherResult = ProactiveHealthWatcher(
+                    context = ctx,
+                    mediaDao = db.mediaDao(),
+                    errorLogRepository = com.example.data.repository.ErrorLogRepository(ctx, db.errorLogDao())
+                ).runChecks()
                 security.lastMaintenanceTimestamp = System.currentTimeMillis()
                 checkAndNotifyBackupDue(ctx, security)
                 DiagLog.i(
                     "maintenance",
-                    "Background maintenance complete: purgedTrash=${expired.size}, prunedThumbs=$prunedThumbs"
+                    "Background maintenance complete: purgedTrash=${expired.size}, prunedThumbs=$prunedThumbs, lowStorage=${healthWatcherResult.lowStorageDetected}, damagedSampled=${healthWatcherResult.damagedBlobs}"
                 )
             } catch (e: Exception) {
                 DiagLog.e("maintenance", "Background maintenance failed", e)

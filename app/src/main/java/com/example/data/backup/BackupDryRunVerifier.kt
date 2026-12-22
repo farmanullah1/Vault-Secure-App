@@ -7,6 +7,7 @@ import com.example.core.DefaultDispatcherProvider
 import com.example.core.DispatcherProvider
 import com.example.core.Outcome
 import com.example.security.MasterVaultCipher
+import com.example.security.SecureTempFiles
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -129,13 +130,16 @@ object BackupDryRunVerifier {
             ZipInputStream(BufferedInputStream(FileInputStream(scratchZip))).use { zis ->
                 var entry = zis.nextEntry
                 while (entry != null) {
-                    zipEntryCount++
-                    foundEntries.add(entry.name)
-                    if (entry.name == "manifest.json") {
-                        manifestJson = zis.readBytes().decodeToString()
-                    } else {
-                        while (zis.read(buf) > 0) {
-                            // Drain entry so ZIP CRC32/stream integrity is checked for every blob
+                    if (!entry.isDirectory) {
+                        val safeName = BackupArchiveSanitizer.sanitizeEntryPath(entry.name)
+                        zipEntryCount++
+                        foundEntries.add(safeName)
+                        if (safeName == "manifest.json") {
+                            manifestJson = zis.readBytes().decodeToString()
+                        } else {
+                            while (zis.read(buf) > 0) {
+                                // Drain entry so ZIP CRC32/stream integrity is checked for every blob
+                            }
                         }
                     }
                     zis.closeEntry()
@@ -143,7 +147,7 @@ object BackupDryRunVerifier {
                 }
             }
 
-            val parsed = manifestParser(manifestJson ?: error("Archive is missing manifest.json"))
+            val parsed = manifestParser(manifestJson?.takeIf { it.isNotBlank() } ?: error("Archive is missing manifest.json"))
             val warnings = mutableListOf<String>()
             val expectedBlobs = parsed.mediaRecords.mapNotNull { rec ->
                 rec.archiveEntryPath.takeIf { it.isNotBlank() && rec.mediaType != "NOTE" }
@@ -178,7 +182,7 @@ object BackupDryRunVerifier {
                 warnings = warnings
             )
         } finally {
-            if (scratchZip.exists()) scratchZip.delete()
+            SecureTempFiles.shredAndDelete(scratchZip)
         }
     }
 

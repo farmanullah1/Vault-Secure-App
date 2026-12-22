@@ -18,10 +18,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Folder
@@ -192,7 +192,7 @@ fun FileManagerHomePane(
                             color = VColor.TextSecondary
                         )
                     }
-                    Icon(Icons.Default.ChevronRight, contentDescription = "Open root directory", tint = VColor.TextSecondary)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Open root directory", tint = VColor.TextSecondary)
                 }
             }
         }
@@ -296,7 +296,7 @@ fun FileManagerHomePane(
                             Text(dir.name, fontWeight = FontWeight.SemiBold, color = VColor.TextPrimary)
                             Text("${stat?.recursiveItemCount ?: 0} items • ${formatFileSize(stat?.recursiveBytes ?: 0L)}", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
                         }
-                        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = VColor.TextTertiary)
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VColor.TextTertiary)
                     }
                 }
             }

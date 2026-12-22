@@ -198,7 +198,7 @@ fun FileManagerScreen(
         selectedIds.isNotEmpty() -> "${selectedIds.size} Selected • ${formatFileSize(selectedItems.sumOf { it.fileSizeBytes })}"
         cat != null -> cat.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
         currentDir != null -> currentDir.name
-        else -> "Private File Manager"
+        else -> androidx.compose.ui.res.stringResource(com.example.R.string.file_manager_title)
     }
 
     val topActionsBlock: @Composable () -> Unit = {
@@ -241,6 +241,7 @@ fun FileManagerScreen(
                 DropdownMenuItem(text = { Text("New Folder") }, onClick = { showMoreMenu = false; textDialogMode = "NEW_FOLDER" })
                 DropdownMenuItem(text = { Text("New Text / JSON File") }, onClick = { showMoreMenu = false; textDialogMode = "NEW_TEXT" })
                 DropdownMenuItem(text = { Text("Import Files") }, onClick = { showMoreMenu = false; importPicker.launch(arrayOf("*/*")) })
+                DropdownMenuItem(text = { Text("PDF Studio (Merge / Split)") }, onClick = { showMoreMenu = false; viewModel.navigateTo(Screen.PdfStudio()) })
                 DropdownMenuItem(text = { Text("Storage Analyzer") }, onClick = { showMoreMenu = false; viewModel.navigateTo(Screen.StorageAnalyzer) })
                 DropdownMenuItem(text = { Text("Empty Folders") }, onClick = { showMoreMenu = false; showEmptyFolders = true })
                 DropdownMenuItem(text = { Text("Duplicate Finder") }, onClick = { showMoreMenu = false; viewModel.navigateTo(Screen.Duplicates) })
@@ -273,6 +274,9 @@ fun FileManagerScreen(
             onMove = { pickerMode = "MOVE" },
             onZip = { pickerMode = "ZIP" },
             onCompare = { a, b -> showComparePair = a to b },
+            onOpenPdfStudio = { mode, ids ->
+                viewModel.navigateTo(Screen.PdfStudio(initialMode = mode, preselectedIds = ids))
+            },
             onSelectAll = { selectedIds = visibleItems.map { it.id }.toSet() },
             onClearSelection = { selectedIds = emptySet() }
         )

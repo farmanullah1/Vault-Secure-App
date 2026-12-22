@@ -84,11 +84,7 @@ class BackupManager(
         private fun deriveKey(passphrase: CharArray, salt: ByteArray, iterations: Int): SecretKeySpec {
             val spec = PBEKeySpec(passphrase, salt, iterations, 256)
             return try {
-                val factory = try {
-                    SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-                } catch (_: Exception) {
-                    SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1")
-                }
+                val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
                 SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
             } finally {
                 spec.clearPassword()
@@ -352,7 +348,7 @@ class BackupManager(
             Outcome.Fail(AppError.Storage(false, e.message ?: "Failed creating .vaultpack archive"))
         } finally {
             passphrase.fill('\u0000')
-            tempZip.delete()
+            com.example.security.SecureTempFiles.shredAndDelete(tempZip)
         }
     }
 
@@ -379,14 +375,16 @@ class BackupManager(
                 }
             } ?: error("Failed to open archive stream")
 
-            // Pass 1: Read manifest.json cleanly
+            // Pass 1: Read manifest.json cleanly after validating all entry paths
             var manifestJson: String? = null
             ZipInputStream(BufferedInputStream(FileInputStream(tempZip))).use { zis ->
                 var entry = zis.nextEntry
                 while (entry != null) {
-                    if (entry.name == "manifest.json") {
-                        manifestJson = zis.readBytes().decodeToString()
-                        break
+                    if (!entry.isDirectory) {
+                        val safeName = BackupArchiveSanitizer.sanitizeEntryPath(entry.name)
+                        if (safeName == "manifest.json") {
+                            manifestJson = zis.readBytes().decodeToString()
+                        }
                     }
                     zis.closeEntry()
                     entry = zis.nextEntry
@@ -395,7 +393,7 @@ class BackupManager(
             val parsed = deserializeBackupData(manifestJson ?: error("Archive missing manifest.json"))
             val byArchivePath = parsed.mediaRecords
                 .filter { it.archiveEntryPath.isNotEmpty() }
-                .associateBy { it.archiveEntryPath }
+                .associateBy { BackupArchiveSanitizer.sanitizeEntryPath(it.archiveEntryPath) }
             val total = parsed.mediaRecords.size
             var processed = 0
 
@@ -410,15 +408,18 @@ class BackupManager(
             ZipInputStream(BufferedInputStream(FileInputStream(tempZip))).use { zis ->
                 var entry = zis.nextEntry
                 while (entry != null) {
-                    val rec = byArchivePath[entry.name]
-                    if (rec != null) {
-                        processed++
-                        onProgress(processed, total, rec.fileName)
-                        val ext = rec.fileName.substringAfterLast('.', "vblob")
-                        val destBlob = VaultBlobUri.createNewBlobFile(context, ext)
-                        val writtenSize = MasterVaultCipher.encryptStream(zis, destBlob, rec.fileSizeBytes)
-                        val vUri = VaultBlobUri.toUriString(destBlob.name)
-                        onMediaRestored(rec, vUri, writtenSize)
+                    if (!entry.isDirectory) {
+                        val safeName = BackupArchiveSanitizer.sanitizeEntryPath(entry.name)
+                        val rec = byArchivePath[safeName]
+                        if (rec != null) {
+                            processed++
+                            onProgress(processed, total, rec.fileName)
+                            val ext = rec.fileName.substringAfterLast('.', "vblob")
+                            val destBlob = VaultBlobUri.createNewBlobFile(context, ext)
+                            val writtenSize = MasterVaultCipher.encryptStream(zis, destBlob, rec.fileSizeBytes)
+                            val vUri = VaultBlobUri.toUriString(destBlob.name)
+                            onMediaRestored(rec, vUri, writtenSize)
+                        }
                     }
                     zis.closeEntry()
                     entry = zis.nextEntry
@@ -432,7 +433,7 @@ class BackupManager(
             Outcome.Fail(AppError.Unknown(e.message ?: "Unable to unlock .vaultpack archive"))
         } finally {
             passphrase.fill('\u0000')
-            tempZip.delete()
+            com.example.security.SecureTempFiles.shredAndDelete(tempZip)
         }
     }
 

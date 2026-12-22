@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import com.example.security.PinSecurityManager
 import com.example.ui.theme.VColor
 
@@ -70,8 +72,8 @@ fun SettingsSecuritySectionContent(
 ) {
     if (matchAutoLock) {
         SettingsActionRow(
-            title = "Auto-Lock Timeout",
-            subtitle = "Choose how quickly the vault locks when you leave",
+            title = stringResource(R.string.settings_security_auto_lock),
+            subtitle = stringResource(R.string.settings_security_auto_lock_sub),
             icon = Icons.Default.LockClock,
             trailingText = currentAutoLockLabel,
             trailingTag = "auto_lock_label",
@@ -80,8 +82,8 @@ fun SettingsSecuritySectionContent(
     }
     if (matchChangePin) {
         SettingsActionRow(
-            title = "Change Master PIN",
-            subtitle = "Update your primary 4–8 digit unlock code",
+            title = stringResource(R.string.settings_security_change_pin),
+            subtitle = stringResource(R.string.settings_security_change_pin_sub),
             icon = Icons.Default.LockReset,
             buttonLabel = "Update",
             onClick = onShowPinChangeDialog
@@ -89,7 +91,7 @@ fun SettingsSecuritySectionContent(
     }
     if (matchDecoyPin && !isDecoyActive) {
         SettingsActionRow(
-            title = "Decoy PIN Safe",
+            title = stringResource(R.string.settings_security_decoy_pin),
             subtitle = if (securityManager.isDecoyPinSetup) "Active • Opens an empty plausible safe" else "Set a secondary code that opens an empty vault",
             icon = Icons.Default.VisibilityOff,
             buttonLabel = if (securityManager.isDecoyPinSetup) "Manage" else "Set Up",
@@ -98,8 +100,8 @@ fun SettingsSecuritySectionContent(
     }
     if (matchBiometric) {
         SettingsSwitchRow(
-            title = "Biometric Unlock",
-            subtitle = "Use fingerprint or face recognition to unlock",
+            title = stringResource(R.string.settings_security_biometric),
+            subtitle = stringResource(R.string.settings_security_biometric_sub),
             checked = biometricEnabled,
             onCheckedChange = {
                 onBiometricChange(it)

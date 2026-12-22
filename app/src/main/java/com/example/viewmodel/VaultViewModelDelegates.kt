@@ -72,6 +72,18 @@ internal class VaultViewModelDelegates(
         thumbnailGenerator = thumbnailGenerator,
         miniAppStateStore = miniAppStateStore,
         onUnlockedRefresh = { isDecoy ->
+            val landingKey = com.example.security.VaultCustomizationRules.sanitizeLandingTab(
+                com.example.security.VaultCustomizationStore.current.landingTabKey,
+                com.example.security.VaultCustomizationStore.current.hiddenBottomTabs
+            )
+            val landingTab = when (landingKey) {
+                "PHOTOS" -> VaultTab.PHOTOS
+                "FILES" -> VaultTab.FILES
+                "ALBUMS" -> VaultTab.ALBUMS
+                "SETTINGS" -> VaultTab.SETTINGS
+                else -> VaultTab.ALL
+            }
+            filter.selectTab(landingTab)
             if (!isDecoy) {
                 notesAndMiniApps.refreshUnlockedNoteIndex()
                 farGallery.onVaultUnlockedAutoSync()
@@ -195,6 +207,7 @@ internal class VaultViewModelDelegates(
             miniAppStateStore = miniAppStateStore,
             messenger = messenger,
             onBackupExported = { settingsAndAudit.recordBackupExportedNow() },
+            onBackupVerified = { fmt -> settingsAndAudit.recordBackupVerifiedNow(fmt) },
             reportError = { title, msg, cat, retry ->
                 session.reportError(title = title, message = msg, category = cat, retryAction = retry)
             }

@@ -137,7 +137,7 @@ fun SecretWalletScreen(
                         title = {
                             Column {
                                 Text(
-                                    "Secret Wallet",
+                                    androidx.compose.ui.res.stringResource(com.example.R.string.secret_wallet_title),
                                     style = MaterialTheme.typography.titleLarge,
                                     color = VColor.TextPrimary,
                                     fontWeight = FontWeight.Bold,

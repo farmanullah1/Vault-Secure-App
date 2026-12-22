@@ -36,11 +36,34 @@ class ErrorLogRepository(
     private val dao: ErrorLogDao,
     private val crashSpool: PreUnlockCrashSpool = PreUnlockCrashSpool(context)
 ) {
+    private val settingsPrefs by lazy {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
 
-    fun observeLogs(limit: Int = MAX_RETAINED_ENTRIES): Flow<List<ErrorLogRecord>> =
-        dao.observeRecent(limit)
+    var retentionLimit: Int
+        get() = settingsPrefs.getInt(KEY_RETENTION_LIMIT, MAX_RETAINED_ENTRIES)
+            .let { if (it in ALLOWED_RETENTION_LIMITS) it else MAX_RETAINED_ENTRIES }
+        set(value) {
+            val sanitized = if (value in ALLOWED_RETENTION_LIMITS) value else MAX_RETAINED_ENTRIES
+            settingsPrefs.edit().putInt(KEY_RETENTION_LIMIT, sanitized).apply()
+        }
+
+    var dedupWindowMinutes: Int
+        get() = settingsPrefs.getInt(KEY_DEDUP_WINDOW_MINUTES, DEFAULT_DEDUP_WINDOW_MINUTES)
+            .let { if (it in ALLOWED_DEDUP_MINUTES) it else DEFAULT_DEDUP_WINDOW_MINUTES }
+        set(value) {
+            val sanitized = if (value in ALLOWED_DEDUP_MINUTES) value else DEFAULT_DEDUP_WINDOW_MINUTES
+            settingsPrefs.edit().putInt(KEY_DEDUP_WINDOW_MINUTES, sanitized).apply()
+        }
+
+    fun observeLogs(limit: Int = retentionLimit): Flow<List<ErrorLogRecord>> =
+        dao.observeRecent(limit.coerceIn(50, MAX_ALLOWED_RETENTION))
             .map { entities -> entities.map { decryptEntity(it) } }
             .flowOn(Dispatchers.Default)
+
+    suspend fun applyRetentionNow() = withContext(Dispatchers.IO) {
+        dao.pruneExcess(retentionLimit)
+    }
 
     suspend fun ingestPendingSpools(): Int = withContext(Dispatchers.IO) {
         val pending = crashSpool.drainPending()
@@ -78,7 +101,7 @@ class ErrorLogRepository(
             dao.insert(entity)
             ingested++
         }
-        dao.pruneExcess(MAX_RETAINED_ENTRIES)
+        dao.pruneExcess(retentionLimit)
         ingested
     }
 
@@ -131,7 +154,7 @@ class ErrorLogRepository(
         )
 
         if (!isFatal) {
-            val windowStart = timestampMs - DEDUP_WINDOW_MS
+            val windowStart = timestampMs - (dedupWindowMinutes * 60_000L)
             val existing = dao.findRecentUnresolvedByFingerprint(fingerprint, windowStart)
             if (existing != null) {
                 dao.updateOccurrence(
@@ -167,7 +190,7 @@ class ErrorLogRepository(
             encryptedUserNotes = ""
         )
         val id = dao.insert(entity)
-        dao.pruneExcess(MAX_RETAINED_ENTRIES)
+        dao.pruneExcess(retentionLimit)
         id
     }
 
@@ -190,6 +213,23 @@ class ErrorLogRepository(
 
     suspend fun clearAll() = withContext(Dispatchers.IO) {
         dao.clearAll()
+    }
+
+    suspend fun countOpenDecoderFailures(limit: Int = 100): Int = withContext(Dispatchers.IO) {
+        dao.getRecentSync(limit)
+            .filter { it.status != ErrorStatus.RESOLVED.name }
+            .sumOf { entity ->
+                val title = unsealSafely(entity.encryptedTitle)
+                val ctx = unsealSafely(entity.encryptedContext)
+                val isTriageRow = ctx.contains("kind=decoder_triage")
+                val isDecoderEvent = !isTriageRow && (
+                    title.contains("VideoDecoder", ignoreCase = true) ||
+                        ctx.contains("VideoDecoder", ignoreCase = true) ||
+                        ctx.contains("DECODING_FAILED", ignoreCase = true) ||
+                        ctx.contains("DECODER_INIT_FAILED", ignoreCase = true)
+                    )
+                if (isDecoderEvent) entity.occurrenceCount.coerceAtLeast(1) else 0
+            }
     }
 
     fun formatAsJson(records: List<ErrorLogRecord>): String {
@@ -340,7 +380,7 @@ class ErrorLogRepository(
 
     private fun sealSafely(plain: String): String {
         if (plain.isEmpty()) return ""
-        return runCatching { MasterVaultCipher.sealText(plain) }.getOrElse { plain }
+        return MasterVaultCipher.sealText(plain)
     }
 
     private fun unsealSafely(value: String): String {
@@ -365,6 +405,44 @@ class ErrorLogRepository(
 
     companion object {
         const val MAX_RETAINED_ENTRIES = 500
-        private const val DEDUP_WINDOW_MS = 15 * 60_000L
+        const val MAX_ALLOWED_RETENTION = 1000
+        const val DEFAULT_DEDUP_WINDOW_MINUTES = 15
+        val ALLOWED_RETENTION_LIMITS = listOf(100, 250, 500, 1000)
+        val ALLOWED_DEDUP_MINUTES = listOf(15, 60, 1440)
+        private const val PREFS_NAME = "error_log_settings"
+        private const val KEY_RETENTION_LIMIT = "retention_limit"
+        private const val KEY_DEDUP_WINDOW_MINUTES = "dedup_window_minutes"
+
+        fun formatDedupLabel(minutes: Int): String = when {
+            minutes >= 1440 -> "24h"
+            minutes >= 60 -> "${minutes / 60}h"
+            else -> "${minutes}m"
+        }
+
+        fun groupByFingerprint(records: List<ErrorLogRecord>): List<ErrorLogRecord> {
+            if (records.isEmpty()) return emptyList()
+            return records
+                .groupBy { it.fingerprint.ifBlank { "${it.title}|${it.cause.name}" } }
+                .values
+                .map { group ->
+                    val latest = group.maxByOrNull { it.lastOccurredAt } ?: group.first()
+                    val earliestTs = group.minOf { it.timestamp }
+                    val totalOccurrences = group.sumOf { it.occurrenceCount.coerceAtLeast(1) }.coerceAtMost(9999)
+                    val highestSeverity = group.maxByOrNull { it.severity.sortRank }?.severity ?: latest.severity
+                    val status = when {
+                        group.any { it.status == ErrorStatus.OPEN } -> ErrorStatus.OPEN
+                        group.any { it.status == ErrorStatus.ACKNOWLEDGED } -> ErrorStatus.ACKNOWLEDGED
+                        else -> ErrorStatus.RESOLVED
+                    }
+                    latest.copy(
+                        timestamp = earliestTs,
+                        occurrenceCount = totalOccurrences,
+                        severity = highestSeverity,
+                        status = status,
+                        isFatal = group.any { it.isFatal }
+                    )
+                }
+                .sortedByDescending { it.lastOccurredAt }
+        }
     }
 }

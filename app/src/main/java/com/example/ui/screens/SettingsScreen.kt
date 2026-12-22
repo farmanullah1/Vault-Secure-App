@@ -106,6 +106,7 @@ fun SettingsScreen(
     var pendingExportPassphrase by remember { mutableStateOf<String?>(null) }
     var pendingExportIncludeWallet by remember { mutableStateOf(true) }
     var pendingExportPortablePack by remember { mutableStateOf(false) }
+    var pendingExportFilter by remember { mutableStateOf(com.example.data.backup.BackupExportFilter()) }
     var pendingImportPassphraseUri by remember { mutableStateOf<Uri?>(null) }
 
     var biometricEnabled by remember { mutableStateOf(securityManager.isBiometricEnabled) }
@@ -171,10 +172,12 @@ fun SettingsScreen(
             val pass = pendingExportPassphrase
             val includeWallet = pendingExportIncludeWallet
             val portablePack = pendingExportPortablePack
+            val filter = pendingExportFilter
             pendingExportPassphrase = null
             pendingExportPortablePack = false
+            pendingExportFilter = com.example.data.backup.BackupExportFilter()
             if (!pass.isNullOrBlank()) {
-                if (portablePack) viewModel.exportPortableVaultPack(uri, pass, includeWallet)
+                if (portablePack) viewModel.exportPortableVaultPack(uri, pass, includeWallet, filter)
                 else viewModel.exportPassphraseBackup(uri, pass, includeWallet)
             } else {
                 viewModel.exportMetadataBackup(uri)
@@ -203,10 +206,16 @@ fun SettingsScreen(
 
     val filters = remember(searchQuery, isDecoyActive) { evaluateSettingsFilter(searchQuery, isDecoyActive) }
 
-    fun launchBackupExport(passphrase: String?, includeWallet: Boolean, portablePack: Boolean) {
+    fun launchBackupExport(
+        passphrase: String?,
+        includeWallet: Boolean,
+        portablePack: Boolean,
+        exportFilter: com.example.data.backup.BackupExportFilter = com.example.data.backup.BackupExportFilter()
+    ) {
         pendingExportPassphrase = passphrase
         pendingExportIncludeWallet = includeWallet
         pendingExportPortablePack = portablePack
+        pendingExportFilter = exportFilter
         val ts = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
         exportBackupLauncher.launch(
             when {

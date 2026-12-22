@@ -75,7 +75,14 @@ fun ThumbnailImage(
     modifier: Modifier = Modifier
 ) {
     val policy = LocalThumbPolicy.current
-    val mode = policy.modeFor(item.mediaType)
+    val customization = com.example.security.LocalVaultCustomization.current
+    val folderOverride = customization.folderThumbOverrides[item.folderName]
+    val mode = when (folderOverride) {
+        "SHOW" -> ThumbMode.SHOW
+        "BLUR" -> ThumbMode.BLUR
+        "HIDE" -> ThumbMode.HIDE
+        else -> policy.modeFor(item.mediaType)
+    }
 
     if (mode == ThumbMode.HIDE) {
         TypeIconTile(item.mediaType, item.fileName, modifier)

@@ -255,6 +255,34 @@ class VaultMediaOpsDelegate(
         saveEditedPhoto(originalItem, bitmap, replaceOriginal = false, onSaved = onSaved)
     }
 
+    fun saveRedactedPdf(
+        originalItem: VaultMediaItem,
+        pdfBytes: ByteArray,
+        replaceOriginal: Boolean,
+        onSaved: (Long) -> Unit,
+        onFailed: () -> Unit = {}
+    ) {
+        scope.launch {
+            try {
+                val savedId = repository.saveRedactedPdf(originalItem, pdfBytes, replaceOriginal)
+                messenger.show(
+                    if (replaceOriginal) "Original PDF replaced securely in vault"
+                    else "Encrypted redacted PDF saved to vault"
+                )
+                onSaved(savedId)
+            } catch (e: Exception) {
+                onFailed()
+                reportError(
+                    "PDF redaction save failed",
+                    e.message ?: "Unable to write encrypted redacted PDF.",
+                    ErrorCategory.MEDIA,
+                    false,
+                    null
+                )
+            }
+        }
+    }
+
     fun saveVoiceNote(file: java.io.File, title: String) {
         scope.launch {
             try {

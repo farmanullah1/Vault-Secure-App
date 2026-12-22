@@ -171,7 +171,9 @@ fun NotesCoverScreen(
             Column {
                 TopAppBar(
                     title = {
-                        // Secret Trigger 1: Long press on "My Notes" title unlocks vault
+                        val customization = com.example.security.LocalVaultCustomization.current
+                        val notesTitle = customization.coverTitleOverrides[com.example.security.DisguiseMode.NOTES.name]?.ifBlank { null } ?: "My Notes"
+                        // Secret Trigger 1: Long press on title unlocks vault
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -192,7 +194,7 @@ fun NotesCoverScreen(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = "My Notes",
+                                text = notesTitle,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
                                 color = VColor.TextPrimary,
@@ -218,11 +220,12 @@ fun NotesCoverScreen(
                             }
                         }
 
-                        // Secret Trigger 2: 4 rapid taps on search icon triggers unlock
+                        // Secret Trigger 2: rapid taps on search icon triggers unlock
+                        val searchTapTarget = com.example.security.LocalVaultCustomization.current.clockUnlockTapCount.coerceIn(3, 6)
                         IconButton(
                             onClick = {
                                 searchClickCount++
-                                if (searchClickCount >= 4) {
+                                if (searchClickCount >= searchTapTarget) {
                                     searchClickCount = 0
                                     triggerVaultUnlock()
                                 }

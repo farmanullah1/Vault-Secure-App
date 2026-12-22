@@ -1,8 +1,10 @@
 package com.example.ui.screens.pdf
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,6 +49,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.Dimens
@@ -93,12 +100,28 @@ internal fun PdfPageCard(
     pdfController: SerializedPdfController,
     cachedBitmap: Bitmap?,
     filterMode: PdfColorFilterMode,
+    isRedactMode: Boolean = false,
+    activeTool: PdfRedactionTool = PdfRedactionTool.BLACKOUT,
+    pageRedactions: PdfPageRedactions? = null,
+    onAddBox: (PdfRedactionBox) -> Unit = {},
+    onAddStroke: (PdfInkStroke) -> Unit = {},
     onBitmapRendered: (Bitmap) -> Unit
 ) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var pageError by remember { mutableStateOf(false) }
     var pageRetryNonce by remember { mutableIntStateOf(0) }
+    var dragStart by remember(pageIndex, isRedactMode) { mutableStateOf<Offset?>(null) }
+    var dragCurrent by remember(pageIndex, isRedactMode) { mutableStateOf<Offset?>(null) }
+    val activeStrokePts = remember(pageIndex, isRedactMode) { mutableStateListOf<Pair<Float, Float>>() }
+    val accentColor = VColor.AccentSolid
+
+    LaunchedEffect(isRedactMode) {
+        if (isRedactMode) {
+            scale = 1f
+            offset = Offset.Zero
+        }
+    }
 
     LaunchedEffect(pageIndex, pdfController, cachedBitmap, pageRetryNonce) {
         if (cachedBitmap == null) {
@@ -117,19 +140,22 @@ internal fun PdfPageCard(
         PdfColorFilterMode.NIGHT_INVERT -> Color(0xFF141416)
         PdfColorFilterMode.WARM_SEPIA -> Color(0xFFF4ECD8)
     }
+    val accentBColor = VColor.AccentB
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(Dimens.RadiusCard))
             .background(pageSurfaceColor)
-            .pointerInput(Unit) {
-                detectTransformGestures { _, pan, zoom, _ ->
-                    scale = (scale * zoom).coerceIn(1f, 4f)
-                    if (scale > 1f) {
-                        offset += pan
-                    } else {
-                        offset = Offset.Zero
+            .pointerInput(isRedactMode) {
+                if (!isRedactMode) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        scale = (scale * zoom).coerceIn(1f, 4f)
+                        if (scale > 1f) {
+                            offset += pan
+                        } else {
+                            offset = Offset.Zero
+                        }
                     }
                 }
             }
@@ -137,20 +163,111 @@ internal fun PdfPageCard(
     ) {
         val safeBmp = cachedBitmap?.takeIf { !it.isRecycled }
         if (safeBmp != null) {
-            Image(
-                bitmap = safeBmp.asImageBitmap(),
-                contentDescription = "PDF Page ${pageIndex + 1}",
-                colorFilter = pdfColorFilterFor(filterMode),
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(safeBmp.width.toFloat() / safeBmp.height.toFloat())
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        translationX = offset.x
-                        translationY = offset.y
+            ) {
+                Image(
+                    bitmap = safeBmp.asImageBitmap(),
+                    contentDescription = "PDF Page ${pageIndex + 1}",
+                    colorFilter = pdfColorFilterFor(filterMode),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            translationX = offset.x
+                            translationY = offset.y
+                        }
+                )
+                if (isRedactMode || (pageRedactions != null && !pageRedactions.isEmpty)) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                translationX = offset.x
+                                translationY = offset.y
+                            }
+                            .then(
+                                if (isRedactMode) {
+                                    Modifier.pointerInput(pageIndex, activeTool) {
+                                        detectDragGestures(
+                                            onDragStart = { start ->
+                                                if (activeTool == PdfRedactionTool.INK_PEN) {
+                                                    activeStrokePts.clear()
+                                                    val nx = (start.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                                    val ny = (start.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                                    activeStrokePts.add(nx to ny)
+                                                } else {
+                                                    dragStart = start
+                                                    dragCurrent = start
+                                                }
+                                            },
+                                            onDrag = { change, _ ->
+                                                change.consume()
+                                                val pos = change.position
+                                                if (activeTool == PdfRedactionTool.INK_PEN) {
+                                                    val nx = (pos.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                                    val ny = (pos.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f)
+                                                    activeStrokePts.add(nx to ny)
+                                                } else {
+                                                    dragCurrent = Offset(
+                                                        pos.x.coerceIn(0f, size.width.toFloat()),
+                                                        pos.y.coerceIn(0f, size.height.toFloat())
+                                                    )
+                                                }
+                                            },
+                                            onDragEnd = {
+                                                val w = size.width.coerceAtLeast(1).toFloat()
+                                                val h = size.height.coerceAtLeast(1).toFloat()
+                                                if (activeTool == PdfRedactionTool.INK_PEN) {
+                                                    if (activeStrokePts.size >= 2) {
+                                                        onAddStroke(PdfInkStroke(points = activeStrokePts.toList()))
+                                                    }
+                                                    activeStrokePts.clear()
+                                                } else {
+                                                    val s = dragStart
+                                                    val e = dragCurrent
+                                                    if (s != null && e != null && abs(e.x - s.x) > 10f && abs(e.y - s.y) > 10f) {
+                                                        onAddBox(
+                                                            PdfRedactionBox(
+                                                                left = (min(s.x, e.x) / w).coerceIn(0f, 1f),
+                                                                top = (min(s.y, e.y) / h).coerceIn(0f, 1f),
+                                                                right = (max(s.x, e.x) / w).coerceIn(0f, 1f),
+                                                                bottom = (max(s.y, e.y) / h).coerceIn(0f, 1f),
+                                                                tool = activeTool
+                                                            )
+                                                        )
+                                                    }
+                                                    dragStart = null
+                                                    dragCurrent = null
+                                                }
+                                            },
+                                            onDragCancel = {
+                                                dragStart = null
+                                                dragCurrent = null
+                                                activeStrokePts.clear()
+                                            }
+                                        )
+                                    }
+                                } else Modifier
+                            )
+                    ) {
+                        drawPdfPageRedactions(
+                            edits = pageRedactions,
+                            activeTool = activeTool,
+                            dragStart = dragStart,
+                            dragCurrent = dragCurrent,
+                            activeStrokePoints = activeStrokePts,
+                            accentColor = accentColor,
+                            accentBColor = accentBColor
+                        )
                     }
-            )
+                }
+            }
         } else if (pageError) {
             Column(
                 modifier = Modifier

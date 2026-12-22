@@ -41,7 +41,7 @@ class VaultRepository(
     private val operationJournalDao: OperationJournalDao,
     private val sourceDao: SourceDao,
     private val securityManager: PinSecurityManager,
-    private val thumbnailGenerator: ThumbnailGenerator,
+    val thumbnailGenerator: ThumbnailGenerator,
     private val playbackMemoryDao: PlaybackMemoryDao? = null,
     private val mediaBookmarkDao: MediaBookmarkDao? = null,
     private val miniAppStateStore: MiniAppStateStore? = null,
@@ -400,6 +400,50 @@ class VaultRepository(
 
     suspend fun saveRedactedBitmap(originalItem: VaultMediaItem, bitmap: android.graphics.Bitmap): Long =
         saveEditedPhoto(originalItem, bitmap, replaceOriginal = false)
+
+    suspend fun saveRedactedPdf(
+        originalItem: VaultMediaItem,
+        pdfBytes: ByteArray,
+        replaceOriginal: Boolean = false
+    ): Long = EncryptedPdfRedactionSaver.saveRedactedPdf(
+        context = context,
+        mediaDao = mediaDao,
+        thumbnailGenerator = thumbnailGenerator,
+        shredAndDeleteOldItem = { oldItem ->
+            shredDocument(oldItem)
+            deleteDocumentFromStorage(oldItem.uriString)
+        },
+        originalItem = originalItem,
+        pdfBytes = pdfBytes,
+        replaceOriginal = replaceOriginal
+    ).also { id ->
+        if (!replaceOriginal) syncNewItemDirectoryAndAlbum(id, originalItem.folderName)
+    }
+
+    suspend fun saveComposedPdf(
+        pdfBytes: ByteArray,
+        fileName: String,
+        folderName: String,
+        directoryId: Long? = null,
+        extraTags: List<String> = emptyList(),
+        replaceTarget: VaultMediaItem? = null
+    ): Long = EncryptedPdfRedactionSaver.saveComposedPdf(
+        context = context,
+        mediaDao = mediaDao,
+        thumbnailGenerator = thumbnailGenerator,
+        shredAndDeleteOldItem = { oldItem ->
+            shredDocument(oldItem)
+            deleteDocumentFromStorage(oldItem.uriString)
+        },
+        pdfBytes = pdfBytes,
+        fileName = fileName,
+        folderName = folderName,
+        directoryId = directoryId,
+        extraTags = extraTags,
+        replaceTarget = replaceTarget
+    ).also { id ->
+        if (replaceTarget == null) syncNewItemDirectoryAndAlbum(id, folderName.ifBlank { "Default" })
+    }
 
     suspend fun linkItemsToAlbum(ids: List<Long>, albumFolderName: String) = withContext(Dispatchers.IO) {
         if (ids.isEmpty() || albumFolderName.isBlank()) return@withContext

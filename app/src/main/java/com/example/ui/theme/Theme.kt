@@ -4,7 +4,9 @@ import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -14,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,143 +24,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import com.example.R
 import com.example.core.findActivity
+import com.example.security.LocalVaultCustomization
+import com.example.security.VaultCustomizationRules
+import com.example.security.VaultCustomizationStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-
-val PlusJakartaFontFamily = FontFamily(Font(R.font.plus_jakarta_sans, FontWeight.Normal))
-val InterFontFamily = FontFamily(Font(R.font.inter, FontWeight.Normal))
-val PlayfairFontFamily = FontFamily(Font(R.font.playfair_display, FontWeight.Normal))
-val SpaceGroteskFontFamily = FontFamily(Font(R.font.space_grotesk, FontWeight.Normal))
-val JetBrainsMonoFontFamily = FontFamily(Font(R.font.jetbrains_mono, FontWeight.Normal))
-
-val LocalMonoFontFamily = compositionLocalOf { JetBrainsMonoFontFamily }
-
-fun buildVaultTypography(
-    style: TypographyStyle,
-    scaleFactor: Float = 1.0f
-): Typography {
-    val displayFamily = when (style) {
-        TypographyStyle.MODERN_GEOMETRIC -> PlusJakartaFontFamily
-        TypographyStyle.EDITORIAL_CLASSIC -> PlayfairFontFamily
-        TypographyStyle.COMPACT_UTILITY -> SpaceGroteskFontFamily
-    }
-    val bodyFamily = InterFontFamily
-    val compactDelta = if (style == TypographyStyle.COMPACT_UTILITY) -1f else 0f
-    val clampedScale = scaleFactor.coerceIn(0.85f, 1.35f)
-    fun scaledSp(base: Float) = ((base + compactDelta) * clampedScale).sp
-    fun scaledLineSp(base: Float) = ((base + compactDelta) * clampedScale).sp
-
-    return Typography(
-        displayLarge = TextStyle(
-            fontFamily = displayFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = scaledSp(32f),
-            lineHeight = scaledLineSp(40f),
-            letterSpacing = (-0.5).sp
-        ),
-        displayMedium = TextStyle(
-            fontFamily = displayFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = scaledSp(28f),
-            lineHeight = scaledLineSp(35f),
-            letterSpacing = (-0.35).sp
-        ),
-        displaySmall = TextStyle(
-            fontFamily = displayFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = scaledSp(24f),
-            lineHeight = scaledLineSp(31f),
-            letterSpacing = (-0.25).sp
-        ),
-        headlineLarge = TextStyle(
-            fontFamily = displayFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = scaledSp(28f),
-            lineHeight = scaledLineSp(36f),
-            letterSpacing = (-0.25).sp
-        ),
-        headlineMedium = TextStyle(
-            fontFamily = displayFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = scaledSp(23f),
-            lineHeight = scaledLineSp(30f),
-            letterSpacing = (-0.15).sp
-        ),
-        headlineSmall = TextStyle(
-            fontFamily = displayFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = scaledSp(21f),
-            lineHeight = scaledLineSp(28f),
-            letterSpacing = (-0.1).sp
-        ),
-        titleLarge = TextStyle(
-            fontFamily = displayFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = scaledSp(20f),
-            lineHeight = scaledLineSp(27f)
-        ),
-        titleMedium = TextStyle(
-            fontFamily = displayFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = scaledSp(17f),
-            lineHeight = scaledLineSp(24f)
-        ),
-        titleSmall = TextStyle(
-            fontFamily = displayFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = scaledSp(14f),
-            lineHeight = scaledLineSp(20f)
-        ),
-        bodyLarge = TextStyle(
-            fontFamily = bodyFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = scaledSp(16f),
-            lineHeight = scaledLineSp(24f)
-        ),
-        bodyMedium = TextStyle(
-            fontFamily = bodyFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = scaledSp(14f),
-            lineHeight = scaledLineSp(21f)
-        ),
-        bodySmall = TextStyle(
-            fontFamily = bodyFamily,
-            fontWeight = FontWeight.Normal,
-            fontSize = (12f * clampedScale).sp,
-            lineHeight = (17f * clampedScale).sp
-        ),
-        labelLarge = TextStyle(
-            fontFamily = bodyFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = (14f * clampedScale).sp,
-            lineHeight = (20f * clampedScale).sp
-        ),
-        labelMedium = TextStyle(
-            fontFamily = bodyFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = (12f * clampedScale).sp,
-            lineHeight = (16f * clampedScale).sp
-        ),
-        labelSmall = TextStyle(
-            fontFamily = bodyFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = (11f * clampedScale.coerceAtMost(1.12f)).sp,
-            lineHeight = (15f * clampedScale.coerceAtMost(1.12f)).sp
-        )
-    )
-}
-
-val VaultType = buildVaultTypography(TypographyStyle.MODERN_GEOMETRIC)
+import java.util.Locale
 
 @Composable
 fun VaultTheme(
@@ -205,7 +82,11 @@ fun VaultTheme(
 
     val context = LocalContext.current
     val palette = LocalVaultPalette.current
-    val sysDynScheme = if (palette.isWallpaperDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val customization by VaultCustomizationStore.state.collectAsState()
+    val customHuePair = if (customization.customAccentHueEnabled) {
+        VaultCustomizationRules.customAccentColors(customization.customAccentHueDegrees, resolvedDark)
+    } else null
+    val sysDynScheme = if (customHuePair == null && palette.isWallpaperDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (resolvedDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
         null
@@ -217,7 +98,8 @@ fun VaultTheme(
         highContrastDaylight,
         darkSurfaceStyle,
         lightSurfaceStyle,
-        sysDynScheme
+        sysDynScheme,
+        customHuePair
     ) {
         buildVaultColorScheme(
             isDark = resolvedDark,
@@ -225,9 +107,9 @@ fun VaultTheme(
             highContrastDaylight = highContrastDaylight,
             darkSurfaceStyle = darkSurfaceStyle,
             lightSurfaceStyle = lightSurfaceStyle,
-            dynamicPrimaryAccent = sysDynScheme?.primary,
-            dynamicSecondaryAccent = sysDynScheme?.tertiary,
-            dynamicSolidAccent = sysDynScheme?.primary
+            dynamicPrimaryAccent = customHuePair?.first ?: sysDynScheme?.primary,
+            dynamicSecondaryAccent = customHuePair?.second ?: sysDynScheme?.tertiary,
+            dynamicSolidAccent = customHuePair?.first ?: sysDynScheme?.primary
         )
     }
 
@@ -331,8 +213,13 @@ fun VaultTheme(
         }
     }
 
-    val dynamicTypography = remember(typographyStyle, textScalePreset) {
-        buildVaultTypography(typographyStyle, textScalePreset.scaleFactor)
+    val configLocale = LocalConfiguration.current.locales.let {
+        if (!it.isEmpty) it[0] else Locale.getDefault()
+    }
+    val isUrduLocale = configLocale?.language.equals("ur", ignoreCase = true) ||
+        Locale.getDefault().language.equals("ur", ignoreCase = true)
+    val dynamicTypography = remember(typographyStyle, textScalePreset, isUrduLocale) {
+        buildVaultTypography(typographyStyle, textScalePreset.scaleFactor, isUrduLocale)
     }
 
     val view = LocalView.current
@@ -351,14 +238,26 @@ fun VaultTheme(
         }
     }
 
+    val dynamicShapes = remember(customization.cornerProfile) {
+        val cp = customization.cornerProfile
+        Shapes(
+            small = RoundedCornerShape(cp.chipRadius),
+            medium = RoundedCornerShape(cp.buttonRadius),
+            large = RoundedCornerShape(cp.cardRadius),
+            extraLarge = RoundedCornerShape(cp.cardRadius)
+        )
+    }
+
     CompositionLocalProvider(
         LocalVaultColors provides resolvedColors,
+        LocalVaultCustomization provides customization,
         LocalMonoFontFamily provides JetBrainsMonoFontFamily,
         androidx.compose.material3.LocalContentColor provides resolvedColors.textPrimary
     ) {
         MaterialTheme(
             colorScheme = dynamicMaterialScheme,
-            typography = dynamicTypography
+            typography = dynamicTypography,
+            shapes = dynamicShapes
         ) {
             CompositionLocalProvider(
                 androidx.compose.material3.LocalContentColor provides resolvedColors.textPrimary,

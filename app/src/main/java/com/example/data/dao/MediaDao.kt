@@ -164,6 +164,9 @@ interface MediaDao {
     @Query("SELECT * FROM vault_media WHERE isTrash = 0 AND isEncryptedInternal = 0")
     suspend fun getUnencryptedActiveMedia(): List<VaultMediaItem>
 
+    @Query("SELECT * FROM vault_media WHERE isTrash = 0 AND isEncryptedInternal = 1 ORDER BY RANDOM() LIMIT :limit")
+    suspend fun getSampledEncryptedMedia(limit: Int): List<VaultMediaItem>
+
     @Query("SELECT * FROM vault_media WHERE isTrash = 0 ORDER BY dateAdded DESC LIMIT :limit")
     fun getMediaWindowed(limit: Int): Flow<List<VaultMediaItem>>
 

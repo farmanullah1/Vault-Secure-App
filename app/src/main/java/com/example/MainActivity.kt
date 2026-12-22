@@ -75,7 +75,7 @@ class MainActivity : FragmentActivity() {
                 val now = SystemClock.elapsedRealtime()
                 if (z < -7.0f && viewModel.isUnlocked.value && viewModel.securityManager.isFlipToLockEnabled && now - lastFlipTime > 1200L) {
                     lastFlipTime = now
-                    viewModel.triggerPanicLock(this@MainActivity)
+                    dispatchPanicGesture(com.example.security.VaultCustomizationStore.current.flipPanicAction)
                     return
                 }
                 if (viewModel.isUnlocked.value && viewModel.securityManager.isShakeToLockEnabled) {
@@ -87,9 +87,23 @@ class MainActivity : FragmentActivity() {
                     }
                     if (acceleration > threshold && now - lastShakeTime > 1000L) {
                         lastShakeTime = now
-                        viewModel.triggerPanicLock(this@MainActivity)
+                        dispatchPanicGesture(com.example.security.VaultCustomizationStore.current.shakePanicAction)
                     }
                 }
+            }
+        }
+        private fun dispatchPanicGesture(action: com.example.security.PanicAction) {
+            val resolved = com.example.security.VaultCustomizationRules.resolvePanicAction(
+                configured = action,
+                hasDecoyPin = viewModel.securityManager.isDecoyPinSetup
+            )
+            when (resolved) {
+                com.example.security.PanicAction.OPEN_DECOY -> viewModel.unlockVault(isDecoy = true)
+                com.example.security.PanicAction.PAUSE_AND_LOCK -> {
+                    viewModel.stopAudioPlayback()
+                    viewModel.triggerPanicLock(this@MainActivity)
+                }
+                com.example.security.PanicAction.LOCK_COVER -> viewModel.triggerPanicLock(this@MainActivity)
             }
         }
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}

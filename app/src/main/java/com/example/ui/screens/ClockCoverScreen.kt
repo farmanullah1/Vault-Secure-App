@@ -154,6 +154,8 @@ fun ClockCoverScreen(
     val formattedAmPm = amPmFormat.format(Date(currentTimeMillis))
     val formattedDate = dateFormat.format(Date(currentTimeMillis))
 
+    val customization = com.example.security.LocalVaultCustomization.current
+    val requiredTaps = customization.clockUnlockTapCount.coerceIn(3, 6)
     var tapCount by remember { mutableIntStateOf(0) }
     var lastTapTime by remember { mutableLongStateOf(0L) }
 
@@ -161,7 +163,7 @@ fun ClockCoverScreen(
         val now = System.currentTimeMillis()
         tapCount = if (now - lastTapTime > 2500L) 1 else tapCount + 1
         lastTapTime = now
-        if (tapCount >= 4) {
+        if (tapCount >= requiredTaps) {
             Haptics.confirmStrong()
             tapCount = 0
             onNavigateToPin()
@@ -253,7 +255,8 @@ fun ClockCoverScreen(
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        "Desk Clock",
+                        customization.coverTitleOverrides[com.example.security.DisguiseMode.CLOCK.name]?.ifBlank { null }
+                            ?: "Desk Clock",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         color = VColor.TextPrimary,

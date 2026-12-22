@@ -1,6 +1,7 @@
 package com.example.viewmodel
 
 import android.net.Uri
+import com.example.data.backup.BackupExportFilter
 import com.example.data.backup.PlaybackPositionRecord
 import com.example.data.model.AuditCategory
 import com.example.data.model.SecretWalletEntry
@@ -94,9 +95,11 @@ internal fun VaultViewModelDelegates.exportPassphraseBackupWithAudit(
 internal fun VaultViewModelDelegates.exportPortableVaultPackWithAudit(
     destUri: Uri,
     passphrase: String,
-    includeWalletAndBookmarks: Boolean
+    includeWalletAndBookmarks: Boolean,
+    exportFilter: BackupExportFilter = BackupExportFilter()
 ) {
     if (session.isDecoyActive.value) return
+    val scopedCount = exportFilter.filterMedia(allMedia.value).size
     backup.exportPortableVaultPack(
         destUri,
         passphrase,
@@ -108,12 +111,13 @@ internal fun VaultViewModelDelegates.exportPortableVaultPackWithAudit(
         walletEntries.value,
         browserBookmarks.value,
         albumMetadata.value,
-        mediaAlbumRefs.value
+        mediaAlbumRefs.value,
+        exportFilter
     )
     settingsAndAudit.logAuditEvent(
         category = AuditCategory.BACKUP,
         title = "Exported portable .vaultpack archive",
-        detail = "${allMedia.value.size} item(s) encrypted with passphrase"
+        detail = "$scopedCount item(s) (${exportFilter.mode.name}) encrypted with passphrase"
     )
 }
 

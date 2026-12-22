@@ -25,6 +25,8 @@ internal data class GlobalSearchMatchSet(
 )
 
 internal object GlobalSearchEngine {
+    private const val LARGE_FILE_THRESHOLD_BYTES = 10L * 1024L * 1024L
+
     fun filter(
         query: String,
         scope: GlobalSearchScope,
@@ -37,30 +39,41 @@ internal object GlobalSearchEngine {
         isDecoyActive: Boolean
     ): GlobalSearchMatchSet {
         val q = query.trim()
+        val parsed = GlobalSearchFilterBuilder.parse(q)
+        val freeText = parsed.freeText
+        val hasAnyConstraint = parsed.hasStructuredOperators || freeText.isNotBlank()
 
         val includeMedia = scope == GlobalSearchScope.ALL || scope == GlobalSearchScope.MEDIA
         val includeNotes = scope == GlobalSearchScope.ALL || scope == GlobalSearchScope.NOTES
         val includeWallet = !isDecoyActive && (scope == GlobalSearchScope.ALL || scope == GlobalSearchScope.WALLET)
         val includeBookmarks = !isDecoyActive && (scope == GlobalSearchScope.ALL || scope == GlobalSearchScope.BOOKMARKS)
 
-        val matchingMedia = if (!includeMedia || q.isBlank()) {
+        val allowNonNoteMedia = parsed.types.isEmpty() ||
+            parsed.types.any { it != GlobalSearchFilterBuilder.TYPE_NOTE }
+        val allowNoteMedia = parsed.types.isEmpty() ||
+            GlobalSearchFilterBuilder.TYPE_NOTE in parsed.types
+
+        val matchingMedia = if (!includeMedia || !hasAnyConstraint || !allowNonNoteMedia) {
             emptyList()
         } else {
             allMedia.filter { item ->
-                item.mediaType != MediaType.NOTE.name && (
-                    item.fileName.contains(q, ignoreCase = true) ||
-                        item.folderName.contains(q, ignoreCase = true) ||
-                        item.tagsCsv.contains(q, ignoreCase = true) ||
-                        SmartTagEngine.matchesFilter(item, q)
-                    )
+                item.mediaType != MediaType.NOTE.name &&
+                    matchesStructuredItem(item, parsed) &&
+                    (
+                        freeText.isBlank() ||
+                            item.fileName.contains(freeText, ignoreCase = true) ||
+                            item.folderName.contains(freeText, ignoreCase = true) ||
+                            item.tagsCsv.contains(freeText, ignoreCase = true) ||
+                            SmartTagEngine.matchesFilter(item, freeText)
+                        )
             }.take(25)
         }
 
-        val matchingNotes = if (!includeNotes) {
+        val matchingNotes = if (!includeNotes || !allowNoteMedia) {
             emptyList()
         } else {
             val notes = allMedia.filter { it.mediaType == MediaType.NOTE.name }
-            if (q.isBlank()) {
+            if (!hasAnyConstraint) {
                 if (scope == GlobalSearchScope.NOTES) {
                     notes.take(15).map { item ->
                         val prose = notePlaintextCache[item.id] ?: item.unsealedNoteText()
@@ -69,14 +82,19 @@ internal object GlobalSearchEngine {
                 } else emptyList()
             } else {
                 notes.mapNotNull { item ->
+                    if (!matchesStructuredItem(item, parsed)) return@mapNotNull null
                     val prose = notePlaintextCache[item.id] ?: item.unsealedNoteText()
-                    val titleHit = item.fileName.contains(q, ignoreCase = true)
-                    val tagHit = item.tagsCsv.contains(q, ignoreCase = true) || item.folderName.contains(q, ignoreCase = true)
-                    val idx = prose.indexOf(q, ignoreCase = true)
+                    if (freeText.isBlank()) {
+                        return@mapNotNull item to prose.trim().replace(Regex("\\s+"), " ").take(90)
+                    }
+                    val titleHit = item.fileName.contains(freeText, ignoreCase = true)
+                    val tagHit = item.tagsCsv.contains(freeText, ignoreCase = true) ||
+                        item.folderName.contains(freeText, ignoreCase = true)
+                    val idx = prose.indexOf(freeText, ignoreCase = true)
                     if (titleHit || tagHit || idx >= 0) {
                         val snippet = if (idx >= 0) {
                             val start = (idx - 22).coerceAtLeast(0)
-                            val end = (idx + q.length + 55).coerceAtMost(prose.length)
+                            val end = (idx + freeText.length + 55).coerceAtMost(prose.length)
                             val prefix = if (start > 0) "…" else ""
                             val suffix = if (end < prose.length) "…" else ""
                             prefix + prose.substring(start, end).replace(Regex("\\s+"), " ").trim() + suffix
@@ -91,45 +109,47 @@ internal object GlobalSearchEngine {
 
         val matchingAlbums = if (scope != GlobalSearchScope.ALL && scope != GlobalSearchScope.MEDIA) {
             emptyList()
-        } else if (q.isBlank()) {
+        } else if (!hasAnyConstraint) {
             allFolders.take(6)
+        } else if (freeText.isBlank()) {
+            emptyList()
         } else {
-            allFolders.filter { it.contains(q, ignoreCase = true) }
+            allFolders.filter { it.contains(freeText, ignoreCase = true) }
         }
 
         val allTagsCombined = (allUserTags + SmartTagEngine.getAllAvailableFilters()).distinct()
         val matchingTags = if (scope != GlobalSearchScope.ALL && scope != GlobalSearchScope.MEDIA) {
             emptyList()
-        } else if (q.isBlank()) {
+        } else if (freeText.isBlank()) {
             allTagsCombined.take(10)
         } else {
-            allTagsCombined.filter { it.contains(q, ignoreCase = true) }
+            allTagsCombined.filter { it.contains(freeText, ignoreCase = true) }
         }
 
-        val matchingWallet = if (!includeWallet) {
+        val matchingWallet = if (!includeWallet || (parsed.hasStructuredOperators && freeText.isBlank())) {
             emptyList()
-        } else if (q.isBlank()) {
+        } else if (freeText.isBlank()) {
             if (scope == GlobalSearchScope.WALLET) {
                 walletEntries.take(12).map { it to runCatching { it.unsealPayload() }.getOrDefault(SecretWalletPayload()) }
             } else emptyList()
         } else {
             walletEntries.mapNotNull { entry ->
                 val payload = runCatching { entry.unsealPayload() }.getOrDefault(SecretWalletPayload())
-                val matched = entry.title.contains(q, ignoreCase = true) ||
-                    entry.usernameOrHint.contains(q, ignoreCase = true) ||
-                    entry.category.contains(q, ignoreCase = true) ||
-                    payload.websiteOrIssuer.contains(q, ignoreCase = true)
+                val matched = entry.title.contains(freeText, ignoreCase = true) ||
+                    entry.usernameOrHint.contains(freeText, ignoreCase = true) ||
+                    entry.category.contains(freeText, ignoreCase = true) ||
+                    payload.websiteOrIssuer.contains(freeText, ignoreCase = true)
                 if (matched) entry to payload else null
             }.take(12)
         }
 
-        val matchingBookmarks = if (!includeBookmarks) {
+        val matchingBookmarks = if (!includeBookmarks || (parsed.hasStructuredOperators && freeText.isBlank())) {
             emptyList()
-        } else if (q.isBlank()) {
+        } else if (freeText.isBlank()) {
             if (scope == GlobalSearchScope.BOOKMARKS) browserBookmarks.take(12) else emptyList()
         } else {
             browserBookmarks.filter {
-                it.title.contains(q, ignoreCase = true) || it.url.contains(q, ignoreCase = true)
+                it.title.contains(freeText, ignoreCase = true) || it.url.contains(freeText, ignoreCase = true)
             }.take(12)
         }
 
@@ -141,5 +161,35 @@ internal object GlobalSearchEngine {
             wallet = matchingWallet,
             bookmarks = matchingBookmarks
         )
+    }
+
+    private fun matchesStructuredItem(
+        item: VaultMediaItem,
+        parsed: ParsedGlobalSearchQuery
+    ): Boolean {
+        if (parsed.types.isNotEmpty() && parsed.types.none { GlobalSearchFilterBuilder.matchesItemType(item, it) }) {
+            return false
+        }
+        if (parsed.favOnly && !item.isFavorite) {
+            return false
+        }
+        if (parsed.largeOnly && item.fileSizeBytes < LARGE_FILE_THRESHOLD_BYTES) {
+            return false
+        }
+        if (parsed.afterMillis != null && item.dateAdded < parsed.afterMillis) {
+            return false
+        }
+        if (parsed.beforeMillis != null && item.dateAdded > parsed.beforeMillis) {
+            return false
+        }
+        if (parsed.tags.isNotEmpty()) {
+            val userTags = item.parsedUserTags()
+            val allMatch = parsed.tags.all { tag ->
+                userTags.any { it.equals(tag, ignoreCase = true) } ||
+                    SmartTagEngine.matchesFilter(item, tag)
+            }
+            if (!allMatch) return false
+        }
+        return true
     }
 }

@@ -49,7 +49,8 @@ internal fun SettingsGalleryHubSection(
     viewModel: VaultViewModel,
     filters: SettingsFilterFlags,
     expanded: Boolean,
-    onToggleExpand: () -> Unit
+    onToggleExpand: () -> Unit,
+    isHighlighted: Boolean = false
 ) {
     val gridColumns by viewModel.gridColumns.collectAsState()
     val isMasonryGrid by viewModel.isMasonryGrid.collectAsState()
@@ -74,7 +75,8 @@ internal fun SettingsGalleryHubSection(
         accentColor = VColor.Photos,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_gallery"
+        testTag = "settings_hub_gallery",
+        isHighlighted = isHighlighted
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,8 +144,10 @@ internal fun SettingsGalleryHubSection(
                 viewModel.setSortOption(next)
             }
         )
+        val allFolders by viewModel.allFolders.collectAsState()
+        FolderPrivacyAndGridCard(folders = allFolders)
         SettingsNavigationButton(
-            label = "Open Encrypted Gallery",
+            label = stringResource(R.string.settings_open_gallery),
             icon = Icons.Default.PhotoLibrary,
             onClick = { viewModel.openGalleryTab() },
             modifier = Modifier.testTag("settings_open_gallery_button")
@@ -156,7 +160,8 @@ internal fun SettingsFileManagerHubSection(
     viewModel: VaultViewModel,
     filters: SettingsFilterFlags,
     expanded: Boolean,
-    onToggleExpand: () -> Unit
+    onToggleExpand: () -> Unit,
+    isHighlighted: Boolean = false
 ) {
     val fm = viewModel.fileManager
     val isGridView by fm.isGridView.collectAsState()
@@ -180,7 +185,8 @@ internal fun SettingsFileManagerHubSection(
         accentColor = VColor.Files,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_file_manager"
+        testTag = "settings_hub_file_manager",
+        isHighlighted = isHighlighted
     ) {
         SettingsSwitchRow(
             title = "Default File Manager Grid View",
@@ -208,7 +214,7 @@ internal fun SettingsFileManagerHubSection(
             }
         )
         SettingsNavigationButton(
-            label = "Open Private File Manager",
+            label = stringResource(R.string.settings_open_file_manager),
             icon = Icons.Default.FolderOpen,
             onClick = { viewModel.selectTab(VaultTab.FILES) },
             modifier = Modifier.testTag("settings_open_file_manager_button")
@@ -221,7 +227,8 @@ internal fun SettingsFarGalleryHubSection(
     viewModel: VaultViewModel,
     filters: SettingsFilterFlags,
     expanded: Boolean,
-    onToggleExpand: () -> Unit
+    onToggleExpand: () -> Unit,
+    isHighlighted: Boolean = false
 ) {
     val connection by viewModel.farGallery.primaryConnection.collectAsState()
     val syncItems by viewModel.farGallery.syncItems.collectAsState()
@@ -243,7 +250,8 @@ internal fun SettingsFarGalleryHubSection(
         accentColor = VColor.AccentB,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_far_gallery"
+        testTag = "settings_hub_far_gallery",
+        isHighlighted = isHighlighted
     ) {
         val conn = connection
         if (conn != null) {
@@ -288,7 +296,7 @@ internal fun SettingsFarGalleryHubSection(
             )
         }
         SettingsNavigationButton(
-            label = "Configure Far-Gallery Integration",
+            label = stringResource(R.string.settings_open_far_gallery),
             icon = Icons.Default.CloudSync,
             onClick = { viewModel.navigateTo(Screen.FarGallery) },
             modifier = Modifier.testTag("settings_open_far_gallery_button")
@@ -304,10 +312,18 @@ internal fun SettingsBackupHubSection(
     expanded: Boolean,
     onToggleExpand: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
-    onStartEncryptedExport: (passphrase: String?, includeWalletAndBookmarks: Boolean, portableMediaPack: Boolean) -> Unit,
-    onLaunchImportBackup: () -> Unit
+    onStartEncryptedExport: (
+        passphrase: String?,
+        includeWalletAndBookmarks: Boolean,
+        portableMediaPack: Boolean,
+        exportFilter: com.example.data.backup.BackupExportFilter
+    ) -> Unit,
+    onLaunchImportBackup: () -> Unit,
+    isHighlighted: Boolean = false
 ) {
     var showExportDialog by remember { mutableStateOf(false) }
+    val allMedia by viewModel.allMedia.collectAsState()
+    val allFolders by viewModel.allFolders.collectAsState()
 
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_backup),
@@ -316,7 +332,8 @@ internal fun SettingsBackupHubSection(
         accentColor = VColor.AccentSolid,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_backup"
+        testTag = "settings_hub_backup",
+        isHighlighted = isHighlighted
     ) {
         SettingsBackupSection(
             viewModel = viewModel,
@@ -329,10 +346,12 @@ internal fun SettingsBackupHubSection(
 
     if (showExportDialog) {
         PassphraseExportDialog(
+            allMedia = allMedia,
+            allFolders = allFolders,
             onDismiss = { showExportDialog = false },
-            onConfirmExport = { passphrase, includeWallet, portablePack ->
+            onConfirmExport = { passphrase, includeWallet, portablePack, filter ->
                 showExportDialog = false
-                onStartEncryptedExport(passphrase, includeWallet, portablePack)
+                onStartEncryptedExport(passphrase, includeWallet, portablePack, filter)
             }
         )
     }

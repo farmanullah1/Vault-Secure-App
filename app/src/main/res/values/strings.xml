@@ -81,4 +81,248 @@
     <string name="language_urdu">اردو (Urdu • RTL)</string>
     <string name="rtl_layout_active">RTL Layout Mirroring Active</string>
     <string name="ltr_layout_active">LTR Layout Active</string>
+
+    <!-- Selective Backup Scope & Guided Recovery -->
+    <string name="backup_scope_title">Export Scope</string>
+    <string name="backup_scope_full">Full Vault</string>
+    <string name="backup_scope_albums">Selected Albums</string>
+    <string name="backup_scope_dates">Date Range</string>
+    <string name="backup_scope_no_albums">No albums found yet.</string>
+    <string name="backup_scope_estimate">Includes %1$d item(s) • %2$s</string>
+    <string name="recovery_readiness_title">Recovery &amp; Unlock Drill</string>
+    <string name="recovery_hint_sim">SIM Cover unlock: tap Call Helpline and enter your PIN.</string>
+    <string name="recovery_hint_calculator">Calculator unlock: type PIN followed by = to enter.</string>
+    <string name="recovery_hint_notes">Notes unlock: long-press the toolbar title to reveal PIN entry.</string>
+    <string name="recovery_hint_weather">Weather unlock: long-press the temperature badge to reveal PIN entry.</string>
+    <string name="recovery_hint_clock">Clock unlock: tap the seconds readout 4 times quickly.</string>
+    <string name="recovery_backup_present">Encrypted recovery backup recorded.</string>
+    <string name="recovery_backup_missing">No .vaultpack recovery archive created yet.</string>
+    <string name="recovery_confirm_drill">Confirm Gesture</string>
+    <string name="recovery_create_backup">Export Backup</string>
+
+    <!-- Visual Search Filter Builder -->
+    <string name="search_query_placeholder">Search or combine type:video fav:true large:true…</string>
+    <string name="search_chip_photos">Photos</string>
+    <string name="search_chip_videos">Videos</string>
+    <string name="search_chip_audio">Audio</string>
+    <string name="search_chip_docs">PDF &amp; Docs</string>
+    <string name="search_chip_notes">Notes</string>
+    <string name="search_chip_favorites">Favorites</string>
+    <string name="search_chip_large">Large &gt; 10MB</string>
+    <string name="search_chip_last_7d">Last 7d</string>
+    <string name="search_chip_last_30d">Last 30d</string>
+    <string name="search_chip_tags">Tags</string>
+    <string name="search_chip_tags_count">Tags (%1$d)</string>
+    <string name="search_chip_clear_filters">Clear Filters</string>
+
+    <!-- Encrypted PDF Redaction -->
+    <string name="pdf_redact_toggle_desc">Toggle PDF redaction mode</string>
+    <string name="pdf_redact_enter_mode">Redact &amp; Markup</string>
+    <string name="pdf_redact_exit_mode">Exit Redact Mode</string>
+    <string name="pdf_redact_blackout">Blackout</string>
+    <string name="pdf_redact_pixelate">Pixelate</string>
+    <string name="pdf_redact_blur">Blur</string>
+    <string name="pdf_redact_ink">Ink Pen</string>
+    <string name="pdf_redact_undo">Undo</string>
+    <string name="pdf_redact_clear_page">Clear Page</string>
+    <string name="pdf_redact_save_action">Save Redacted</string>
+    <string name="pdf_redact_saving">Encrypting…</string>
+    <string name="pdf_redact_save_title">Save Redacted PDF</string>
+    <string name="pdf_redact_save_summary">Flattens %1$d page(s) with %2$d redaction mark(s) directly into AES-256-GCM vault storage (zero plaintext temp files).</string>
+    <string name="pdf_redact_replace_original">Replace original document in vault</string>
+    <string name="pdf_redact_confirm_copy">Save Redacted Copy</string>
+    <string name="pdf_redact_confirm_replace">Replace Original</string>
+
+    <!-- Proactive Offline Health Alerts -->
+    <string name="error_log_open_diagnostics">Open Storage &amp; Diagnostics</string>
+    <string name="error_log_health_shortcut_cta">Health Warning Detected • Open Storage &amp; Diagnostics</string>
+
+    <!-- Home Dashboard Status & Quick Actions -->
+    <string name="home_status_decoy">Decoy Session Active</string>
+    <string name="home_status_encrypted">AES-256-GCM Encrypted</string>
+    <string name="home_status_backup_overdue">Backup overdue • Tap to export</string>
+    <string name="home_status_integrity_active">Vault integrity &amp; Keystore active</string>
+    <string name="home_status_alerts_count">%1$d Alert</string>
+    <string name="home_status_inspect">Inspect</string>
+    <string name="home_quick_actions_title">Quick Actions</string>
+    <string name="home_qa_import">Import</string>
+    <string name="home_qa_camera">Camera</string>
+    <string name="home_qa_scanner">Scanner</string>
+    <string name="home_qa_gallery">Gallery</string>
+    <string name="home_qa_files">Files</string>
+    <string name="home_qa_wallet">Wallet</string>
+    <string name="home_qa_browser">Browser</string>
+    <string name="home_recent_activity">Recent Activity</string>
+    <string name="home_action_view">View</string>
+
+    <!-- High-Traffic Settings Hub Labels -->
+    <string name="settings_empty_search_title">No matching settings</string>
+    <string name="settings_open_gallery">Open Encrypted Gallery</string>
+    <string name="settings_open_file_manager">Open Private File Manager</string>
+    <string name="settings_open_far_gallery">Configure Far-Gallery Integration</string>
+    <string name="settings_open_browser">Launch Incognito Browser</string>
+    <string name="settings_open_diagnostics">System Diagnostics &amp; Logs</string>
+    <string name="settings_open_error_log">Error Log &amp; Crash History</string>
+    <string name="settings_safe_reset_title">Safe Reset App</string>
+    <string name="settings_safe_reset_desc">Clears master PIN and database index. Media files in your external folder remain untouched.</string>
+    <string name="settings_safe_reset_cta">Reset Master PIN &amp; App Data</string>
+    <string name="settings_security_auto_lock">Auto-Lock Timeout</string>
+    <string name="settings_security_auto_lock_sub">Choose how quickly the vault locks when you leave</string>
+    <string name="settings_security_change_pin">Change Master PIN</string>
+    <string name="settings_security_change_pin_sub">Update your primary 4–8 digit unlock code</string>
+    <string name="settings_security_decoy_pin">Decoy PIN Safe</string>
+    <string name="settings_security_biometric">Biometric Unlock</string>
+    <string name="settings_security_biometric_sub">Use fingerprint or face recognition to unlock</string>
+
+    <!-- PDF Batch Redaction -->
+    <string name="pdf_redact_template_header">Header Mask</string>
+    <string name="pdf_redact_template_footer">Footer Mask</string>
+    <string name="pdf_redact_template_stamp">Stamp Mask</string>
+    <string name="pdf_redact_apply_all">All Pages</string>
+
+    <!-- Error Log Retention & Grouping -->
+    <string name="error_log_group_by_issue">Group by issue</string>
+    <string name="error_log_retention_title">Retention &amp; Grouping</string>
+    <string name="error_log_retention_limit">Keep max %1$d entries</string>
+    <string name="error_log_dedup_window">Dedup window: %1$s</string>
+    <string name="error_log_decoder_hint">Recurring media decoder errors detected — try Software Decoder or check Diagnostics.</string>
+
+    <!-- Disguise Trigger Practice Sandbox -->
+    <string name="recovery_practice_trigger">Practice Gesture</string>
+    <string name="recovery_practice_title">Unlock Gesture Practice</string>
+    <string name="recovery_practice_success">Practice complete — you can unlock this cover safely.</string>
+    <string name="recovery_practice_sim_cta">Tap to simulate helpline unlock</string>
+    <string name="recovery_practice_calc_cta">Tap "=" after entering PIN</string>
+    <string name="recovery_practice_notes_cta">Press and hold header below</string>
+    <string name="recovery_practice_weather_cta">Press and hold temperature below</string>
+    <string name="recovery_practice_clock_cta">Tap seconds badge 4 times (%1$d/4)</string>
+
+    <!-- Backup Verification & Card Localization -->
+    <string name="backup_card_title">Encrypted Vault Backup (v2 &amp; v3 .vaultpack)</string>
+    <string name="backup_card_subtitle">Export PBKDF2 + AES-256-GCM passphrase-locked metadata (VBK2) or full Portable .vaultpack (VBK3) bundling your encrypted photos, videos, audio, docs &amp; notes.</string>
+    <string name="backup_action_export">Export</string>
+    <string name="backup_action_restore">Restore</string>
+    <string name="backup_action_verify_dry_run">Verify Archive (Dry Run)</string>
+    <string name="backup_last_verified_badge">Verified %1$s • %2$s</string>
+    <string name="backup_last_verified_badge_no_fmt">Verified %1$s</string>
+    <string name="backup_reminder_schedule_title">Backup Reminder Schedule</string>
+
+    <!-- PDF Page-Range Batch Redaction -->
+    <string name="pdf_redact_range_current">Current</string>
+    <string name="pdf_redact_range_all">All</string>
+    <string name="pdf_redact_range_first">First</string>
+    <string name="pdf_redact_range_even">Even</string>
+    <string name="pdf_redact_range_odd">Odd</string>
+    <string name="pdf_redact_range_hint">Pages (e.g. 1-3, 5)</string>
+    <string name="pdf_redact_range_apply">Apply</string>
+    <string name="pdf_redact_range_error_empty">Enter page numbers or a range (e.g. 1-3, 5).</string>
+    <string name="pdf_redact_range_error_invalid">Invalid page range format.</string>
+    <string name="pdf_redact_range_error_bounds">Pages must be between 1 and %1$d.</string>
+
+    <!-- Decoder Fallback & Error Log Actions -->
+    <string name="error_log_use_sw_decoder">Use Software Decoder</string>
+    <string name="error_log_sw_decoder_applied">Switched video player to Software Decoder</string>
+    <string name="error_log_title">Error Log</string>
+    <string name="error_log_copy_report">Copy</string>
+    <string name="error_log_export_report">Export</string>
+    <string name="error_log_clear_all">Clear</string>
+    <string name="error_log_resolve">Resolve</string>
+    <string name="error_log_reopen">Reopen</string>
+    <string name="error_log_delete">Delete</string>
+
+    <!-- Diagnostics, Duplicates, Files & Secret Wallet Headers -->
+    <string name="diagnostics_title">Diagnostics &amp; Health</string>
+    <string name="diagnostics_run_audit">Run Integrity Audit</string>
+    <string name="diagnostics_safe_repair">Safe Repair</string>
+    <string name="duplicates_title">Duplicate Finder</string>
+    <string name="duplicates_scan">Scan Vault</string>
+    <string name="duplicates_clean_selected">Move Selected to Trash</string>
+    <string name="file_manager_title">File Manager</string>
+    <string name="file_manager_new_folder">New Folder</string>
+    <string name="file_manager_import">Import</string>
+    <string name="secret_wallet_title">Secret Wallet</string>
+    <string name="secret_wallet_add">Add Entry</string>
+    <string name="secret_wallet_empty">No encrypted wallet entries yet.</string>
+
+    <!-- Error Log Detail & Search Body Strings -->
+    <string name="error_log_subtitle">Offline, scrubbed crash &amp; error diagnostics</string>
+    <string name="error_log_search_placeholder">Search messages, causes, device, stack frames…</string>
+    <string name="error_log_clear_search">Clear search</string>
+    <string name="error_log_export_desc">Export or Share Error Logs</string>
+    <string name="error_log_clear_desc">Clear Error Logs</string>
+    <string name="error_log_close_details">Close error details</string>
+    <string name="error_log_env_snapshot">ENVIRONMENT SNAPSHOT</string>
+    <string name="error_log_env_app_version">App Version</string>
+    <string name="error_log_env_device_model">Device Model</string>
+    <string name="error_log_env_android_os">Android OS</string>
+    <string name="error_log_env_likely_cause">Likely Cause</string>
+    <string name="error_log_env_unknown">Unknown</string>
+    <string name="error_log_details_heading">SCRUBBED ERROR DETAILS</string>
+    <string name="error_log_status_heading">ISSUE STATUS</string>
+    <string name="error_log_repro_heading">STEPS TO REPRODUCE (AUTO-CAPTURED)</string>
+    <string name="error_log_repro_empty">No navigation or action steps preceded this event.</string>
+    <string name="error_log_notes_label">Additional Reproduction Notes (Auto-Scrubbed)</string>
+    <string name="error_log_notes_placeholder">Add what triggered this issue (avoids secrets/paths)…</string>
+    <string name="error_log_save_notes">Save Notes</string>
+    <string name="error_log_stack_heading">STACK TRACE (SCRUBBED)</string>
+    <string name="error_log_show">Show</string>
+    <string name="error_log_hide">Hide</string>
+    <string name="error_log_copy_scrubbed">Copy Scrubbed</string>
+    <string name="error_log_copied_toast">Copied scrubbed error details</string>
+    <string name="error_log_delete_entry">Delete Entry</string>
+    <string name="error_log_occurrences_pill">x%1$d events</string>
+    <string name="error_log_first_last_fmt">First: %1$s • Last: %2$s</string>
+    <string name="error_log_captured_fmt">Captured: %1$s</string>
+
+    <!-- Duplicate Finder Body & Dialog Strings -->
+    <string name="duplicates_subtitle_default">Head &amp; tail file hash check</string>
+    <string name="duplicates_subtitle_count">%1$d set(s) • %2$s reclaimable</string>
+    <string name="duplicates_rescan_desc">Rescan</string>
+    <string name="duplicates_sets_title">%1$d Duplicate Set(s)</string>
+    <string name="duplicates_reclaimable_label">Reclaimable space: %1$s</string>
+    <string name="duplicates_clean_all_short">Clean All</string>
+    <string name="duplicates_scanning_title">Scanning for Duplicates…</string>
+    <string name="duplicates_scanning_progress">Checking collision %1$d of %2$d size candidates</string>
+    <string name="duplicates_scanning_index">Reading vault metadata and hash index…</string>
+    <string name="duplicates_initial_title">Find Duplicate Files</string>
+    <string name="duplicates_initial_desc">Scans photos, videos, audio, and documents in your vault for exact identical copies. Fast 2-stage verification via size and head/tail hash check.</string>
+    <string name="duplicates_start_scan">Start Duplicate Scan</string>
+    <string name="duplicates_none_title">No Duplicates Found</string>
+    <string name="duplicates_none_desc">Every file in your vault is unique. No redundant storage was detected.</string>
+    <string name="duplicates_scan_again">Scan Again</string>
+    <string name="duplicates_trash_dialog_title">Move %1$d duplicate(s) to Trash?</string>
+    <string name="duplicates_trash_dialog_body">The selected duplicates will be safely moved to the Vault Recycle Bin. The original copy remains in your vault. You can undo this action immediately or restore items later.</string>
+    <string name="duplicates_move_to_trash">Move to Trash</string>
+    <string name="duplicates_auto_resolve_title">Auto-resolve All Groups?</string>
+    <string name="duplicates_auto_resolve_body">This will keep the oldest original copy in each duplicate set and move %1$d redundant copies to Trash. Recoverable space: %2$s.</string>
+    <string name="duplicates_clean_all_confirm">Clean All Duplicates</string>
+
+    <!-- Diagnostics Body Strings -->
+    <string name="diagnostics_subtitle">Storage, file recovery &amp; scrubbed logs</string>
+    <string name="diagnostics_export_log_desc">Export Diagnostic Log</string>
+    <string name="diagnostics_safe_mode_title">Safe Mode is Active</string>
+    <string name="diagnostics_safe_mode_desc">Background scanning, heavy thumbnail jobs, and player extras are temporarily paused to prevent crash loops.</string>
+    <string name="diagnostics_exit_safe_mode">Exit Safe Mode</string>
+    <string name="diagnostics_audit_count">Audit (%1$d)</string>
+
+    <!-- Encrypted PDF Studio Strings (English first; Urdu follow-up later) -->
+    <string name="pdf_studio_title">PDF Studio</string>
+    <string name="pdf_studio_subtitle">Merge, split, organize &amp; photos to PDF</string>
+    <string name="pdf_studio_short_label">PDF Studio</string>
+    <string name="pdf_studio_open_from_viewer">Organize / Split in Studio</string>
+    <string name="pdf_studio_merge_empty_title">Merge Encrypted PDFs</string>
+    <string name="pdf_studio_merge_empty_desc">Combine two or more vault PDFs into a single encrypted packet with zero plaintext files written to disk.</string>
+    <string name="pdf_studio_merge_need_two">Add at least 1 more PDF to enable merging.</string>
+    <string name="pdf_studio_split_empty_title">Split or Extract Pages</string>
+    <string name="pdf_studio_split_empty_desc">Pick any encrypted PDF and extract custom ranges like 1-3, 5 into a new PDF or separate per-page files.</string>
+    <string name="pdf_studio_organize_empty_title">Organize PDF Pages</string>
+    <string name="pdf_studio_organize_empty_desc">Reorder, rotate 90°, duplicate, or remove pages visually before saving securely back to the vault.</string>
+    <string name="pdf_studio_photos_empty_title">Photos to PDF Builder</string>
+    <string name="pdf_studio_photos_empty_desc">Assemble vault photos into a print-ready encrypted PDF with A4, Letter, or Fit Image layout and margin presets.</string>
+    <string name="pdf_studio_add_pdfs">Add PDFs</string>
+    <string name="pdf_studio_add_photos">Add Photos</string>
+    <string name="pdf_studio_add_more">Add</string>
+    <string name="pdf_studio_pick_pdf">Pick PDF</string>
+    <string name="pdf_studio_range_label">Page Range</string>
+    <string name="pdf_studio_split_output_label">Output Mode</string>
 </resources>

@@ -153,8 +153,8 @@ fun DiagnosticsScreen(
     }
 
     VaultScreenScaffold(
-        title = "Health & Diagnostics",
-        subtitle = "Storage, file recovery & scrubbed logs",
+        title = androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_title),
+        subtitle = androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_subtitle),
         onBack = onBack,
         errorBanner = errorBanner,
         onRetryError = viewModel::retryLastError,
@@ -171,7 +171,7 @@ fun DiagnosticsScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.FileDownload,
-                    contentDescription = "Export Diagnostic Log",
+                    contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_export_log_desc),
                     tint = VColor.AccentSolid
                 )
             }
@@ -202,7 +202,7 @@ fun DiagnosticsScreen(
                                 Icon(Icons.Default.Warning, contentDescription = null, tint = VColor.Warning)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Safe Mode is Active",
+                                    text = androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_safe_mode_title),
                                     color = VColor.TextPrimary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 16.sp
@@ -210,7 +210,7 @@ fun DiagnosticsScreen(
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Background scanning, heavy thumbnail jobs, and player extras are temporarily paused to prevent crash loops.",
+                                text = androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_safe_mode_desc),
                                 color = VColor.TextSecondary,
                                 fontSize = 13.sp
                             )
@@ -226,7 +226,10 @@ fun DiagnosticsScreen(
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
                             ) {
-                                Text("Exit Safe Mode", fontWeight = FontWeight.Bold)
+                                Text(
+                                    androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_exit_safe_mode),
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
                     }
@@ -259,7 +262,7 @@ fun DiagnosticsScreen(
                         Icon(Icons.Default.History, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            "Audit (${securityAuditEvents.size})",
+                            androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_audit_count, securityAuditEvents.size),
                             color = VColor.TextPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,

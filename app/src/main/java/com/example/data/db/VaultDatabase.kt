@@ -61,7 +61,7 @@ import com.example.data.model.VaultMediaItem
         ErrorLogEntity::class
     ],
     version = 20,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class VaultDatabase : RoomDatabase() {
 

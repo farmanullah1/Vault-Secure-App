@@ -24,6 +24,7 @@ class LockoutPolicy {
         const val LOCKOUT_6_ATTEMPTS_MS = 60_000L   // 60s
         const val LOCKOUT_7_ATTEMPTS_MS = 300_000L  // 5m
         const val LOCKOUT_8_ATTEMPTS_MS = 900_000L  // 15m (cap)
+        const val WALL_CLOCK_SKEW_TOLERANCE_MS = 5 * 60_000L // 5 minutes
     }
 
     /**
@@ -54,26 +55,43 @@ class LockoutPolicy {
     }
 
     /**
-     * Determines whether a lockout is currently active, with reboot fail-safe logic.
-     * If a reboot happened (monotonic clock was reset), falls back to persisted wall-clock timestamp.
-     * Prevents shortening the lockout if the user moved the device clock back.
+     * Determines whether a lockout is currently active, with reboot persistence and 5-minute
+     * wall-clock skew tolerance.
+     *
+     * - While in the same boot session (0 < remainingElapsed <= expectedDuration), monotonic
+     *   elapsedRealtime() governs the countdown directly.
+     * - If a reboot occurred (monotonic clock reset so remainingElapsed <= 0 or remainingElapsed >
+     *   expectedDuration), falls back to the persisted wall-clock deadline clamped to
+     *   [expectedDuration + WALL_CLOCK_SKEW_TOLERANCE_MS] to prevent permanent lockouts on
+     *   aggressive backward clock tampering while surviving reboots and <=5m NTP skew.
      */
     fun isLockedOut(
         lockoutUntilElapsedMs: Long,
         currentElapsedMs: Long,
         lockoutUntilWallTimeMs: Long = 0L,
-        currentWallTimeMs: Long = 0L
+        currentWallTimeMs: Long = 0L,
+        lockoutDurationMs: Long = 0L
     ): Long {
+        if (lockoutUntilElapsedMs <= 0L && lockoutUntilWallTimeMs <= 0L) return 0L
+
+        val boundedDuration = if (lockoutDurationMs > 0L) {
+            lockoutDurationMs.coerceAtMost(LOCKOUT_8_ATTEMPTS_MS)
+        } else {
+            LOCKOUT_8_ATTEMPTS_MS
+        }
         val remainingElapsed = lockoutUntilElapsedMs - currentElapsedMs
-        if (remainingElapsed > 0L) {
+
+        // Same-boot active lockout: remainingElapsed is strictly within (0, boundedDuration]
+        if (lockoutUntilElapsedMs > 0L && remainingElapsed in 1L..boundedDuration) {
             return remainingElapsed
         }
 
-        // Reboot protection: if elapsed indicates expired but wall time lockout is still in the future
+        // Either monotonic expired OR reboot reset elapsedRealtime() (remainingElapsed > boundedDuration).
         if (lockoutUntilWallTimeMs > 0L && currentWallTimeMs > 0L) {
             val remainingWall = lockoutUntilWallTimeMs - currentWallTimeMs
             if (remainingWall > 0L) {
-                return remainingWall
+                val maxAllowedWithSkew = boundedDuration + WALL_CLOCK_SKEW_TOLERANCE_MS
+                return remainingWall.coerceAtMost(maxAllowedWithSkew)
             }
         }
 

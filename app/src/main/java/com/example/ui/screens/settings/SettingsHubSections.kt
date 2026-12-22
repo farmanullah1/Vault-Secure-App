@@ -50,7 +50,8 @@ internal fun SettingsAppearanceHubSection(
     filters: SettingsFilterFlags,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
-    onShowGreetingDialog: () -> Unit
+    onShowGreetingDialog: () -> Unit,
+    isHighlighted: Boolean = false
 ) {
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_appearance),
@@ -58,7 +59,8 @@ internal fun SettingsAppearanceHubSection(
         icon = Icons.Default.Palette,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_appearance"
+        testTag = "settings_hub_appearance",
+        isHighlighted = isHighlighted
     ) {
         AppearanceStudioContent(
             themeMode = themeMode, onSelectThemeMode = viewModel::selectThemeMode,
@@ -79,6 +81,8 @@ internal fun SettingsAppearanceHubSection(
             showCoverPolicy = filters.matchAppearanceCover, showTypography = filters.matchAppearanceFont,
             showPalette = filters.matchAppearancePalette
         )
+        AppearanceCustomizationSection(onMessage = { viewModel.messenger.show(it) })
+        NavigationQuickActionsCustomizationCard()
         SettingsActionRow(
             title = "Dashboard Greeting Title",
             subtitle = "Shown on your Home header: \"$dashboardGreeting\"",
@@ -135,7 +139,8 @@ internal fun SettingsSecurityHubSection(
     onShowAutoWipeDialog: () -> Unit,
     onShowDisguiseDialog: () -> Unit,
     onShowHelplineDialog: () -> Unit,
-    onShowMessage: (String) -> Unit
+    onShowMessage: (String) -> Unit,
+    isHighlighted: Boolean = false
 ) {
     val decoyStatus = if (!isDecoyActive && securityManager.isDecoyPinSetup) " • Decoy Safe Armed" else ""
     val disguiseLabel = when (currentDisguise) {
@@ -151,7 +156,8 @@ internal fun SettingsSecurityHubSection(
         icon = Icons.Default.Lock,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_security"
+        testTag = "settings_hub_security",
+        isHighlighted = isHighlighted
     ) {
         SettingsSecuritySectionContent(
             securityManager = securityManager,
@@ -232,7 +238,9 @@ internal fun SettingsSecurityHubSection(
                 onShowHelplineDialog = onShowHelplineDialog,
                 onShowMessage = onShowMessage
             )
+            CoverBrandingAndTriggersCard()
         }
+        PanicAndHapticsCustomizationCard(hasDecoyPin = !isDecoyActive && securityManager.isDecoyPinSetup)
     }
 }
 
@@ -253,7 +261,8 @@ internal fun SettingsPlaybackHubSection(
     filters: SettingsFilterFlags,
     expanded: Boolean,
     onToggleExpand: () -> Unit,
-    onShowLoopDialog: () -> Unit
+    onShowLoopDialog: () -> Unit,
+    isHighlighted: Boolean = false
 ) {
     val loopName = when (defaultLoopMode) { 1 -> "Loop One"; 2 -> "Loop All"; else -> "Repeat Off" }
     SettingsCategoryHub(
@@ -263,7 +272,8 @@ internal fun SettingsPlaybackHubSection(
         accentColor = VColor.Videos,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_playback"
+        testTag = "settings_hub_playback",
+        isHighlighted = isHighlighted
     ) {
         SettingsPlaybackSectionContent(
             securityManager = securityManager, loopName = loopName,
@@ -295,7 +305,8 @@ internal fun SettingsStorageHubSection(
     onToggleExpand: () -> Unit,
     onLaunchFolderPicker: () -> Unit,
     onShowTrashRetentionDialog: () -> Unit,
-    onRequestNotificationPermission: () -> Unit
+    onRequestNotificationPermission: () -> Unit,
+    isHighlighted: Boolean = false
 ) {
     val summaryText = "${if (preferEncryptedInternalVault) "AES-256 Vault Active" else "SAF Folder Mode"} • " +
         if (hasNoMedia) ".nomedia Guard Active" else ".nomedia Missing"
@@ -306,7 +317,8 @@ internal fun SettingsStorageHubSection(
         accentColor = if (hasNoMedia) VColor.Files else VColor.Warning,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_storage"
+        testTag = "settings_hub_storage",
+        isHighlighted = isHighlighted
     ) {
         SettingsStorageSectionContent(
             viewModel = viewModel,

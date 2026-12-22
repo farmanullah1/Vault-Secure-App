@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.BrowserBookmarkEntity
 import com.example.data.model.SecretWalletEntry
 import com.example.data.model.SecretWalletPayload
+import androidx.compose.ui.res.stringResource
+import com.example.R
+import com.example.data.model.SmartTagEngine
 import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
@@ -77,6 +80,10 @@ fun GlobalSearchModalSheet(
 ) {
     var selectedScope by remember { mutableStateOf(GlobalSearchScope.ALL) }
     val q = query.trim()
+    val parsedQuery = remember(q) { GlobalSearchFilterBuilder.parse(q) }
+    val availableBuilderTags = remember(allUserTags) {
+        (allUserTags + SmartTagEngine.getAllAvailableFilters()).distinct()
+    }
 
     val matches = remember(
         q,
@@ -139,12 +146,12 @@ fun GlobalSearchModalSheet(
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = { Text("Search files, notes, logins, websites, bookmarks...") },
+                placeholder = { Text(stringResource(R.string.search_query_placeholder)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = VColor.AccentSolid) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { onQueryChange("") }, modifier = Modifier.size(Dimens.Touch)) {
-                            Icon(Icons.Default.Close, contentDescription = "Clear", tint = VColor.TextSecondary)
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close), tint = VColor.TextSecondary)
                         }
                     }
                 },
@@ -190,6 +197,19 @@ fun GlobalSearchModalSheet(
                             .testTag("global_search_scope_${scope.id.lowercase()}")
                     )
                 }
+            }
+
+            if (selectedScope == GlobalSearchScope.ALL ||
+                selectedScope == GlobalSearchScope.MEDIA ||
+                selectedScope == GlobalSearchScope.NOTES
+            ) {
+                Spacer(modifier = Modifier.height(8.dp))
+                GlobalSearchFilterChipBar(
+                    query = query,
+                    parsed = parsedQuery,
+                    availableTags = availableBuilderTags,
+                    onQueryChange = onQueryChange
+                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))

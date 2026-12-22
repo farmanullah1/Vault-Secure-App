@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.VColor
 import kotlin.math.PI
@@ -41,6 +43,7 @@ internal fun WeatherHeroAtmosphere(
         isCloudy -> VColor.TextSecondary
         else -> sunColor
     }
+    val rainSlantDir = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
 
     Box(
         modifier = modifier
@@ -81,7 +84,7 @@ internal fun WeatherHeroAtmosphere(
                     drawLine(
                         color = rainColor.copy(alpha = 0.48f),
                         start = Offset(startX, startY),
-                        end = Offset(startX - 4.dp.toPx(), startY + 12.dp.toPx()),
+                        end = Offset(startX + rainSlantDir * 4.dp.toPx(), startY + 12.dp.toPx()),
                         strokeWidth = 2.dp.toPx(),
                         cap = StrokeCap.Round
                     )

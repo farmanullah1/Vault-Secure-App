@@ -81,4 +81,227 @@
     <string name="language_urdu">اردو (Urdu • RTL)</string>
     <string name="rtl_layout_active">دائیں سے بائیں (RTL) ترتیب فعال ہے</string>
     <string name="ltr_layout_active">بائیں سے دائیں (LTR) ترتیب فعال ہے</string>
+
+    <!-- Selective Backup Scope & Guided Recovery -->
+    <string name="backup_scope_title">ایکسپورٹ کا دائرہ</string>
+    <string name="backup_scope_full">مکمل والٹ</string>
+    <string name="backup_scope_albums">منتخب البمز</string>
+    <string name="backup_scope_dates">تاریخ کی حد</string>
+    <string name="backup_scope_no_albums">ابھی تک کوئی البم موجود نہیں۔</string>
+    <string name="backup_scope_estimate">%1$d آئٹم شامل ہیں • %2$s</string>
+    <string name="recovery_readiness_title">ریکوری اور ان لاک مشق</string>
+    <string name="recovery_hint_sim">سم سروس ان لاک: ہیلپ لائن پر ٹیپ کریں اور اپنا پن درج کریں۔</string>
+    <string name="recovery_hint_calculator">کیلکولیٹر ان لاک: اپنا پن اور پھر = دبائیں۔</string>
+    <string name="recovery_hint_notes">نوٹس ان لاک: پن اسکرین کھولنے کے لیے عنوان کو دیر تک دبائیں۔</string>
+    <string name="recovery_hint_weather">موسم ان لاک: پن اسکرین کھولنے کے لیے درجہ حرارت کو دیر تک دبائیں۔</string>
+    <string name="recovery_hint_clock">گھڑی ان لاک: سیکنڈز پر جلدی سے 4 بار ٹیپ کریں۔</string>
+    <string name="recovery_backup_present">انکرپٹڈ ریکوری بیک اپ موجود ہے۔</string>
+    <string name="recovery_backup_missing">ابھی تک کوئی .vaultpack بیک اپ نہیں بنایا گیا۔</string>
+    <string name="recovery_confirm_drill">اشارے کی تصدیق کریں</string>
+    <string name="recovery_create_backup">بیک اپ بنائیں</string>
+
+    <!-- Visual Search Filter Builder -->
+    <string name="search_query_placeholder">تلاش کریں یا فلٹر لگائیں: type:video fav:true…</string>
+    <string name="search_chip_photos">تصاویر</string>
+    <string name="search_chip_videos">ویڈیوز</string>
+    <string name="search_chip_audio">آڈیو</string>
+    <string name="search_chip_docs">پی ڈی ایف اور دستاویزات</string>
+    <string name="search_chip_notes">نوٹس</string>
+    <string name="search_chip_favorites">پسندیدہ</string>
+    <string name="search_chip_large">بڑی فائلیں (&gt; 10MB)</string>
+    <string name="search_chip_last_7d">گزشتہ 7 دن</string>
+    <string name="search_chip_last_30d">گزشتہ 30 دن</string>
+    <string name="search_chip_tags">ٹیگز</string>
+    <string name="search_chip_tags_count">ٹیگز (%1$d)</string>
+    <string name="search_chip_clear_filters">فلٹرز صاف کریں</string>
+
+    <!-- Encrypted PDF Redaction -->
+    <string name="pdf_redact_toggle_desc">پی ڈی ایف ریڈیکشن موڈ تبدیل کریں</string>
+    <string name="pdf_redact_enter_mode">ریڈیکٹ اور مارک اپ</string>
+    <string name="pdf_redact_exit_mode">ریڈیکٹ موڈ بند کریں</string>
+    <string name="pdf_redact_blackout">بلیک آؤٹ</string>
+    <string name="pdf_redact_pixelate">پکسل لیٹ</string>
+    <string name="pdf_redact_blur">دھندلا کریں</string>
+    <string name="pdf_redact_ink">قلم</string>
+    <string name="pdf_redact_undo">واپس لیں</string>
+    <string name="pdf_redact_clear_page">صفحہ صاف کریں</string>
+    <string name="pdf_redact_save_action">محفوظ کریں</string>
+    <string name="pdf_redact_saving">انکرپٹ ہو رہا ہے…</string>
+    <string name="pdf_redact_save_title">ریڈیکٹڈ پی ڈی ایف محفوظ کریں</string>
+    <string name="pdf_redact_save_summary">%1$d صفحے (%2$d نشانات) براہ راست AES-256-GCM والٹ میں محفوظ کیے جائیں گے (بغیر کسی عارضی فائل کے)۔</string>
+    <string name="pdf_redact_replace_original">اصل دستاویز کو والٹ میں تبدیل کریں</string>
+    <string name="pdf_redact_confirm_copy">نئی کاپی محفوظ کریں</string>
+    <string name="pdf_redact_confirm_replace">اصل تبدیل کریں</string>
+
+    <!-- Proactive Offline Health Alerts -->
+    <string name="error_log_open_diagnostics">اسٹوریج اور تشخیص کھولیں</string>
+    <string name="error_log_health_shortcut_cta">صحت کی وارننگ موجود ہے • اسٹوریج اور تشخیص کھولیں</string>
+
+    <!-- Home Dashboard Status & Quick Actions -->
+    <string name="home_status_decoy">ڈیکوئے سیشن فعال ہے</string>
+    <string name="home_status_encrypted">AES-256-GCM انکرپٹڈ</string>
+    <string name="home_status_backup_overdue">بیک اپ باقی ہے • محفوظ کرنے کے لیے ٹیپ کریں</string>
+    <string name="home_status_integrity_active">والٹ تحفظ اور کی اسٹور فعال ہیں</string>
+    <string name="home_status_alerts_count">%1$d الرٹ</string>
+    <string name="home_status_inspect">جائزہ لیں</string>
+    <string name="home_quick_actions_title">فوری اقدامات</string>
+    <string name="home_qa_import">امپورٹ</string>
+    <string name="home_qa_camera">کیمرہ</string>
+    <string name="home_qa_scanner">اسکینر</string>
+    <string name="home_qa_gallery">گیلری</string>
+    <string name="home_qa_files">فائلیں</string>
+    <string name="home_qa_wallet">والیٹ</string>
+    <string name="home_qa_browser">براؤزر</string>
+    <string name="home_recent_activity">حالیہ سرگرمی</string>
+    <string name="home_action_view">دیکھیں</string>
+
+    <!-- High-Traffic Settings Hub Labels -->
+    <string name="settings_empty_search_title">کوئی متعلقہ ترتیب نہیں ملی</string>
+    <string name="settings_open_gallery">انکرپٹڈ گیلری کھولیں</string>
+    <string name="settings_open_file_manager">پرائیویٹ فائل مینیجر کھولیں</string>
+    <string name="settings_open_far_gallery">فار گیلری انضمام کی ترتیبات</string>
+    <string name="settings_open_browser">پرائیویٹ براؤزر کھولیں</string>
+    <string name="settings_open_diagnostics">سسٹم تشخیص اور لاگز</string>
+    <string name="settings_open_error_log">خرابیوں اور کریش کا ریکارڈ</string>
+    <string name="settings_safe_reset_title">ایپ محفوظ ری سیٹ</string>
+    <string name="settings_safe_reset_desc">ماسٹر پن اور ڈیٹا بیس انڈیکس صاف کرتا ہے۔ آپ کے بیرونی فولڈر کی فائلیں محفوظ رہیں گی۔</string>
+    <string name="settings_safe_reset_cta">ماسٹر پن اور ایپ ڈیٹا ری سیٹ کریں</string>
+    <string name="settings_security_auto_lock">آٹو لاک کا وقت</string>
+    <string name="settings_security_auto_lock_sub">منتخب کریں کہ ایپ چھوڑنے پر والٹ کتنی جلدی لاک ہو</string>
+    <string name="settings_security_change_pin">ماسٹر پن تبدیل کریں</string>
+    <string name="settings_security_change_pin_sub">اپنا 4 تا 8 ہندسوں کا بنیادی کوڈ اپ ڈیٹ کریں</string>
+    <string name="settings_security_decoy_pin">ڈیکوئے پن سیف</string>
+    <string name="settings_security_biometric">بائیومیٹرک ان لاک</string>
+    <string name="settings_security_biometric_sub">ان لاک کرنے کے لیے فنگر پرنٹ یا چہرے کی شناخت استعمال کریں</string>
+
+    <!-- PDF Batch Redaction -->
+    <string name="pdf_redact_template_header">ہیڈر ماسک</string>
+    <string name="pdf_redact_template_footer">فوٹر ماسک</string>
+    <string name="pdf_redact_template_stamp">اسٹیمپ ماسک</string>
+    <string name="pdf_redact_apply_all">تمام صفحات</string>
+
+    <!-- Error Log Retention & Grouping -->
+    <string name="error_log_group_by_issue">مسئلے کے لحاظ سے گروپ</string>
+    <string name="error_log_retention_title">محفوظ مدت اور گروپنگ</string>
+    <string name="error_log_retention_limit">زیادہ سے زیادہ %1$d ریکارڈ محفوظ کریں</string>
+    <string name="error_log_dedup_window">ڈپلی کیٹ وقفہ: %1$s</string>
+    <string name="error_log_decoder_hint">بار بار میڈیا ڈیکوڈر کی خرابی ملی — سافٹ ویئر ڈیکوڈر آزمائیں یا تشخیص کھولیں۔</string>
+
+    <!-- Disguise Trigger Practice Sandbox -->
+    <string name="recovery_practice_trigger">اشارے کی مشق</string>
+    <string name="recovery_practice_title">ان لاک اشارے کی مشق</string>
+    <string name="recovery_practice_success">مشق مکمل — آپ اس کور کو محفوظ طریقے سے ان لاک کر سکتے ہیں۔</string>
+    <string name="recovery_practice_sim_cta">ہیلپ لائن ان لاک کی مشق کے لیے ٹیپ کریں</string>
+    <string name="recovery_practice_calc_cta">پن کے بعد "=" ٹیپ کرنے کی مشق کریں</string>
+    <string name="recovery_practice_notes_cta">نیچے ہیڈر کو دبا کر رکھیں</string>
+    <string name="recovery_practice_weather_cta">نیچے درجہ حرارت کو دبا کر رکھیں</string>
+    <string name="recovery_practice_clock_cta">سیکنڈز بیج کو 4 بار ٹیپ کریں (%1$d/4)</string>
+
+    <!-- Backup Verification & Card Localization -->
+    <string name="backup_card_title">انکرپٹڈ والٹ بیک اپ (v2 اور v3 .vaultpack)</string>
+    <string name="backup_card_subtitle">PBKDF2 + AES-256-GCM پاس ورڈ محفوظ میٹا ڈیٹا (VBK2) یا مکمل پورٹیبل .vaultpack (VBK3) ایکسپورٹ کریں جس میں تصاویر، ویڈیوز، آڈیو، دستاویزات اور نوٹس شامل ہوں۔</string>
+    <string name="backup_action_export">ایکسپورٹ</string>
+    <string name="backup_action_restore">بحال کریں</string>
+    <string name="backup_action_verify_dry_run">آرکائیو کی تصدیق کریں (ڈرائی رن)</string>
+    <string name="backup_last_verified_badge">تصدیق شدہ %1$s • %2$s</string>
+    <string name="backup_last_verified_badge_no_fmt">تصدیق شدہ %1$s</string>
+    <string name="backup_reminder_schedule_title">بیک اپ یاد دہانی کا شیڈول</string>
+
+    <!-- PDF Page-Range Batch Redaction -->
+    <string name="pdf_redact_range_current">موجودہ</string>
+    <string name="pdf_redact_range_all">تمام</string>
+    <string name="pdf_redact_range_first">پہلا</string>
+    <string name="pdf_redact_range_even">جفت</string>
+    <string name="pdf_redact_range_odd">طاق</string>
+    <string name="pdf_redact_range_hint">صفحات (مثلاً 1-3, 5)</string>
+    <string name="pdf_redact_range_apply">لاگو کریں</string>
+    <string name="pdf_redact_range_error_empty">صفحہ نمبر یا حد درج کریں (مثلاً 1-3, 5)۔</string>
+    <string name="pdf_redact_range_error_invalid">صفحات کی حد درست نہیں ہے۔</string>
+    <string name="pdf_redact_range_error_bounds">صفحات 1 سے %1$d کے درمیان ہونے چاہئیں۔</string>
+
+    <!-- Decoder Fallback & Error Log Actions -->
+    <string name="error_log_use_sw_decoder">سافٹ ویئر ڈیکوڈر استعمال کریں</string>
+    <string name="error_log_sw_decoder_applied">ویڈیو پلیئر کو سافٹ ویئر ڈیکوڈر پر منتقل کر دیا گیا</string>
+    <string name="error_log_title">خرابیوں کا ریکارڈ</string>
+    <string name="error_log_copy_report">کاپی کریں</string>
+    <string name="error_log_export_report">ایکسپورٹ</string>
+    <string name="error_log_clear_all">صاف کریں</string>
+    <string name="error_log_resolve">حل شدہ</string>
+    <string name="error_log_reopen">دوبارہ کھولیں</string>
+    <string name="error_log_delete">حذف کریں</string>
+
+    <!-- Diagnostics, Duplicates, Files & Secret Wallet Headers -->
+    <string name="diagnostics_title">تشخیص اور صحت</string>
+    <string name="diagnostics_run_audit">سالمیت کی جانچ چلائیں</string>
+    <string name="diagnostics_safe_repair">محفوظ مرمت</string>
+    <string name="duplicates_title">ڈپلی کیٹ فائلیں</string>
+    <string name="duplicates_scan">والٹ اسکین کریں</string>
+    <string name="duplicates_clean_selected">منتخب کردہ ٹریش میں بھیجیں</string>
+    <string name="file_manager_title">فائل مینیجر</string>
+    <string name="file_manager_new_folder">نیا فولڈر</string>
+    <string name="file_manager_import">امپورٹ</string>
+    <string name="secret_wallet_title">سیکرٹ والیٹ</string>
+    <string name="secret_wallet_add">نیا اندراج</string>
+    <string name="secret_wallet_empty">ابھی تک کوئی انکرپٹڈ والیٹ اندراج نہیں ہے۔</string>
+
+    <!-- Error Log Detail & Search Body Strings -->
+    <string name="error_log_subtitle">آف لائن، صاف کردہ کریش اور خرابیوں کی تشخیص</string>
+    <string name="error_log_search_placeholder">پیغامات، وجوہات، ڈیوائس یا اسٹیک فریم تلاش کریں…</string>
+    <string name="error_log_clear_search">تلاش صاف کریں</string>
+    <string name="error_log_export_desc">خرابیوں کے لاگ ایکسپورٹ یا شیئر کریں</string>
+    <string name="error_log_clear_desc">خرابیوں کے لاگ صاف کریں</string>
+    <string name="error_log_close_details">خرابی کی تفصیلات بند کریں</string>
+    <string name="error_log_env_snapshot">ڈیوائس اور ماحول کا خلاصہ</string>
+    <string name="error_log_env_app_version">ایپ ورژن</string>
+    <string name="error_log_env_device_model">ڈیوائس ماڈل</string>
+    <string name="error_log_env_android_os">اینڈرائیڈ OS</string>
+    <string name="error_log_env_likely_cause">ممکنہ وجہ</string>
+    <string name="error_log_env_unknown">نامعلوم</string>
+    <string name="error_log_details_heading">صاف کردہ خرابی کی تفصیلات</string>
+    <string name="error_log_status_heading">مسئلے کی صورتحال</string>
+    <string name="error_log_repro_heading">دہرانے کے مراحل (خودکار ریکارڈ شدہ)</string>
+    <string name="error_log_repro_empty">اس واقعے سے پہلے کوئی نیویگیشن یا عمل ریکارڈ نہیں ہوا۔</string>
+    <string name="error_log_notes_label">اضافی نوٹس (خودکار طور پر صاف کردہ)</string>
+    <string name="error_log_notes_placeholder">لکھیں کہ یہ مسئلہ کیسے پیش آیا (راز یا پاتھ شامل نہ کریں)…</string>
+    <string name="error_log_save_notes">نوٹس محفوظ کریں</string>
+    <string name="error_log_stack_heading">اسٹیک ٹریس (صاف کردہ)</string>
+    <string name="error_log_show">دکھائیں</string>
+    <string name="error_log_hide">چھپائیں</string>
+    <string name="error_log_copy_scrubbed">صاف کاپی کریں</string>
+    <string name="error_log_copied_toast">صاف کردہ تفصیلات کاپی ہو گئیں</string>
+    <string name="error_log_delete_entry">اندراج حذف کریں</string>
+    <string name="error_log_occurrences_pill">x%1$d واقعات</string>
+    <string name="error_log_first_last_fmt">پہلا: %1$s • آخری: %2$s</string>
+    <string name="error_log_captured_fmt">ریکارڈ شدہ: %1$s</string>
+
+    <!-- Duplicate Finder Body & Dialog Strings -->
+    <string name="duplicates_subtitle_default">ہیڈ اور ٹیل فائل ہیش جانچ</string>
+    <string name="duplicates_subtitle_count">%1$d سیٹ • %2$s جگہ خالی ہو سکتی ہے</string>
+    <string name="duplicates_rescan_desc">دوبارہ اسکین کریں</string>
+    <string name="duplicates_sets_title">%1$d ڈپلی کیٹ سیٹ</string>
+    <string name="duplicates_reclaimable_label">خالی ہونے والی جگہ: %1$s</string>
+    <string name="duplicates_clean_all_short">سب صاف کریں</string>
+    <string name="duplicates_scanning_title">ڈپلی کیٹ فائلیں تلاش کی جا رہی ہیں…</string>
+    <string name="duplicates_scanning_progress">%2$d میں سے %1$d ممکنہ فائلوں کا موازنہ جاری ہے</string>
+    <string name="duplicates_scanning_index">والٹ میٹا ڈیٹا اور ہیش انڈیکس پڑھا جا رہا ہے…</string>
+    <string name="duplicates_initial_title">ڈپلی کیٹ فائلیں تلاش کریں</string>
+    <string name="duplicates_initial_desc">آپ کے والٹ میں تصاویر، ویڈیوز، آڈیو اور دستاویزات کی بالکل ایک جیسی کاپیاں تیز 2 مرحلہ ہیش جانچ سے تلاش کی جاتی ہیں۔</string>
+    <string name="duplicates_start_scan">ڈپلی کیٹ اسکین شروع کریں</string>
+    <string name="duplicates_none_title">کوئی ڈپلی کیٹ فائل نہیں ملی</string>
+    <string name="duplicates_none_desc">آپ کے والٹ کی ہر فائل منفرد ہے اور کوئی اضافی کاپی نہیں ملی۔</string>
+    <string name="duplicates_scan_again">دوبارہ اسکین کریں</string>
+    <string name="duplicates_trash_dialog_title">%1$d ڈپلی کیٹ فائلیں ٹریش میں بھیجیں؟</string>
+    <string name="duplicates_trash_dialog_body">منتخب ڈپلی کیٹ فائلیں محفوظ طریقے سے والٹ ریسائیکل بن میں منتقل ہو جائیں گی۔ اصل کاپی والٹ میں محفوظ رہے گی اور آپ بعد میں بحال کر سکتے ہیں۔</string>
+    <string name="duplicates_move_to_trash">ٹریش میں بھیجیں</string>
+    <string name="duplicates_auto_resolve_title">تمام گروپس خودکار حل کریں؟</string>
+    <string name="duplicates_auto_resolve_body">ہر سیٹ کی سب سے پرانی اصل کاپی محفوظ رکھ کر %1$d اضافی کاپیاں ٹریش میں بھیجی جائیں گی۔ خالی ہونے والی جگہ: %2$s۔</string>
+    <string name="duplicates_clean_all_confirm">تمام ڈپلی کیٹ صاف کریں</string>
+
+    <!-- Diagnostics Body Strings -->
+    <string name="diagnostics_subtitle">اسٹوریج، فائل بحالی اور صاف کردہ لاگز</string>
+    <string name="diagnostics_export_log_desc">تشخیصی لاگ ایکسپورٹ کریں</string>
+    <string name="diagnostics_safe_mode_title">سیف موڈ فعال ہے</string>
+    <string name="diagnostics_safe_mode_desc">کریش لوپ سے بچنے کے لیے بیک گراؤنڈ اسکیننگ، بھاری تھمب نیل کام اور پلیئر اضافی فیچرز عارضی طور پر موقوف ہیں۔</string>
+    <string name="diagnostics_exit_safe_mode">سیف موڈ بند کریں</string>
+    <string name="diagnostics_audit_count">آڈٹ (%1$d)</string>
 </resources>

@@ -42,7 +42,14 @@ import com.example.ui.theme.onAccentSolid
 @Composable
 fun PassphraseExportDialog(
     onDismiss: () -> Unit,
-    onConfirmExport: (passphrase: String?, includeWalletAndBookmarks: Boolean, portableMediaPack: Boolean) -> Unit
+    onConfirmExport: (
+        passphrase: String?,
+        includeWalletAndBookmarks: Boolean,
+        portableMediaPack: Boolean,
+        exportFilter: com.example.data.backup.BackupExportFilter
+    ) -> Unit,
+    allMedia: List<com.example.data.model.VaultMediaItem> = emptyList(),
+    allFolders: List<String> = emptyList()
 ) {
     var passphrase by remember { mutableStateOf("") }
     var confirmPassphrase by remember { mutableStateOf("") }
@@ -50,8 +57,17 @@ fun PassphraseExportDialog(
     var portableMediaPack by remember { mutableStateOf(true) }
     var includeWallet by remember { mutableStateOf(true) }
     var revealPassphrase by remember { mutableStateOf(false) }
+    var exportFilter by remember { mutableStateOf(com.example.data.backup.BackupExportFilter()) }
 
-    val canSubmit = if (encryptWithPassphrase) {
+    val filteredCount = remember(exportFilter, allMedia) {
+        if (allMedia.isEmpty()) 1 else exportFilter.filterMedia(allMedia).size
+    }
+    val hasValidScope = !portableMediaPack ||
+        exportFilter.mode == com.example.data.backup.BackupExportScopeMode.FULL_VAULT ||
+        allMedia.isEmpty() ||
+        filteredCount > 0
+
+    val canSubmit = hasValidScope && if (encryptWithPassphrase) {
         passphrase.length >= 6 && passphrase == confirmPassphrase
     } else {
         true
@@ -102,6 +118,15 @@ fun PassphraseExportDialog(
                             onCheckedChange = { portableMediaPack = it },
                             colors = VaultThemeDefaults.switchColors(),
                             modifier = Modifier.testTag("portable_vaultpack_switch")
+                        )
+                    }
+
+                    if (portableMediaPack && allMedia.isNotEmpty()) {
+                        BackupExportScopeSelector(
+                            filter = exportFilter,
+                            onFilterChange = { exportFilter = it },
+                            allMedia = allMedia,
+                            allFolders = allFolders
                         )
                     }
 
@@ -166,7 +191,8 @@ fun PassphraseExportDialog(
                     onConfirmExport(
                         if (encryptWithPassphrase) passphrase else null,
                         encryptWithPassphrase && includeWallet,
-                        encryptWithPassphrase && portableMediaPack
+                        encryptWithPassphrase && portableMediaPack,
+                        if (portableMediaPack) exportFilter else com.example.data.backup.BackupExportFilter()
                     )
                 },
                 enabled = canSubmit,
@@ -394,83 +420,6 @@ fun BackupDryRunResultDialog(
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
                 Text(if (state is com.example.data.backup.DryRunVerificationState.Verifying) "Cancel" else "Done")
-            }
-        }
-    )
-}
-
-@Composable
-fun BackupReminderScheduleDialog(
-    selectedIntervalDays: Int,
-    notificationsEnabled: Boolean,
-    hasNotificationPermission: Boolean,
-    onSelectInterval: (Int) -> Unit,
-    onToggleNotifications: (Boolean) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val options = listOf(
-        com.example.security.BackupReminderPolicy.INTERVAL_OFF to "Off (Manual reminders only)",
-        com.example.security.BackupReminderPolicy.INTERVAL_WEEKLY to "Every 7 days (Weekly)",
-        com.example.security.BackupReminderPolicy.INTERVAL_BIWEEKLY to "Every 14 days (Biweekly)",
-        com.example.security.BackupReminderPolicy.INTERVAL_MONTHLY to "Every 30 days (Monthly)"
-    )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = VColor.Surface1,
-        title = { Text("Backup Reminder Schedule", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    "Overdue reminders show discreetly in your Home Cockpit.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = VColor.TextSecondary
-                )
-                options.forEach { (days, label) ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(label, style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary, modifier = Modifier.weight(1f))
-                        androidx.compose.material3.RadioButton(
-                            selected = selectedIntervalDays == days,
-                            onClick = { onSelectInterval(days) }
-                        )
-                    }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("System Alert Notification", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
-                        Text(
-                            if (hasNotificationPermission) "Discreet local maintenance alert when overdue" else "Requests POST_NOTIFICATIONS permission",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = VColor.TextSecondary
-                        )
-                    }
-                    Switch(
-                        checked = notificationsEnabled,
-                        onCheckedChange = onToggleNotifications,
-                        colors = VaultThemeDefaults.switchColors()
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
-                modifier = Modifier.heightIn(min = Dimens.Touch)
-            ) {
-                Text("Done")
             }
         }
     )

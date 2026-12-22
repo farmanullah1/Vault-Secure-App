@@ -208,6 +208,9 @@ fun PhotosTabPane(
     }
 
     var inspectedItemId by remember { mutableStateOf<Long?>(null) }
+    val customization = com.example.security.LocalVaultCustomization.current
+    val effectiveCols = if (customization.galleryGridColumns in 2..4) customization.galleryGridColumns else gridColumns
+    val effectiveShowFilenames = customization.showGridCaptions && showGridFilenames
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val showInspectorPane = maxWidth >= 600.dp && (
@@ -233,7 +236,7 @@ fun PhotosTabPane(
                         }
                         val timelineGridState = rememberStoredGridState(key = "grid_photos_timeline", store = scrollStore)
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(gridColumns),
+                            columns = GridCells.Fixed(effectiveCols),
                             state = timelineGridState,
                             contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 96.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -242,7 +245,7 @@ fun PhotosTabPane(
                         ) {
                             groupedByBucket.forEach { (month, itemsInMonth) ->
                                 val isCollapsed = collapsedMonths.contains(month)
-                                item(key = "month_header_$month", span = { GridItemSpan(gridColumns) }) {
+                                item(key = "month_header_$month", span = { GridItemSpan(effectiveCols) }) {
                                     Surface(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -289,7 +292,7 @@ fun PhotosTabPane(
                                             isSelected = isSelected,
                                             isSelectionMode = isSelectionMode,
                                             thumbnailGenerator = thumbnailGenerator,
-                                            showFilenames = showGridFilenames,
+                                            showFilenames = effectiveShowFilenames,
                                             onClick = {
                                                 if (isSelectionMode) {
                                                     onToggleSelection(item.id)
@@ -307,7 +310,7 @@ fun PhotosTabPane(
                                 }
                             }
                             if (hasMore) {
-                                item(key = "photos_timeline_load_more", span = { GridItemSpan(gridColumns) }) {
+                                item(key = "photos_timeline_load_more", span = { GridItemSpan(effectiveCols) }) {
                                     PagedLoadMoreFooter(
                                         shownCount = filteredMedia.size,
                                         totalCount = totalCount,
@@ -325,7 +328,7 @@ fun PhotosTabPane(
 
                     isMasonryGrid -> {
                         LazyVerticalStaggeredGrid(
-                            columns = StaggeredGridCells.Fixed(gridColumns),
+                            columns = StaggeredGridCells.Fixed(effectiveCols),
                             contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 96.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalItemSpacing = 6.dp,
@@ -345,7 +348,7 @@ fun PhotosTabPane(
                                     isSelectionMode = isSelectionMode,
                                     thumbnailGenerator = thumbnailGenerator,
                                     aspectRatio = ratio,
-                                    showFilenames = showGridFilenames,
+                                    showFilenames = effectiveShowFilenames,
                                     onClick = {
                                         if (isSelectionMode) {
                                             onToggleSelection(item.id)
@@ -375,7 +378,7 @@ fun PhotosTabPane(
                     else -> {
                         val photosGridState = rememberStoredGridState(key = "grid_photos", store = scrollStore)
                         LazyVerticalGrid(
-                            columns = GridCells.Fixed(gridColumns),
+                            columns = GridCells.Fixed(effectiveCols),
                             state = photosGridState,
                             contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 96.dp),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -389,7 +392,7 @@ fun PhotosTabPane(
                                     isSelected = isSelected,
                                     isSelectionMode = isSelectionMode,
                                     thumbnailGenerator = thumbnailGenerator,
-                                    showFilenames = showGridFilenames,
+                                    showFilenames = effectiveShowFilenames,
                                     onClick = {
                                         if (isSelectionMode) {
                                             onToggleSelection(item.id)
@@ -405,7 +408,7 @@ fun PhotosTabPane(
                                 )
                             }
                             if (hasMore) {
-                                item(key = "photos_grid_load_more", span = { GridItemSpan(gridColumns) }) {
+                                item(key = "photos_grid_load_more", span = { GridItemSpan(effectiveCols) }) {
                                     PagedLoadMoreFooter(
                                         shownCount = filteredMedia.size,
                                         totalCount = totalCount,

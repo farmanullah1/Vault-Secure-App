@@ -35,6 +35,10 @@ sealed class Screen {
     object StorageAnalyzer : Screen()
     object FarGallery : Screen()
     object ErrorLog : Screen()
+    data class PdfStudio(
+        val initialMode: String = "MERGE",
+        val preselectedIds: List<Long> = emptyList()
+    ) : Screen()
 
     fun safeBreadcrumbLabel(): String = when (this) {
         is SimCover, is CalculatorCover, is NotesCover, is WeatherCover, is ClockCover -> "Cover Screen"
@@ -61,6 +65,7 @@ sealed class Screen {
         is StorageAnalyzer -> "Storage Analyzer"
         is FarGallery -> "Far-Gallery"
         is ErrorLog -> "Error Log"
+        is PdfStudio -> "PDF Studio"
     }
 }
 

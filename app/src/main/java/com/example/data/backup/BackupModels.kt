@@ -152,3 +152,70 @@ data class ImportSummary(
     val farGallerySyncCount: Int = 0,
     val pdfAnnotationCount: Int = 0
 )
+
+enum class BackupExportScopeMode {
+    FULL_VAULT,
+    SELECTED_ALBUMS,
+    DATE_RANGE
+}
+
+enum class BackupDateRangePreset(val label: String, val days: Int?) {
+    ALL_TIME("All time", null),
+    LAST_7_DAYS("Last 7 days", 7),
+    LAST_30_DAYS("Last 30 days", 30),
+    LAST_90_DAYS("Last 90 days", 90),
+    LAST_365_DAYS("Last 1 year", 365)
+}
+
+data class BackupExportFilter(
+    val mode: BackupExportScopeMode = BackupExportScopeMode.FULL_VAULT,
+    val selectedAlbums: Set<String> = emptySet(),
+    val datePreset: BackupDateRangePreset = BackupDateRangePreset.ALL_TIME,
+    val customStartMs: Long? = null,
+    val customEndMs: Long? = null
+) {
+    fun filterMedia(
+        allMedia: List<com.example.data.model.VaultMediaItem>,
+        nowMs: Long = System.currentTimeMillis()
+    ): List<com.example.data.model.VaultMediaItem> {
+        return when (mode) {
+            BackupExportScopeMode.FULL_VAULT -> allMedia
+            BackupExportScopeMode.SELECTED_ALBUMS -> {
+                if (selectedAlbums.isEmpty()) emptyList()
+                else {
+                    val normalized = selectedAlbums.map { it.trim().lowercase() }.toSet()
+                    allMedia.filter { it.folderName.trim().lowercase() in normalized }
+                }
+            }
+            BackupExportScopeMode.DATE_RANGE -> {
+                val startMs = customStartMs ?: datePreset.days?.let { d ->
+                    nowMs - d * 24L * 60L * 60L * 1000L
+                }
+                val endMs = customEndMs ?: nowMs
+                allMedia.filter { item ->
+                    val ts = item.dateAdded
+                    (startMs == null || ts >= startMs) && ts <= endMs
+                }
+            }
+        }
+    }
+}
+
+object BackupArchiveSanitizer {
+    /**
+     * Rejects ZipSlip traversal paths, absolute roots, backslashes, or NUL bytes inside VBK3 archives.
+     */
+    fun sanitizeEntryPath(entryName: String): String {
+        val raw = entryName.trimEnd()
+        require(raw.isNotEmpty()) { "Empty archive entry name" }
+        require(!raw.startsWith("/") && !raw.startsWith("\\")) { "Absolute path rejected: $entryName" }
+        require(!raw.contains("\\") && !raw.contains("\u0000")) { "Unsafe separator rejected: $entryName" }
+        require(!raw.contains(":")) { "Drive/scheme prefix rejected: $entryName" }
+        val segments = raw.split('/')
+        require(segments.none { it == ".." || it == "." || it.isEmpty() }) {
+            "Path traversal segment rejected: $entryName"
+        }
+        return raw
+    }
+}
+

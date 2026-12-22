@@ -7,6 +7,8 @@ import com.example.core.DispatcherProvider
 import com.example.core.Outcome
 import com.example.data.backup.BackupData
 import com.example.data.backup.BackupDryRunVerifier
+import com.example.data.backup.BackupExportFilter
+import com.example.data.backup.BackupExportScopeMode
 import com.example.data.backup.BackupFormat
 import com.example.data.backup.BackupManager
 import com.example.data.backup.DryRunVerificationState
@@ -54,6 +56,7 @@ class VaultBackupDelegate(
     private val messenger: com.example.ui.components.TransientMessenger,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     private val onBackupExported: () -> Unit = {},
+    private val onBackupVerified: (formatLabel: String) -> Unit = {},
     private val reportError: (title: String, message: String, category: ErrorCategory, retry: (() -> Unit)?) -> Unit
 ) {
     private val _backupProgress = MutableStateFlow<BackupProgressState?>(null)
@@ -105,7 +108,10 @@ class VaultBackupDelegate(
                         _dryRunState.value = DryRunVerificationState.Verifying(stage)
                     }
                 ) {
-                    is Outcome.Ok -> _dryRunState.value = DryRunVerificationState.Verified(res.value)
+                    is Outcome.Ok -> {
+                        onBackupVerified(formatLabel(res.value.format))
+                        _dryRunState.value = DryRunVerificationState.Verified(res.value)
+                    }
                     is Outcome.Fail -> _dryRunState.value = DryRunVerificationState.Failed(res.error.userMessage)
                 }
             } catch (ce: CancellationException) {
@@ -150,9 +156,21 @@ class VaultBackupDelegate(
                 when (val res = backupManager.exportEncryptedBackup(destUri, passphrase.toCharArray(), data)) {
                     is Outcome.Ok -> {
                         onBackupExported()
-                        messenger.show(
-                            "Encrypted backup exported (${data.favorites.size} favs, ${data.vaultDirectories.size} dirs, ${data.walletRecords.size} wallet)"
+                        val verifyRes = BackupDryRunVerifier.verifyUriDryRun(
+                            context = context,
+                            src = destUri,
+                            passphrase = passphrase.toCharArray(),
+                            dispatcherProvider = dispatchers
                         )
+                        if (verifyRes is Outcome.Ok) {
+                            onBackupVerified(formatLabel(verifyRes.value.format))
+                            messenger.show(
+                                "Encrypted backup exported & verified (${data.favorites.size} favs, ${data.vaultDirectories.size} dirs, ${data.walletRecords.size} wallet)"
+                            )
+                        } else {
+                            val reason = (verifyRes as? Outcome.Fail)?.error?.userMessage ?: "verification failed"
+                            reportError("Backup verification warning", "Exported file could not be verified: $reason", ErrorCategory.BACKUP, null)
+                        }
                     }
                     is Outcome.Fail -> reportError("Backup export failed", res.error.userMessage, ErrorCategory.BACKUP, null)
                 }
@@ -175,32 +193,56 @@ class VaultBackupDelegate(
         walletEntries: List<SecretWalletEntry>,
         bookmarks: List<BrowserBookmarkEntity>,
         albumMetadataMap: Map<String, VaultAlbumEntity> = emptyMap(),
-        albumRefs: List<VaultMediaAlbumCrossRef> = emptyList()
+        albumRefs: List<VaultMediaAlbumCrossRef> = emptyList(),
+        exportFilter: BackupExportFilter = BackupExportFilter()
     ) {
         backupJob?.cancel()
         backupJob = scope.launch {
             try {
+                val filteredMedia = exportFilter.filterMedia(allMedia)
+                val filteredIds = filteredMedia.map { it.id }.toSet()
+                val scopedFolders = if (exportFilter.mode == BackupExportScopeMode.FULL_VAULT) {
+                    folders
+                } else {
+                    filteredMedia.map { it.folderName }.distinct()
+                }
+                val scopedPlayback = if (exportFilter.mode == BackupExportScopeMode.FULL_VAULT) {
+                    playbackMemoryMap
+                } else {
+                    playbackMemoryMap.filterKeys { it in filteredIds }
+                }
+                val scopedAlbumMeta = if (exportFilter.mode == BackupExportScopeMode.FULL_VAULT) {
+                    albumMetadataMap
+                } else {
+                    val folderSet = scopedFolders.map { it.lowercase() }.toSet()
+                    albumMetadataMap.filterKeys { it.lowercase() in folderSet }
+                }
+                val scopedRefs = if (exportFilter.mode == BackupExportScopeMode.FULL_VAULT) {
+                    albumRefs
+                } else {
+                    albumRefs.filter { it.mediaId in filteredIds }
+                }
                 val baseData = VaultBackupMetadataBuilder.buildExtendedBackupData(
                     database = database,
                     miniAppStateStore = miniAppStateStore,
                     version = 3,
                     includeWalletAndBookmarks = includeWalletAndBookmarks,
-                    allMedia = allMedia,
-                    folders = folders,
-                    playbackMemoryMap = playbackMemoryMap,
+                    allMedia = filteredMedia,
+                    folders = scopedFolders,
+                    playbackMemoryMap = scopedPlayback,
                     settingsMap = settingsMap,
                     walletEntries = walletEntries,
                     bookmarks = bookmarks,
-                    albumMetadataMap = albumMetadataMap,
-                    albumRefs = albumRefs
+                    albumMetadataMap = scopedAlbumMeta,
+                    albumRefs = scopedRefs
                 )
-                _backupProgress.value = BackupProgressState(isActive = true, isExport = true, 0, allMedia.size, "Preparing...")
+                _backupProgress.value = BackupProgressState(isActive = true, isExport = true, 0, filteredMedia.size, "Preparing...")
                 val res = backupManager.exportPortableVaultPack(
                     context = context,
                     dest = destUri,
                     passphrase = passphrase.toCharArray(),
                     baseData = baseData,
-                    mediaItems = allMedia
+                    mediaItems = filteredMedia
                 ) { done, total, name ->
                     _backupProgress.value = BackupProgressState(true, true, done, total, name)
                 }
@@ -208,9 +250,23 @@ class VaultBackupDelegate(
                 when (res) {
                     is Outcome.Ok -> {
                         onBackupExported()
-                        messenger.show(
-                            "Portable .vaultpack exported (${res.value} item(s), ${baseData.vaultDirectories.size} dirs, ${baseData.walletRecords.size} wallet)"
+                        _backupProgress.value = BackupProgressState(true, true, filteredMedia.size, filteredMedia.size, "Verifying archive...")
+                        val verifyRes = BackupDryRunVerifier.verifyUriDryRun(
+                            context = context,
+                            src = destUri,
+                            passphrase = passphrase.toCharArray(),
+                            dispatcherProvider = dispatchers
                         )
+                        _backupProgress.value = null
+                        if (verifyRes is Outcome.Ok) {
+                            onBackupVerified(formatLabel(verifyRes.value.format))
+                            messenger.show(
+                                "Portable .vaultpack exported & verified (${res.value} item(s), ${baseData.vaultDirectories.size} dirs, ${baseData.walletRecords.size} wallet)"
+                            )
+                        } else {
+                            val reason = (verifyRes as? Outcome.Fail)?.error?.userMessage ?: "verification failed"
+                            reportError("Backup verification warning", "Exported .vaultpack could not be verified: $reason", ErrorCategory.BACKUP, null)
+                        }
                     }
                     is Outcome.Fail -> reportError("Portable backup failed", res.error.userMessage, ErrorCategory.BACKUP, null)
                 }
@@ -326,5 +382,11 @@ class VaultBackupDelegate(
             currentMedia = currentMedia,
             applySettings = applySettings
         )
+    }
+
+    private fun formatLabel(format: BackupFormat): String = when (format) {
+        BackupFormat.V3_PORTABLE_VAULTPACK -> "VBK3"
+        BackupFormat.V2_ENCRYPTED_METADATA -> "VBK2"
+        BackupFormat.V1_LEGACY_GZIP -> "V1"
     }
 }

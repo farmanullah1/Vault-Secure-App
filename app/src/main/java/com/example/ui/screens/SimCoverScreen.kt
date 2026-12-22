@@ -216,8 +216,11 @@ fun SimCoverScreen(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
+                val customSimTitle = com.example.security.LocalVaultCustomization.current
+                    .coverTitleOverrides[com.example.security.DisguiseMode.SIM_SERVICE.name]
+                    ?.ifBlank { null }
                 Text(
-                    text = stringResource(R.string.sim_service_title),
+                    text = customSimTitle ?: stringResource(R.string.sim_service_title),
                     fontWeight = FontWeight.Bold,
                     fontSize = 20.sp,
                     color = CoverTextPrimary,

@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.FolderSpecial
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Sync
@@ -46,10 +47,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.FarGalleryConnectionEntity
 import com.example.data.model.SecurityAuditEventEntity
 import com.example.data.model.TransferHistoryEntity
@@ -90,7 +93,7 @@ fun HomeSecurityStatusBar(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (isDecoy) "Decoy Session Active" else "AES-256-GCM Encrypted",
+                    text = if (isDecoy) stringResource(R.string.home_status_decoy) else stringResource(R.string.home_status_encrypted),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = VColor.TextPrimary,
@@ -98,7 +101,7 @@ fun HomeSecurityStatusBar(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (isBackupOverdue) "Backup overdue • Tap to export" else "Vault integrity & Keystore active",
+                    text = if (isBackupOverdue) stringResource(R.string.home_status_backup_overdue) else stringResource(R.string.home_status_integrity_active),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (isBackupOverdue) VColor.Warning else VColor.TextSecondary,
                     maxLines = 1,
@@ -121,7 +124,7 @@ fun HomeSecurityStatusBar(
                 ) {
                     Icon(Icons.Default.Warning, contentDescription = null, tint = VColor.Danger, modifier = Modifier.size(15.dp))
                     Text(
-                        text = "$unseenIntruders Alert",
+                        text = stringResource(R.string.home_status_alerts_count, unseenIntruders),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = VColor.Danger
@@ -137,7 +140,7 @@ fun HomeSecurityStatusBar(
                         .padding(horizontal = 8.dp)
                 ) {
                     Text(
-                        text = "Inspect",
+                        text = stringResource(R.string.home_status_inspect),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = VColor.AccentSolid
@@ -166,23 +169,28 @@ fun HomeQuickActionsRow(
     onFiles: () -> Unit,
     onWallet: () -> Unit,
     onBrowser: () -> Unit,
+    onPdfStudio: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val items = buildList {
-        add(HomeQuickActionSpec("Import", Icons.Default.AddPhotoAlternate, VColor.AccentSolid, "qa_import", onImport))
-        add(HomeQuickActionSpec("Camera", Icons.Default.CameraAlt, VColor.Photos, "qa_camera", onCamera))
-        add(HomeQuickActionSpec("Scanner", Icons.Default.DocumentScanner, VColor.Files, "qa_scanner", onScanner))
-        add(HomeQuickActionSpec("Gallery", Icons.Default.PhotoLibrary, VColor.Videos, "qa_gallery", onGallery))
-        add(HomeQuickActionSpec("Files", Icons.Default.FolderOpen, VColor.AccentB, "qa_files", onFiles))
-        if (!isDecoy) {
-            add(HomeQuickActionSpec("Wallet", Icons.Default.Key, VColor.Warning, "qa_wallet", onWallet))
-            add(HomeQuickActionSpec("Browser", Icons.Default.Public, VColor.Audio, "qa_browser", onBrowser))
-        }
-    }
+    val customization = com.example.security.LocalVaultCustomization.current
+    val orderIndex = customization.quickActionOrder.withIndex().associate { (i, k) -> k to i }
+    val items = listOfNotNull(
+        HomeQuickActionSpec(stringResource(R.string.home_qa_import), Icons.Default.AddPhotoAlternate, VColor.AccentSolid, "qa_import", onImport),
+        HomeQuickActionSpec(stringResource(R.string.home_qa_camera), Icons.Default.CameraAlt, VColor.Photos, "qa_camera", onCamera),
+        HomeQuickActionSpec(stringResource(R.string.home_qa_scanner), Icons.Default.DocumentScanner, VColor.Files, "qa_scanner", onScanner),
+        if (onPdfStudio != null) HomeQuickActionSpec(stringResource(R.string.pdf_studio_short_label), Icons.Default.PictureAsPdf, VColor.AccentSolid, "qa_pdf_studio", onPdfStudio) else null,
+        HomeQuickActionSpec(stringResource(R.string.home_qa_gallery), Icons.Default.PhotoLibrary, VColor.Videos, "qa_gallery", onGallery),
+        HomeQuickActionSpec(stringResource(R.string.home_qa_files), Icons.Default.FolderOpen, VColor.AccentB, "qa_files", onFiles),
+        if (!isDecoy) HomeQuickActionSpec(stringResource(R.string.home_qa_wallet), Icons.Default.Key, VColor.Warning, "qa_wallet", onWallet) else null,
+        if (!isDecoy) HomeQuickActionSpec(stringResource(R.string.home_qa_browser), Icons.Default.Public, VColor.Audio, "qa_browser", onBrowser) else null
+    )
+        .filter { it.tag !in customization.hiddenQuickActions }
+        .sortedBy { orderIndex[it.tag] ?: Int.MAX_VALUE }
+    if (items.isEmpty()) return
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Quick Actions",
+            text = stringResource(R.string.home_quick_actions_title),
             color = VColor.TextPrimary,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
@@ -348,7 +356,7 @@ fun HomeRecentActivityCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.History, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
                     Text(
-                        text = "Recent Activity",
+                        text = stringResource(R.string.home_recent_activity),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = VColor.TextPrimary
@@ -358,7 +366,7 @@ fun HomeRecentActivityCard(
                     onClick = { Haptics.tick(); if (transfers.isNotEmpty()) onOpenFiles() else onOpenDiagnostics() },
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("View", color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.home_action_view), color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             transfers.take(2).forEach { tx ->

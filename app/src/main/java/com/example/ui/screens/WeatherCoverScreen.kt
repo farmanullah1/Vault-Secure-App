@@ -103,7 +103,15 @@ fun WeatherCoverScreen(
     var customCities by remember { mutableStateOf(miniAppStore.getCustomWeatherCities()) }
     val allCities = remember(customCities) { MiniAppStateStore.PRESET_CITIES + customCities }
     var selectedCityName by remember { mutableStateOf(miniAppStore.selectedWeatherCityName) }
-    var useFahrenheit by remember { mutableStateOf(miniAppStore.weatherUseFahrenheit) }
+    val customization = com.example.security.LocalVaultCustomization.current
+    val requiredTaps = customization.clockUnlockTapCount.coerceIn(3, 6)
+    var useFahrenheit by remember(customization.weatherTempUnit) {
+        mutableStateOf(
+            if (customization.weatherTempUnit == "F") true
+            else if (customization.weatherTempUnit == "C") false
+            else miniAppStore.weatherUseFahrenheit
+        )
+    }
     var showCitySheet by remember { mutableStateOf(false) }
 
     val activeCity = remember(allCities, selectedCityName) {
@@ -207,7 +215,7 @@ fun WeatherCoverScreen(
                         .clickable {
                             secretTapCount++
                             Haptics.tick()
-                            if (secretTapCount >= 4) {
+                            if (secretTapCount >= requiredTaps) {
                                 secretTapCount = 0
                                 viewModel.navigateTo(Screen.PinEntry)
                             }
@@ -223,7 +231,8 @@ fun WeatherCoverScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "${activeCity.name}, ${activeCity.region}",
+                        text = customization.coverTitleOverrides[com.example.security.DisguiseMode.WEATHER.name]?.ifBlank { null }
+                            ?: "${activeCity.name}, ${activeCity.region}",
                         color = VColor.TextPrimary,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
@@ -245,6 +254,9 @@ fun WeatherCoverScreen(
                                 Haptics.tick()
                                 useFahrenheit = !useFahrenheit
                                 miniAppStore.weatherUseFahrenheit = useFahrenheit
+                                com.example.security.VaultCustomizationStore.update {
+                                    it.copy(weatherTempUnit = if (useFahrenheit) "F" else "C")
+                                }
                             }
                             .testTag("weather_unit_toggle")
                     ) {

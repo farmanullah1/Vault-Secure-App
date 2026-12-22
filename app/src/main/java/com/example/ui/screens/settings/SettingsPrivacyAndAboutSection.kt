@@ -70,7 +70,8 @@ internal fun SettingsBrowserHubSection(
     viewModel: VaultViewModel,
     filters: SettingsFilterFlags,
     expanded: Boolean,
-    onToggleExpand: () -> Unit
+    onToggleExpand: () -> Unit,
+    isHighlighted: Boolean = false
 ) {
     val store = viewModel.miniAppStateStore
     var adBlock by remember { mutableStateOf(store.isBrowserAdBlockEnabled) }
@@ -86,7 +87,8 @@ internal fun SettingsBrowserHubSection(
         accentColor = VColor.AccentB,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_browser"
+        testTag = "settings_hub_browser",
+        isHighlighted = isHighlighted
     ) {
         SettingsSwitchRow(
             title = "Block Ads & Trackers",
@@ -136,7 +138,7 @@ internal fun SettingsBrowserHubSection(
             }
         )
         SettingsNavigationButton(
-            label = "Launch Incognito Browser",
+            label = stringResource(R.string.settings_open_browser),
             icon = Icons.Default.Public,
             onClick = { viewModel.navigateTo(Screen.PrivateBrowser) },
             modifier = Modifier.testTag("settings_open_browser_button")
@@ -173,7 +175,8 @@ internal fun SettingsPrivacyHubSection(
     onShowClipboardClearDialog: () -> Unit,
     onRequestCameraPermission: () -> Unit,
     onShowThresholdDialog: () -> Unit,
-    onShowRetentionDialog: () -> Unit
+    onShowRetentionDialog: () -> Unit,
+    isHighlighted: Boolean = false
 ) {
     val reduceMotion by viewModel.reduceMotionEnabled.collectAsState()
     val reduceBlur by viewModel.reduceBlurEnabled.collectAsState()
@@ -187,7 +190,8 @@ internal fun SettingsPrivacyHubSection(
         accentColor = if (unseenIntruderCount > 0 && !isDecoyActive) VColor.Danger else VColor.AccentSolid,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_privacy"
+        testTag = "settings_hub_privacy",
+        isHighlighted = isHighlighted
     ) {
         if (filters.matchFlagSecure) {
             SettingsSwitchRow(
@@ -221,6 +225,7 @@ internal fun SettingsPrivacyHubSection(
                 },
                 icon = Icons.AutoMirrored.Filled.BrandingWatermark
             )
+            WatermarkAndExportCustomizationCard()
         }
         if (filters.matchReduceEffects) {
             SettingsSwitchRow(
@@ -298,7 +303,8 @@ internal fun SettingsLanguageHubSection(
     viewModel: VaultViewModel,
     filters: SettingsFilterFlags,
     expanded: Boolean,
-    onToggleExpand: () -> Unit
+    onToggleExpand: () -> Unit,
+    isHighlighted: Boolean = false
 ) {
     val activeLang by viewModel.appLanguage.collectAsState()
     val isRtl = LocaleHelper.isRtl(activeLang)
@@ -310,7 +316,8 @@ internal fun SettingsLanguageHubSection(
         accentColor = VColor.AccentSolid,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_language"
+        testTag = "settings_hub_language",
+        isHighlighted = isHighlighted
     ) {
         Text(
             text = stringResource(R.string.language_picker_title),
@@ -378,7 +385,8 @@ internal fun SettingsAboutHubSection(
     expanded: Boolean,
     onToggleExpand: () -> Unit,
     onShowPrivacyDisclosure: () -> Unit,
-    onShowSafeReset: () -> Unit
+    onShowSafeReset: () -> Unit,
+    isHighlighted: Boolean = false
 ) {
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_about),
@@ -387,7 +395,8 @@ internal fun SettingsAboutHubSection(
         accentColor = VColor.TextSecondary,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
-        testTag = "settings_hub_about"
+        testTag = "settings_hub_about",
+        isHighlighted = isHighlighted
     ) {
         if (filters.matchPrivacyDisclosure) {
             SettingsActionRow(
@@ -400,13 +409,13 @@ internal fun SettingsAboutHubSection(
         }
         if (filters.matchDiagnostics && !isDecoyActive) {
             SettingsNavigationButton(
-                label = "System Diagnostics & Logs",
+                label = stringResource(R.string.settings_open_diagnostics),
                 icon = Icons.Default.BugReport,
                 onClick = { viewModel.navigateTo(Screen.Diagnostics) },
                 modifier = Modifier.testTag("open_diagnostics_button")
             )
             SettingsNavigationButton(
-                label = "Error Log & Crash History",
+                label = stringResource(R.string.settings_open_error_log),
                 icon = Icons.Default.ReportProblem,
                 onClick = { viewModel.navigateTo(Screen.ErrorLog) },
                 modifier = Modifier.testTag("open_error_log_button")
@@ -420,9 +429,9 @@ internal fun SettingsAboutHubSection(
                 border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Danger.copy(alpha = 0.35f)))
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Safe Reset App", style = MaterialTheme.typography.titleMedium, color = VColor.Danger)
+                    Text(stringResource(R.string.settings_safe_reset_title), style = MaterialTheme.typography.titleMedium, color = VColor.Danger)
                     Text(
-                        "Clears master PIN and database index. Media files in your external folder remain untouched.",
+                        stringResource(R.string.settings_safe_reset_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = VColor.TextSecondary
                     )
@@ -440,7 +449,7 @@ internal fun SettingsAboutHubSection(
                     ) {
                         Icon(Icons.Default.RestartAlt, contentDescription = null, tint = Color.White)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Reset Master PIN & App Data", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.settings_safe_reset_cta), color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
             }

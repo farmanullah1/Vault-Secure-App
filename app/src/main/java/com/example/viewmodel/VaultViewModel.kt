@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.backup.BackupExportFilter
 import com.example.data.backup.BackupFormat
 import com.example.data.backup.DryRunVerificationState
 import com.example.data.dao.TypeCountBytes
@@ -316,6 +317,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val backupReminderIntervalDays: StateFlow<Int> get() = settingsAndAuditDelegate.backupReminderIntervalDays
     fun setBackupReminderIntervalDays(days: Int) = settingsAndAuditDelegate.setBackupReminderIntervalDays(days)
     val lastBackupTimestampMs: StateFlow<Long> get() = settingsAndAuditDelegate.lastBackupTimestampMs
+    val lastBackupVerifiedTimestampMs: StateFlow<Long> get() = settingsAndAuditDelegate.lastBackupVerifiedTimestampMs
+    val lastBackupVerifiedFormat: StateFlow<String> get() = settingsAndAuditDelegate.lastBackupVerifiedFormat
     val backupReminderNotifications: StateFlow<Boolean> get() = settingsAndAuditDelegate.backupReminderNotifications
     fun setBackupReminderNotifications(enabled: Boolean) = settingsAndAuditDelegate.setBackupReminderNotifications(enabled)
 
@@ -355,6 +358,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun saveEditedPhoto(originalItem: VaultMediaItem, bitmap: Bitmap, replaceOriginal: Boolean, onSaved: (Long) -> Unit) =
         mediaOpsDelegate.saveEditedPhoto(originalItem, bitmap, replaceOriginal, onSaved)
     fun saveRedactedPhoto(originalItem: VaultMediaItem, bitmap: Bitmap, onSaved: (Long) -> Unit) = mediaOpsDelegate.saveRedactedPhoto(originalItem, bitmap, onSaved)
+    fun saveRedactedPdf(originalItem: VaultMediaItem, pdfBytes: ByteArray, replaceOriginal: Boolean, onFailed: () -> Unit = {}, onSaved: (Long) -> Unit) =
+        mediaOpsDelegate.saveRedactedPdf(originalItem, pdfBytes, replaceOriginal, onSaved, onFailed)
     fun saveVoiceNote(file: File, title: String) = mediaOpsDelegate.saveVoiceNote(file, title)
     fun sanitizePhoto(item: VaultMediaItem, onDone: (Boolean) -> Unit) = delegates.sanitizePhotoWithAudit(item, onDone)
     fun batchRenameSelected(pairs: List<Pair<VaultMediaItem, String>>) = mediaOpsDelegate.batchRenameSelected(pairs)
@@ -418,8 +423,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun cancelBackupTransfer() = backupDelegate.cancelBackupTransfer()
     fun exportPassphraseBackup(destUri: Uri, passphrase: String, includeWalletAndBookmarks: Boolean) =
         delegates.exportPassphraseBackupWithAudit(destUri, passphrase, includeWalletAndBookmarks)
-    fun exportPortableVaultPack(destUri: Uri, passphrase: String, includeWalletAndBookmarks: Boolean) =
-        delegates.exportPortableVaultPackWithAudit(destUri, passphrase, includeWalletAndBookmarks)
+    fun exportPortableVaultPack(
+        destUri: Uri,
+        passphrase: String,
+        includeWalletAndBookmarks: Boolean,
+        exportFilter: BackupExportFilter = BackupExportFilter()
+    ) = delegates.exportPortableVaultPackWithAudit(destUri, passphrase, includeWalletAndBookmarks, exportFilter)
     fun importPassphraseBackup(srcUri: Uri, passphrase: String?) = delegates.importPassphraseBackupWithAudit(srcUri, passphrase)
 
     // Paging, Shares, Duplicates, Notes, Wallet, Camera & Browser Bookmarks

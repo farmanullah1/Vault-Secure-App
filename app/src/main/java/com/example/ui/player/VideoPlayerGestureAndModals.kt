@@ -350,7 +350,17 @@ fun createVaultVideoPlayer(
         override fun onTracksChanged(tracks: Tracks) = onTracksChanged(tracks)
 
         override fun onPlayerError(error: PlaybackException) {
-            DiagLog.e("VideoPlayer", "Playback failed id=${item.id}", error)
+            val isDecoder = error.errorCode == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+                error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
+                error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES ||
+                error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
+            val tag = if (isDecoder) "VideoDecoder" else "VideoPlayer"
+            val detail = if (isDecoder) {
+                "Decoder failure (${error.errorCodeName}) id=${item.id} mode=${decoderMode.name}"
+            } else {
+                "Playback failed id=${item.id}"
+            }
+            DiagLog.e(tag, detail, error)
             onError("Playback error: ${error.localizedMessage ?: "Codec or source issue"}")
         }
     })

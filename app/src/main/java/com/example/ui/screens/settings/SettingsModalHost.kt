@@ -42,6 +42,7 @@ import com.example.ui.components.PinChangeDialog
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
+import com.example.ui.theme.onAccentSolid
 import com.example.viewmodel.BackupProgressState
 import com.example.viewmodel.VaultViewModel
 
@@ -383,10 +384,10 @@ fun SettingsModalHost(
                         state.onDismissGreeting()
                         viewModel.messenger.show("Dashboard greeting updated")
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = Color.White),
+                    colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Save", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Save", color = onAccentSolid(), fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {

@@ -10,6 +10,7 @@ import com.example.security.PinSecurityManager.Companion.KEY_DECOY_PIN_ITERATION
 import com.example.security.PinSecurityManager.Companion.KEY_DECOY_PIN_SALT
 import com.example.security.PinSecurityManager.Companion.KEY_FAILED_ATTEMPTS
 import com.example.security.PinSecurityManager.Companion.KEY_FIRST_TIME_SETUP_DONE
+import com.example.security.PinSecurityManager.Companion.KEY_LOCKOUT_DURATION_MS
 import com.example.security.PinSecurityManager.Companion.KEY_LOCKOUT_UNTIL_ELAPSED_MS
 import com.example.security.PinSecurityManager.Companion.KEY_LOCKOUT_UNTIL_WALL_TIME_MS
 import com.example.security.PinSecurityManager.Companion.KEY_PIN_HASH
@@ -26,7 +27,9 @@ internal class PinAuthDelegate(
     private val lockoutPolicy: LockoutPolicy,
     private val onDecoyActiveChanged: (Boolean) -> Unit,
     private val onRecordSensitiveAuth: () -> Unit,
-    private val onRecordIntruder: (pinLength: Int, failedCount: Int) -> Unit
+    private val onRecordIntruder: (pinLength: Int, failedCount: Int) -> Unit,
+    private val elapsedClockMs: () -> Long = { SystemClock.elapsedRealtime() },
+    private val wallClockMs: () -> Long = { System.currentTimeMillis() }
 ) {
 
     fun setPin(pin: String): Boolean {
@@ -41,6 +44,7 @@ internal class PinAuthDelegate(
             .putInt(KEY_FAILED_ATTEMPTS, 0)
             .putLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, 0L)
             .putLong(KEY_LOCKOUT_UNTIL_WALL_TIME_MS, 0L)
+            .putLong(KEY_LOCKOUT_DURATION_MS, 0L)
             .apply()
         return true
     }
@@ -140,6 +144,7 @@ internal class PinAuthDelegate(
                     .putInt(KEY_FAILED_ATTEMPTS, 0)
                     .putLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, 0L)
                     .putLong(KEY_LOCKOUT_UNTIL_WALL_TIME_MS, 0L)
+                    .putLong(KEY_LOCKOUT_DURATION_MS, 0L)
                     .apply()
             }
             onRecordSensitiveAuth()
@@ -152,10 +157,11 @@ internal class PinAuthDelegate(
             val editor = prefs.edit().putInt(KEY_FAILED_ATTEMPTS, currentFailed + 1)
             return when (decision) {
                 is LockoutPolicy.Decision.LockedOut -> {
-                    val lockoutUntilElapsed = SystemClock.elapsedRealtime() + decision.lockoutDurationMs
-                    val lockoutUntilWall = System.currentTimeMillis() + decision.lockoutDurationMs
+                    val lockoutUntilElapsed = elapsedClockMs() + decision.lockoutDurationMs
+                    val lockoutUntilWall = wallClockMs() + decision.lockoutDurationMs
                     editor.putLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, lockoutUntilElapsed)
                     editor.putLong(KEY_LOCKOUT_UNTIL_WALL_TIME_MS, lockoutUntilWall)
+                    editor.putLong(KEY_LOCKOUT_DURATION_MS, decision.lockoutDurationMs)
                     editor.apply()
                     VerificationResult.LockedOut(decision.lockoutDurationMs)
                 }
@@ -214,6 +220,7 @@ internal class PinAuthDelegate(
                     .putInt(KEY_FAILED_ATTEMPTS, 0)
                     .putLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, 0L)
                     .putLong(KEY_LOCKOUT_UNTIL_WALL_TIME_MS, 0L)
+                    .putLong(KEY_LOCKOUT_DURATION_MS, 0L)
                     .apply()
             }
             onRecordSensitiveAuth()
@@ -226,11 +233,13 @@ internal class PinAuthDelegate(
     fun getLockoutRemainingMs(): Long {
         val lockoutUntilElapsed = prefs.getLong(KEY_LOCKOUT_UNTIL_ELAPSED_MS, 0L)
         val lockoutUntilWall = prefs.getLong(KEY_LOCKOUT_UNTIL_WALL_TIME_MS, 0L)
+        val lockoutDuration = prefs.getLong(KEY_LOCKOUT_DURATION_MS, 0L)
         return lockoutPolicy.isLockedOut(
             lockoutUntilElapsedMs = lockoutUntilElapsed,
-            currentElapsedMs = SystemClock.elapsedRealtime(),
+            currentElapsedMs = elapsedClockMs(),
             lockoutUntilWallTimeMs = lockoutUntilWall,
-            currentWallTimeMs = System.currentTimeMillis()
+            currentWallTimeMs = wallClockMs(),
+            lockoutDurationMs = lockoutDuration
         )
     }
 
@@ -246,6 +255,7 @@ internal class PinAuthDelegate(
             .remove(KEY_FAILED_ATTEMPTS)
             .remove(KEY_LOCKOUT_UNTIL_ELAPSED_MS)
             .remove(KEY_LOCKOUT_UNTIL_WALL_TIME_MS)
+            .remove(KEY_LOCKOUT_DURATION_MS)
             .remove(KEY_FIRST_TIME_SETUP_DONE)
             .putInt(KEY_AUTO_LOCK_SECONDS, AUTO_LOCK_1_MIN) // Reset to 1 minute default
             .apply()

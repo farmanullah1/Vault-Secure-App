@@ -67,8 +67,17 @@ class ErrorLogDelegate(
     private val _selectedEntryId = MutableStateFlow<Long?>(null)
     val selectedEntryId: StateFlow<Long?> = _selectedEntryId.asStateFlow()
 
+    private val _retentionLimit = MutableStateFlow(repository.retentionLimit)
+    val retentionLimit: StateFlow<Int> = _retentionLimit.asStateFlow()
+
+    private val _dedupWindowMinutes = MutableStateFlow(repository.dedupWindowMinutes)
+    val dedupWindowMinutes: StateFlow<Int> = _dedupWindowMinutes.asStateFlow()
+
+    private val _groupByFingerprint = MutableStateFlow(false)
+    val groupByFingerprint: StateFlow<Boolean> = _groupByFingerprint.asStateFlow()
+
     val allLogs: StateFlow<List<ErrorLogRecord>> = combine(
-        repository.observeLogs(ErrorLogRepository.MAX_RETAINED_ENTRIES),
+        repository.observeLogs(ErrorLogRepository.MAX_ALLOWED_RETENTION),
         isDecoyActive
     ) { logs, isDecoy ->
         if (isDecoy) emptyList() else logs
@@ -82,6 +91,8 @@ class ErrorLogDelegate(
         _selectedStatus
     ) { logs, query, severity, cause, status ->
         filterRecords(logs, query, severity, cause, status)
+    }.combine(_groupByFingerprint) { filtered, grouped ->
+        if (grouped) ErrorLogRepository.groupByFingerprint(filtered) else filtered
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val summary: StateFlow<ErrorLogSummary> = allLogs.combine(_selectedStatus) { logs, _ ->
@@ -165,6 +176,23 @@ class ErrorLogDelegate(
         _selectedSeverity.value = null
         _selectedCause.value = null
         _selectedStatus.value = null
+    }
+
+    fun toggleGroupByFingerprint() {
+        _groupByFingerprint.value = !_groupByFingerprint.value
+    }
+
+    fun setRetentionLimit(limit: Int) {
+        repository.retentionLimit = limit
+        _retentionLimit.value = repository.retentionLimit
+        scope.launch(Dispatchers.IO) {
+            runCatching { repository.applyRetentionNow() }
+        }
+    }
+
+    fun setDedupWindowMinutes(minutes: Int) {
+        repository.dedupWindowMinutes = minutes
+        _dedupWindowMinutes.value = repository.dedupWindowMinutes
     }
 
     fun selectEntry(id: Long?) {

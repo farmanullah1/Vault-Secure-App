@@ -85,9 +85,14 @@ fun DuplicatesScreen(
     }
 
     VaultScreenScaffold(
-        title = "Duplicate Files",
-        subtitle = groups?.let { "${it.size} set(s) • ${formatFileSize(totalSavingsBytes)} reclaimable" }
-            ?: "Head & tail file hash check",
+        title = androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_title),
+        subtitle = groups?.let {
+            androidx.compose.ui.res.stringResource(
+                com.example.R.string.duplicates_subtitle_count,
+                it.size,
+                formatFileSize(totalSavingsBytes)
+            )
+        } ?: androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_subtitle_default),
         onBack = onBack,
         errorBanner = errorBanner,
         onRetryError = viewModel::retryLastError,
@@ -102,7 +107,7 @@ fun DuplicatesScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
-                        contentDescription = "Rescan",
+                        contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_rescan_desc),
                         tint = VColor.AccentSolid
                     )
                 }
@@ -157,14 +162,14 @@ fun DuplicatesScreen(
                                     ) {
                                         Column {
                                             Text(
-                                                text = "${groupList.size} Duplicate Set${if (groupList.size > 1) "s" else ""}",
+                                                text = androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_sets_title, groupList.size),
                                                 color = VColor.TextPrimary,
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold
                                             )
                                             Spacer(modifier = Modifier.height(2.dp))
                                             Text(
-                                                text = "Reclaimable space: ${formatFileSize(totalSavingsBytes)}",
+                                                text = androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_reclaimable_label, formatFileSize(totalSavingsBytes)),
                                                 color = VColor.AccentSolid,
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 fontWeight = FontWeight.SemiBold
@@ -189,7 +194,12 @@ fun DuplicatesScreen(
                                                 modifier = Modifier.size(16.dp)
                                             )
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Clean All", color = onAccentSolid(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                            Text(
+                                                androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_clean_all_short),
+                                                color = onAccentSolid(),
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 13.sp
+                                            )
                                         }
                                     }
                                 }

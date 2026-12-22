@@ -64,6 +64,7 @@ class PinSecurityManager(context: Context) {
 
         // Cryptographic keys per Spec v6 R-03 and Code Pack A5
         internal const val KEY_LOCKOUT_UNTIL_WALL_TIME_MS = "key_lockout_until_wall_time_ms"
+        internal const val KEY_LOCKOUT_DURATION_MS = "key_lockout_duration_ms"
 
         internal const val LEGACY_ITERATIONS = 12000
 
@@ -230,6 +231,14 @@ class PinSecurityManager(context: Context) {
         get() = prefs.getLong("key_last_backup_ts", 0L)
         set(value) = prefs.edit().putLong("key_last_backup_ts", value.coerceAtLeast(0L)).apply()
 
+    var lastBackupVerifiedTimestampMs: Long
+        get() = prefs.getLong("key_last_backup_verified_ts", 0L)
+        set(value) = prefs.edit().putLong("key_last_backup_verified_ts", value.coerceAtLeast(0L)).apply()
+
+    var lastBackupVerifiedFormat: String
+        get() = prefs.getString("key_last_backup_verified_fmt", "").orEmpty()
+        set(value) = prefs.edit().putString("key_last_backup_verified_fmt", value.trim().take(24)).apply()
+
     var isBackupReminderNotificationsEnabled: Boolean
         get() = prefs.getBoolean("key_backup_reminder_notifications", false)
         set(value) = prefs.edit().putBoolean("key_backup_reminder_notifications", value).apply()
@@ -252,6 +261,10 @@ class PinSecurityManager(context: Context) {
             "key_app_language",
             com.example.core.LocaleHelper.normalizeLanguageCode(value)
         ).apply()
+
+    var isRecoveryVerified: Boolean
+        get() = prefs.getBoolean("key_recovery_verified", false)
+        set(value) = prefs.edit().putBoolean("key_recovery_verified", value).apply()
 
     fun recordIntruderAttempt(pinLength: Int, failedCount: Int) {
         val entry = "${System.currentTimeMillis()}:$pinLength:$failedCount"

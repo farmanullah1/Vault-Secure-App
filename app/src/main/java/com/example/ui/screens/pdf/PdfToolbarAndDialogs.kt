@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
@@ -35,6 +36,8 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.ui.res.stringResource
+import com.example.R
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -79,12 +82,16 @@ internal fun PdfTopControlBar(
     isCurrentBookmarked: Boolean,
     hasCurrentNote: Boolean,
     canShare: Boolean,
+    isRedactMode: Boolean = false,
+    canRedact: Boolean = false,
     onBack: () -> Unit,
     onCycleFilterMode: () -> Unit,
     onToggleScrubber: () -> Unit,
     onToggleBookmark: () -> Unit,
+    onToggleRedactMode: () -> Unit = {},
     onOpenPageNote: () -> Unit,
     onOpenBookmarksSheet: () -> Unit,
+    onOpenPdfStudio: (() -> Unit)? = null,
     onShare: () -> Unit,
     onOpenProperties: () -> Unit,
     onOpenJumpDialog: () -> Unit
@@ -130,6 +137,21 @@ internal fun PdfTopControlBar(
 
         if (pageCount > 0) {
             var showMoreMenu by remember { mutableStateOf(false) }
+
+            if (canRedact) {
+                IconButton(
+                    onClick = onToggleRedactMode,
+                    modifier = Modifier
+                        .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("pdf_redact_toggle")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.pdf_redact_toggle_desc),
+                        tint = if (isRedactMode) VColor.AccentSolid else VColor.TextPrimary
+                    )
+                }
+            }
 
             IconButton(
                 onClick = onToggleBookmark,
@@ -177,6 +199,19 @@ internal fun PdfTopControlBar(
                     onDismissRequest = { showMoreMenu = false },
                     modifier = Modifier.background(VColor.Surface2)
                 ) {
+                    if (canRedact) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    if (isRedactMode) stringResource(R.string.pdf_redact_exit_mode)
+                                    else stringResource(R.string.pdf_redact_enter_mode)
+                                )
+                            },
+                            leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                            onClick = { showMoreMenu = false; onToggleRedactMode() },
+                            modifier = Modifier.testTag("pdf_menu_redact_button")
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text("Reading Filter (${filterMode.label})") },
                         leadingIcon = { Icon(Icons.Default.Contrast, contentDescription = null) },
@@ -201,6 +236,14 @@ internal fun PdfTopControlBar(
                         onClick = { showMoreMenu = false; onOpenBookmarksSheet() },
                         modifier = Modifier.testTag("pdf_bookmarks_sheet_button")
                     )
+                    if (onOpenPdfStudio != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.pdf_studio_open_from_viewer)) },
+                            leadingIcon = { Icon(Icons.Default.ViewCarousel, contentDescription = null) },
+                            onClick = { showMoreMenu = false; onOpenPdfStudio() },
+                            modifier = Modifier.testTag("pdf_open_studio_button")
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text("Document Properties") },
                         leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
@@ -264,6 +307,11 @@ internal fun PdfDocumentContentArea(
     listState: LazyListState,
     pageBitmaps: Map<Int, android.graphics.Bitmap>,
     filterMode: PdfColorFilterMode,
+    isRedactMode: Boolean = false,
+    activeTool: PdfRedactionTool = PdfRedactionTool.BLACKOUT,
+    pageEdits: Map<Int, PdfPageRedactions> = emptyMap(),
+    onAddBox: (Int, PdfRedactionBox) -> Unit = { _, _ -> },
+    onAddStroke: (Int, PdfInkStroke) -> Unit = { _, _ -> },
     onBitmapRendered: (Int, android.graphics.Bitmap) -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
@@ -346,6 +394,11 @@ internal fun PdfDocumentContentArea(
                             pdfController = pdfController,
                             cachedBitmap = pageBitmaps[pageIndex],
                             filterMode = filterMode,
+                            isRedactMode = isRedactMode,
+                            activeTool = activeTool,
+                            pageRedactions = pageEdits[pageIndex],
+                            onAddBox = { box -> onAddBox(pageIndex, box) },
+                            onAddStroke = { stroke -> onAddStroke(pageIndex, stroke) },
                             onBitmapRendered = { bmp -> onBitmapRendered(pageIndex, bmp) }
                         )
                     }

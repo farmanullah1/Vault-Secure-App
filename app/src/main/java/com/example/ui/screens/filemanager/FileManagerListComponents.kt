@@ -20,7 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
@@ -78,7 +78,7 @@ fun FileManagerBreadcrumbBar(
     ) {
         trail.forEachIndexed { idx, dir ->
             if (idx > 0) {
-                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(16.dp))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(16.dp))
             }
             val isLast = idx == trail.lastIndex
             Text(

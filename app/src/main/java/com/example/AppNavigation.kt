@@ -13,14 +13,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.ui.components.AudioMiniPlayerBar
 import com.example.ui.components.FarGalleryTransferSheet
 import com.example.ui.components.SecurityAlertSheet
+import com.example.ui.components.VaultErrorBanner
 import com.example.ui.components.VaultShareImportSheet
 import com.example.ui.util.LocalReduceMotion
 import com.example.viewmodel.Screen
@@ -45,6 +48,7 @@ fun AppNavigation(
     val showSecurityAlertSheet by viewModel.showSecurityAlertSheet.collectAsState()
     val unseenEventsForAlert by viewModel.unseenEventsForAlert.collectAsState()
     val audioMiniState by viewModel.audioMiniState.collectAsState()
+    val errorBanner by viewModel.errorBanner.collectAsState()
     val reduceMotion = LocalReduceMotion.current
 
     LaunchedEffect(isUnlocked, isDecoyActive, pendingShareImport, farGalleryTransferUiState) {
@@ -114,6 +118,17 @@ fun AppNavigation(
                     isInPip = isInPip,
                     onVideoPlayingChanged = onVideoPlayingChanged,
                     onRequestPip = onRequestPip
+                )
+            }
+
+            if (!isUnlocked) {
+                VaultErrorBanner(
+                    error = errorBanner,
+                    onRetry = { viewModel.retryLastError() },
+                    onDismiss = { viewModel.dismissError() },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
                 )
             }
         }

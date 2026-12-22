@@ -3,20 +3,14 @@ package com.example.security
 import android.content.Context
 import android.media.MediaDataSource
 import android.net.Uri
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import java.io.File
 import java.io.InputStream
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
-import java.security.KeyStore
-import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.SecretKeySpec
 
 object VaultBlobUri {
     const val SCHEME = "vblob"
@@ -83,31 +77,14 @@ object MasterVaultCipher {
         val baseNonce: ByteArray
     )
 
+    private const val FALLBACK_SEED = "sim_vault_master_blob_fallback_v1"
+
     private fun getOrCreateMasterKey(): SecretKey {
-        return try {
-            val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-            val existing = keyStore.getKey(KEY_ALIAS, null) as? SecretKey
-            if (existing != null) {
-                existing
-            } else {
-                val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
-                val spec = KeyGenParameterSpec.Builder(
-                    KEY_ALIAS,
-                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
-                )
-                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                    .setKeySize(256)
-                    .build()
-                generator.init(spec)
-                generator.generateKey()
-            }
-        } catch (_: Throwable) {
-            // JVM unit-test fallback when AndroidKeyStore is absent
-            val digest = MessageDigest.getInstance("SHA-256")
-                .digest("sim_vault_master_blob_fallback_v1".toByteArray(Charsets.UTF_8))
-            SecretKeySpec(digest, "AES")
-        }
+        return SecurityTestHooks.getOrCreateAesKey(KEY_ALIAS, FALLBACK_SEED)
+    }
+
+    fun ensureKeyAvailable() {
+        getOrCreateMasterKey()
     }
 
     private fun deriveChunkIv(baseNonce: ByteArray, chunkIndex: Long): ByteArray {
@@ -295,16 +272,21 @@ object MasterVaultCipher {
     fun unsealText(value: String): String {
         if (value.isEmpty()) return ""
         if (!isSealedText(value)) return value
-        return runCatching {
+        val key = getOrCreateMasterKey()
+        return try {
             val raw = java.util.Base64.getDecoder().decode(value.removePrefix(TEXT_ENVELOPE_PREFIX))
             if (raw.size <= NONCE_SIZE) return ""
             val iv = raw.copyOfRange(0, NONCE_SIZE)
             val cipherBytes = raw.copyOfRange(NONCE_SIZE, raw.size)
             val cipher = Cipher.getInstance(TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, getOrCreateMasterKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
             cipher.updateAAD(TEXT_ENVELOPE_PREFIX.toByteArray(Charsets.UTF_8))
             String(cipher.doFinal(cipherBytes), Charsets.UTF_8)
-        }.getOrDefault("")
+        } catch (e: VaultCryptoException) {
+            throw e
+        } catch (_: Throwable) {
+            ""
+        }
     }
 
     /**

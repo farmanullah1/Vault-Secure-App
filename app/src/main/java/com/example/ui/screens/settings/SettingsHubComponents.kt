@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,11 +56,26 @@ fun SettingsCategoryHub(
     onToggleExpand: () -> Unit,
     accentColor: Color = VColor.AccentSolid,
     testTag: String? = null,
+    isHighlighted: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val highlightColor by androidx.compose.animation.animateColorAsState(
+        targetValue = if (isHighlighted) VColor.AccentSolid else Color.Transparent,
+        animationSpec = androidx.compose.animation.core.tween(320),
+        label = "settings_hub_highlight"
+    )
+    val highlightBorder = if (isHighlighted || highlightColor.alpha > 0.02f) {
+        androidx.compose.foundation.BorderStroke(2.dp, highlightColor)
+    } else null
+
     GlassPanel(
         modifier = Modifier
             .fillMaxWidth()
+            .then(
+                if (highlightBorder != null) {
+                    Modifier.border(highlightBorder, RoundedCornerShape(Dimens.RadiusCard))
+                } else Modifier
+            )
             .then(if (testTag != null) Modifier.testTag(testTag) else Modifier),
         radius = Dimens.RadiusCard
     ) {

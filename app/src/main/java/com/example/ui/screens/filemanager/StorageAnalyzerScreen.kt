@@ -21,10 +21,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Audiotrack
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -343,7 +343,7 @@ fun StorageAnalyzerScreen(
                                 Text("${dir.fullPath} • ${stats.recursiveItemCount} items", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
                             }
                             Text(formatFileSize(stats.recursiveBytes), fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
-                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = VColor.TextTertiary)
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VColor.TextTertiary)
                         }
                     }
                 }
@@ -440,7 +440,7 @@ private fun AdvisoryActionCard(
                 Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = VColor.TextTertiary)
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VColor.TextTertiary)
         }
     }
 }
