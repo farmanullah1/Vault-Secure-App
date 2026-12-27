@@ -160,8 +160,8 @@ fun AudioVinylArtwork(
                         .border(1.dp, VColor.AccentB.copy(alpha = 0.45f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_audio_vinyl_center_1797419518867),
+                    com.example.ui.components.VaultArtworkImage(
+                        resId = R.drawable.img_empty_audio_minimal_1798368355935,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()

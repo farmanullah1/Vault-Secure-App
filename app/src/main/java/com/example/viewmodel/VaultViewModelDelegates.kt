@@ -72,9 +72,9 @@ internal class VaultViewModelDelegates(
         thumbnailGenerator = thumbnailGenerator,
         miniAppStateStore = miniAppStateStore,
         onUnlockedRefresh = { isDecoy ->
-            val landingKey = com.example.security.VaultCustomizationRules.sanitizeLandingTab(
-                com.example.security.VaultCustomizationStore.current.landingTabKey,
-                com.example.security.VaultCustomizationStore.current.hiddenBottomTabs
+            val landingKey = com.example.security.VaultCustomizationRules.resolveUnlockTabKey(
+                com.example.security.VaultCustomizationStore.current,
+                isDecoy = isDecoy
             )
             val landingTab = when (landingKey) {
                 "PHOTOS" -> VaultTab.PHOTOS
@@ -103,6 +103,7 @@ internal class VaultViewModelDelegates(
             notesAndMiniApps.clearUnlockedNoteIndex()
             audioController.stopAndClear()
             fileManager.resetOnLock()
+            personalRecords.resetOnLock()
             errorLog.selectEntry(null)
             selectedItemIds.value = emptySet()
         },
@@ -279,6 +280,18 @@ internal class VaultViewModelDelegates(
             isDecoyActive = session.isDecoyActive,
             reportError = { title, msg, cat, showHealth, retry ->
                 session.reportError(title = title, message = msg, category = cat, showHealthShortcut = showHealth, retryAction = retry)
+            }
+        )
+    }
+
+    val personalRecords: PersonalRecordsDelegate by lazy {
+        PersonalRecordsDelegate(
+            scope = scope,
+            database = database,
+            messenger = messenger,
+            isDecoyActive = session.isDecoyActive,
+            reportError = { title, msg, cat, err ->
+                session.reportError(title = title, message = msg, category = cat, throwable = err)
             }
         )
     }

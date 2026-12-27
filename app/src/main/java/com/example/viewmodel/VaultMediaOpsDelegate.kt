@@ -366,7 +366,16 @@ class VaultMediaOpsDelegate(
     fun toggleFavorite(item: VaultMediaItem) {
         scope.launch {
             try {
+                val nextFav = !item.isFavorite
                 repository.toggleFavorite(item)
+                messenger.show(
+                    text = if (nextFav) "Added to Favorites" else "Removed from Favorites",
+                    actionLabel = "Undo"
+                ) {
+                    scope.launch {
+                        runCatching { repository.toggleFavorite(item.copy(isFavorite = nextFav)) }
+                    }
+                }
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {

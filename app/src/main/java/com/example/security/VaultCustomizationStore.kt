@@ -70,7 +70,11 @@ data class VaultCustomizationState(
     // Panic gestures & haptics
     val shakePanicAction: PanicAction = PanicAction.LOCK_COVER,
     val flipPanicAction: PanicAction = PanicAction.LOCK_COVER,
-    val hapticLevel: Haptics.Level = Haptics.Level.LIGHT
+    val hapticLevel: Haptics.Level = Haptics.Level.LIGHT,
+    // Post-unlock ease-of-use preferences (strictly non-sensitive display keys)
+    val isSimpleMode: Boolean = false,
+    val resumeLastTabEnabled: Boolean = false,
+    val lastPrimaryTabKey: String = "ALL"
 )
 
 object VaultCustomizationDefaults {
@@ -101,6 +105,27 @@ object VaultCustomizationRules {
             raw
         } else {
             "ALL"
+        }
+    }
+
+    private val RESUMABLE_PRIMARY_TABS = setOf("ALL", "PHOTOS", "FILES", "ALBUMS")
+
+    fun sanitizePrimaryTabKey(raw: String, hiddenTabs: Set<String>): String {
+        val cleanHidden = sanitizeHiddenBottomTabs(hiddenTabs)
+        val normalized = if (raw == "VIDEOS") "PHOTOS" else raw
+        return if (normalized in RESUMABLE_PRIMARY_TABS && normalized !in cleanHidden) {
+            normalized
+        } else {
+            "ALL"
+        }
+    }
+
+    fun resolveUnlockTabKey(state: VaultCustomizationState, isDecoy: Boolean): String {
+        if (isDecoy) return "ALL"
+        return if (state.resumeLastTabEnabled) {
+            sanitizePrimaryTabKey(state.lastPrimaryTabKey, state.hiddenBottomTabs)
+        } else {
+            sanitizeLandingTab(state.landingTabKey, state.hiddenBottomTabs)
         }
     }
 
@@ -181,6 +206,9 @@ object VaultCustomizationStore {
     private const val KEY_SHAKE_ACTION = "shake_panic_action"
     private const val KEY_FLIP_ACTION = "flip_panic_action"
     private const val KEY_HAPTIC_LEVEL = "haptic_level"
+    private const val KEY_SIMPLE_MODE = "ux_simple_mode"
+    private const val KEY_RESUME_LAST_TAB = "ux_resume_last_tab"
+    private const val KEY_LAST_PRIMARY_TAB = "ux_last_primary_tab"
 
     private var prefs: SharedPreferences? = null
     private val _state = MutableStateFlow(VaultCustomizationState())
@@ -253,7 +281,13 @@ object VaultCustomizationStore {
             ),
             shakePanicAction = shake,
             flipPanicAction = flip,
-            hapticLevel = haptics
+            hapticLevel = haptics,
+            isSimpleMode = sp.getBoolean(KEY_SIMPLE_MODE, false),
+            resumeLastTabEnabled = sp.getBoolean(KEY_RESUME_LAST_TAB, false),
+            lastPrimaryTabKey = VaultCustomizationRules.sanitizePrimaryTabKey(
+                sp.getString(KEY_LAST_PRIMARY_TAB, "ALL") ?: "ALL",
+                hiddenTabs
+            )
         )
     }
 
@@ -274,12 +308,22 @@ object VaultCustomizationStore {
                 watermarkOpacity = s.watermarkOpacity.coerceIn(0.04f, 0.35f),
                 watermarkAngleDeg = s.watermarkAngleDeg.coerceIn(-45f, 45f),
                 exportDefaultFolder = s.exportDefaultFolder.ifBlank { "Default" },
-                exportFilePrefix = VaultCustomizationRules.sanitizeExportPrefix(s.exportFilePrefix)
+                exportFilePrefix = VaultCustomizationRules.sanitizeExportPrefix(s.exportFilePrefix),
+                lastPrimaryTabKey = VaultCustomizationRules.sanitizePrimaryTabKey(s.lastPrimaryTabKey, hiddenTabs)
             )
         }
         _state.value = next
         Haptics.level = next.hapticLevel
         persist(next)
+    }
+
+    fun recordLastPrimaryTab(tabKey: String) {
+        val current = _state.value
+        val sanitized = VaultCustomizationRules.sanitizePrimaryTabKey(tabKey, current.hiddenBottomTabs)
+        if (current.lastPrimaryTabKey == sanitized) return
+        val next = current.copy(lastPrimaryTabKey = sanitized)
+        _state.value = next
+        prefs?.edit()?.putString(KEY_LAST_PRIMARY_TAB, sanitized)?.apply()
     }
 
     fun resetAll() {
@@ -335,6 +379,9 @@ object VaultCustomizationStore {
             putString(KEY_SHAKE_ACTION, s.shakePanicAction.name)
             putString(KEY_FLIP_ACTION, s.flipPanicAction.name)
             putString(KEY_HAPTIC_LEVEL, s.hapticLevel.name)
+            putBoolean(KEY_SIMPLE_MODE, s.isSimpleMode)
+            putBoolean(KEY_RESUME_LAST_TAB, s.resumeLastTabEnabled)
+            putString(KEY_LAST_PRIMARY_TAB, s.lastPrimaryTabKey)
             apply()
         }
     }

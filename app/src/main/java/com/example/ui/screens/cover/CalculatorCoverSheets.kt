@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.prefs.SavedCalcHistoryEntry
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
@@ -105,7 +107,7 @@ fun CalculatorHistorySheet(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Clear", color = VColor.Danger)
+                        Text(stringResource(R.string.cover_clear), color = VColor.Danger)
                     }
                 }
             }
@@ -256,7 +258,7 @@ fun CalculatorUnitConverterSheet(
                     },
                     modifier = Modifier.size(Dimens.Touch)
                 ) {
-                    Icon(Icons.Default.SwapVert, contentDescription = "Swap units", tint = VColor.AccentSolid)
+                    Icon(Icons.Default.SwapVert, contentDescription = stringResource(R.string.cover_swap_units_cd), tint = VColor.AccentSolid)
                 }
             }
 
@@ -305,7 +307,7 @@ fun CalculatorUnitConverterSheet(
                         ),
                         modifier = Modifier.heightIn(min = Dimens.Touch)
                     ) {
-                        Text("Use Result", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.cover_use_result), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

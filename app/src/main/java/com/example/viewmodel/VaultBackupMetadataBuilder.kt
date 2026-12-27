@@ -8,6 +8,7 @@ import com.example.data.backup.BackupDirectoryRecord
 import com.example.data.backup.BackupFarGalleryConnectionRecord
 import com.example.data.backup.BackupFarGallerySyncItemRecord
 import com.example.data.backup.BackupPdfStateRecord
+import com.example.data.backup.BackupPersonalRecord
 import com.example.data.backup.BackupWalletRecord
 import com.example.data.backup.PlaybackPositionRecord
 import com.example.data.db.VaultDatabase
@@ -19,6 +20,7 @@ import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaAlbumCrossRef
 import com.example.data.model.VaultMediaItem
 import com.example.data.prefs.MiniAppStateStore
+import com.example.security.SecretWalletCrypto
 
 internal object VaultBackupMetadataBuilder {
     fun collectWalletRecords(
@@ -172,6 +174,31 @@ internal object VaultBackupMetadataBuilder {
             }
         }
 
+        val personalRecords = if (includeWalletAndBookmarks) {
+            runCatching { database.personalRecordDao().getAllRecordsSnapshot() }
+                .getOrDefault(emptyList())
+                .map { rec ->
+                    val payloadJson = if (rec.sealedPayload.isBlank()) "" else {
+                        runCatching { SecretWalletCrypto.unseal(rec.sealedPayload) }.getOrDefault("")
+                    }
+                    val payload = com.example.data.model.PersonalRecordPayload.fromJsonString(payloadJson)
+                    BackupPersonalRecord(
+                        recordType = rec.recordType,
+                        title = rec.title,
+                        subtitleOrHint = rec.subtitleOrHint,
+                        tagsCsv = rec.tagsCsv,
+                        expiryEpochDay = rec.expiryEpochDay,
+                        isPinned = rec.isPinned,
+                        isFavorite = rec.isFavorite,
+                        payloadJson = payloadJson,
+                        linkedMediaUri = rec.linkedMediaId?.let { mediaById[it]?.uriString },
+                        backLinkedMediaUri = payload.backMediaId?.let { mediaById[it]?.uriString },
+                        createdAt = rec.createdAt,
+                        updatedAt = rec.updatedAt
+                    )
+                }
+        } else emptyList()
+
         return BackupData(
             version = version,
             favorites = favs,
@@ -185,7 +212,8 @@ internal object VaultBackupMetadataBuilder {
             mediaAlbumRefs = albumRefRecords,
             farGalleryConnections = fgConnRecords,
             farGallerySyncItems = fgSyncRecords,
-            pdfStates = pdfRecords
+            pdfStates = pdfRecords,
+            personalRecords = personalRecords
         )
     }
 }

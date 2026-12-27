@@ -75,18 +75,13 @@ internal fun DecoyNoteCard(
     onOpen: () -> Unit,
     onTogglePin: () -> Unit
 ) {
-    Card(
+    com.example.ui.theme.GlassPanel(
+        radius = 16.dp,
+        glowTint = if (note.isPinned) VColor.AccentSolid else null,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onOpen),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
-        border = CardDefaults.outlinedCardBorder().copy(
-            brush = SolidColor(
-                if (note.isPinned) VColor.AccentSolid.copy(alpha = 0.45f) else VColor.Outline
-            )
-        )
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onOpen)
     ) {
         Column(
             modifier = Modifier
@@ -352,15 +347,21 @@ internal fun NotesCoverEmptyState(
                 )
             }
         } else {
-            Image(
-                painter = painterResource(id = R.drawable.img_empty_notes_cover_1797419496921),
-                contentDescription = "Notebook and stylus illustration",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(width = 168.dp, height = 126.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .border(Dimens.Border, VColor.Outline, RoundedCornerShape(18.dp))
-            )
+            Box(contentAlignment = Alignment.Center) {
+                com.example.ui.theme.VaultAuroraHalo(
+                    pulse = false,
+                    modifier = Modifier.size(156.dp)
+                )
+                com.example.ui.components.VaultArtworkImage(
+                    resId = R.drawable.img_empty_notes_minimal_1798368356351,
+                    contentDescription = "Notebook and stylus illustration",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(width = 160.dp, height = 120.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .border(0.75.dp, VColor.Outline.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+                )
+            }
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(

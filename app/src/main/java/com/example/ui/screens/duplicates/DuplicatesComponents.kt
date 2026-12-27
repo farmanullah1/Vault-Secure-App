@@ -135,14 +135,14 @@ fun DuplicatesInitialPane(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.img_duplicates_radar_1797419496724),
+        com.example.ui.components.VaultArtworkImage(
+            resId = R.drawable.img_storage_radar_minimal_1798368356675,
             contentDescription = "Duplicate hash radar illustration",
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(width = 168.dp, height = 126.dp)
+                .size(width = 160.dp, height = 120.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .border(Dimens.Border, VColor.Accent, RoundedCornerShape(18.dp))
+                .border(0.75.dp, VColor.Outline.copy(alpha = 0.65f), RoundedCornerShape(18.dp))
         )
 
         Spacer(modifier = Modifier.height(20.dp))
@@ -187,14 +187,14 @@ fun DuplicatesCleanStatePane(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.img_duplicates_radar_1797419496724),
+        com.example.ui.components.VaultArtworkImage(
+            resId = R.drawable.img_storage_radar_minimal_1798368356675,
             contentDescription = "Clean storage prism illustration",
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(width = 160.dp, height = 120.dp)
+                .size(width = 152.dp, height = 114.dp)
                 .clip(RoundedCornerShape(18.dp))
-                .border(Dimens.Border, VColor.Success.copy(alpha = 0.55f), RoundedCornerShape(18.dp))
+                .border(0.75.dp, VColor.Success.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
         )
 
         Spacer(modifier = Modifier.height(20.dp))

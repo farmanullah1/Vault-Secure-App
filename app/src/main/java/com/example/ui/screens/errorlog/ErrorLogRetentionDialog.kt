@@ -113,7 +113,7 @@ internal fun ErrorLogRetentionDialog(
                 ),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Done")
+                Text(stringResource(R.string.done))
             }
         }
     )

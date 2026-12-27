@@ -58,6 +58,7 @@ fun AudioMiniPlayerBar(
 
     GlassPanel(
         radius = Dimens.radiusMiniPlayer,
+        glowTint = if (state.isPlaying) VColor.AccentSolid else null,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = Dimens.EdgeMargin, vertical = 4.dp)
@@ -78,12 +79,7 @@ fun AudioMiniPlayerBar(
                         .background(VColor.AccentSolid.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Audiotrack,
-                        contentDescription = null,
-                        tint = VColor.AccentSolid,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    LiveEqualizerBars(isPlaying = state.isPlaying, tint = VColor.AccentSolid)
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {

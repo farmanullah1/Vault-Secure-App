@@ -39,6 +39,8 @@ sealed class Screen {
         val initialMode: String = "MERGE",
         val preselectedIds: List<Long> = emptyList()
     ) : Screen()
+    data class PersonalHub(val initialSection: String? = null) : Screen()
+    object SecurityAudit : Screen()
 
     fun safeBreadcrumbLabel(): String = when (this) {
         is SimCover, is CalculatorCover, is NotesCover, is WeatherCover, is ClockCover -> "Cover Screen"
@@ -66,6 +68,8 @@ sealed class Screen {
         is FarGallery -> "Far-Gallery"
         is ErrorLog -> "Error Log"
         is PdfStudio -> "PDF Studio"
+        is PersonalHub -> "Personal Hub"
+        is SecurityAudit -> "Security Audit"
     }
 }
 

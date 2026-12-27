@@ -19,8 +19,8 @@ val NotoNaskhArabicFontFamily = FontFamily(
 val PlusJakartaFontFamily = FontFamily(
     Font(R.font.plus_jakarta_sans, FontWeight.Normal),
     Font(R.font.plus_jakarta_sans, FontWeight.Medium),
-    Font(R.font.space_grotesk, FontWeight.SemiBold),
-    Font(R.font.space_grotesk, FontWeight.Bold),
+    Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
+    Font(R.font.plus_jakarta_sans, FontWeight.Bold),
     Font(R.font.noto_naskh_arabic, FontWeight.Normal),
     Font(R.font.noto_naskh_arabic, FontWeight.Bold)
 )
@@ -28,8 +28,8 @@ val PlusJakartaFontFamily = FontFamily(
 val InterFontFamily = FontFamily(
     Font(R.font.inter, FontWeight.Normal),
     Font(R.font.inter, FontWeight.Medium),
-    Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
-    Font(R.font.plus_jakarta_sans, FontWeight.Bold),
+    Font(R.font.inter, FontWeight.SemiBold),
+    Font(R.font.inter, FontWeight.Bold),
     Font(R.font.noto_naskh_arabic, FontWeight.Normal),
     Font(R.font.noto_naskh_arabic, FontWeight.Bold)
 )
@@ -57,7 +57,8 @@ val JetBrainsMonoFontFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Medium),
     Font(R.font.jetbrains_mono, FontWeight.SemiBold),
     Font(R.font.jetbrains_mono, FontWeight.Bold),
-    Font(R.font.noto_naskh_arabic, FontWeight.Normal)
+    Font(R.font.noto_naskh_arabic, FontWeight.Normal),
+    Font(R.font.noto_naskh_arabic, FontWeight.Bold)
 )
 
 val LocalMonoFontFamily = compositionLocalOf { JetBrainsMonoFontFamily }

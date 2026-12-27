@@ -152,7 +152,7 @@ internal fun ErrorLogFilterStrip(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Severity:", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+            Text(stringResource(R.string.err_severity_label), style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
             ErrorSeverity.entries.forEach { sev ->
                 val selected = selectedSeverity == sev
                 FilterChip(
@@ -175,7 +175,7 @@ internal fun ErrorLogFilterStrip(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Cause:", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+            Text(stringResource(R.string.err_cause_label), style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
             ErrorCause.entries.forEach { cause ->
                 val selected = selectedCause == cause
                 FilterChip(
@@ -198,7 +198,7 @@ internal fun ErrorLogFilterStrip(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Status:", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+            Text(stringResource(R.string.err_status_label), style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
             ErrorStatus.entries.forEach { st ->
                 val selected = selectedStatus == st
                 FilterChip(
@@ -229,7 +229,7 @@ internal fun ErrorLogFilterStrip(
                         .heightIn(min = 48.dp)
                         .testTag("error_reset_filters_button")
                 ) {
-                    Text("Reset Filters", color = VColor.AccentSolid, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    Text(stringResource(R.string.reset_filters), color = VColor.AccentSolid, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                 }
             }
         }
@@ -361,14 +361,14 @@ internal fun ErrorLogEmptyState(
                     modifier = Modifier.size(36.dp)
                 )
             } else {
-                Image(
-                    painter = painterResource(id = R.drawable.img_empty_shield_1797418353801),
-                    contentDescription = "Offline privacy shield healthy",
+                com.example.ui.components.VaultArtworkImage(
+                    resId = R.drawable.img_security_core_minimal_1798368356715,
+                    contentDescription = stringResource(R.string.err_shield_healthy_cd),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(width = 136.dp, height = 102.dp)
+                        .size(width = 132.dp, height = 99.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .border(Dimens.Border, VColor.Success.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                        .border(0.75.dp, VColor.Success.copy(alpha = 0.4f), RoundedCornerShape(16.dp))
                 )
             }
             Text(
@@ -393,7 +393,7 @@ internal fun ErrorLogEmptyState(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    Text("Reset Filters", color = VColor.AccentSolid, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.reset_filters), color = VColor.AccentSolid, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

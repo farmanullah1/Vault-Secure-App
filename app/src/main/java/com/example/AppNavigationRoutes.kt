@@ -55,6 +55,7 @@ import com.example.ui.screens.filemanager.StorageAnalyzerScreen
 import com.example.ui.screens.filemanager.TextFileViewerScreen
 import com.example.ui.screens.filemanager.ZipArchiveViewerScreen
 import com.example.ui.screens.pdfstudio.PdfStudioScreen
+import com.example.ui.screens.personal.PersonalHubScreen
 import com.example.ui.theme.Motion
 import com.example.ui.theme.VColor
 import com.example.viewmodel.Screen
@@ -455,6 +456,21 @@ internal fun AppNavigationRouteContent(
                 viewModel = viewModel,
                 initialModeKey = screen.initialMode,
                 preselectedIds = screen.preselectedIds,
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.PersonalHub -> {
+            PersonalHubScreen(
+                viewModel = viewModel,
+                initialSection = screen.initialSection,
+                onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
+            )
+        }
+
+        is Screen.SecurityAudit -> {
+            com.example.ui.screens.security.SecurityAuditScreen(
+                viewModel = viewModel,
                 onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }

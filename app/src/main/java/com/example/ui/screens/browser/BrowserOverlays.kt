@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.R
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
@@ -115,7 +117,7 @@ fun BrowserFindInPageBar(
                 value = query,
                 onValueChange = onQueryChange,
                 singleLine = true,
-                placeholder = { Text("Find in page", color = VColor.TextTertiary, fontSize = 13.sp) },
+                placeholder = { Text(stringResource(R.string.browser_find_in_page), color = VColor.TextTertiary, fontSize = 13.sp) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { onFindNext() }),
                 shape = RoundedCornerShape(10.dp),
@@ -140,7 +142,7 @@ fun BrowserFindInPageBar(
                     .size(Dimens.Touch)
                     .testTag("browser_find_prev")
             ) {
-                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Previous match", tint = VColor.TextPrimary)
+                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.browser_prev_match_cd), tint = VColor.TextPrimary)
             }
             IconButton(
                 onClick = onFindNext,
@@ -149,7 +151,7 @@ fun BrowserFindInPageBar(
                     .size(Dimens.Touch)
                     .testTag("browser_find_next")
             ) {
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Next match", tint = VColor.TextPrimary)
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.browser_next_match_cd), tint = VColor.TextPrimary)
             }
             IconButton(
                 onClick = onClose,
@@ -157,7 +159,7 @@ fun BrowserFindInPageBar(
                     .size(Dimens.Touch)
                     .testTag("browser_find_close")
             ) {
-                Icon(Icons.Filled.Close, contentDescription = "Close find bar", tint = VColor.TextSecondary)
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.browser_close_find_cd), tint = VColor.TextSecondary)
             }
         }
     }
@@ -196,7 +198,7 @@ fun BrowserReaderModeDialog(
                             .size(Dimens.Touch)
                             .testTag("browser_reader_close")
                     ) {
-                        Icon(Icons.Filled.Close, contentDescription = "Exit Reader Mode", tint = readerTheme.fg)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.browser_exit_reader_cd), tint = readerTheme.fg)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         ReaderThemeMode.entries.forEach { mode ->
@@ -232,7 +234,7 @@ fun BrowserReaderModeDialog(
                             .size(Dimens.Touch)
                             .testTag("browser_reader_save")
                     ) {
-                        Icon(Icons.Filled.DownloadForOffline, contentDescription = "Save clean article to vault", tint = VColor.AccentSolid)
+                        Icon(Icons.Filled.DownloadForOffline, contentDescription = stringResource(R.string.browser_save_article_cd), tint = VColor.AccentSolid)
                     }
                 }
                 HorizontalDivider(color = readerTheme.fg.copy(alpha = 0.12f))
@@ -306,7 +308,7 @@ fun BrowserDownloadConfirmDialog(
         containerColor = VColor.Surface1,
         titleContentColor = VColor.TextPrimary,
         textContentColor = VColor.TextSecondary,
-        title = { Text("Download to Vault", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.browser_download_title), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (dlReq.contentLength > 0L) {
@@ -319,7 +321,7 @@ fun BrowserDownloadConfirmDialog(
                 OutlinedTextField(
                     value = dlFileName,
                     onValueChange = { dlFileName = it },
-                    label = { Text("File name") },
+                    label = { Text(stringResource(R.string.browser_file_name_label)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(),
                     modifier = Modifier
@@ -396,7 +398,7 @@ fun BrowserDownloadConfirmDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         }
     )

@@ -1,7 +1,9 @@
 package com.example.ui.screens.cover
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -41,6 +43,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -250,92 +255,6 @@ internal fun SimPostAuthSheet(
 }
 
 @Composable
-internal fun SimUssdCodesDialog(
-    activeCarrierName: String,
-    onSelectCode: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val ussdCodes = remember(activeCarrierName) {
-        if (activeCarrierName == "Zong") {
-            listOf(
-                "*222#" to "Check Remaining Balance",
-                "*102#" to "Remaining Data / MBs",
-                "*8#" to "Verify My SIM Number",
-                "*6464#" to "Packages & Bundles Menu"
-            )
-        } else {
-            listOf(
-                "*111#" to "Check Remaining Balance",
-                "*117*47*2#" to "Remaining Internet Data",
-                "*99#" to "Verify My SIM Number",
-                "*444#" to "Bundles & Self-Service"
-            )
-        }
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = PostAuthSheetBackground,
-        title = {
-            Text(
-                text = "$activeCarrierName USSD Codes",
-                color = CoverTextPrimary,
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ussdCodes.forEach { (code, desc) ->
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = PostAuthSheetSurface,
-                        border = BorderStroke(1.dp, VColor.Outline),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelectCode(code) }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                desc,
-                                color = CoverTextPrimary,
-                                fontSize = 13.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                code,
-                                color = VaultViolet,
-                                fontFamily = LocalMonoFontFamily.current,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.heightIn(min = Dimens.Touch)
-            ) {
-                Text(stringResource(R.string.close), color = PostAuthTextMuted)
-            }
-        }
-    )
-}
-
-@Composable
 internal fun SimStkUnavailableDialog(
     onDismiss: () -> Unit
 ) {
@@ -365,96 +284,4 @@ internal fun SimStkUnavailableDialog(
         },
         containerColor = PostAuthSheetBackground
     )
-}
-
-@Composable
-internal fun SimCarrierRow(
-    carrierName: String,
-    simIconRes: Int,
-    talkBackDescription: String,
-    testTag: String,
-    slotSubtitle: String = "",
-    onClick: () -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isPressed) CoverRowPressed else Color.Transparent)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            )
-            .padding(horizontal = 8.dp, vertical = 8.dp)
-            .testTag(testTag)
-            .semantics {
-                role = Role.Button
-                contentDescription = talkBackDescription
-            },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            painter = painterResource(id = simIconRes),
-            contentDescription = null,
-            tint = CoverTextPrimary,
-            modifier = Modifier.size(width = 20.dp, height = 24.dp)
-        )
-
-        Spacer(modifier = Modifier.width(16.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = carrierName,
-                color = CoverTextPrimary,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.Medium
-            )
-            if (slotSubtitle.isNotBlank()) {
-                Text(
-                    text = slotSubtitle,
-                    color = PostAuthTextMuted,
-                    fontSize = 12.sp
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(PostAuthSheetSurface)
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(VColor.Success)
-            )
-            Text(
-                text = if (carrierName.contains("1")) "LTE" else "VoLTE",
-                color = PostAuthTextMuted,
-                fontFamily = LocalMonoFontFamily.current,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        Icon(
-            painter = painterResource(id = R.drawable.ic_chevron_right),
-            contentDescription = null,
-            tint = CoverChevron,
-            modifier = Modifier.size(20.dp)
-        )
-    }
 }

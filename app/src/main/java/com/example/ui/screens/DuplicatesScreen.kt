@@ -202,6 +202,46 @@ fun DuplicatesScreen(
                                             )
                                         }
                                     }
+                                    val savingsSummary = remember(groupList) {
+                                        com.example.data.health.DuplicateInsights.summarize(groupList)
+                                    }
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    com.example.ui.components.CategoryMixBar(
+                                        segments = listOf(
+                                            com.example.ui.components.MixBarSegment(
+                                                weight = savingsSummary.keptBytes.toFloat().coerceAtLeast(1f),
+                                                color = VColor.AccentSolid
+                                            ),
+                                            com.example.ui.components.MixBarSegment(
+                                                weight = savingsSummary.reclaimableBytes.toFloat(),
+                                                color = VColor.Danger
+                                            )
+                                        ),
+                                        height = 6.dp
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = androidx.compose.ui.res.stringResource(
+                                                com.example.R.string.duplicates_kept_label_fmt,
+                                                formatFileSize(savingsSummary.keptBytes)
+                                            ),
+                                            color = VColor.TextSecondary,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                        Text(
+                                            text = androidx.compose.ui.res.stringResource(
+                                                com.example.R.string.duplicates_savings_pct_fmt,
+                                                savingsSummary.savingsPercent
+                                            ),
+                                            color = VColor.Danger,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
                                 }
                             }
                         }

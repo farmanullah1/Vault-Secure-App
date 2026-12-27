@@ -51,7 +51,8 @@ internal fun SettingsHubLayout(
     val compactListState = rememberLazyListState()
     var highlightedCategory by remember { mutableStateOf<SettingsHubCategory?>(null) }
 
-    val matchingCategories = remember(filters) {
+    val isSimpleMode = com.example.security.LocalVaultCustomization.current.isSimpleMode
+    val matchingCategories = remember(filters, isSimpleMode) {
         buildList {
             if (filters.showSecurityHub) add(SettingsHubCategory.SECURITY)
             if (filters.showGalleryHub) add(SettingsHubCategory.GALLERY)
@@ -65,6 +66,12 @@ internal fun SettingsHubLayout(
             if (filters.showPrivacyHub) add(SettingsHubCategory.PRIVACY)
             if (filters.showLanguageHub) add(SettingsHubCategory.LANGUAGE)
             if (filters.showAboutHub) add(SettingsHubCategory.ABOUT)
+        }.let { list ->
+            if (isSimpleMode && filters.queryNormalized.isEmpty()) {
+                list.filter { it in SIMPLE_MODE_SETTINGS_CATEGORIES }
+            } else {
+                list
+            }
         }
     }
 
@@ -86,13 +93,12 @@ internal fun SettingsHubLayout(
         }
 
         if (isTablet) {
-            val visibleCategories = remember(props.isDecoyActive) {
-                if (props.isDecoyActive) {
-                    SettingsHubCategory.entries.filter {
-                        it != SettingsHubCategory.FAR_GALLERY && it != SettingsHubCategory.BACKUP
-                    }
-                } else {
-                    SettingsHubCategory.entries
+            val visibleCategories = remember(props.isDecoyActive, isSimpleMode) {
+                SettingsHubCategory.entries.filter { cat ->
+                    val decoyOk = !props.isDecoyActive ||
+                        (cat != SettingsHubCategory.FAR_GALLERY && cat != SettingsHubCategory.BACKUP)
+                    val modeOk = !isSimpleMode || cat in SIMPLE_MODE_SETTINGS_CATEGORIES
+                    decoyOk && modeOk
                 }
             }
             Row(
@@ -116,6 +122,7 @@ internal fun SettingsHubLayout(
                         .fillMaxHeight(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    item(key = "tablet_ux_mode_card") { SettingsExperienceModeCard() }
                     if (filters.queryNormalized.isNotEmpty()) {
                         if (matchingCategories.isEmpty()) {
                             item { EmptySearchCard(onClear = { onSearchQueryChange("") }) }
@@ -180,6 +187,9 @@ internal fun SettingsHubLayout(
                         shape = RoundedCornerShape(14.dp),
                         colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1)
                     )
+                }
+                if (filters.queryNormalized.isEmpty()) {
+                    item(key = "compact_ux_mode_card") { SettingsExperienceModeCard() }
                 }
                 if (matchingCategories.isEmpty()) {
                     item(key = "compact_empty") { EmptySearchCard(onClear = { onSearchQueryChange("") }) }

@@ -70,6 +70,9 @@ fun SettingsSecuritySectionContent(
     onShowAutoWipeDialog: () -> Unit,
     onShowMessage: (String) -> Unit
 ) {
+    val watermarkOnMsg = stringResource(R.string.settings_watermark_on_msg)
+    val watermarkOffMsg = stringResource(R.string.settings_watermark_off_msg)
+
     if (matchAutoLock) {
         SettingsActionRow(
             title = stringResource(R.string.settings_security_auto_lock),
@@ -85,16 +88,22 @@ fun SettingsSecuritySectionContent(
             title = stringResource(R.string.settings_security_change_pin),
             subtitle = stringResource(R.string.settings_security_change_pin_sub),
             icon = Icons.Default.LockReset,
-            buttonLabel = "Update",
+            buttonLabel = stringResource(R.string.settings_btn_update),
             onClick = onShowPinChangeDialog
         )
     }
     if (matchDecoyPin && !isDecoyActive) {
         SettingsActionRow(
             title = stringResource(R.string.settings_security_decoy_pin),
-            subtitle = if (securityManager.isDecoyPinSetup) "Active • Opens an empty plausible safe" else "Set a secondary code that opens an empty vault",
+            subtitle = stringResource(
+                if (securityManager.isDecoyPinSetup) R.string.settings_decoy_active_sub
+                else R.string.settings_decoy_inactive_sub
+            ),
             icon = Icons.Default.VisibilityOff,
-            buttonLabel = if (securityManager.isDecoyPinSetup) "Manage" else "Set Up",
+            buttonLabel = stringResource(
+                if (securityManager.isDecoyPinSetup) R.string.settings_btn_manage
+                else R.string.settings_btn_setup
+            ),
             onClick = onShowDecoyPinDialog
         )
     }
@@ -112,8 +121,8 @@ fun SettingsSecuritySectionContent(
     }
     if (matchFlagSecure) {
         SettingsSwitchRow(
-            title = "Screen Privacy Protection",
-            subtitle = "Blocks screenshots and blurs recent app previews",
+            title = stringResource(R.string.settings_screen_privacy_title),
+            subtitle = stringResource(R.string.settings_screen_privacy_sub),
             checked = flagSecureEnabled,
             onCheckedChange = {
                 onFlagSecureChange(it)
@@ -122,8 +131,8 @@ fun SettingsSecuritySectionContent(
             icon = Icons.Default.Security
         )
         SettingsSwitchRow(
-            title = "App-Switcher Privacy Curtain",
-            subtitle = "Masks unlocked screens immediately whenever you leave or switch apps",
+            title = stringResource(R.string.settings_privacy_curtain_title),
+            subtitle = stringResource(R.string.settings_privacy_curtain_sub),
             checked = privacyCurtainEnabled,
             onCheckedChange = onPrivacyCurtainChange,
             icon = Icons.Default.VisibilityOff,
@@ -132,21 +141,21 @@ fun SettingsSecuritySectionContent(
     }
     if (matchWatermark) {
         SettingsSwitchRow(
-            title = "Anti-Leak Watermark",
-            subtitle = "Subtle overlay stamp when viewing protected photos and videos",
+            title = stringResource(R.string.settings_watermark_title),
+            subtitle = stringResource(R.string.settings_watermark_sub),
             checked = watermarkEnabled,
             onCheckedChange = {
                 onWatermarkChange(it)
                 securityManager.isWatermarkEnabled = it
-                onShowMessage(if (it) "Watermark overlay enabled" else "Watermark overlay disabled")
+                onShowMessage(if (it) watermarkOnMsg else watermarkOffMsg)
             },
             icon = Icons.AutoMirrored.Filled.BrandingWatermark
         )
     }
     if (matchScreenOff) {
         SettingsSwitchRow(
-            title = "Lock on Screen Off",
-            subtitle = "Automatically return to cover when power button turns off screen",
+            title = stringResource(R.string.settings_lock_screen_off_title),
+            subtitle = stringResource(R.string.settings_lock_screen_off_sub),
             checked = lockOnScreenOff,
             onCheckedChange = {
                 onLockOnScreenOffChange(it)
@@ -157,8 +166,8 @@ fun SettingsSecuritySectionContent(
     }
     if (matchFlip) {
         SettingsSwitchRow(
-            title = "Flip-to-Lock Panic",
-            subtitle = "Instantly lock the vault when phone is placed face down",
+            title = stringResource(R.string.settings_flip_lock_title),
+            subtitle = stringResource(R.string.settings_flip_lock_sub),
             checked = flipToLockEnabled,
             onCheckedChange = {
                 onFlipToLockChange(it)
@@ -169,8 +178,8 @@ fun SettingsSecuritySectionContent(
     }
     if (matchShake) {
         SettingsSwitchRow(
-            title = "Emergency Shake-to-Lock",
-            subtitle = "Rapid device shake immediately locks and returns to cover",
+            title = stringResource(R.string.settings_shake_lock_title),
+            subtitle = stringResource(R.string.settings_shake_lock_sub),
             checked = shakeToLock,
             onCheckedChange = {
                 onShakeToLockChange(it)
@@ -180,29 +189,31 @@ fun SettingsSecuritySectionContent(
         )
         if (shakeToLock) {
             SettingsActionRow(
-                title = "Shake Panic Sensitivity",
-                subtitle = "Force threshold needed to trigger emergency lock",
+                title = stringResource(R.string.settings_shake_sens_title),
+                subtitle = stringResource(R.string.settings_shake_sens_sub),
                 icon = Icons.Default.Speed,
-                trailingText = when (shakeSensitivityLevel) {
-                    0 -> "Gentle"
-                    2 -> "Firm"
-                    else -> "Balanced"
-                },
+                trailingText = stringResource(
+                    when (shakeSensitivityLevel) {
+                        0 -> R.string.settings_shake_gentle
+                        2 -> R.string.settings_shake_firm
+                        else -> R.string.settings_shake_balanced
+                    }
+                ),
                 onClick = onShowShakeSensitivityDialog
             )
         }
     }
     if (matchClipboard) {
         SettingsActionRow(
-            title = "Clipboard Auto-Clear",
-            subtitle = "Wipes copied wallet passwords, 2FA codes & notes from clipboard",
+            title = stringResource(R.string.settings_clipboard_title),
+            subtitle = stringResource(R.string.settings_clipboard_sub),
             icon = Icons.Default.Timer,
             trailingText = when (clipboardClearSeconds) {
-                0 -> "Off"
-                15 -> "15 sec"
-                30 -> "30 sec"
-                60 -> "1 min"
-                120 -> "2 min"
+                0 -> stringResource(R.string.settings_btn_off)
+                15 -> stringResource(R.string.settings_clipboard_15s)
+                30 -> stringResource(R.string.settings_clipboard_30s)
+                60 -> stringResource(R.string.settings_clipboard_1m)
+                120 -> stringResource(R.string.settings_clipboard_2m)
                 else -> "${clipboardClearSeconds}s"
             },
             onClick = onShowClipboardClearDialog
@@ -210,8 +221,8 @@ fun SettingsSecuritySectionContent(
     }
     if (matchShuffle) {
         SettingsSwitchRow(
-            title = "Shuffle Keypad Digits",
-            subtitle = "Randomizes PIN pad numbers to prevent shoulder surfing",
+            title = stringResource(R.string.settings_shuffle_title),
+            subtitle = stringResource(R.string.settings_shuffle_sub),
             checked = shuffleKeypadEnabled,
             onCheckedChange = {
                 onShuffleKeypadChange(it)
@@ -222,8 +233,8 @@ fun SettingsSecuritySectionContent(
     }
     if (matchHaptic) {
         SettingsSwitchRow(
-            title = "Haptic Tactile Feedback",
-            subtitle = "Subtle vibration on keypad presses and vault actions",
+            title = stringResource(R.string.settings_haptic_title),
+            subtitle = stringResource(R.string.settings_haptic_sub),
             checked = hapticEnabled,
             onCheckedChange = {
                 onHapticChange(it)
@@ -234,8 +245,8 @@ fun SettingsSecuritySectionContent(
     }
     if (matchReauth) {
         SettingsSwitchRow(
-            title = "Re-Verify PIN on Export or Purge",
-            subtitle = "Requires PIN confirmation before permanent deletion or export",
+            title = stringResource(R.string.settings_reauth_title),
+            subtitle = stringResource(R.string.settings_reauth_sub),
             checked = sensitiveActionReauth,
             onCheckedChange = {
                 onSensitiveActionReauthChange(it)
@@ -246,16 +257,15 @@ fun SettingsSecuritySectionContent(
     }
     if (matchAutoWipe) {
         SettingsActionRow(
-            title = "Inactivity Auto-Wipe Guard",
-            subtitle = when (autoWipeDays) {
-                30 -> "Clears vault index after 30 days unopened"
-                60 -> "Clears vault index after 60 days unopened"
-                90 -> "Clears vault index after 90 days unopened"
-                else -> "Disabled (never auto-erases)"
+            title = stringResource(R.string.settings_autowipe_title),
+            subtitle = if (autoWipeDays > 0) {
+                stringResource(R.string.settings_autowipe_days_fmt, autoWipeDays)
+            } else {
+                stringResource(R.string.settings_autowipe_disabled)
             },
             icon = Icons.Default.DeleteSweep,
             iconTint = if (autoWipeDays > 0) VColor.Danger else VColor.AccentSolid,
-            buttonLabel = if (autoWipeDays > 0) "${autoWipeDays}d" else "Configure",
+            buttonLabel = if (autoWipeDays > 0) "${autoWipeDays}d" else stringResource(R.string.settings_btn_configure),
             onClick = onShowAutoWipeDialog
         )
     }

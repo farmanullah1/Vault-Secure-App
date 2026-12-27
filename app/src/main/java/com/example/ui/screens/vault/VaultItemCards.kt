@@ -41,10 +41,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.VaultMediaItem
 import com.example.security.VaultBlobUri
@@ -125,7 +127,7 @@ fun PhotoGridItem(
                 ) {
                     Icon(
                         imageVector = Icons.Default.EnhancedEncryption,
-                        contentDescription = "AES-256 Encrypted",
+                        contentDescription = stringResource(R.string.vault_encrypted_cd),
                         tint = VColor.AccentSolid,
                         modifier = Modifier.size(11.dp)
                     )
@@ -135,7 +137,7 @@ fun PhotoGridItem(
             if (item.isFavorite && !isSelectionMode) {
                 Icon(
                     imageVector = Icons.Default.Favorite,
-                    contentDescription = "Favorite",
+                    contentDescription = stringResource(R.string.vault_favorite_cd),
                     tint = VColor.Danger,
                     modifier = Modifier
                         .align(Alignment.TopEnd)

@@ -140,6 +140,7 @@ internal fun SettingsSecurityHubSection(
     onShowDisguiseDialog: () -> Unit,
     onShowHelplineDialog: () -> Unit,
     onShowMessage: (String) -> Unit,
+    onOpenSecurityAudit: (() -> Unit)? = null,
     isHighlighted: Boolean = false
 ) {
     val decoyStatus = if (!isDecoyActive && securityManager.isDecoyPinSetup) " • Decoy Safe Armed" else ""
@@ -159,6 +160,15 @@ internal fun SettingsSecurityHubSection(
         testTag = "settings_hub_security",
         isHighlighted = isHighlighted
     ) {
+        if (onOpenSecurityAudit != null && filters.queryNormalized.isEmpty()) {
+            SettingsActionRow(
+                title = stringResource(R.string.security_audit_title),
+                subtitle = stringResource(R.string.security_audit_subtitle),
+                icon = Icons.Default.Lock,
+                buttonLabel = stringResource(R.string.security_audit_fix),
+                onClick = onOpenSecurityAudit
+            )
+        }
         SettingsSecuritySectionContent(
             securityManager = securityManager,
             isDecoyActive = isDecoyActive,
@@ -214,7 +224,7 @@ internal fun SettingsSecurityHubSection(
         if (anyDisguise) {
             HorizontalDivider(color = VColor.Outline, thickness = 1.dp)
             Text(
-                text = "Disguise & Launcher Cover",
+                text = stringResource(R.string.settings_disguise_header),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = VColor.AccentSolid

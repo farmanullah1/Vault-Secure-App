@@ -29,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.Dimens
@@ -49,7 +51,7 @@ import kotlinx.coroutines.flow.collectLatest
 fun TransientHost(
     messenger: TransientMessenger,
     modifier: Modifier = Modifier,
-    bottomPadding: Dp = 96.dp
+    bottomPadding: Dp = 104.dp
 ) {
     var current by remember { mutableStateOf<Popup?>(null) }
     LaunchedEffect(messenger) {
@@ -99,17 +101,24 @@ fun TransientHost(
                             maxLines = 2
                         )
                         if (p.actionLabel != null) {
-                            Text(
-                                text = p.actionLabel,
-                                color = VColor.AccentB,
-                                style = MaterialTheme.typography.labelLarge,
+                            Box(
+                                contentAlignment = Alignment.Center,
                                 modifier = Modifier
+                                    .heightIn(min = Dimens.Touch)
                                     .pressable({
                                         p.onAction?.invoke()
                                         current = null
                                     })
-                                    .padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
-                            )
+                                    .padding(horizontal = 12.dp)
+                                    .testTag("transient_action_button")
+                            ) {
+                                Text(
+                                    text = p.actionLabel,
+                                    color = VColor.AccentB,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }

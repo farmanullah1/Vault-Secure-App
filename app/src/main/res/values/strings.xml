@@ -305,7 +305,7 @@
     <string name="diagnostics_exit_safe_mode">Exit Safe Mode</string>
     <string name="diagnostics_audit_count">Audit (%1$d)</string>
 
-    <!-- Encrypted PDF Studio Strings (English first; Urdu follow-up later) -->
+    <!-- Encrypted PDF Studio Strings -->
     <string name="pdf_studio_title">PDF Studio</string>
     <string name="pdf_studio_subtitle">Merge, split, organize &amp; photos to PDF</string>
     <string name="pdf_studio_short_label">PDF Studio</string>
@@ -325,4 +325,795 @@
     <string name="pdf_studio_pick_pdf">Pick PDF</string>
     <string name="pdf_studio_range_label">Page Range</string>
     <string name="pdf_studio_split_output_label">Output Mode</string>
+
+    <!-- Personal Hub (Encrypted Journal, ID Cards & Private Contacts) -->
+    <string name="personal_hub_title">Personal Hub</string>
+    <string name="personal_hub_subtitle">Encrypted journal, ID cards &amp; private contacts</string>
+    <string name="personal_hub_home_desc">Offline AES-256-GCM journal, tracked IDs &amp; isolated contacts</string>
+    <string name="personal_hub_filter_all">All</string>
+    <string name="personal_hub_filter_journal">Journal</string>
+    <string name="personal_hub_filter_id_cards">ID Cards</string>
+    <string name="personal_hub_filter_contacts">Contacts</string>
+    <string name="personal_hub_search_hint">Search titles, tags or hints…</string>
+    <string name="personal_hub_add_record">Add Record</string>
+    <string name="personal_hub_new_journal">New Journal Entry</string>
+    <string name="personal_hub_new_id_card">New ID Card</string>
+    <string name="personal_hub_new_contact">New Private Contact</string>
+    <string name="personal_hub_edit_journal">Edit Journal Entry</string>
+    <string name="personal_hub_edit_id_card">Edit ID Card</string>
+    <string name="personal_hub_edit_contact">Edit Private Contact</string>
+    <string name="personal_hub_empty_title">Your Personal Hub is Empty</string>
+    <string name="personal_hub_empty_desc">Save private journal entries with checklists, track ID expiry dates, or keep contacts isolated from Android.</string>
+    <string name="personal_hub_expiry_banner_fmt">%1$d expired • %2$d expiring soon</string>
+    <string name="personal_hub_status_valid">Valid</string>
+    <string name="personal_hub_status_expiring_soon">Expiring soon</string>
+    <string name="personal_hub_status_expired">Expired</string>
+    <string name="personal_hub_days_left_fmt">%1$d days left</string>
+    <string name="personal_hub_days_ago_fmt">%1$d days ago</string>
+    <string name="personal_hub_expires_today">Expires today</string>
+    <string name="personal_hub_copy_doc_number">Copy ID Number</string>
+    <string name="personal_hub_reveal">Reveal</string>
+    <string name="personal_hub_hide">Hide</string>
+    <string name="personal_hub_pin_record">Pin record</string>
+    <string name="personal_hub_delete_confirm_title">Delete Encrypted Record?</string>
+    <string name="personal_hub_delete_confirm_body">This permanently removes the record from your vault database. This cannot be undone.</string>
+    <string name="personal_hub_field_title">Title</string>
+    <string name="personal_hub_field_mood">Mood or Tag</string>
+    <string name="personal_hub_field_body">Entry Notes</string>
+    <string name="personal_hub_field_checklist_hint">Add checklist item…</string>
+    <string name="personal_hub_field_holder">Holder Name</string>
+    <string name="personal_hub_field_issuer">Issuer / Authority</string>
+    <string name="personal_hub_field_doc_number">Document Number</string>
+    <string name="personal_hub_field_expiry_date">Expiry Date (YYYY-MM-DD)</string>
+    <string name="personal_hub_field_expiry_invalid">Use YYYY-MM-DD format</string>
+    <string name="personal_hub_field_clear_expiry">Clear</string>
+    <string name="personal_hub_field_relationship">Label / Relationship</string>
+    <string name="personal_hub_field_org">Organization</string>
+    <string name="personal_hub_field_phones">Phone Numbers (comma-separated)</string>
+    <string name="personal_hub_field_emails">Emails (comma-separated)</string>
+    <string name="personal_hub_field_address">Address</string>
+    <string name="personal_hub_field_memo">Private Memo</string>
+    <string name="personal_hub_save">Save Securely</string>
+    <string name="personal_hub_cancel">Cancel</string>
+    <string name="personal_hub_delete">Delete</string>
+    <string name="personal_hub_call_confirm_title">Open System Dialer?</string>
+    <string name="personal_hub_call_confirm_body">This leaves the private vault and sends the number to your phone app. Continue?</string>
+    <string name="personal_hub_open_dialer">Open Dialer</string>
+    <string name="personal_hub_copied_fmt">Copied %1$s (auto-clears)</string>
+    <string name="personal_hub_summary_counts_fmt">%1$d journal • %2$d IDs • %3$d contacts</string>
+
+    <!-- Onboarding Polish Strings -->
+    <string name="onboarding_title">Set Up Private Safe</string>
+    <string name="onboarding_subtitle">Tailor your visual comfort, cover stealth, and storage permissions before entering.</string>
+    <string name="onboarding_offline_guarantee">100% Offline Vault: Private Safe never asks for internet, contacts, or location.</string>
+    <string name="onboarding_tour_heading">Inside Your Vault</string>
+    <string name="onboarding_tour_media">Encrypted Photos, Video &amp; Audio</string>
+    <string name="onboarding_tour_files">Private Files, ZIP, Text &amp; PDF Studio</string>
+    <string name="onboarding_tour_wallet">Secret Wallet, 2FA &amp; Personal Hub</string>
+    <string name="onboarding_enter_vault">Enter Private Safe</string>
+    <string name="onboarding_folder_title">Vault Storage Folder</string>
+    <string name="onboarding_folder_desc">Choose where secured files live. A hidden .nomedia file keeps private media out of public galleries.</string>
+    <string name="onboarding_notifications_title">Notifications</string>
+    <string name="onboarding_notifications_desc">Lets Android show import progress and background audio player controls in your status bar.</string>
+    <string name="onboarding_biometric_title">Fingerprint / Face Unlock</string>
+    <string name="onboarding_biometric_desc">Unlock quickly with your fingerprint or face while keeping your master PIN as fallback.</string>
+    <string name="onboarding_battery_title">Unrestricted Background</string>
+    <string name="onboarding_battery_desc">Keeps long file imports and encrypted audio playback running reliably when the screen turns off.</string>
+    <string name="onboarding_badge_configured">Configured</string>
+    <string name="onboarding_badge_recommended">Recommended</string>
+    <string name="onboarding_badge_granted">Granted</string>
+    <string name="onboarding_badge_enabled">Enabled</string>
+    <string name="onboarding_badge_optional">Optional</string>
+    <string name="onboarding_badge_unrestricted">Unrestricted</string>
+    <string name="onboarding_action_change">Change</string>
+    <string name="onboarding_action_choose_folder">Choose Folder</string>
+    <string name="onboarding_action_allow">Allow</string>
+    <string name="onboarding_action_active">Active</string>
+    <string name="onboarding_action_review">Review</string>
+
+    <!-- File Manager & Secret Wallet Sub-Screen Strings -->
+    <string name="fm_storage_analyzer">Storage Analyzer</string>
+    <string name="fm_search_hint">Search files &amp; folders…</string>
+    <string name="fm_new_text_file">New Text File</string>
+    <string name="fm_create_zip">Create ZIP</string>
+    <string name="fm_rename">Rename</string>
+    <string name="fm_move_here">Move Here</string>
+    <string name="fm_copy_here">Copy Here</string>
+    <string name="fm_empty_folder_title">This Folder is Empty</string>
+    <string name="fm_empty_folder_desc">Import files, create a subfolder, or move vault items here.</string>
+    <string name="fm_sort_name">Name</string>
+    <string name="fm_sort_size">Size</string>
+    <string name="fm_sort_date">Date</string>
+    <string name="fm_properties">Properties</string>
+    <string name="fm_hidden_label">Hidden</string>
+    <string name="wallet_health_check">Password Health</string>
+    <string name="wallet_search_hint">Search logins, cards, Wi-Fi &amp; keys…</string>
+    <string name="wallet_cat_login">Logins</string>
+    <string name="wallet_cat_card">Cards &amp; IDs</string>
+    <string name="wallet_cat_wifi">Wi-Fi Keys</string>
+    <string name="wallet_cat_secret_note">Recovery Keys</string>
+    <string name="wallet_copy_password">Copy Secret</string>
+    <string name="wallet_copy_totp">Copy 2FA Code</string>
+    <string name="wallet_no_matches">No matching wallet entries.</string>
+    <string name="wallet_delete_title">Delete Wallet Entry?</string>
+    <string name="wallet_delete_body">This permanently erases the encrypted entry from Secret Wallet.</string>
+    <string name="wallet_edit_entry">Edit Entry</string>
+    <string name="wallet_save_entry">Save Entry</string>
+    <string name="wallet_totp_label">2FA Secret (Base32 or otpauth://)</string>
+    <string name="wallet_autofill_browser">Open in Private Browser</string>
+
+    <!-- Home Empty Vault & Personal Hub Deep Features -->
+    <string name="home_empty_vault_title">Your Private Vault is Ready</string>
+    <string name="home_empty_vault_desc">Import photos, scan documents, or connect Far-Gallery from the actions above.</string>
+    <string name="home_import_media">Import Media</string>
+    <string name="personal_hub_attach_vault_media">Attach encrypted photo, PDF, or audio memo</string>
+    <string name="personal_hub_remove_attachment">Remove attachment</string>
+    <string name="personal_hub_open_attachment">Open Attachment</string>
+    <string name="personal_hub_pick_attachment_title">Link Vault Media</string>
+    <string name="personal_hub_no_attachments_available">No vault photos, PDFs, or audio clips yet. Capture or import media first.</string>
+    <string name="personal_hub_quick_camera">Photo</string>
+    <string name="personal_hub_quick_scan">Scan PDF</string>
+    <string name="personal_hub_record_voice_memo">Record Voice Memo</string>
+    <string name="personal_hub_import_vcard">Import vCard (.vcf)</string>
+    <string name="personal_hub_export_vcard">Export Contacts (.vcf)</string>
+    <string name="personal_hub_vcard_imported_fmt">Imported %1$d private contact(s)</string>
+    <string name="personal_hub_vcard_exported_fmt">Exported %1$d contact(s)</string>
+    <string name="personal_hub_vcard_empty">No contacts to export yet.</string>
+    <string name="personal_hub_checklist_add">Add checklist item</string>
+    <string name="personal_hub_checklist_remove">Remove checklist item</string>
+    <string name="personal_hub_state_completed">Completed</string>
+    <string name="personal_hub_state_pending">Pending</string>
+    <string name="personal_hub_copy_phone">Copy phone</string>
+    <string name="personal_hub_copy_email">Copy email</string>
+    <string name="personal_hub_dial_number">Dial number</string>
+    <string name="personal_hub_back">Back</string>
+    <string name="personal_hub_reauth_title">Verify Identity</string>
+    <string name="personal_hub_reauth_desc">Confirm your device biometric or vault PIN to view sensitive ID cards.</string>
+    <string name="personal_hub_reauth_unlock">Unlock ID Cards</string>
+    <string name="personal_hub_reauth_pin_fallback">Enter PIN</string>
+    <string name="personal_hub_reauth_pin_wrong">Incorrect PIN. Try again.</string>
+
+    <!-- File Manager Selection Actions (Urdu Parity) -->
+    <string name="fm_action_restore">Restore</string>
+    <string name="fm_action_copy">Copy</string>
+    <string name="fm_action_move">Move</string>
+    <string name="fm_action_zip">Create ZIP</string>
+    <string name="fm_action_merge_pdfs">Merge PDFs in Studio</string>
+    <string name="fm_action_photos_to_pdf">Build PDF from Photos</string>
+    <string name="fm_action_compare">Compare 2 Files</string>
+    <string name="fm_action_trash">Move to Trash</string>
+    <string name="fm_action_select_all">Select All</string>
+    <string name="fm_action_clear_selection">Clear Selection</string>
+
+    <!-- Security Audit & Backup Snapshot Safeguards -->
+    <string name="security_audit_title">Security Audit</string>
+    <string name="security_audit_subtitle">Offline vault safety score &amp; recovery checks</string>
+    <string name="security_audit_score_label">Safety Score</string>
+    <string name="security_audit_grade_strong">Strong Posture</string>
+    <string name="security_audit_grade_good">Good • Minor Gaps</string>
+    <string name="security_audit_grade_needs_work">Needs Attention</string>
+    <string name="security_audit_fix">Review</string>
+    <string name="security_audit_check_pin">Master PIN Strength</string>
+    <string name="security_audit_check_decoy">Decoy Vault Protection</string>
+    <string name="security_audit_check_biometric">Biometric Quick Unlock</string>
+    <string name="security_audit_check_screen_privacy">Screen Capture Blocking</string>
+    <string name="security_audit_check_backup">Encrypted Backup Freshness</string>
+    <string name="security_audit_check_disguise">Disguise &amp; Recovery Note</string>
+    <string name="security_audit_check_ids">ID Card Expiry Health</string>
+    <string name="security_audit_check_wallet">Secret Wallet Hygiene</string>
+    <string name="security_audit_check_reauth">Sensitive Item Re-Lock</string>
+    <string name="security_audit_status_ok">Healthy</string>
+    <string name="security_audit_status_warn">Review</string>
+    <string name="security_audit_status_risk">At Risk</string>
+    <string name="security_audit_backup_snapshot_ok">Backup verified within schedule</string>
+    <string name="security_audit_backup_snapshot_overdue">Backup overdue — export a fresh .vaultpack</string>
+
+    <!-- PDF Studio Signature & Text Note Annotations -->
+    <string name="pdf_annotate_signature">Signature</string>
+    <string name="pdf_annotate_text_note">Text Stamp</string>
+    <string name="pdf_annotate_sign_title">Draw Signature</string>
+    <string name="pdf_annotate_sign_hint">Sign inside the pad below. It is flattened onto the encrypted page in RAM.</string>
+    <string name="pdf_annotate_clear">Clear</string>
+    <string name="pdf_annotate_place">Place on Page</string>
+    <string name="pdf_annotate_text_title">Add Text Stamp</string>
+    <string name="pdf_annotate_text_label">Stamp or note text</string>
+    <string name="pdf_annotate_pos_label">Placement</string>
+    <string name="pdf_annotate_pos_tl">Top Left</string>
+    <string name="pdf_annotate_pos_tr">Top Right</string>
+    <string name="pdf_annotate_pos_center">Center</string>
+    <string name="pdf_annotate_pos_bl">Bottom Left</string>
+    <string name="pdf_annotate_pos_br">Bottom Right</string>
+    <string name="pdf_annotate_color_label">Color</string>
+    <string name="pdf_annotate_size_label">Size</string>
+    <string name="pdf_annotate_save_sig">Save encrypted signature for reuse</string>
+    <string name="pdf_annotate_use_saved">Use Saved</string>
+    <string name="pdf_annotate_forget_saved">Forget Saved</string>
+    <string name="pdf_annotate_saved_badge">Saved signature ready</string>
+
+    <!-- Unified Global Search -->
+    <string name="global_search_title">Global Vault Search</string>
+    <string name="global_search_close">Close Search</string>
+    <string name="global_search_scope_all">All</string>
+    <string name="global_search_scope_media">Media</string>
+    <string name="global_search_scope_notes">Notes</string>
+    <string name="global_search_scope_personal">Personal Hub</string>
+    <string name="global_search_scope_wallet">Wallet</string>
+    <string name="global_search_scope_bookmarks">Bookmarks</string>
+    <string name="global_search_deep_ram_toggle">Search inside encrypted bodies (RAM)</string>
+    <string name="global_search_hdr_quick_tags">QUICK TAGS &amp; SMART FILTERS</string>
+    <string name="global_search_hdr_matching_tags">MATCHING TAGS</string>
+    <string name="global_search_hdr_albums">ALBUMS</string>
+    <string name="global_search_hdr_matching_albums">MATCHING ALBUMS</string>
+    <string name="global_search_hdr_personal_fmt">PERSONAL HUB (%1$d)</string>
+    <string name="global_search_hdr_wallet_fmt">SECRET WALLET (%1$d)</string>
+    <string name="global_search_hdr_bookmarks_fmt">BROWSER BOOKMARKS (%1$d)</string>
+    <string name="global_search_hdr_notes_fmt">PRIVATE NOTES (%1$d)</string>
+    <string name="global_search_hdr_media_fmt">VAULT MEDIA &amp; DOCS (%1$d)</string>
+    <string name="global_search_open_album">Open album</string>
+    <string name="global_search_copy_secret_fmt">Copy secret for %1$s</string>
+    <string name="global_search_empty_fmt">No matches found for \"%1$s\" in %2$s. Try another keyword or switch filter scope.</string>
+    <string name="global_search_open_hub">Open in Hub</string>
+
+    <!-- Settings Security & Disguise Urdu RTL Localization -->
+    <string name="settings_btn_update">Update</string>
+    <string name="settings_btn_manage">Manage</string>
+    <string name="settings_btn_setup">Set Up</string>
+    <string name="settings_btn_configure">Configure</string>
+    <string name="settings_btn_off">Off</string>
+    <string name="settings_decoy_active_sub">Active • Opens an empty plausible safe</string>
+    <string name="settings_decoy_inactive_sub">Set a secondary code that opens an empty vault</string>
+    <string name="settings_screen_privacy_title">Screen Privacy Protection</string>
+    <string name="settings_screen_privacy_sub">Blocks screenshots and blurs recent app previews</string>
+    <string name="settings_privacy_curtain_title">App-Switcher Privacy Curtain</string>
+    <string name="settings_privacy_curtain_sub">Masks unlocked screens immediately whenever you leave or switch apps</string>
+    <string name="settings_watermark_title">Anti-Leak Watermark</string>
+    <string name="settings_watermark_sub">Subtle overlay stamp when viewing protected photos and videos</string>
+    <string name="settings_watermark_on_msg">Watermark overlay enabled</string>
+    <string name="settings_watermark_off_msg">Watermark overlay disabled</string>
+    <string name="settings_lock_screen_off_title">Lock on Screen Off</string>
+    <string name="settings_lock_screen_off_sub">Automatically return to cover when power button turns off screen</string>
+    <string name="settings_flip_lock_title">Flip-to-Lock Panic</string>
+    <string name="settings_flip_lock_sub">Instantly lock the vault when phone is placed face down</string>
+    <string name="settings_shake_lock_title">Emergency Shake-to-Lock</string>
+    <string name="settings_shake_lock_sub">Rapid device shake immediately locks and returns to cover</string>
+    <string name="settings_shake_sens_title">Shake Panic Sensitivity</string>
+    <string name="settings_shake_sens_sub">Force threshold needed to trigger emergency lock</string>
+    <string name="settings_shake_gentle">Gentle</string>
+    <string name="settings_shake_balanced">Balanced</string>
+    <string name="settings_shake_firm">Firm</string>
+    <string name="settings_clipboard_title">Clipboard Auto-Clear</string>
+    <string name="settings_clipboard_sub">Wipes copied wallet passwords, 2FA codes &amp; notes from clipboard</string>
+    <string name="settings_clipboard_15s">15 sec</string>
+    <string name="settings_clipboard_30s">30 sec</string>
+    <string name="settings_clipboard_1m">1 min</string>
+    <string name="settings_clipboard_2m">2 min</string>
+    <string name="settings_shuffle_title">Shuffle Keypad Digits</string>
+    <string name="settings_shuffle_sub">Randomizes PIN pad numbers to prevent shoulder surfing</string>
+    <string name="settings_haptic_title">Haptic Tactile Feedback</string>
+    <string name="settings_haptic_sub">Subtle vibration on keypad presses and vault actions</string>
+    <string name="settings_reauth_title">Re-Verify PIN on Export or Purge</string>
+    <string name="settings_reauth_sub">Requires PIN confirmation before permanent deletion or export</string>
+    <string name="settings_autowipe_title">Inactivity Auto-Wipe Guard</string>
+    <string name="settings_autowipe_days_fmt">Clears vault index after %1$d days unopened</string>
+    <string name="settings_autowipe_disabled">Disabled (never auto-erases)</string>
+    <string name="settings_disguise_header">Disguise &amp; Launcher Cover</string>
+
+    <!-- File Manager & PDF Studio Localization -->
+    <string name="fm_empty_title">Folder is empty</string>
+    <string name="fm_empty_search_fmt">No files match \"%1$s\"</string>
+    <string name="fm_empty_hint">Create a folder, import documents, or switch category above.</string>
+    <string name="fm_search_placeholder">Search files, folders, extensions…</string>
+    <string name="fm_new_folder">New Folder</string>
+    <string name="fm_sort_label">Sort</string>
+    <string name="fm_items_selected_fmt">%1$d selected</string>
+    <string name="pdf_page_render_error_fmt">Page %1$d could not be rendered</string>
+    <string name="pdf_retry_page">Retry Page</string>
+    <string name="pdf_mode_original">Original</string>
+    <string name="pdf_mode_dark">Dark</string>
+    <string name="pdf_mode_sepia">Sepia</string>
+    <string name="pdf_studio_merge">Merge</string>
+    <string name="pdf_studio_split">Split</string>
+    <string name="pdf_studio_organize">Organize</string>
+    <string name="pdf_studio_photos_to_pdf">Photos → PDF</string>
+    <!-- Wallet Cards & Editor Localization -->
+    <string name="wallet_health_attention_cd">Password health needs attention</string>
+    <string name="wallet_quick_copy_2fa_cd">Quick copy 2FA code</string>
+    <string name="wallet_favorite_cd">Favorite</string>
+    <string name="wallet_hide_cd">Hide</string>
+    <string name="wallet_reveal_cd">Reveal</string>
+    <string name="wallet_copy_fmt_cd">Copy %1$s</string>
+    <string name="wallet_clear_now">Clear Now</string>
+    <string name="wallet_audit">Audit</string>
+    <string name="wallet_all_count_fmt">All (%1$d)</string>
+    <string name="wallet_empty_cd">Empty Secret Wallet</string>
+    <string name="wallet_rotate">Rotate</string>
+    <string name="wallet_done">Done</string>
+    <string name="wallet_cancel">Cancel</string>
+    <string name="wallet_notes_label">Notes</string>
+    <string name="wallet_seal_and_save">Seal &amp; Save</string>
+    <string name="wallet_scan_qr_camera">Scan 2FA QR with Live Camera</string>
+    <string name="wallet_generate_pw_cd">Generate Strong Password</string>
+    <string name="wallet_import_qr_cd">Import 2FA QR Image</string>
+    <string name="wallet_open_fill_browser">Open &amp; Fill in Private Browser</string>
+    <!-- PDF Stamps, Multi-Slot Signatures & Menus -->
+    <string name="pdf_annotate_sig_label_hint">Signature label (e.g. Primary)</string>
+    <string name="pdf_annotate_presets_label">Quick Presets</string>
+    <string name="pdf_annotate_drag_handle_cd">Drag to reposition stamp</string>
+    <string name="pdf_menu_back_cd">Back</string>
+    <string name="pdf_menu_bookmark_cd">Bookmark current page</string>
+    <string name="pdf_menu_more_cd">More PDF tools</string>
+    <string name="pdf_menu_filter_fmt">Reading Filter (%1$s)</string>
+    <string name="pdf_menu_bookmarks_notes">Saved Bookmarks &amp; Notes</string>
+    <string name="pdf_menu_properties">Document Properties</string>
+    <string name="pdf_menu_share">Share Document</string>
+    <string name="pdf_rendering">Rendering Document…</string>
+    <string name="pdf_retry">Retry</string>
+    <string name="pdf_go_back">Go Back</string>
+    <string name="pdf_share_outside_title">Share Outside Safe?</string>
+    <string name="pdf_share_copy">Share Copy</string>
+    <string name="pdf_bookmarks_title">Bookmarks &amp; Page Notes</string>
+    <string name="pdf_page_num_fmt">Page %1$d</string>
+    <string name="pdf_remove_bookmark_cd">Remove bookmark</string>
+    <string name="pdf_nav_title_fmt">Navigate PDF (1–%1$d)</string>
+    <string name="pdf_nav_tab_page">Page #</string>
+    <string name="pdf_nav_tab_marks_fmt">Marks (%1$d)</string>
+    <string name="pdf_nav_tab_notes_fmt">Notes (%1$d)</string>
+    <string name="pdf_nav_no_bookmarks">No bookmarks added yet.</string>
+    <string name="pdf_nav_no_notes">No page notes recorded yet.</string>
+    <string name="pdf_nav_go">Go</string>
+    <string name="pdf_nav_close">Close</string>
+    <!-- Personal Hub Dual Scans, Exports & Mood Chips -->
+    <string name="personal_hub_front_scan">Front scan</string>
+    <string name="personal_hub_back_scan">Back scan</string>
+    <string name="personal_hub_export_pdf_journal">Export Journal PDF</string>
+    <string name="personal_hub_export_pdf_contacts">Export Contacts PDF</string>
+    <string name="personal_hub_pdf_empty">No records available to export.</string>
+    <string name="personal_hub_pdf_exported_fmt">Saved encrypted PDF: %1$s</string>
+    <string name="personal_hub_pdf_export_failed">Could not generate encrypted PDF export.</string>
+    <string name="personal_hub_mood_all">All Moods</string>
+    <!-- Settings Dialogs & Controls -->
+    <string name="settings_dlg_autolock_title">Auto-Lock Timeout</string>
+    <string name="settings_dlg_privacy_model_title">Privacy &amp; Storage Model</string>
+    <string name="settings_dlg_understood">Understood</string>
+    <string name="settings_dlg_reset_title">Reset Vault Access?</string>
+    <string name="settings_dlg_confirm_reset">Confirm Reset</string>
+    <string name="settings_dlg_helplines_title">Edit Carrier Helplines</string>
+    <string name="settings_dlg_cover_disguise_title">Select Cover Disguise</string>
+    <string name="settings_dlg_additional_covers">Additional Covers</string>
+    <string name="settings_dlg_additional_covers_sub">Enable Calculator, Notes, Weather &amp; Clock covers</string>
+    <string name="settings_dlg_save">Save</string>
+    <string name="settings_dlg_done">Done</string>
+    <string name="settings_dlg_close">Close</string>
+    <string name="settings_dlg_clear">Clear</string>
+    <string name="settings_dlg_cancel">Cancel</string>
+    <string name="settings_dlg_fix_now">Fix Now</string>
+    <string name="settings_dlg_clear_timeline_title">Clear Security Timeline?</string>
+    <string name="settings_dlg_clear_timeline_body">This deletes the offline event audit trail on this device.</string>
+    <string name="settings_dlg_rescan_storage">Rescan Storage</string>
+    <string name="settings_dlg_no_leftovers">No Leftover Originals Found</string>
+    <string name="settings_dlg_backup_reminder_title">Backup Reminder Schedule</string>
+    <!-- Private Browser Localization -->
+    <string name="browser_downloads_title">Vault Downloads Queue</string>
+    <string name="browser_downloads_empty_title">No downloads in this session</string>
+    <string name="browser_downloads_empty_sub">Tap any downloadable link or Save Page to stream directly into the encrypted vault.</string>
+    <string name="browser_tabs_count_fmt">Private Tabs (%1$d)</string>
+    <string name="browser_new_tab">New Tab</string>
+    <string name="browser_remember_tabs">Remember open tabs between sessions</string>
+    <string name="browser_quick_fill_title">Wallet Login Quick-Fill</string>
+    <string name="browser_find_placeholder">Find in page</string>
+    <string name="browser_url_placeholder">Search or enter HTTPS URL</string>
+    <string name="browser_download_to_vault">Download to Vault</string>
+    <string name="browser_download_btn">Download</string>
+    <string name="browser_dark_page">Dark Page</string>
+    <string name="browser_reader">Reader</string>
+    <string name="browser_find">Find</string>
+    <string name="browser_fill_login">Fill Login</string>
+    <string name="browser_burn_session_cd">Burn Session</string>
+    <string name="browser_close_cd">Close Browser</string>
+    <!-- File Manager Localization -->
+    <string name="fm_menu_prev_folder">Previous Folder</string>
+    <string name="fm_menu_next_folder">Next Folder</string>
+    <string name="fm_menu_new_text">New Text / JSON File</string>
+    <string name="fm_menu_import_files">Import Files</string>
+    <string name="fm_menu_pdf_studio">PDF Studio (Merge / Split)</string>
+    <string name="fm_menu_storage_analyzer">Storage Analyzer</string>
+    <string name="fm_menu_empty_folders">Empty Folders</string>
+    <string name="fm_menu_duplicate_finder">Duplicate Finder</string>
+    <string name="fm_menu_transfer_history">Transfer History</string>
+    <string name="fm_menu_refresh">Refresh / Rescan</string>
+    <string name="fm_far_gallery_sync">Far-Gallery Sync</string>
+    <string name="fm_far_gallery_sync_sub">Manage SAF folder sync, rules, &amp; share fallback</string>
+    <string name="fm_sync_settings">Sync Settings</string>
+    <string name="fm_text_format_json">Format JSON</string>
+    <string name="fm_text_open_external">Open With External App</string>
+    <string name="fm_text_discard_title">Discard Unsaved Changes?</string>
+    <string name="fm_text_discard">Discard</string>
+    <string name="fm_text_keep_editing">Keep Editing</string>
+    <string name="fm_storage_device">Device Storage</string>
+    <string name="fm_storage_vault">Encrypted Vault</string>
+
+    <!-- Common -->
+    <string name="done">Done</string>
+    <string name="retry">Retry</string>
+    <string name="save">Save</string>
+    <string name="back">Back</string>
+    <string name="go_back">Go Back</string>
+    <string name="reset_filters">Reset Filters</string>
+
+    <!-- PDF Stamps, Edit & Redo -->
+    <string name="pdf_redact_redo">Redo</string>
+    <string name="pdf_stamp_edit_title">Edit Text Stamp</string>
+    <string name="pdf_stamp_edit_save">Update</string>
+    <string name="pdf_stamp_edit_delete">Delete</string>
+    <string name="pdf_stamp_save_preset">Save Preset</string>
+    <string name="pdf_stamp_custom_saved_label">Saved presets (encrypted)</string>
+
+    <!-- Backup Dry-Run & Orphan/Cache Audit -->
+    <string name="backup_dryrun_personal_fmt">Personal Hub: %1$d records • %2$d linked scans</string>
+    <string name="backup_dryrun_missing_scans_fmt">Warning: %1$d linked ID/media scan(s) missing from archive</string>
+    <string name="audit_orphan_cache_action">Audit Cache &amp; Orphan Blobs</string>
+    <string name="audit_orphan_cache_title">Cache &amp; Orphan Blob Audit</string>
+    <string name="audit_orphan_cache_readonly_note">Read-only inspection: zero files were modified or deleted.</string>
+    <string name="audit_orphan_cache_temp_fmt">Stale temp/cache files: %1$d (%2$s)</string>
+    <string name="audit_orphan_cache_blobs_fmt">Unreferenced vault blobs: %1$d (%2$s)</string>
+    <string name="audit_orphan_cache_clean">Vault cache and blob storage are clean.</string>
+
+    <!-- Personal Hub Next Expiry Widget -->
+    <string name="personal_hub_next_expiry_days_fmt">Next ID expires in %1$d days</string>
+    <string name="personal_hub_next_expiry_expired_fmt">Expired %1$d days ago</string>
+    <string name="personal_hub_next_expiry_today">Expires today</string>
+
+    <!-- Vault Nav Rail & Banners -->
+    <string name="nav_audio">Audio</string>
+    <string name="nav_docs_notes">Docs &amp; Notes</string>
+    <string name="nav_docs">Docs</string>
+    <string name="nav_wallet">Wallet</string>
+    <string name="vault_sd_unavailable_title">SD card not available</string>
+    <string name="vault_sd_unavailable_sub">Insert the card and try again.</string>
+    <string name="vault_inspector_title">Inspector</string>
+    <string name="vault_inspector_close_cd">Close Inspector</string>
+    <string name="vault_action_open">Open</string>
+    <string name="vault_encrypted_cd">AES-256 Encrypted</string>
+    <string name="vault_favorite_cd">Favorite</string>
+
+    <!-- File Manager & ZIP Viewer -->
+    <string name="fm_storage_refresh_cd">Refresh Storage Audit</string>
+    <string name="fm_zip_inspecting">Inspecting encrypted ZIP archive…</string>
+    <string name="fm_zip_extract_all">Extract All</string>
+    <string name="fm_zip_empty">This archive is empty.</string>
+    <string name="fm_zip_select_all_cd">Select all entries</string>
+    <string name="fm_dismiss">Dismiss</string>
+
+    <!-- Settings Backup Dialogs -->
+    <string name="settings_backup_export_title">Export Vault Backup</string>
+    <string name="settings_backup_passphrase_lock">Passphrase-Lock (PBKDF2 + AES-256)</string>
+    <string name="settings_backup_passphrase_lock_sub">Protects archive with user passphrase</string>
+    <string name="settings_backup_vbk3_label">Portable .vaultpack (VBK3)</string>
+    <string name="settings_backup_passphrase_hint">Backup Passphrase (min 6 chars)</string>
+    <string name="settings_backup_confirm_passphrase">Confirm Passphrase</string>
+    <string name="settings_backup_include_wallet">Include Wallet &amp; Bookmarks</string>
+    <string name="settings_toggle_visibility_cd">Toggle visibility</string>
+
+    <!-- Browser Overlays -->
+    <string name="browser_find_in_page">Find in page</string>
+    <string name="browser_prev_match_cd">Previous match</string>
+    <string name="browser_next_match_cd">Next match</string>
+    <string name="browser_close_find_cd">Close find bar</string>
+    <string name="browser_exit_reader_cd">Exit Reader Mode</string>
+    <string name="browser_save_article_cd">Save clean article to vault</string>
+    <string name="browser_download_title">Download to Vault</string>
+    <string name="browser_file_name_label">File name</string>
+
+    <!-- Cover Tools -->
+    <string name="cover_clear">Clear</string>
+    <string name="cover_swap_units_cd">Swap units</string>
+    <string name="cover_use_result">Use Result</string>
+    <string name="cover_timer">Timer</string>
+    <string name="cover_stopwatch">Stopwatch</string>
+    <string name="cover_alarms">Alarms</string>
+    <string name="cover_new_alarm">New Alarm</string>
+    <string name="cover_countdown_timer">COUNTDOWN TIMER</string>
+
+    <!-- PDF Studio -->
+    <string name="pdf_studio_search_files">Search vault files…</string>
+    <string name="pdf_studio_clear_search_cd">Clear search</string>
+    <string name="pdf_studio_save_new_copy">Save New Copy</string>
+    <string name="pdf_studio_replace_original">Replace Original</string>
+    <string name="pdf_studio_watermark_label">Watermark text</string>
+    <string name="pdf_studio_encrypt_save">Encrypt &amp; Save</string>
+    <string name="pdf_studio_building">Building Encrypted PDF…</string>
+    <string name="pdf_studio_change_pdf_cd">Change PDF</string>
+    <string name="pdf_studio_custom_pages_hint">Custom pages (e.g. 1-3, 5)</string>
+
+    <!-- Secret Wallet -->
+    <string name="wallet_field_title">Title (e.g., ProtonMail, Visa)</string>
+    <string name="wallet_field_username">Username / SSID / Cardholder</string>
+    <string name="wallet_field_secret">Password / Card # / Recovery Phrase</string>
+    <string name="wallet_scan_qr_live">Scan 2FA QR with Live Camera</string>
+    <string name="wallet_field_cvv">CVV / PIN (optional)</string>
+    <string name="wallet_field_expiry">Expiry / Type</string>
+    <string name="wallet_field_issuer">URL / Issuer</string>
+    <string name="wallet_field_notes">Encrypted notes</string>
+    <string name="wallet_seal_save">Seal &amp; Save</string>
+
+    <!-- Private Camera & QR -->
+    <string name="camera_private_cd">Private Camera &amp; Scanner</string>
+    <string name="camera_flash_cd">Flash</string>
+    <string name="camera_switch_cd">Switch Camera</string>
+    <string name="camera_remove_page_cd">Remove page</string>
+    <string name="camera_save_pdf">Save PDF</string>
+    <string name="camera_export_pdf_title">Export Multi-Page PDF</string>
+    <string name="camera_doc_filename">Document filename</string>
+    <string name="camera_save_to_vault">Save to Vault</string>
+    <string name="qr_entry_title">Entry Title</string>
+    <string name="qr_account_email">Account / Email</string>
+    <string name="qr_service_issuer">Service / Issuer</string>
+    <string name="qr_save_to_wallet">Save to Wallet</string>
+    <string name="qr_scan_again">Scan Again</string>
+
+    <!-- PDF Viewer & Error Logs -->
+    <string name="pdf_page_number_label">Page number</string>
+    <string name="pdf_properties_title">PDF Properties</string>
+    <string name="pdf_rendering_doc">Rendering Document…</string>
+    <string name="pdf_load_error_cd">PDF load error</string>
+    <string name="err_severity_label">Severity:</string>
+    <string name="err_cause_label">Cause:</string>
+    <string name="err_status_label">Status:</string>
+    <string name="err_shield_healthy_cd">Offline privacy shield healthy</string>
+    <string name="err_close_export_cd">Close export preview</string>
+    <string name="err_share_securely">Share Securely</string>
+    <string name="err_save_file">Save File</string>
+    <string name="err_clear_logs_title">Clear Error Logs?</string>
+
+    <!-- Orphan & Cache Audit Dialog Preview -->
+    <string name="audit_orphan_cache_samples_temp">Sample temp files:</string>
+    <string name="audit_orphan_cache_samples_blobs">Sample unreferenced blobs:</string>
+    <string name="audit_orphan_cache_more_fmt">+%1$d more</string>
+    <string name="audit_orphan_cache_open_diagnostics">Open Diagnostics</string>
+
+    <!-- Vault Dialogs -->
+    <string name="vault_dlg_import_title">Import to Private Safe</string>
+    <string name="vault_dlg_import_subtitle">Choose how you would like to secure the selected media files:</string>
+    <string name="vault_dlg_copy_title">Copy to Safe</string>
+    <string name="vault_dlg_copy_desc">Duplicates file into the vault folder. Original remains in gallery.</string>
+    <string name="vault_dlg_move_title">Move to Safe (Recommended)</string>
+    <string name="vault_dlg_move_desc">Moves file to safe and deletes original, removing it from gallery index.</string>
+    <string name="vault_dlg_batch_trash_title_fmt">Move %1$d Items to Trash?</string>
+    <string name="vault_dlg_batch_trash_body_fmt">Selected items will be moved to the Recycle Bin and can be restored within %1$d days.</string>
+    <string name="vault_dlg_move_to_trash">Move to Trash</string>
+    <string name="vault_dlg_empty_trash_title">Empty Recycle Bin?</string>
+    <string name="vault_dlg_empty_trash_body">All files in the Recycle Bin will be permanently removed. This action cannot be undone.</string>
+    <string name="vault_dlg_secure_shred">Secure Shred</string>
+    <string name="vault_dlg_secure_shred_desc">Overwrite file contents with random bytes before deletion</string>
+    <string name="vault_dlg_delete_all_permanent">Permanently Delete All</string>
+    <string name="vault_dlg_single_purge_title">Permanently Delete?</string>
+    <string name="vault_dlg_single_purge_body_fmt">Permanently delete \"%1$s\"? This cannot be recovered.</string>
+    <string name="vault_dlg_secure_shred_zero">Secure Shred (Zero-fill overwrite)</string>
+    <string name="vault_dlg_delete_forever">Delete Forever</string>
+    <string name="vault_dlg_batch_purge_title_fmt">Delete %1$d Items Forever?</string>
+    <string name="vault_dlg_batch_purge_body">These files will be permanently deleted and cannot be recovered.</string>
+
+    <!-- File Manager Dialogs -->
+    <string name="fm_dlg_new_root_folder">New root folder</string>
+    <string name="fm_dlg_create">Create</string>
+    <string name="fm_dlg_new_folder_in_root">New Folder in Root</string>
+    <string name="fm_dlg_dir_path_items_fmt">%1$s • %2$d items</string>
+    <string name="fm_dlg_conflicts_title_fmt">%1$d Name Conflict(s)</string>
+    <string name="fm_dlg_conflicts_body_fmt">Destination \'%1$s\' already has items with matching names.</string>
+    <string name="fm_dlg_incoming_fmt">Incoming: %1$s • %2$s</string>
+    <string name="fm_dlg_existing_fmt">Existing: %1$s • %2$s</string>
+    <string name="fm_dlg_keep_both">Keep Both (Safe Rename)</string>
+    <string name="fm_dlg_replace">Replace (Move Old to Trash)</string>
+    <string name="fm_dlg_skip">Skip Conflicting</string>
+    <string name="fm_dlg_compare_title">Compare Files</string>
+    <string name="fm_dlg_compare_computing">Computing SHA-256 digests…</string>
+    <string name="fm_dlg_compare_match">Exact content match (identical SHA-256 checksums)</string>
+    <string name="fm_dlg_compare_diff">Different file contents (SHA-256 digests differ)</string>
+    <string name="fm_dlg_file_a">File A</string>
+    <string name="fm_dlg_file_b">File B</string>
+    <string name="fm_dlg_compare_folder_fmt">Folder: %1$s • %2$s</string>
+    <string name="fm_dlg_compare_sha_fmt">SHA-256: %1$s</string>
+    <string name="fm_dlg_sha_pending">pending</string>
+    <string name="fm_dlg_prop_virtual_path">Virtual Path</string>
+    <string name="fm_dlg_prop_kind">Kind</string>
+    <string name="fm_dlg_prop_kind_system">System Virtual Folder</string>
+    <string name="fm_dlg_prop_kind_user">User Virtual Folder</string>
+    <string name="fm_dlg_prop_direct_items">Direct Items</string>
+    <string name="fm_dlg_prop_recursive_items">Recursive Items</string>
+    <string name="fm_dlg_prop_subfolders">Subfolders</string>
+    <string name="fm_dlg_prop_direct_size">Direct Size</string>
+    <string name="fm_dlg_prop_recursive_size">Recursive Size</string>
+    <string name="fm_dlg_prop_hidden">Hidden</string>
+    <string name="fm_dlg_prop_yes">Yes</string>
+    <string name="fm_dlg_prop_no">No</string>
+    <string name="fm_dlg_prop_pin_fav">Pinned / Favorite</string>
+    <string name="fm_dlg_prop_pinned">Pinned</string>
+    <string name="fm_dlg_prop_unpinned">Unpinned</string>
+    <string name="fm_dlg_prop_favorite">Favorite</string>
+    <string name="fm_dlg_prop_standard">Standard</string>
+    <string name="fm_dlg_empty_folders_title_fmt">Empty Folders (%1$d)</string>
+    <string name="fm_dlg_empty_folders_none">No empty custom folders were found.</string>
+    <string name="fm_dlg_empty_folders_hint">Advisory cleanup: select a folder below to delete it manually.</string>
+    <string name="fm_dlg_delete_folder_cd_fmt">Delete %1$s</string>
+
+    <!-- Vault Security & EXIF Dialogs -->
+    <string name="sec_dlg_unlock_album_fmt">Unlock \"%1$s\"</string>
+    <string name="sec_dlg_unlock_album_body">Enter the 4–8 digit album PIN to view its files and subfolders.</string>
+    <string name="sec_dlg_album_pin_label">Album PIN</string>
+    <string name="sec_dlg_err_min_digits">Enter at least 4 digits</string>
+    <string name="sec_dlg_err_wrong_pin">Incorrect album PIN</string>
+    <string name="sec_dlg_unlock">Unlock</string>
+    <string name="sec_dlg_manage_pin_fmt">Manage PIN Lock: %1$s</string>
+    <string name="sec_dlg_set_pin_title">Set Album PIN Lock</string>
+    <string name="sec_dlg_set_pin_body">Requires a 4–8 digit PBKDF2-HMAC-SHA256 PIN before opening this album or previewing its thumbnails.</string>
+    <string name="sec_dlg_new_pin_label">New Album PIN (4–8 digits)</string>
+    <string name="sec_dlg_confirm_pin_label">Confirm Album PIN</string>
+    <string name="sec_dlg_remove_pin">Remove Album PIN Lock</string>
+    <string name="sec_dlg_err_pin_short">PIN must be at least 4 digits</string>
+    <string name="sec_dlg_err_pin_mismatch">PIN entries do not match</string>
+    <string name="sec_dlg_save_pin">Save PIN</string>
+    <string name="sec_dlg_exif_title">Strip EXIF Metadata</string>
+    <string name="sec_dlg_exif_inspecting_fmt">Inspecting %1$d selected photo(s)…</string>
+    <string name="sec_dlg_exif_scanned">Photos scanned</string>
+    <string name="sec_dlg_exif_with_gps">With GPS coordinates</string>
+    <string name="sec_dlg_exif_with_camera">With camera / device tags</string>
+    <string name="sec_dlg_exif_preview_header">Detected metadata preview</string>
+    <string name="sec_dlg_exif_no_gps">No GPS</string>
+    <string name="sec_dlg_exif_embedded_tags">Embedded tags</string>
+    <string name="sec_dlg_exif_footer">Scrubbing strips GPS coordinates, camera make/model, timestamps, and serial metadata from JPEG photos and re-seals internal blobs seamlessly.</string>
+    <string name="sec_dlg_exif_scrub_now">Scrub EXIF Now</string>
+
+    <!-- Browser Privacy Shield Dialogs -->
+    <string name="browser_shield_title">Privacy Shield &amp; HTTPS-Only</string>
+    <string name="browser_shield_subtitle">Session-only telemetry; zero history leaves the device.</string>
+    <string name="browser_shield_hero_cd">Encrypted privacy shield</string>
+    <string name="browser_shield_adblock_title">Tracker &amp; Ad Blocker</string>
+    <string name="browser_shield_adblock_desc">Blocks known analytics, pixels &amp; ad beacons</string>
+    <string name="browser_shield_https_title">HTTPS-Only Mode</string>
+    <string name="browser_shield_https_desc">Auto-upgrades HTTP links &amp; warns if TLS fails</string>
+    <string name="browser_shield_blocked_label">Trackers blocked</string>
+    <string name="browser_shield_upgraded_label">Upgraded to HTTPS</string>
+    <string name="browser_shield_none_title">No blocked tracker hosts recorded yet</string>
+    <string name="browser_shield_none_desc">Blocked tracker domains appear here while browsing.</string>
+    <string name="browser_shield_hosts_header">Blocked Tracker Hosts</string>
+    <string name="browser_shield_http_title">HTTPS Unavailable</string>
+    <string name="browser_shield_http_body">HTTPS-Only Mode tried upgrading this site, but it could not complete a secure connection:</string>
+    <string name="browser_shield_http_warning">Unencrypted HTTP traffic can be observed on the network.</string>
+    <string name="browser_shield_http_proceed">Proceed Once (HTTP)</string>
+    <string name="browser_shield_http_back">Go Back Safely</string>
+
+    <!-- Post-Unlock Ease-of-Use & Calm Dashboard -->
+    <string name="ux_mode_title">App View Mode</string>
+    <string name="ux_mode_simple">Simple</string>
+    <string name="ux_mode_advanced">Advanced</string>
+    <string name="ux_mode_simple_desc">Showing everyday essentials only. Search anytime for more controls.</string>
+    <string name="ux_mode_advanced_desc">Showing all dashboard sections, sync tools, and power controls.</string>
+    <string name="ux_resume_tab_title">Resume Last Open Tab</string>
+    <string name="ux_resume_tab_desc">Return to your last tab after unlocking (always Home in Decoy mode).</string>
+
+    <string name="home_status_summary_fmt">Encrypted • %1$s • %2$d items</string>
+    <string name="home_storage_title">Vault Storage</string>
+    <string name="home_storage_total_badge_fmt">%1$d ITEMS</string>
+    <string name="home_storage_free_fmt">%1$s free on device</string>
+    <string name="home_storage_breakdown_fmt">%1$d photos · %2$d videos · %3$d audio · %4$d docs</string>
+    <string name="home_storage_health_btn">Health Check</string>
+    <string name="home_storage_duplicates_btn">Duplicates</string>
+    <string name="home_categories_title">Media Categories</string>
+    <string name="home_cat_photos">Photos</string>
+    <string name="home_cat_videos">Videos</string>
+    <string name="home_cat_audio">Audio</string>
+    <string name="home_cat_docs">Notes &amp; Docs</string>
+    <string name="home_more_show">More on Home</string>
+    <string name="home_more_hide">Hide Extra Sections</string>
+    <string name="home_tip_drawer_title">Tip: Privacy Tools Drawer</string>
+    <string name="home_tip_drawer_desc">Tap the Tools grid icon anytime for Quick Lock Timer, Recycle Bin, Audio, Docs, Camera &amp; Wallet.</string>
+    <string name="home_tip_got_it">Got it</string>
+    <string name="home_lock_now">Lock: Now</string>
+    <string name="home_lock_exit">Lock: Exit</string>
+    <string name="home_lock_sec_fmt">Lock: %1$ds</string>
+    <string name="home_lock_min_fmt">Lock: %1$dm</string>
+    <string name="home_customize_cd">Customize Home</string>
+    <string name="home_search_placeholder">Search files, notes, tags &amp; Wallet…</string>
+
+    <string name="quick_add_fab_cd">Quick Add to Vault</string>
+    <string name="quick_add_title">Quick Add</string>
+    <string name="quick_add_subtitle">Store something safely in one tap</string>
+    <string name="quick_add_import_title">Import Photos &amp; Files</string>
+    <string name="quick_add_import_desc">Pick media or documents from your device</string>
+    <string name="quick_add_camera_title">Private Camera</string>
+    <string name="quick_add_camera_desc">Capture straight into encrypted storage</string>
+    <string name="quick_add_scan_title">Scan to PDF</string>
+    <string name="quick_add_scan_desc">Scan paper pages into a private PDF</string>
+    <string name="quick_add_note_title">Quick Note</string>
+    <string name="quick_add_note_desc">Save an encrypted note or reminder</string>
+    <string name="quick_add_personal_title">Add Personal Record</string>
+    <string name="quick_add_personal_desc">Journal entry, ID card, or private contact</string>
+    <string name="quick_add_voice">Voice Note</string>
+    <string name="quick_add_album">New Album</string>
+    <string name="quick_add_browser">Private Web</string>
+
+    <string name="cd_back">Back</string>
+    <string name="cd_back_to_home">Back to Home</string>
+    <string name="cd_close_tab_filter">Close tab filter</string>
+    <string name="cd_global_search">Global Search</string>
+    <string name="cd_privacy_tools">Privacy Tools</string>
+    <string name="cd_quick_appearance">Quick Appearance</string>
+    <string name="cd_lock_vault">Lock Vault</string>
+    <string name="top_bar_selected_fmt">%1$d Selected • %2$s</string>
+    <string name="top_bar_filter_tab_hint">Filter this tab…</string>
+    <string name="top_bar_audio_voice">Audio &amp; Voice</string>
+    <string name="top_bar_docs_notes">Docs &amp; Notes</string>
+    <string name="top_bar_incognito">Incognito</string>
+    <string name="nav_trash">Recycle Bin</string>
+
+    <string name="filter_btn_label">Filters</string>
+    <string name="filter_btn_count_fmt">Filters • %1$d</string>
+    <string name="filter_reset">Reset</string>
+    <string name="filter_find">Find</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="filter_slideshow">Slideshow</string>
+
+    <string name="pin_top_setup">Security Setup</string>
+    <string name="pin_top_safe">Private Safe</string>
+    <string name="pin_cd_security_status">Security Status</string>
+    <string name="pin_create_title">Create Master PIN</string>
+    <string name="pin_confirm_title">Confirm Master PIN</string>
+    <string name="pin_enter_title">Enter Master PIN</string>
+    <string name="pin_create_subtitle_fmt">Choose a %1$d-digit PIN for your private safe</string>
+    <string name="pin_confirm_subtitle_fmt">Re-enter the %1$d-digit PIN to confirm</string>
+    <string name="pin_bio_invalidated_subtitle">Biometrics changed • Enter PIN to re-enable</string>
+    <string name="pin_enter_subtitle">Unlock to access your private files</string>
+    <string name="pin_len_option_fmt">%1$d digits</string>
+    <string name="pin_verifying">Verifying…</string>
+    <string name="pin_lockout_fmt">Too many failed attempts. Try again in %1$ds</string>
+    <string name="pin_created_success">PIN created successfully</string>
+    <string name="pin_store_failed">Failed to store PIN securely</string>
+    <string name="pin_mismatch">PINs do not match. Try again.</string>
+    <string name="pin_incorrect_fmt">Incorrect PIN (%1$d attempts remaining)</string>
+    <string name="pin_too_many_attempts">Too many failed attempts</string>
+
+    <!-- Minimal Craft, Performance & Rich Expandable Details -->
+    <string name="trash_empty_title">Recycle Bin is Empty</string>
+    <string name="trash_empty_subtitle_fmt">Items moved to the Recycle Bin stay here for up to %1$d days before automatic removal.</string>
+
+    <string name="storage_details_toggle">Storage Details</string>
+    <string name="storage_avg_size_fmt">Avg %1$s</string>
+    <string name="storage_device_share_label">Share of device space</string>
+
+    <string name="album_insights_toggle">Album Insights</string>
+    <string name="album_insights_encrypted_fmt">%1$d%% sealed</string>
+    <string name="album_insights_linked_fmt">%1$d linked</string>
+    <string name="album_insights_span_fmt">Span: %1$s</string>
+
+    <string name="duplicates_kept_label_fmt">Kept: %1$s</string>
+    <string name="duplicates_savings_pct_fmt">%1$d%% reclaimable</string>
+    <string name="duplicates_compare_details">Compare Copy Details</string>
+
+    <string name="media_details_title">Media Details</string>
+    <string name="media_detail_filename">File Name</string>
+    <string name="media_detail_format">Format</string>
+    <string name="media_detail_dimensions">Dimensions</string>
+    <string name="media_detail_added">Added</string>
+    <string name="media_detail_origin">Origin</string>
+    <string name="media_detail_albums">Albums</string>
+    <string name="media_detail_storage">Storage</string>
+    <string name="media_storage_sealed">AES-256-GCM Sealed</string>
+    <string name="media_detail_sha256">SHA-256</string>
+    <string name="media_hash_copied">SHA-256 fingerprint copied</string>
+    <string name="media_orient_landscape">Landscape</string>
+    <string name="media_orient_portrait">Portrait</string>
+    <string name="media_orient_square">Square</string>
+
+    <string name="posture_card_title">Security Posture</string>
+    <string name="posture_summary_fmt">%1$d of %2$d checks optimal</string>
+    <string name="posture_checklist_toggle">View Checklist</string>
+    <string name="posture_check_pin">PIN length strength</string>
+    <string name="posture_check_autolock">Auto-lock timeout</string>
+    <string name="posture_check_backup">Encrypted backup freshness</string>
+    <string name="posture_check_safemode">Normal vault mode</string>
+    <string name="posture_check_health">File &amp; index integrity</string>
+    <string name="posture_check_errors">Open diagnostic errors</string>
+    <string name="posture_status_pass">OK</string>
+    <string name="posture_status_info">GOOD</string>
+    <string name="posture_status_warn">CHECK</string>
 </resources>

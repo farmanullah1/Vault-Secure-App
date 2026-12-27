@@ -30,10 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
@@ -76,7 +78,7 @@ fun PassphraseExportDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = VColor.Surface1,
-        title = { Text("Export Vault Backup", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.settings_backup_export_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier
@@ -90,8 +92,8 @@ fun PassphraseExportDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Passphrase-Lock (PBKDF2 + AES-256)", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
-                        Text("Protects archive with user passphrase", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
+                        Text(stringResource(R.string.settings_backup_passphrase_lock), style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
+                        Text(stringResource(R.string.settings_backup_passphrase_lock_sub), style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
                     }
                     Switch(
                         checked = encryptWithPassphrase,
@@ -110,7 +112,7 @@ fun PassphraseExportDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Portable .vaultpack (VBK3)", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
+                            Text(stringResource(R.string.settings_backup_vbk3_label), style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
                             Text("Bundles encrypted photos, videos, audio, docs & notes for transfer", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
                         }
                         Switch(
@@ -133,7 +135,7 @@ fun PassphraseExportDialog(
                     OutlinedTextField(
                         value = passphrase,
                         onValueChange = { passphrase = it },
-                        label = { Text("Backup Passphrase (min 6 chars)") },
+                        label = { Text(stringResource(R.string.settings_backup_passphrase_hint)) },
                         singleLine = true,
                         visualTransformation = if (revealPassphrase) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
@@ -143,7 +145,7 @@ fun PassphraseExportDialog(
                             ) {
                                 Icon(
                                     imageVector = if (revealPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = "Toggle visibility",
+                                    contentDescription = stringResource(R.string.settings_toggle_visibility_cd),
                                     tint = VColor.TextSecondary
                                 )
                             }
@@ -154,7 +156,7 @@ fun PassphraseExportDialog(
                     OutlinedTextField(
                         value = confirmPassphrase,
                         onValueChange = { confirmPassphrase = it },
-                        label = { Text("Confirm Passphrase") },
+                        label = { Text(stringResource(R.string.settings_backup_confirm_passphrase)) },
                         singleLine = true,
                         visualTransformation = if (revealPassphrase) VisualTransformation.None else PasswordVisualTransformation(),
                         isError = confirmPassphrase.isNotEmpty() && confirmPassphrase != passphrase,
@@ -167,7 +169,7 @@ fun PassphraseExportDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Include Wallet & Bookmarks", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
+                            Text(stringResource(R.string.settings_backup_include_wallet), style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
                             Text("Safely re-seals TOTP, logins & notes under this passphrase", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
                         }
                         Switch(
@@ -204,7 +206,7 @@ fun PassphraseExportDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         }
     )
@@ -248,7 +250,7 @@ fun PassphraseImportDialog(
                         ) {
                             Icon(
                                 imageVector = if (revealPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = "Toggle visibility",
+                                contentDescription = stringResource(R.string.settings_toggle_visibility_cd),
                                 tint = VColor.TextSecondary
                             )
                         }
@@ -270,7 +272,7 @@ fun PassphraseImportDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         }
     )
@@ -311,7 +313,7 @@ fun DryRunPassphraseDialog(
                         IconButton(onClick = { revealPassphrase = !revealPassphrase }, modifier = Modifier.size(Dimens.Touch)) {
                             Icon(
                                 imageVector = if (revealPassphrase) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = "Toggle visibility",
+                                contentDescription = stringResource(R.string.settings_toggle_visibility_cd),
                                 tint = VColor.TextSecondary
                             )
                         }
@@ -333,7 +335,7 @@ fun DryRunPassphraseDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         }
     )
@@ -399,6 +401,27 @@ fun BackupDryRunResultDialog(
                                 color = VColor.TextSecondary
                             )
                         }
+                        if (r.personalRecordCount > 0 || r.linkedPersonalMediaCount > 0) {
+                            Text(
+                                androidx.compose.ui.res.stringResource(
+                                    com.example.R.string.backup_dryrun_personal_fmt,
+                                    r.personalRecordCount,
+                                    r.linkedPersonalMediaCount
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (r.missingPersonalMediaCount > 0) VColor.Warning else VColor.TextPrimary
+                            )
+                        }
+                        if (r.missingPersonalMediaCount > 0) {
+                            Text(
+                                androidx.compose.ui.res.stringResource(
+                                    com.example.R.string.backup_dryrun_missing_scans_fmt,
+                                    r.missingPersonalMediaCount
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = VColor.Danger
+                            )
+                        }
                         if (r.archiveZipEntries > 0) {
                             Text("ZIP Entries Audited: ${r.archiveZipEntries}", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
                         }
@@ -419,7 +442,7 @@ fun BackupDryRunResultDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text(if (state is com.example.data.backup.DryRunVerificationState.Verifying) "Cancel" else "Done")
+                Text(stringResource(if (state is com.example.data.backup.DryRunVerificationState.Verifying) R.string.cancel else R.string.done))
             }
         }
     )

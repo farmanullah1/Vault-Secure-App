@@ -39,9 +39,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
@@ -97,7 +99,7 @@ fun ErrorLogExportPreviewSheet(
                     )
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(Dimens.Touch)) {
-                    Icon(Icons.Default.Close, contentDescription = "Close export preview", tint = VColor.TextSecondary)
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.err_close_export_cd), tint = VColor.TextSecondary)
                 }
             }
 
@@ -206,7 +208,7 @@ fun ErrorLogExportPreviewSheet(
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Share Securely", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.err_share_securely), color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
                 }
 
                 Button(
@@ -223,7 +225,7 @@ fun ErrorLogExportPreviewSheet(
                 ) {
                     Icon(Icons.Default.FileDownload, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Save File", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.err_save_file), color = Color.White, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -243,7 +245,7 @@ fun ClearErrorLogsDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.Warning, contentDescription = null, tint = VColor.Warning)
-                Text("Clear Error Logs?", color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.err_clear_logs_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
             }
         },
         text = {
@@ -284,7 +286,7 @@ fun ClearErrorLogsDialog(
                     }
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Cancel", color = VColor.TextSecondary)
+                    Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
                 }
             }
         },

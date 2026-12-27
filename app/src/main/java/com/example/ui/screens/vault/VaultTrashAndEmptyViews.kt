@@ -40,6 +40,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -80,12 +81,12 @@ fun TrashScreenContent(
 ) {
     if (trashList.isEmpty()) {
         EmptyArtworkVaultState(
-            title = "Recycle Bin is Empty",
-            subtitle = "Items moved to the Recycle Bin will be stored here for up to $retentionDays days before being automatically purged.",
-            artworkResId = R.drawable.img_empty_trash_1797418352144
+            title = androidx.compose.ui.res.stringResource(R.string.trash_empty_title),
+            subtitle = androidx.compose.ui.res.stringResource(R.string.trash_empty_subtitle_fmt, retentionDays),
+            artworkResId = R.drawable.img_storage_radar_minimal_1798368356675
         )
     } else {
-        val totalRecoverableBytes = trashList.sumOf { it.fileSizeBytes }
+        val totalRecoverableBytes = remember(trashList) { trashList.sumOf { it.fileSizeBytes } }
         Column(
             modifier = modifier
                 .fillMaxSize()
@@ -94,7 +95,7 @@ fun TrashScreenContent(
             Surface(
                 color = VColor.Surface1,
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, VColor.Outline),
+                border = BorderStroke(0.75.dp, VColor.Outline.copy(alpha = 0.6f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 10.dp)
@@ -233,7 +234,7 @@ fun TrashListItem(
             .testTag("trash_item_${item.id}"),
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
-        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
+        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline.copy(alpha = 0.55f)))
     ) {
         Row(
             modifier = Modifier

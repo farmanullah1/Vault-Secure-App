@@ -35,6 +35,9 @@ data class BackupDryRunReport(
     val directoryCount: Int = 0,
     val farGallerySyncCount: Int = 0,
     val pdfAnnotationCount: Int = 0,
+    val personalRecordCount: Int = 0,
+    val linkedPersonalMediaCount: Int = 0,
+    val missingPersonalMediaCount: Int = 0,
     val warnings: List<String> = emptyList()
 )
 
@@ -157,6 +160,15 @@ object BackupDryRunVerifier {
                 warnings += "${missingEntries.size} referenced media payload(s) missing from archive ZIP."
             }
 
+            val (linkedPersonalCount, missingPersonalCount) = evaluatePersonalMediaLinks(
+                records = parsed.personalRecords,
+                mediaRecords = parsed.mediaRecords,
+                foundZipEntries = foundEntries
+            )
+            if (missingPersonalCount > 0) {
+                warnings += "$missingPersonalCount linked Personal Hub ID/media scan(s) missing from archive."
+            }
+
             val chunksVerified = if (plainBytesTotal == 0L) 0 else {
                 ((plainBytesTotal + MasterVaultCipher.CHUNK_SIZE - 1L) / MasterVaultCipher.CHUNK_SIZE).toInt()
             }
@@ -179,6 +191,9 @@ object BackupDryRunVerifier {
                 directoryCount = parsed.vaultDirectories.size,
                 farGallerySyncCount = parsed.farGallerySyncItems.size,
                 pdfAnnotationCount = parsed.pdfStates.sumOf { it.pageNotes.size + it.bookmarks.size },
+                personalRecordCount = parsed.personalRecords.size,
+                linkedPersonalMediaCount = linkedPersonalCount,
+                missingPersonalMediaCount = missingPersonalCount,
                 warnings = warnings
             )
         } finally {
@@ -200,6 +215,17 @@ object BackupDryRunVerifier {
         onStage("Parsing backup manifest...")
         val parsed = manifestParser(plainBytes.decodeToString())
         val notes = parsed.mediaRecords.count { it.mediaType == "NOTE" }
+        val (linkedPersonalCount, missingPersonalCount) = evaluatePersonalMediaLinks(
+            records = parsed.personalRecords,
+            mediaRecords = parsed.mediaRecords,
+            foundZipEntries = null
+        )
+        val v2Warnings = mutableListOf(
+            "Metadata-only archive (VBK2): verifies settings, wallet, personal records, directories, Far Gallery, PDF notes & bookmarks."
+        )
+        if (missingPersonalCount > 0) {
+            v2Warnings += "$missingPersonalCount linked Personal Hub ID/media URI(s) not present in metadata index."
+        }
         return BackupDryRunReport(
             format = BackupFormat.V2_ENCRYPTED_METADATA,
             headerValid = true,
@@ -216,7 +242,10 @@ object BackupDryRunVerifier {
             directoryCount = parsed.vaultDirectories.size,
             farGallerySyncCount = parsed.farGallerySyncItems.size,
             pdfAnnotationCount = parsed.pdfStates.sumOf { it.pageNotes.size + it.bookmarks.size },
-            warnings = listOf("Metadata-only archive (VBK2): verifies settings, wallet, directories, Far Gallery, PDF notes & bookmarks.")
+            personalRecordCount = parsed.personalRecords.size,
+            linkedPersonalMediaCount = linkedPersonalCount,
+            missingPersonalMediaCount = missingPersonalCount,
+            warnings = v2Warnings
         )
     }
 
@@ -228,6 +257,17 @@ object BackupDryRunVerifier {
         onStage("Decompressing legacy GZIP v1 backup...")
         val plainBytes = GZIPInputStream(input).use { it.readBytes() }
         val parsed = manifestParser(plainBytes.decodeToString())
+        val (linkedPersonalCount, missingPersonalCount) = evaluatePersonalMediaLinks(
+            records = parsed.personalRecords,
+            mediaRecords = parsed.mediaRecords,
+            foundZipEntries = null
+        )
+        val v1Warnings = mutableListOf(
+            "Legacy GZIP v1 backup has no passphrase encryption; consider re-exporting as .vaultpack."
+        )
+        if (missingPersonalCount > 0) {
+            v1Warnings += "$missingPersonalCount linked Personal Hub ID/media URI(s) not present in metadata index."
+        }
         return BackupDryRunReport(
             format = BackupFormat.V1_LEGACY_GZIP,
             headerValid = true,
@@ -244,7 +284,47 @@ object BackupDryRunVerifier {
             directoryCount = parsed.vaultDirectories.size,
             farGallerySyncCount = parsed.farGallerySyncItems.size,
             pdfAnnotationCount = parsed.pdfStates.sumOf { it.pageNotes.size + it.bookmarks.size },
-            warnings = listOf("Legacy GZIP v1 backup has no passphrase encryption; consider re-exporting as .vaultpack.")
+            personalRecordCount = parsed.personalRecords.size,
+            linkedPersonalMediaCount = linkedPersonalCount,
+            missingPersonalMediaCount = missingPersonalCount,
+            warnings = v1Warnings
         )
+    }
+
+    internal fun evaluatePersonalMediaLinks(
+        records: List<BackupPersonalRecord>,
+        mediaRecords: List<BackupMediaRecord>,
+        foundZipEntries: Set<String>?
+    ): Pair<Int, Int> {
+        val byPath = mediaRecords.filter { it.archiveEntryPath.isNotBlank() }.associateBy { it.archiveEntryPath }
+        val byName = mediaRecords.filter { it.fileName.isNotBlank() }.groupBy { it.fileName }
+        var totalLinked = 0
+        var missing = 0
+        for (rec in records) {
+            val uris = listOfNotNull(
+                rec.linkedMediaUri?.takeIf { it.isNotBlank() },
+                rec.backLinkedMediaUri?.takeIf { it.isNotBlank() }
+            )
+            for (uri in uris) {
+                totalLinked++
+                val tail = uri.substringAfterLast('/').substringBefore('?')
+                val matched = byPath[uri] ?: byName[tail]?.firstOrNull()
+                val present = if (foundZipEntries != null) {
+                    if (uri in foundZipEntries) {
+                        true
+                    } else {
+                        matched != null && (
+                            matched.mediaType == "NOTE" ||
+                                matched.archiveEntryPath.isBlank() ||
+                                matched.archiveEntryPath in foundZipEntries
+                            )
+                    }
+                } else {
+                    matched != null
+                }
+                if (!present) missing++
+            }
+        }
+        return totalLinked to missing
     }
 }

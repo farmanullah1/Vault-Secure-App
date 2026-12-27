@@ -1,9 +1,11 @@
 package com.example.ui.screens
 
-import android.os.Environment
-import android.os.StatFs
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,16 +15,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,19 +39,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.MediaType
+import com.example.data.model.PersonalRecordType
 import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.VaultMediaItem
 import com.example.security.BackupReminderPolicy
+import com.example.security.LocalVaultCustomization
 import com.example.security.PinSecurityManager
-import com.example.ui.components.StorageAnalyzerCard
+import com.example.ui.screens.personal.PersonalHubHomeCard
 import com.example.ui.screens.vault.BackupOverduePill
 import com.example.ui.screens.vault.CategoryCard
 import com.example.ui.screens.vault.ContinueWatchingCarousel
@@ -56,16 +61,16 @@ import com.example.ui.screens.vault.FavoritesQuickStrip
 import com.example.ui.screens.vault.FeatureCoachCard
 import com.example.ui.screens.vault.FirstRunChecklistCard
 import com.example.ui.screens.vault.HomeDashboardCustomizeSheet
+import com.example.ui.screens.vault.HomeEmptyVaultContent
 import com.example.ui.screens.vault.HomeGreetingBanner
+import com.example.ui.screens.vault.HomeMergedStorageCard
 import com.example.ui.screens.vault.HomeQuickActionsRow
 import com.example.ui.screens.vault.HomeRecentActivityCard
 import com.example.ui.screens.vault.HomeSecurityStatusBar
 import com.example.ui.screens.vault.PinnedAlbumsStrip
 import com.example.ui.screens.vault.RecentlyAddedCarousel
-import com.example.ui.screens.vault.VaultStorageHeroCard
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
-import com.example.ui.theme.PrimaryButton
 import com.example.ui.theme.VColor
 import com.example.ui.util.Haptics
 import com.example.viewmodel.CameraCaptureMode
@@ -103,8 +108,22 @@ fun HomeScreenContent(
     val transferHistory by viewModel.transferHistory.collectAsState()
     val auditEvents by viewModel.securityAuditEvents.collectAsState()
     val hiddenSections by viewModel.dashboardHiddenSections.collectAsState()
+    val personalRecordsList by viewModel.personalRecords.allRecords.collectAsState()
+    val personalExpirySummary by viewModel.personalRecords.expirySummary.collectAsState()
+    val isSimpleMode = LocalVaultCustomization.current.isSimpleMode
+
+    val journalCount = remember(personalRecordsList) {
+        personalRecordsList.count { it.recordType == PersonalRecordType.JOURNAL.id }
+    }
+    val idCardCount = remember(personalRecordsList) {
+        personalRecordsList.count { it.recordType == PersonalRecordType.ID_CARD.id }
+    }
+    val contactCount = remember(personalRecordsList) {
+        personalRecordsList.count { it.recordType == PersonalRecordType.CONTACT.id }
+    }
 
     var showCustomizeSheet by remember { mutableStateOf(false) }
+    var showMoreSections by remember { mutableStateOf(false) }
 
     val isBackupOverdue = remember(lastBackupTs, backupIntervalDays, isDecoy) {
         !isDecoy && BackupReminderPolicy.isBackupOverdue(lastBackupTs, backupIntervalDays)
@@ -119,112 +138,34 @@ fun HomeScreenContent(
             PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE
         )
         val idx = order.indexOf(autoLockSeconds)
-        val next = order[(idx + 1) % order.size]
-        viewModel.setQuickAutoLockSeconds(next)
+        viewModel.setQuickAutoLockSeconds(order[(idx + 1) % order.size])
     }
 
     val isSectionVisible: (String) -> Boolean = { key -> key !in hiddenSections }
 
     if (allMedia.isEmpty()) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LazyColumn(
-            modifier = Modifier.widthIn(max = 840.dp).fillMaxSize().testTag("home_screen_content"),
-            contentPadding = PaddingValues(start = Dimens.EdgeMargin, end = Dimens.EdgeMargin, top = 12.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                HomeGreetingBanner(
-                    greeting = greeting,
-                    statusLabel = "Encrypted • ${themeMode.label} • 0 items",
-                    autoLockSeconds = autoLockSeconds,
-                    onCycleAutoLock = cycleAutoLock,
-                    onGlobalSearchClick = { viewModel.setShowGlobalSearch(true) },
-                    onCustomizeClick = { showCustomizeSheet = true }
-                )
-            }
-            if (isSectionVisible(DashboardSectionKeys.SECURITY_STATUS)) {
-                item {
-                    HomeSecurityStatusBar(
-                        isDecoy = isDecoy,
-                        unseenIntruders = unseenIntruders,
-                        isBackupOverdue = isBackupOverdue,
-                        onOpenIntruders = { viewModel.navigateTo(Screen.IntruderLogs) },
-                        onOpenSettings = { onNavigateTab(VaultTab.SETTINGS) },
-                        onOpenDiagnostics = { viewModel.navigateTo(Screen.Diagnostics) }
-                    )
-                }
-            }
-            if (isSectionVisible(DashboardSectionKeys.QUICK_ACTIONS)) {
-                item {
-                    HomeQuickActionsRow(
-                        isDecoy = isDecoy,
-                        onImport = onImportClick,
-                        onCamera = { viewModel.navigateTo(Screen.PrivateCamera(CameraCaptureMode.PHOTO)) },
-                        onScanner = { viewModel.navigateTo(Screen.PrivateCamera(CameraCaptureMode.SCAN_PDF)) },
-                        onGallery = { viewModel.openGalleryTab() },
-                        onFiles = { onNavigateTab(VaultTab.FILES) },
-                        onWallet = { viewModel.navigateTo(Screen.SecretWallet) },
-                        onBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) },
-                        onPdfStudio = { viewModel.navigateTo(Screen.PdfStudio()) }
-                    )
-                }
-            }
-            if (!isDecoy && isSectionVisible(DashboardSectionKeys.FAR_GALLERY)) {
-                item {
-                    FarGalleryHomeCard(
-                        connection = farGalleryConnection,
-                        isSyncing = farGallerySyncing,
-                        onOpenFarGallery = { viewModel.navigateTo(Screen.FarGallery) },
-                        onSyncNow = { viewModel.farGallery.syncNow() }
-                    )
-                }
-            }
-            item {
-                StorageAnalyzerCard(
-                    breakdown = storageBreakdown,
-                    onOpenHealthClick = { viewModel.navigateTo(Screen.Diagnostics) }
-                )
-            }
-            item {
-                FirstRunChecklistCard(
-                    viewModel = viewModel,
-                    allMedia = allMedia,
-                    onImportClick = onImportClick
-                )
-            }
-            item {
-                GlassPanel(
-                    radius = Dimens.RadiusCard,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth().padding(24.dp)
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_empty_vault),
-                            contentDescription = "Empty Private Vault",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(152.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .border(Dimens.Border, VColor.Outline, RoundedCornerShape(22.dp))
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        Text("Your Private Vault is Ready", style = MaterialTheme.typography.titleMedium, color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "Import photos, scan documents, or connect Far-Gallery from the actions above.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = VColor.TextSecondary,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(Modifier.height(14.dp))
-                        PrimaryButton(text = "Import Media", onClick = onImportClick, modifier = Modifier.testTag("empty_vault_import_btn"))
-                    }
-                }
-            }
-        }
+            HomeEmptyVaultContent(
+                viewModel = viewModel,
+                greeting = greeting,
+                themeMode = themeMode,
+                autoLockSeconds = autoLockSeconds,
+                isDecoy = isDecoy,
+                unseenIntruders = unseenIntruders,
+                isBackupOverdue = isBackupOverdue,
+                storageBreakdown = storageBreakdown,
+                farGalleryConnection = farGalleryConnection,
+                farGallerySyncing = farGallerySyncing,
+                journalCount = journalCount,
+                idCardCount = idCardCount,
+                contactCount = contactCount,
+                personalExpirySummary = personalExpirySummary,
+                isSectionVisible = isSectionVisible,
+                onCycleAutoLock = cycleAutoLock,
+                onCustomizeClick = { showCustomizeSheet = true },
+                onNavigateTab = onNavigateTab,
+                onImportClick = onImportClick
+            )
         }
         if (showCustomizeSheet) {
             HomeDashboardCustomizeSheet(
@@ -236,12 +177,6 @@ fun HomeScreenContent(
         }
         return
     }
-
-    val stat = remember { runCatching { StatFs(Environment.getDataDirectory().path) }.getOrNull() }
-    val totalSpace = stat?.totalBytes ?: (64L * 1024 * 1024 * 1024)
-    val availableSpace = stat?.availableBytes ?: (32L * 1024 * 1024 * 1024)
-    val usedSpace = (totalSpace - availableSpace).coerceAtLeast(0L)
-    val usedRatio = (usedSpace.toFloat() / totalSpace.coerceAtLeast(1L)).coerceIn(0f, 1f)
 
     val statsByType = remember(typeCountsAndBytes) { typeCountsAndBytes.associateBy { it.mediaType } }
     val photoCount = statsByType[MediaType.PHOTO.name]?.itemCount ?: remember(allMedia) { allMedia.count { it.mediaType == MediaType.PHOTO.name } }
@@ -266,190 +201,250 @@ fun HomeScreenContent(
     val pinnedAlbums = remember(albumMetadata) {
         albumMetadata.values.filter { it.isPinned }.sortedBy { it.folderName }
     }
-    val itemCountByFolder = remember(allMedia) { allMedia.groupingBy { it.folderName }.eachCount() }
-    val recentItems = remember(recentMediaWindow, allMedia) {
-        recentMediaWindow.ifEmpty { allMedia.sortedByDescending { it.dateAdded }.take(10) }
+    val itemCountByFolder = remember(allMedia, showMoreSections) {
+        if (showMoreSections) allMedia.groupingBy { it.folderName }.eachCount() else emptyMap()
+    }
+    val recentItems = remember(recentMediaWindow, allMedia, showMoreSections) {
+        if (showMoreSections) {
+            recentMediaWindow.ifEmpty { allMedia.sortedByDescending { it.dateAdded }.take(10) }
+        } else {
+            emptyList()
+        }
     }
 
+    val needsStatusAttention = isDecoy || unseenIntruders > 0 || isBackupOverdue
+    val hasFarGallery = !isDecoy && !isSimpleMode && isSectionVisible(DashboardSectionKeys.FAR_GALLERY)
+    val hasPinned = isSectionVisible(DashboardSectionKeys.PINNED_ALBUMS) && pinnedAlbums.isNotEmpty()
+    val hasRecentActivity = !isSimpleMode && isSectionVisible(DashboardSectionKeys.RECENT_ACTIVITY) &&
+        (transferHistory.isNotEmpty() || auditEvents.isNotEmpty())
+    val hasRecentMedia = isSectionVisible(DashboardSectionKeys.RECENT_MEDIA) && recentItems.isNotEmpty()
+    val hasCoachTip = !isSimpleMode && "tip_home_tools" !in dismissedTips
+    val hasChecklist = !viewModel.securityManager.isChecklistDismissed
+    val hasMoreContent = hasFarGallery || hasPinned || hasRecentActivity || hasRecentMedia || hasCoachTip || hasChecklist
+
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-    LazyColumn(
-        modifier = Modifier.widthIn(max = 840.dp).fillMaxSize().testTag("home_screen_content"),
-        contentPadding = PaddingValues(start = Dimens.EdgeMargin, end = Dimens.EdgeMargin, top = 12.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        item {
-            HomeGreetingBanner(
-                greeting = greeting,
-                statusLabel = "Encrypted • ${themeMode.label} • $totalMediaCount item(s)",
-                autoLockSeconds = autoLockSeconds,
-                onCycleAutoLock = cycleAutoLock,
-                onGlobalSearchClick = { viewModel.setShowGlobalSearch(true) },
-                onCustomizeClick = { showCustomizeSheet = true }
-            )
-        }
-        if (isSectionVisible(DashboardSectionKeys.SECURITY_STATUS)) {
+        LazyColumn(
+            modifier = Modifier.widthIn(max = 840.dp).fillMaxSize().testTag("home_screen_content"),
+            contentPadding = PaddingValues(start = Dimens.EdgeMargin, end = Dimens.EdgeMargin, top = 12.dp, bottom = 112.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             item {
-                HomeSecurityStatusBar(
-                    isDecoy = isDecoy,
-                    unseenIntruders = unseenIntruders,
-                    isBackupOverdue = isBackupOverdue,
-                    onOpenIntruders = { viewModel.navigateTo(Screen.IntruderLogs) },
-                    onOpenSettings = { onNavigateTab(VaultTab.SETTINGS) },
-                    onOpenDiagnostics = { viewModel.navigateTo(Screen.Diagnostics) }
+                HomeGreetingBanner(
+                    greeting = greeting,
+                    statusLabel = stringResource(R.string.home_status_summary_fmt, themeMode.label, totalMediaCount),
+                    autoLockSeconds = autoLockSeconds,
+                    onCycleAutoLock = cycleAutoLock,
+                    onGlobalSearchClick = { viewModel.setShowGlobalSearch(true) },
+                    onCustomizeClick = { showCustomizeSheet = true }
                 )
             }
-        }
-        if (isBackupOverdue) {
-            item {
-                BackupOverduePill(
-                    summaryText = BackupReminderPolicy.reminderSummary(lastBackupTs, backupIntervalDays),
-                    onOpenSettings = { onNavigateTab(VaultTab.SETTINGS) }
-                )
+            if (isSectionVisible(DashboardSectionKeys.SECURITY_STATUS) && needsStatusAttention) {
+                item {
+                    HomeSecurityStatusBar(
+                        isDecoy = isDecoy,
+                        unseenIntruders = unseenIntruders,
+                        isBackupOverdue = isBackupOverdue,
+                        onOpenIntruders = { viewModel.navigateTo(Screen.IntruderLogs) },
+                        onOpenSettings = { onNavigateTab(VaultTab.SETTINGS) },
+                        onOpenDiagnostics = { viewModel.navigateTo(Screen.Diagnostics) }
+                    )
+                }
             }
-        }
-        if (isSectionVisible(DashboardSectionKeys.QUICK_ACTIONS)) {
-            item {
-                HomeQuickActionsRow(
-                    isDecoy = isDecoy,
-                    onImport = onImportClick,
-                    onCamera = { viewModel.navigateTo(Screen.PrivateCamera(CameraCaptureMode.PHOTO)) },
-                    onScanner = { viewModel.navigateTo(Screen.PrivateCamera(CameraCaptureMode.SCAN_PDF)) },
-                    onGallery = { viewModel.openGalleryTab() },
-                    onFiles = { onNavigateTab(VaultTab.FILES) },
-                    onWallet = { viewModel.navigateTo(Screen.SecretWallet) },
-                    onBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) },
-                    onPdfStudio = { viewModel.navigateTo(Screen.PdfStudio()) }
-                )
+            if (isBackupOverdue) {
+                item {
+                    BackupOverduePill(
+                        summaryText = BackupReminderPolicy.reminderSummary(lastBackupTs, backupIntervalDays),
+                        onOpenSettings = { onNavigateTab(VaultTab.SETTINGS) }
+                    )
+                }
             }
-        }
-        if (!isDecoy && isSectionVisible(DashboardSectionKeys.FAR_GALLERY)) {
-            item {
-                FarGalleryHomeCard(
-                    connection = farGalleryConnection,
-                    isSyncing = farGallerySyncing,
-                    onOpenFarGallery = { viewModel.navigateTo(Screen.FarGallery) },
-                    onSyncNow = { viewModel.farGallery.syncNow() }
-                )
+            if (isSectionVisible(DashboardSectionKeys.QUICK_ACTIONS)) {
+                item {
+                    HomeQuickActionsRow(
+                        isDecoy = isDecoy,
+                        onImport = onImportClick,
+                        onCamera = { viewModel.navigateTo(Screen.PrivateCamera(CameraCaptureMode.PHOTO)) },
+                        onScanner = { viewModel.navigateTo(Screen.PrivateCamera(CameraCaptureMode.SCAN_PDF)) },
+                        onGallery = { viewModel.openGalleryTab() },
+                        onFiles = { onNavigateTab(VaultTab.FILES) },
+                        onWallet = { viewModel.navigateTo(Screen.SecretWallet) },
+                        onBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) },
+                        onPdfStudio = { viewModel.navigateTo(Screen.PdfStudio()) }
+                    )
+                }
             }
-        }
-        if ("tip_home_tools" !in dismissedTips) {
-            item {
-                FeatureCoachCard(
-                    title = "Tip: Tucked-Away Privacy Drawer",
-                    description = "Tap the Tools grid icon in the header anytime for Quick Lock Timer, Health Check, Audio, Docs, Camera & Wallet.",
-                    onDismiss = { viewModel.dismissCoachTip("tip_home_tools") }
-                )
+            if (!isDecoy) {
+                item {
+                    PersonalHubHomeCard(
+                        journalCount = journalCount,
+                        idCardCount = idCardCount,
+                        contactCount = contactCount,
+                        expirySummary = personalExpirySummary,
+                        onClick = { viewModel.navigateTo(Screen.PersonalHub()) },
+                        onQuickOpenSection = { section -> viewModel.navigateTo(Screen.PersonalHub(initialSection = section)) }
+                    )
+                }
             }
-        }
-        item {
-            StorageAnalyzerCard(
-                breakdown = storageBreakdown,
-                onOpenHealthClick = { viewModel.navigateTo(Screen.StorageAnalyzer) }
-            )
-        }
-        if (isSectionVisible(DashboardSectionKeys.PINNED_ALBUMS) && pinnedAlbums.isNotEmpty()) {
-            item {
-                PinnedAlbumsStrip(
-                    pinnedAlbums = pinnedAlbums,
-                    unlockedAlbumFolders = unlockedAlbumFolders,
-                    itemCountByFolder = itemCountByFolder,
-                    onOpenAlbum = { album ->
-                        val isLocked = (album.isLocked || album.pinHashHex.isNotBlank()) && album.folderName !in unlockedAlbumFolders
-                        if (isLocked) {
-                            onNavigateTab(VaultTab.ALBUMS)
-                        } else {
-                            viewModel.selectFolder(album.folderName)
+            if (isSectionVisible(DashboardSectionKeys.STORAGE_HERO)) {
+                item {
+                    HomeMergedStorageCard(
+                        totalCount = totalMediaCount,
+                        photoCount = photoCount,
+                        videoCount = videoCount,
+                        audioCount = audioCount,
+                        docCount = docCount,
+                        breakdown = storageBreakdown,
+                        onOpenHealthClick = { viewModel.navigateTo(Screen.StorageAnalyzer) },
+                        onOpenDuplicatesClick = { viewModel.navigateTo(Screen.Duplicates) }
+                    )
+                }
+            }
+            if (isSectionVisible(DashboardSectionKeys.CONTINUE_WATCHING) && continueResumeItems.isNotEmpty()) {
+                item {
+                    ContinueWatchingCarousel(
+                        continueVideos = continueResumeItems,
+                        playbackMemory = playbackMemory,
+                        thumbnailGenerator = viewModel.thumbnailGenerator,
+                        onOpenMedia = onOpenMedia
+                    )
+                }
+            }
+            if (isSectionVisible(DashboardSectionKeys.FAVORITES) && favoriteMediaWindow.isNotEmpty()) {
+                item {
+                    FavoritesQuickStrip(
+                        favoriteItems = favoriteMediaWindow,
+                        thumbnailGenerator = viewModel.thumbnailGenerator,
+                        onOpenMedia = onOpenMedia,
+                        onSeeAllFavorites = {
+                            viewModel.resetAllFilters()
+                            if (!showFavoritesOnly) viewModel.toggleFavoritesOnly()
                             onNavigateTab(VaultTab.PHOTOS)
                         }
-                    }
-                )
+                    )
+                }
             }
-        }
-        item {
-            FirstRunChecklistCard(viewModel = viewModel, allMedia = allMedia, onImportClick = onImportClick)
-        }
-        if (isSectionVisible(DashboardSectionKeys.STORAGE_HERO)) {
-            item {
-                VaultStorageHeroCard(
-                    totalCount = totalMediaCount,
-                    photoCount = photoCount,
-                    videoCount = videoCount,
-                    audioCount = audioCount,
-                    docCount = docCount,
-                    usedSpace = usedSpace,
-                    totalSpace = totalSpace,
-                    usedRatio = usedRatio,
-                    onOpenDuplicates = { viewModel.navigateTo(Screen.Duplicates) }
-                )
-            }
-        }
-        if (isSectionVisible(DashboardSectionKeys.CONTINUE_WATCHING) && continueResumeItems.isNotEmpty()) {
-            item {
-                ContinueWatchingCarousel(
-                    continueVideos = continueResumeItems,
-                    playbackMemory = playbackMemory,
-                    thumbnailGenerator = viewModel.thumbnailGenerator,
-                    onOpenMedia = onOpenMedia
-                )
-            }
-        }
-        if (isSectionVisible(DashboardSectionKeys.RECENT_ACTIVITY) && (transferHistory.isNotEmpty() || auditEvents.isNotEmpty())) {
-            item {
-                HomeRecentActivityCard(
-                    transfers = transferHistory,
-                    audits = auditEvents,
-                    onOpenFiles = { onNavigateTab(VaultTab.FILES) },
-                    onOpenDiagnostics = { viewModel.navigateTo(Screen.Diagnostics) }
-                )
-            }
-        }
-        if (isSectionVisible(DashboardSectionKeys.FAVORITES) && favoriteMediaWindow.isNotEmpty()) {
-            item {
-                FavoritesQuickStrip(
-                    favoriteItems = favoriteMediaWindow,
-                    thumbnailGenerator = viewModel.thumbnailGenerator,
-                    onOpenMedia = onOpenMedia,
-                    onSeeAllFavorites = {
-                        viewModel.resetAllFilters()
-                        if (!showFavoritesOnly) viewModel.toggleFavoritesOnly()
-                        onNavigateTab(VaultTab.PHOTOS)
-                    }
-                )
-            }
-        }
-        if (isSectionVisible(DashboardSectionKeys.CATEGORIES)) {
-            item {
-                Text(
-                    text = "Media Categories",
-                    color = VColor.TextPrimary,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CategoryCard("Photos", photoCount, Icons.Default.Image, VColor.Photos, { Haptics.tick(); onNavigateTab(VaultTab.PHOTOS) }, Modifier.weight(1f))
-                        CategoryCard("Videos", videoCount, Icons.Default.Movie, VColor.Videos, { Haptics.tick(); onNavigateTab(VaultTab.VIDEOS) }, Modifier.weight(1f))
-                    }
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CategoryCard("Audio", audioCount, Icons.Default.Audiotrack, VColor.Audio, { Haptics.tick(); onNavigateTab(VaultTab.AUDIO) }, Modifier.weight(1f))
-                        CategoryCard("Notes & Docs", docCount, Icons.Default.Description, VColor.Files, { Haptics.tick(); onNavigateTab(VaultTab.DOCS_NOTES) }, Modifier.weight(1f))
+            if (isSectionVisible(DashboardSectionKeys.CATEGORIES)) {
+                item {
+                    Text(
+                        text = stringResource(R.string.home_categories_title),
+                        color = VColor.TextPrimary,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CategoryCard(stringResource(R.string.home_cat_photos), photoCount, Icons.Default.Image, VColor.Photos, { Haptics.tick(); onNavigateTab(VaultTab.PHOTOS) }, Modifier.weight(1f))
+                            CategoryCard(stringResource(R.string.home_cat_videos), videoCount, Icons.Default.Movie, VColor.Videos, { Haptics.tick(); onNavigateTab(VaultTab.VIDEOS) }, Modifier.weight(1f))
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CategoryCard(stringResource(R.string.home_cat_audio), audioCount, Icons.Default.Audiotrack, VColor.Audio, { Haptics.tick(); onNavigateTab(VaultTab.AUDIO) }, Modifier.weight(1f))
+                            CategoryCard(stringResource(R.string.home_cat_docs), docCount, Icons.Default.Description, VColor.Files, { Haptics.tick(); onNavigateTab(VaultTab.DOCS_NOTES) }, Modifier.weight(1f))
+                        }
                     }
                 }
             }
-        }
-        if (isSectionVisible(DashboardSectionKeys.RECENT_MEDIA) && recentItems.isNotEmpty()) {
-            item {
-                RecentlyAddedCarousel(
-                    recentItems = recentItems,
-                    thumbnailGenerator = viewModel.thumbnailGenerator,
-                    onOpenMedia = onOpenMedia
-                )
+            if (hasMoreContent) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        GlassPanel(
+                            radius = 14.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    Haptics.tick()
+                                    showMoreSections = !showMoreSections
+                                }
+                                .testTag("home_more_toggle_button")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = Dimens.Touch)
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = stringResource(
+                                        if (showMoreSections) R.string.home_more_hide
+                                        else R.string.home_more_show
+                                    ),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = VColor.TextSecondary
+                                )
+                                Icon(
+                                    imageVector = if (showMoreSections) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null,
+                                    tint = VColor.TextSecondary
+                                )
+                            }
+                        }
+
+                        AnimatedVisibility(
+                            visible = showMoreSections,
+                            enter = expandVertically() + fadeIn(),
+                            exit = shrinkVertically() + fadeOut()
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                if (hasChecklist) {
+                                    FirstRunChecklistCard(viewModel = viewModel, allMedia = allMedia, onImportClick = onImportClick)
+                                }
+                                if (hasPinned) {
+                                    PinnedAlbumsStrip(
+                                        pinnedAlbums = pinnedAlbums,
+                                        unlockedAlbumFolders = unlockedAlbumFolders,
+                                        itemCountByFolder = itemCountByFolder,
+                                        onOpenAlbum = { album ->
+                                            val isLocked = (album.isLocked || album.pinHashHex.isNotBlank()) && album.folderName !in unlockedAlbumFolders
+                                            if (isLocked) onNavigateTab(VaultTab.ALBUMS)
+                                            else {
+                                                viewModel.selectFolder(album.folderName)
+                                                onNavigateTab(VaultTab.PHOTOS)
+                                            }
+                                        }
+                                    )
+                                }
+                                if (hasRecentMedia) {
+                                    RecentlyAddedCarousel(
+                                        recentItems = recentItems,
+                                        thumbnailGenerator = viewModel.thumbnailGenerator,
+                                        onOpenMedia = onOpenMedia
+                                    )
+                                }
+                                if (hasRecentActivity) {
+                                    HomeRecentActivityCard(
+                                        transfers = transferHistory,
+                                        audits = auditEvents,
+                                        onOpenFiles = { onNavigateTab(VaultTab.FILES) },
+                                        onOpenDiagnostics = { viewModel.navigateTo(Screen.Diagnostics) }
+                                    )
+                                }
+                                if (hasFarGallery) {
+                                    FarGalleryHomeCard(
+                                        connection = farGalleryConnection,
+                                        isSyncing = farGallerySyncing,
+                                        onOpenFarGallery = { viewModel.navigateTo(Screen.FarGallery) },
+                                        onSyncNow = { viewModel.farGallery.syncNow() }
+                                    )
+                                }
+                                if (hasCoachTip) {
+                                    FeatureCoachCard(
+                                        title = stringResource(R.string.home_tip_drawer_title),
+                                        description = stringResource(R.string.home_tip_drawer_desc),
+                                        onDismiss = { viewModel.dismissCoachTip("tip_home_tools") }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
+            item { Spacer(modifier = Modifier.height(36.dp)) }
         }
-        item { Spacer(modifier = Modifier.height(48.dp)) }
-    }
     }
 
     if (showCustomizeSheet) {

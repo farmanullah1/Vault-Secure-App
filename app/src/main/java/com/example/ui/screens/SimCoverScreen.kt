@@ -264,12 +264,6 @@ fun SimCoverScreen(
                     }
                 )
 
-                HorizontalDivider(
-                    thickness = 0.8.dp,
-                    color = CoverHairline,
-                    modifier = Modifier.padding(start = 52.dp, end = 4.dp)
-                )
-
                 // Row 2: SIM 2 Zong
                 SimCarrierRow(
                     carrierName = stringResource(R.string.sim_2_zong),

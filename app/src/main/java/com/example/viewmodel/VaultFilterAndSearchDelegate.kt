@@ -188,6 +188,11 @@ class VaultFilterAndSearchDelegate(
         }
         if (!isDecoyActive.value) {
             ErrorBreadcrumbTracker.recordScreen("Tab: ${tab.name}")
+            if (tab == VaultTab.ALL || tab == VaultTab.PHOTOS || tab == VaultTab.VIDEOS ||
+                tab == VaultTab.FILES || tab == VaultTab.ALBUMS
+            ) {
+                com.example.security.VaultCustomizationStore.recordLastPrimaryTab(tab.name)
+            }
         }
         _selectedTab.value = tab
         onTabChanged()
@@ -198,6 +203,7 @@ class VaultFilterAndSearchDelegate(
         val resolved = if (target == VaultTab.VIDEOS) VaultTab.VIDEOS else VaultTab.PHOTOS
         if (!isDecoyActive.value) {
             ErrorBreadcrumbTracker.recordScreen("Tab: ${resolved.name}")
+            com.example.security.VaultCustomizationStore.recordLastPrimaryTab(resolved.name)
         }
         _selectedTab.value = resolved
         onTabChanged()
@@ -302,6 +308,18 @@ class VaultFilterAndSearchDelegate(
     }
 
     fun resetAllFilters() {
+        val prevFav = _showFavoritesOnly.value
+        val prevFolder = _selectedFolder.value
+        val prevSource = _selectedSourceId.value
+        val prevChip = _activeFilterChip.value
+        val prevBucket = _selectedDurationBucket.value
+        val prevSort = _sortOption.value
+        val prevSubView = _gallerySubView.value
+        val prevQuery = _searchQuery.value
+        val hadActive = prevFav || prevFolder != null || prevSource != null ||
+            prevChip != "ALL" || prevBucket != DurationBucket.ALL ||
+            prevSort != SortOption.DATE_DESC || prevSubView != GallerySubView.ALL || prevQuery.isNotBlank()
+
         _showFavoritesOnly.value = false
         _selectedFolder.value = null
         _selectedSourceId.value = null
@@ -310,6 +328,19 @@ class VaultFilterAndSearchDelegate(
         _sortOption.value = SortOption.DATE_DESC
         _gallerySubView.value = GallerySubView.ALL
         _searchQuery.value = ""
+
+        if (hadActive) {
+            messenger.show(text = "Filters cleared", actionLabel = "Undo") {
+                _showFavoritesOnly.value = prevFav
+                _selectedFolder.value = prevFolder
+                _selectedSourceId.value = prevSource
+                _activeFilterChip.value = prevChip
+                _selectedDurationBucket.value = prevBucket
+                _sortOption.value = prevSort
+                _gallerySubView.value = prevSubView
+                _searchQuery.value = prevQuery
+            }
+        }
     }
 
     fun saveCurrentFilterView(name: String) {

@@ -177,7 +177,7 @@ fun SecretWalletScreen(
                                 ) {
                                     Icon(
                                         Icons.Filled.HealthAndSafety,
-                                        contentDescription = "Password Health",
+                                        contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.wallet_health_check),
                                         tint = if (healthReport.issueCount > 0) VColor.Warning else VColor.AccentSolid
                                     )
                                 }
@@ -191,7 +191,7 @@ fun SecretWalletScreen(
                                         .size(Dimens.Touch)
                                         .testTag("wallet_add_button")
                                 ) {
-                                    Icon(Icons.Filled.Add, contentDescription = "New Secret", tint = VColor.AccentB)
+                                    Icon(Icons.Filled.Add, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.secret_wallet_add), tint = VColor.AccentB)
                                 }
                             }
                         }
@@ -213,7 +213,7 @@ fun SecretWalletScreen(
                     ) {
                         Icon(Icons.Filled.Add, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Add Secret")
+                        Text(androidx.compose.ui.res.stringResource(com.example.R.string.secret_wallet_add))
                     }
                 }
             }

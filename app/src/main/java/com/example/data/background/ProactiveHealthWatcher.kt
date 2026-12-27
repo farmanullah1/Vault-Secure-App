@@ -23,7 +23,9 @@ data class ProactiveHealthResult(
     val totalBytes: Long,
     val sampledBlobs: Int,
     val damagedBlobs: Int,
-    val recurringDecoderFailures: Int = 0
+    val recurringDecoderFailures: Int = 0,
+    val expiringIdCardCount: Int = 0,
+    val backupOverdue: Boolean = false
 )
 
 /**
@@ -36,6 +38,8 @@ class ProactiveHealthWatcher(
     private val context: Context,
     private val mediaDao: MediaDao,
     private val errorLogRepository: ErrorLogRepository,
+    private val personalRecordDao: com.example.data.dao.PersonalRecordDao? = null,
+    private val isBackupOverdueCheck: (() -> Boolean)? = null,
     private val readStorageStats: () -> Pair<Long, Long> = {
         val dir = context.filesDir
         val free = dir.usableSpace
@@ -148,13 +152,68 @@ class ProactiveHealthWatcher(
                 }
             }
 
+            val expiringIdCount = runCatching {
+                val cutoff = com.example.data.model.PersonalRecordExpiryEvaluator.todayEpochDay() +
+                    com.example.data.model.PersonalRecordExpiryEvaluator.DEFAULT_WARNING_WINDOW_DAYS
+                personalRecordDao?.countIdCardsExpiringOnOrBefore(cutoff) ?: 0
+            }.getOrDefault(0)
+            if (expiringIdCount > 0) {
+                val scrubbedExpiryMsg = LogPrivacyScrubber.scrub(
+                    "$expiringIdCount encrypted ID card(s) expired or expiring within 60 days. Open Personal Hub inside the vault to review."
+                )
+                runCatching {
+                    errorLogRepository.recordError(
+                        title = "ID document expiry reminder",
+                        message = scrubbedExpiryMsg,
+                        severity = ErrorSeverity.INFO,
+                        category = ErrorCategory.GENERAL,
+                        explicitCause = ErrorCause.APP,
+                        contextSummary = LogPrivacyScrubber.scrub(
+                            "source=$WATCHDOG_SOURCE_TAG | kind=id_expiry | count=$expiringIdCount"
+                        ),
+                        reproSteps = listOf(
+                            "Periodic offline maintenance",
+                            "Checked numeric ID expiry day counts only (no titles logged)"
+                        ),
+                        timestampMs = nowMillis
+                    )
+                }.onFailure { e ->
+                    DiagLog.w("maintenance", "Failed recording expiry reminder: ${e.javaClass.simpleName}")
+                }
+            }
+
+            val backupOverdue = runCatching { isBackupOverdueCheck?.invoke() ?: false }.getOrDefault(false)
+            if (backupOverdue) {
+                runCatching {
+                    errorLogRepository.recordError(
+                        title = "Encrypted backup reminder",
+                        message = LogPrivacyScrubber.scrub(
+                            "Local encrypted backup is overdue based on your reminder schedule. Export a fresh .vaultpack from Settings."
+                        ),
+                        severity = ErrorSeverity.INFO,
+                        category = ErrorCategory.GENERAL,
+                        explicitCause = ErrorCause.APP,
+                        contextSummary = "source=$WATCHDOG_SOURCE_TAG | kind=backup_overdue",
+                        reproSteps = listOf(
+                            "Periodic offline maintenance",
+                            "Checked encrypted backup age against reminder schedule"
+                        ),
+                        timestampMs = nowMillis
+                    )
+                }.onFailure { e ->
+                    DiagLog.w("maintenance", "Failed recording backup reminder: ${e.javaClass.simpleName}")
+                }
+            }
+
             ProactiveHealthResult(
                 lowStorageDetected = lowStorage,
                 freeBytes = freeBytes,
                 totalBytes = totalBytes,
                 sampledBlobs = checkedCount,
                 damagedBlobs = damagedCount,
-                recurringDecoderFailures = decoderFailures
+                recurringDecoderFailures = decoderFailures,
+                expiringIdCardCount = expiringIdCount,
+                backupOverdue = backupOverdue
             )
         }
 

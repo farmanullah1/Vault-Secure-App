@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,9 +38,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -90,17 +93,17 @@ internal fun FileManagerSelectionBar(
                 }) {
                     Icon(Icons.Default.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Restore")
+                    Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_action_restore))
                 }
             } else {
                 IconButton(onClick = onCopy, modifier = Modifier.size(Dimens.Touch).testTag("fm_action_copy")) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy", tint = VColor.AccentSolid)
+                    Icon(Icons.Default.ContentCopy, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.fm_action_copy), tint = VColor.AccentSolid)
                 }
                 IconButton(onClick = onMove, modifier = Modifier.size(Dimens.Touch).testTag("fm_action_move")) {
-                    Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = "Move", tint = VColor.AccentSolid)
+                    Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.fm_action_move), tint = VColor.AccentSolid)
                 }
                 IconButton(onClick = onZip, modifier = Modifier.size(Dimens.Touch).testTag("fm_action_zip")) {
-                    Icon(Icons.Default.Archive, contentDescription = "Create ZIP", tint = VColor.Warning)
+                    Icon(Icons.Default.Archive, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.fm_action_zip), tint = VColor.Warning)
                 }
                 if (onOpenPdfStudio != null) {
                     val selectedPdfs = selectedItems.filter { FileFormatHelper.classify(it) == FileKind.PDF }
@@ -114,7 +117,7 @@ internal fun FileManagerSelectionBar(
                                 },
                                 modifier = Modifier.size(Dimens.Touch).testTag("fm_action_merge_pdfs")
                             ) {
-                                Icon(Icons.Default.PictureAsPdf, contentDescription = "Merge PDFs in Studio", tint = VColor.AccentSolid)
+                                Icon(Icons.Default.PictureAsPdf, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.fm_action_merge_pdfs), tint = VColor.AccentSolid)
                             }
                         }
                         selectedPdfs.isEmpty() && selectedPhotos.isNotEmpty() -> {
@@ -125,28 +128,28 @@ internal fun FileManagerSelectionBar(
                                 },
                                 modifier = Modifier.size(Dimens.Touch).testTag("fm_action_photos_to_pdf")
                             ) {
-                                Icon(Icons.Default.PictureAsPdf, contentDescription = "Build PDF from Photos", tint = VColor.AccentSolid)
+                                Icon(Icons.Default.PictureAsPdf, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.fm_action_photos_to_pdf), tint = VColor.AccentSolid)
                             }
                         }
                     }
                 }
                 if (selectedItems.size == 2) {
                     IconButton(onClick = { onCompare(selectedItems[0], selectedItems[1]) }, modifier = Modifier.size(Dimens.Touch).testTag("fm_action_compare")) {
-                        Icon(Icons.AutoMirrored.Filled.CompareArrows, contentDescription = "Compare 2 Files", tint = VColor.AccentB)
+                        Icon(Icons.AutoMirrored.Filled.CompareArrows, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.fm_action_compare), tint = VColor.AccentB)
                     }
                 }
                 IconButton(onClick = {
                     selectedItems.forEach(onDeleteItem)
                     onClearSelection()
                 }, modifier = Modifier.size(Dimens.Touch).testTag("fm_action_delete")) {
-                    Icon(Icons.Default.Delete, contentDescription = "Move to Trash", tint = VColor.Danger)
+                    Icon(Icons.Default.Delete, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.fm_action_trash), tint = VColor.Danger)
                 }
             }
             IconButton(onClick = onSelectAll, modifier = Modifier.size(Dimens.Touch)) {
-                Icon(Icons.Default.SelectAll, contentDescription = "Select All", tint = VColor.TextPrimary)
+                Icon(Icons.Default.SelectAll, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.fm_action_select_all), tint = VColor.TextPrimary)
             }
             IconButton(onClick = onClearSelection, modifier = Modifier.size(Dimens.Touch)) {
-                Icon(Icons.Default.Close, contentDescription = "Clear Selection", tint = VColor.TextSecondary)
+                Icon(Icons.Default.Close, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.fm_action_clear_selection), tint = VColor.TextSecondary)
             }
         }
     }
@@ -180,15 +183,44 @@ internal fun FileManagerDirectoryContents(
     if (childDirs.isEmpty() && visibleItems.isEmpty()) {
         Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(24.dp)) {
-                Icon(Icons.Default.FolderOpen, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(48.dp))
-                Text("This location is empty", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
-                Text("Create a folder, compose a text file, or import files into encrypted storage.", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                Box(contentAlignment = Alignment.Center) {
+                    com.example.ui.theme.VaultAuroraHalo(
+                        pulse = false,
+                        modifier = Modifier.size(156.dp)
+                    )
+                    com.example.ui.components.VaultArtworkImage(
+                        resId = com.example.R.drawable.img_storage_radar_minimal_1798368356675,
+                        contentDescription = "Empty folder",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier
+                            .width(176.dp)
+                            .height(124.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                    )
+                }
+                Text(
+                    text = androidx.compose.ui.res.stringResource(com.example.R.string.fm_empty_folder_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = VColor.TextPrimary
+                )
+                Text(
+                    text = androidx.compose.ui.res.stringResource(com.example.R.string.fm_empty_folder_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = VColor.TextSecondary
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onNewFolder, modifier = Modifier.heightIn(min = Dimens.Touch)) { Text("New Folder") }
-                    Button(onClick = onImportFiles, colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()), modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                    OutlinedButton(onClick = onNewFolder, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                        Text(androidx.compose.ui.res.stringResource(com.example.R.string.file_manager_new_folder))
+                    }
+                    Button(
+                        onClick = onImportFiles,
+                        colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
+                        modifier = Modifier.heightIn(min = Dimens.Touch)
+                    ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Import")
+                        Text(androidx.compose.ui.res.stringResource(com.example.R.string.file_manager_import))
                     }
                 }
             }

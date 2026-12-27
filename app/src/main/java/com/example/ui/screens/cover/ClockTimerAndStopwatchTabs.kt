@@ -47,10 +47,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import kotlinx.coroutines.delay
 import androidx.compose.material3.MaterialTheme
 import com.example.ui.theme.Dimens
@@ -97,7 +99,7 @@ fun ClockTimerTabContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("COUNTDOWN TIMER", color = VColor.TextTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(stringResource(R.string.cover_countdown_timer), color = VColor.TextTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text(
                 text = formattedTimer,
                 style = MaterialTheme.typography.displayLarge.copy(
@@ -224,7 +226,7 @@ fun ClockStopwatchTabContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text("STOPWATCH", color = VColor.TextTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(stringResource(R.string.cover_stopwatch).uppercase(Locale.getDefault()), color = VColor.TextTertiary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text(
                 text = formattedSw,
                 style = MaterialTheme.typography.displayLarge.copy(
@@ -327,7 +329,7 @@ fun ClockStopwatchTabContent(
                         modifier = Modifier.sizeIn(maxWidth = 16.dp, maxHeight = 16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Clear", color = VColor.TextSecondary, fontSize = 12.sp)
+                    Text(stringResource(R.string.cover_clear), color = VColor.TextSecondary, fontSize = 12.sp)
                 }
             }
         }

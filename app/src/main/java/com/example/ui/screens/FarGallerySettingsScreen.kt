@@ -104,6 +104,23 @@ fun FarGallerySettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
+                com.example.ui.theme.GlassPanel(
+                    radius = Dimens.RadiusCard,
+                    glowTint = VColor.AccentB,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    com.example.ui.components.VaultArtworkImage(
+                        resId = com.example.R.drawable.img_far_gallery_bridge_1797931662680,
+                        contentDescription = "Encrypted Far-Gallery transfer bridge",
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(132.dp)
+                    )
+                }
+            }
+
+            item {
                 FarGalleryStatusCard(
                     conn = conn,
                     isSyncing = isSyncing,

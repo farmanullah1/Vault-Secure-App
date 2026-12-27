@@ -29,7 +29,9 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -207,6 +209,52 @@ fun DuplicateGroupCard(
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
+                        }
+                    }
+                }
+            }
+
+            var showCompare by remember { androidx.compose.runtime.mutableStateOf(false) }
+            com.example.ui.components.ExpandableDetailSection(
+                label = androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_compare_details),
+                expanded = showCompare,
+                onToggle = { showCompare = !showCompare },
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(VColor.Surface2.copy(alpha = 0.65f))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    group.items.forEachIndexed { idx, copy ->
+                        val mp = com.example.data.health.MediaDetailFormatter.megapixelsLabel(copy.width, copy.height)
+                        val encText = if (copy.isEncryptedInternal) "AES-256" else copy.sourceId.ifBlank { "SAF" }
+                        val dimsText = if (copy.width > 0 && copy.height > 0) "${copy.width}×${copy.height}" else ""
+                        val metaLine = listOfNotNull(
+                            dimsText.takeIf { it.isNotEmpty() },
+                            mp,
+                            encText,
+                            copy.originalDirectory.takeIf { it.isNotBlank() }
+                        ).joinToString(" · ")
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = "#${idx + 1} · ${copy.fileName}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (copy.id == keepItemId) VColor.AccentSolid else VColor.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = metaLine.ifBlank { dateFormat.format(Date(copy.dateAdded)) },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = VColor.TextTertiary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

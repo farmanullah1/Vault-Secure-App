@@ -70,33 +70,50 @@ fun VaultAmbientBackground(
     )
     val colors = LocalVaultColors.current
     val washAlpha = when {
-        reduceBlur -> if (colors.isDark) 0.06f else 0.05f
-        colors.isDark -> 0.14f
+        reduceBlur -> if (colors.isDark) 0.06f else 0.04f
+        colors.isDark -> 0.16f
         else -> 0.10f
     }
-    val secondaryWashAlpha = if (reduceBlur) 0.0f else if (colors.isDark) 0.08f else 0.05f
-    val auroraCornerAlpha = if (reduceBlur) 0f else if (colors.isDark) 0.11f else 0.07f
+    val secondaryWashAlpha = if (reduceBlur) 0.0f else if (colors.isDark) 0.10f else 0.05f
+    val auroraOrbAlpha = if (reduceBlur) 0f else if (colors.isDark) 0.14f else 0.08f
+    val lowerOrbAlpha = if (reduceBlur) 0f else if (colors.isDark) 0.09f else 0.05f
     val gradientModifier = if (enabled) {
         Modifier
             .background(
                 Brush.verticalGradient(
                     colorStops = arrayOf(
                         0.0f to animTint.copy(alpha = washAlpha),
-                        0.28f to colors.accentB.copy(alpha = secondaryWashAlpha),
-                        0.68f to Color.Transparent
+                        0.32f to colors.accentB.copy(alpha = secondaryWashAlpha),
+                        0.72f to Color.Transparent
                     )
                 )
             )
             .then(
-                if (auroraCornerAlpha > 0f) {
+                if (auroraOrbAlpha > 0f) {
                     Modifier.background(
                         Brush.radialGradient(
                             colors = listOf(
-                                colors.accentB.copy(alpha = auroraCornerAlpha),
+                                animTint.copy(alpha = auroraOrbAlpha),
                                 Color.Transparent
                             ),
-                            center = androidx.compose.ui.geometry.Offset.Zero,
-                            radius = 900f
+                            center = androidx.compose.ui.geometry.Offset(80f, 60f),
+                            radius = 950f
+                        )
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .then(
+                if (lowerOrbAlpha > 0f) {
+                    Modifier.background(
+                        Brush.radialGradient(
+                            colors = listOf(
+                                colors.accentB.copy(alpha = lowerOrbAlpha),
+                                Color.Transparent
+                            ),
+                            center = androidx.compose.ui.geometry.Offset(920f, 1400f),
+                            radius = 1050f
                         )
                     )
                 } else {
@@ -226,6 +243,7 @@ fun SecondaryButton(
 fun GlassPanel(
     modifier: Modifier = Modifier,
     radius: Dp = Dimens.RadiusCard,
+    glowTint: Color? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val colors = LocalVaultColors.current
@@ -236,16 +254,21 @@ fun GlassPanel(
             modifier = modifier
                 .clip(shape)
                 .background(colors.surface1)
-                .border(Dimens.Border, colors.outlineStrong, shape),
+                .border(Dimens.Border, glowTint?.copy(alpha = 0.45f) ?: colors.outlineStrong, shape),
             content = content
         )
     } else {
-        val specularTop = if (colors.isDark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.48f)
-        val borderBrush = Brush.verticalGradient(
-            listOf(
-                if (colors.isDark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.85f),
-                colors.glassBorder.copy(alpha = 0.55f)
-            )
+        val specularTop = if (colors.isDark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.52f)
+        val innerSheen = (glowTint ?: colors.accentB).copy(alpha = if (colors.isDark) 0.08f else 0.05f)
+        val topBorder = glowTint?.copy(alpha = if (colors.isDark) 0.48f else 0.36f)
+            ?: if (colors.isDark) Color.White.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.90f)
+        val bottomBorder = if (colors.isDark) {
+            colors.accentB.copy(alpha = 0.12f)
+        } else {
+            colors.glassBorder.copy(alpha = 0.55f)
+        }
+        val borderBrush = Brush.linearGradient(
+            colors = listOf(topBorder, colors.glassBorder.copy(alpha = 0.42f), bottomBorder)
         )
         Box(
             modifier = modifier
@@ -254,7 +277,8 @@ fun GlassPanel(
                 .background(
                     Brush.verticalGradient(
                         0.0f to specularTop,
-                        0.45f to Color.Transparent
+                        0.38f to Color.Transparent,
+                        1.0f to innerSheen
                     )
                 )
                 .border(Dimens.Border, borderBrush, shape),

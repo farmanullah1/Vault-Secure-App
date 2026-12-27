@@ -31,7 +31,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -216,9 +218,94 @@ internal fun AlbumPreviewSidePane(
             EmptyArtworkVaultState(
                 title = "Album Empty",
                 subtitle = "Move files here, add subfolders, or customize this album's tint.",
-                artworkResId = R.drawable.img_empty_albums
+                artworkResId = R.drawable.img_empty_albums_minimal_1798368355363
             )
         } else {
+            val linkedIds = remember(mediaAlbumRefs, previewPath) {
+                mediaAlbumRefs
+                    .asSequence()
+                    .filter {
+                        it.albumFolderName.equals(previewPath, ignoreCase = true) ||
+                            it.albumFolderName.startsWith("$previewPath/", ignoreCase = true)
+                    }
+                    .map { it.mediaId }
+                    .toSet()
+            }
+            val insights = remember(previewItems, linkedIds) {
+                com.example.data.health.AlbumInsights.summarize(previewItems, linkedIds)
+            }
+            var showAlbumInsights by remember(previewPath) { androidx.compose.runtime.mutableStateOf(false) }
+            val dateFmt = remember { java.text.SimpleDateFormat("MMM yyyy", java.util.Locale.getDefault()) }
+
+            val photosColor = VColor.Photos
+            val videosColor = VColor.Videos
+            val audioColor = VColor.Audio
+            val filesColor = VColor.Files
+            val mixSegments = remember(insights, photosColor, videosColor, audioColor, filesColor) {
+                listOf(
+                    com.example.ui.components.MixBarSegment(insights.photoCount.toFloat(), photosColor),
+                    com.example.ui.components.MixBarSegment(insights.videoCount.toFloat(), videosColor),
+                    com.example.ui.components.MixBarSegment(insights.audioCount.toFloat(), audioColor),
+                    com.example.ui.components.MixBarSegment(insights.docNoteCount.toFloat(), filesColor)
+                )
+            }
+
+            com.example.ui.components.ExpandableDetailSection(
+                label = androidx.compose.ui.res.stringResource(R.string.album_insights_toggle),
+                expanded = showAlbumInsights,
+                onToggle = { showAlbumInsights = !showAlbumInsights },
+                summaryTrailing = formatFileSize(insights.totalBytes),
+                modifier = Modifier.padding(bottom = 6.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(VColor.Surface2.copy(alpha = 0.72f), RoundedCornerShape(12.dp))
+                        .border(0.75.dp, VColor.Outline.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    com.example.ui.components.CategoryMixBar(segments = mixSegments, height = 5.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(R.string.album_insights_encrypted_fmt, insights.encryptedPercent),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = VColor.Success,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (insights.linkedCount > 0) {
+                            Text(
+                                text = androidx.compose.ui.res.stringResource(R.string.album_insights_linked_fmt, insights.linkedCount),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = VColor.AccentSolid
+                            )
+                        }
+                    }
+                    Text(
+                        text = androidx.compose.ui.res.stringResource(
+                            R.string.home_storage_breakdown_fmt,
+                            insights.photoCount,
+                            insights.videoCount,
+                            insights.audioCount,
+                            insights.docNoteCount
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = VColor.TextSecondary
+                    )
+                    if (insights.oldestTimestampMs != null && insights.newestTimestampMs != null) {
+                        val span = "${dateFmt.format(java.util.Date(insights.oldestTimestampMs))} – ${dateFmt.format(java.util.Date(insights.newestTimestampMs))}"
+                        Text(
+                            text = androidx.compose.ui.res.stringResource(R.string.album_insights_span_fmt, span),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = VColor.TextTertiary
+                        )
+                    }
+                }
+            }
+
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(previewItems.take(20), key = { it.id }) { item ->
                     Card(

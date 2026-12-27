@@ -3,25 +3,8 @@ package com.example.ui.screens
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,20 +22,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.model.VaultMediaItem
 import com.example.ui.components.LocalTransientMessenger
 import com.example.ui.screens.markup.CropAspectPreset
 import com.example.ui.screens.markup.EditorTab
 import com.example.ui.screens.markup.FreehandStroke
+import com.example.ui.screens.markup.MarkupCropResult
 import com.example.ui.screens.markup.MarkupDrawMode
 import com.example.ui.screens.markup.MarkupHistorySnapshot
 import com.example.ui.screens.markup.PhotoAdjustments
 import com.example.ui.screens.markup.PhotoFilter
 import com.example.ui.screens.markup.PhotoMarkupBottomPanel
+import com.example.ui.screens.markup.PhotoMarkupErrorState
+import com.example.ui.screens.markup.PhotoMarkupLoadingState
 import com.example.ui.screens.markup.PhotoMarkupTopBar
 import com.example.ui.screens.markup.PhotoMarkupViewportCanvas
 import com.example.ui.screens.markup.PhotoSaveChoiceDialog
@@ -60,7 +42,9 @@ import com.example.ui.screens.markup.RedactionArea
 import com.example.ui.screens.markup.RedactionTool
 import com.example.ui.screens.markup.ResizePreset
 import com.example.ui.screens.markup.computeAspectPresetCropRect
+import com.example.ui.screens.markup.cropBitmapSafe
 import com.example.ui.screens.markup.decodeMarkupBitmap
+import com.example.ui.screens.markup.flipBitmapSafe
 import com.example.ui.screens.markup.flipRedactionAreasHorizontal
 import com.example.ui.screens.markup.flipRedactionAreasVertical
 import com.example.ui.screens.markup.flipStrokesHorizontal
@@ -68,12 +52,12 @@ import com.example.ui.screens.markup.flipStrokesVertical
 import com.example.ui.screens.markup.remapRedactionAreasForCrop
 import com.example.ui.screens.markup.remapStrokesForCrop
 import com.example.ui.screens.markup.renderFinalEditedBitmap
+import com.example.ui.screens.markup.rotateBitmapSafe
 import com.example.ui.screens.markup.rotateRedactionAreas90Ccw
 import com.example.ui.screens.markup.rotateRedactionAreas90Cw
 import com.example.ui.screens.markup.rotateStrokes90Ccw
 import com.example.ui.screens.markup.rotateStrokes90Cw
 import com.example.ui.theme.VColor
-import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -199,10 +183,7 @@ fun PhotoMarkupScreen(
 
     fun rotateWorkingBitmap(degrees: Float) {
         val current = workingBitmap?.takeUnless { it.isRecycled } ?: return
-        val rotated = runCatching {
-            val matrix = android.graphics.Matrix().apply { postRotate(degrees) }
-            Bitmap.createBitmap(current, 0, 0, current.width, current.height, matrix, true)
-        }.getOrElse {
+        val rotated = rotateBitmapSafe(current, degrees) ?: run {
             messenger.show("Not enough memory to rotate image", isError = true)
             return
         }
@@ -219,12 +200,7 @@ fun PhotoMarkupScreen(
 
     fun flipWorkingBitmap(horizontal: Boolean) {
         val current = workingBitmap?.takeUnless { it.isRecycled } ?: return
-        val flipped = runCatching {
-            val matrix = android.graphics.Matrix().apply {
-                postScale(if (horizontal) -1f else 1f, if (horizontal) 1f else -1f)
-            }
-            Bitmap.createBitmap(current, 0, 0, current.width, current.height, matrix, true)
-        }.getOrElse {
+        val flipped = flipBitmapSafe(current, horizontal) ?: run {
             messenger.show("Not enough memory to flip image", isError = true)
             return
         }
@@ -240,34 +216,22 @@ fun PhotoMarkupScreen(
 
     fun commitCrop() {
         val current = workingBitmap?.takeUnless { it.isRecycled } ?: return
-        val cw = (cropNormRect.width * current.width).toInt()
-        val ch = (cropNormRect.height * current.height).toInt()
-        if (cw < 24 || ch < 24) {
-            messenger.show("Crop area too small", isError = true)
-            return
+        when (val result = cropBitmapSafe(current, cropNormRect)) {
+            MarkupCropResult.TooSmall -> messenger.show("Crop area too small", isError = true)
+            MarkupCropResult.OutOfMemory -> messenger.show("Not enough memory to crop image", isError = true)
+            is MarkupCropResult.Success -> {
+                Haptics.tick()
+                pushUndoSnapshot()
+                val remappedAreas = remapRedactionAreasForCrop(redactions, cropNormRect)
+                val remappedStrokes = remapStrokesForCrop(strokes, cropNormRect)
+                redactions.clear(); redactions.addAll(remappedAreas)
+                strokes.clear(); strokes.addAll(remappedStrokes)
+                workingBitmap = result.bitmap
+                cropCount++
+                isCropMode = false
+                messenger.show("Cropped to ${result.width}×${result.height}")
+            }
         }
-        val pxL = (cropNormRect.left * current.width).toInt().coerceIn(0, current.width - 1)
-        val pxT = (cropNormRect.top * current.height).toInt().coerceIn(0, current.height - 1)
-        val pxW = cw.coerceAtMost(current.width - pxL)
-        val pxH = ch.coerceAtMost(current.height - pxT)
-        if (pxW <= 8 || pxH <= 8) return
-
-        val cropped = runCatching {
-            Bitmap.createBitmap(current, pxL, pxT, pxW, pxH)
-        }.getOrElse {
-            messenger.show("Not enough memory to crop image", isError = true)
-            return
-        }
-        Haptics.tick()
-        pushUndoSnapshot()
-        val remappedAreas = remapRedactionAreasForCrop(redactions, cropNormRect)
-        val remappedStrokes = remapStrokesForCrop(strokes, cropNormRect)
-        redactions.clear(); redactions.addAll(remappedAreas)
-        strokes.clear(); strokes.addAll(remappedStrokes)
-        workingBitmap = cropped
-        cropCount++
-        isCropMode = false
-        messenger.show("Cropped to ${pxW}×${pxH}")
     }
 
     fun activeBoxTool(): RedactionTool = when (drawMode) {
@@ -304,39 +268,14 @@ fun PhotoMarkupScreen(
     val working = workingBitmap
     Box(modifier = modifier.fillMaxSize().background(VColor.Bg)) {
         if (isLoading) {
-            Column(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                CircularProgressIndicator(color = VColor.AccentSolid)
-                Text("Loading secure image...", color = VColor.TextSecondary, fontSize = 13.sp)
-            }
+            PhotoMarkupLoadingState(modifier = Modifier.align(Alignment.Center))
         } else if (working == null) {
-            Column(
-                modifier = Modifier.align(Alignment.Center).padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Icon(Icons.Default.Clear, contentDescription = null, tint = VColor.Danger, modifier = Modifier.size(48.dp))
-                Text("Unable to load image", color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (item != null) {
-                        Button(
-                            onClick = { retryNonce++ },
-                            colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
-                            modifier = Modifier.heightIn(min = 48.dp).testTag("markup_retry_button")
-                        ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Retry")
-                        }
-                    }
-                    OutlinedButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Go Back", color = VColor.TextPrimary)
-                    }
-                }
-            }
+            PhotoMarkupErrorState(
+                canRetry = item != null,
+                onRetry = { retryNonce++ },
+                onBack = onBack,
+                modifier = Modifier.align(Alignment.Center)
+            )
         } else {
             val displayBmp = if (isComparingOriginal) (sourceBitmap ?: working) else working
             PhotoMarkupViewportCanvas(

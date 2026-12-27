@@ -188,7 +188,7 @@ fun TextFileViewerScreen(
                     DropdownMenu(expanded = showOverflowMenu, onDismissRequest = { showOverflowMenu = false }) {
                         if (isEditing && kind == FileKind.JSON && jsonValidation.second == null) {
                             DropdownMenuItem(
-                                text = { Text("Format JSON") },
+                                text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_text_format_json)) },
                                 leadingIcon = { Icon(Icons.Default.Code, contentDescription = null) },
                                 onClick = {
                                     draftText = jsonValidation.first
@@ -197,7 +197,7 @@ fun TextFileViewerScreen(
                             )
                         }
                         DropdownMenuItem(
-                            text = { Text("Open With External App") },
+                            text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_text_open_external)) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null) },
                             onClick = {
                                 showOverflowMenu = false
@@ -314,7 +314,7 @@ fun TextFileViewerScreen(
         AlertDialog(
             onDismissRequest = { showDiscardConfirm = false },
             containerColor = VColor.Surface1,
-            title = { Text("Discard Unsaved Changes?", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_text_discard_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
                     "Your edits haven't been saved to encrypted storage yet.",
@@ -327,11 +327,11 @@ fun TextFileViewerScreen(
                     onClick = { showDiscardConfirm = false; onBack() },
                     colors = ButtonDefaults.buttonColors(containerColor = VColor.Danger, contentColor = contrastingOnColor(VColor.Danger))
                 ) {
-                    Text("Discard")
+                    Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_text_discard))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDiscardConfirm = false }) { Text("Keep Editing", color = VColor.TextSecondary) }
+                TextButton(onClick = { showDiscardConfirm = false }) { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_text_keep_editing), color = VColor.TextSecondary) }
             }
         )
     }

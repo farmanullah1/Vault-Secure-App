@@ -1,23 +1,59 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Notepad Base -->
+    <!-- Notepad Base centered inside safe zone (x: 30..78, y: 26..82) -->
     <path
-        android:fillColor="#FF23272F"
-        android:pathData="M32,24 h44 a6,6 0 0,1 6,6 v54 a6,6 0 0,1 -6,6 h-44 a6,6 0 0,1 -6,-6 v-54 a6,6 0 0,1 6,-6 z" />
-    <!-- Yellow Top Binding -->
+        android:pathData="M36,26 h36 a6,6 0 0,1 6,6 v44 a6,6 0 0,1 -6,6 h-36 a6,6 0 0,1 -6,-6 v-44 a6,6 0 0,1 6,-6 z"
+        android:strokeColor="#4DFFFFFF"
+        android:strokeWidth="1.2">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="30"
+                android:startY="26"
+                android:endX="78"
+                android:endY="82"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF283040" />
+                <item android:offset="1.0" android:color="#FF151922" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Warm Amber Header Binding -->
     <path
-        android:fillColor="#FFF59E0B"
-        android:pathData="M32,24 h44 a6,6 0 0,1 6,6 v6 h-56 v-6 a6,6 0 0,1 6,-6 z" />
-    <!-- Note Lines -->
+        android:pathData="M36,26 h36 a6,6 0 0,1 6,6 v5.5 h-48 v-5.5 a6,6 0 0,1 6,-6 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="30"
+                android:startY="26"
+                android:endX="78"
+                android:endY="37.5"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FFFBBF24" />
+                <item android:offset="1.0" android:color="#FFD97706" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Note Checklist Lines -->
     <path
-        android:fillColor="#FF64748B"
-        android:pathData="M36,44 h36 v2 h-36 z M36,52 h36 v2 h-36 z M36,60 h24 v2 h-24 z M36,68 h18 v2 h-18 z" />
-    <!-- Pencil / Pen Accent -->
+        android:fillColor="#FF94A3B8"
+        android:pathData="M38,46 h32 v2.2 h-32 z M38,54 h30 v2.2 h-30 z M38,62 h20 v2.2 h-20 z M38,70 h15 v2.2 h-15 z" />
+    <!-- Cyan Stylus Pen -->
     <path
-        android:fillColor="#FF2DD4F0"
-        android:pathData="M66,62 l10,-10 a2,2 0 0,1 3,0 l3,3 a2,2 0 0,1 0,3 l-10,10 l-6,0 z" />
+        android:pathData="M61,68 l10.5,-10.5 a2,2 0 0,1 2.8,0 l2.5,2.5 a2,2 0 0,1 0,2.8 l-10.5,10.5 l-5.3,0 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="61"
+                android:startY="57"
+                android:endX="77"
+                android:endY="73"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FF7DD3FC" />
+                <item android:offset="1.0" android:color="#FF0EA5E9" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

@@ -1,13 +1,6 @@
 package com.example.ui.screens.camera
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Matrix
-import android.graphics.Paint
-import androidx.camera.core.ImageProxy
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,17 +24,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,10 +41,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -66,6 +54,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -109,7 +98,7 @@ internal fun CameraPermissionPromptScaffold(
                                     .size(Dimens.Touch)
                                     .testTag("camera_permission_back_button")
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = VColor.TextPrimary)
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = VColor.TextPrimary)
                             }
                         },
                         title = {
@@ -151,14 +140,14 @@ internal fun CameraPermissionPromptScaffold(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier = Modifier.widthIn(max = 420.dp)
                     ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_empty_scanner),
-                            contentDescription = "Private Camera & Scanner",
+                        com.example.ui.components.VaultArtworkImage(
+                            resId = R.drawable.img_empty_scanner,
+                            contentDescription = stringResource(R.string.camera_private_cd),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(190.dp)
-                                .clip(RoundedCornerShape(24.dp))
-                                .border(Dimens.Border, VColor.Outline, RoundedCornerShape(24.dp))
+                                .size(172.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .border(0.75.dp, VColor.Outline.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
                         )
                         Spacer(Modifier.height(18.dp))
                         Text(
@@ -224,7 +213,7 @@ internal fun CameraTopModeOverlay(
                     .background(Color.Black.copy(alpha = 0.55f))
                     .testTag("camera_close_button")
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close", tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.close), tint = Color.White)
             }
 
             Row(
@@ -273,7 +262,7 @@ internal fun CameraTopModeOverlay(
                 ) {
                     Icon(
                         if (flashEnabled) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
-                        contentDescription = "Flash",
+                        contentDescription = stringResource(R.string.camera_flash_cd),
                         tint = if (flashEnabled) Color(0xFFFBBF24) else Color.White
                     )
                 }
@@ -285,7 +274,7 @@ internal fun CameraTopModeOverlay(
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.55f))
                     ) {
-                        Icon(Icons.Filled.Cameraswitch, contentDescription = "Switch Camera", tint = Color.White)
+                        Icon(Icons.Filled.Cameraswitch, contentDescription = stringResource(R.string.camera_switch_cd), tint = Color.White)
                     }
                 }
             }
@@ -350,7 +339,7 @@ internal fun CameraBottomDock(
                                     .size(22.dp)
                                     .background(Color.Black.copy(alpha = 0.72f), CircleShape)
                             ) {
-                                Icon(Icons.Filled.Close, contentDescription = "Remove page", tint = Color.White, modifier = Modifier.size(14.dp))
+                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.camera_remove_page_cd), tint = Color.White, modifier = Modifier.size(14.dp))
                             }
                         }
                     }
@@ -402,7 +391,7 @@ internal fun CameraBottomDock(
                             .heightIn(min = Dimens.Touch)
                             .testTag("save_scan_pdf_button")
                     ) {
-                        Text("Save PDF", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.camera_save_pdf), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -410,81 +399,3 @@ internal fun CameraBottomDock(
     }
 }
 
-@Composable
-internal fun CameraPdfTitleDialog(
-    pdfTitle: String,
-    onTitleChange: (String) -> Unit,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = VColor.Surface1,
-        title = { Text("Export Multi-Page PDF", color = VColor.TextPrimary) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                OutlinedTextField(
-                    value = pdfTitle,
-                    onValueChange = onTitleChange,
-                    label = { Text("Document filename") },
-                    singleLine = true,
-                    colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = VColor.AccentSolid,
-                    contentColor = onAccentSolid()
-                ),
-                modifier = Modifier.heightIn(min = Dimens.Touch)
-            ) {
-                Text("Save to Vault")
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.heightIn(min = Dimens.Touch)
-            ) { Text("Cancel", color = VColor.TextSecondary) }
-        }
-    )
-}
-
-internal fun imageProxyToBitmap(image: ImageProxy): Bitmap? {
-    val buffer = image.planes.firstOrNull()?.buffer ?: return null
-    val bytes = ByteArray(buffer.remaining())
-    buffer.get(bytes)
-    val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-    val rotation = image.imageInfo.rotationDegrees
-    if (rotation == 0) return decoded
-    val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
-    return Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
-}
-
-internal fun applyDocumentScanContrastFilter(source: Bitmap): Bitmap {
-    val result = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(result)
-    val satMatrix = ColorMatrix().apply { setSaturation(0.08f) }
-    val contrast = 1.48f
-    val translate = (-0.5f * contrast + 0.5f) * 255f
-    val contrastMatrix = ColorMatrix(
-        floatArrayOf(
-            contrast, 0f, 0f, 0f, translate,
-            0f, contrast, 0f, 0f, translate,
-            0f, 0f, contrast, 0f, translate,
-            0f, 0f, 0f, 1f, 0f
-        )
-    )
-    satMatrix.postConcat(contrastMatrix)
-    val paint = Paint().apply { colorFilter = ColorMatrixColorFilter(satMatrix) }
-    canvas.drawBitmap(source, 0f, 0f, paint)
-    return result
-}

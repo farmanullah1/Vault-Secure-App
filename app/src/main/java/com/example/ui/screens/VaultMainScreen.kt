@@ -74,7 +74,9 @@ fun VaultMainScreen(
     val showFavoritesOnly by viewModel.showFavoritesOnly.collectAsState()
     val audioMiniState by viewModel.audioMiniState.collectAsState()
     val gridColumns by viewModel.gridColumns.collectAsState()
-    val trashCount by viewModel.trashCount.collectAsState()
+    val unseenIntruders by viewModel.unseenIntruderCount.collectAsState()
+    val lastBackupTs by viewModel.lastBackupTimestampMs.collectAsState()
+    val backupIntervalDays by viewModel.backupReminderIntervalDays.collectAsState()
     val selectedDurationBucket by viewModel.selectedDurationBucket.collectAsState()
     val isGroupByLength by viewModel.isGroupByLength.collectAsState()
     val playbackMemory by viewModel.playbackMemory.collectAsState()
@@ -219,7 +221,10 @@ fun VaultMainScreen(
                     showSearch = showSearch,
                     searchQuery = searchQuery,
                     isIncognito = isIncognito,
-                    trashCount = trashCount,
+                    hasAlertDot = !isDecoyActive && (
+                        unseenIntruders > 0 ||
+                            com.example.security.BackupReminderPolicy.isBackupOverdue(lastBackupTs, backupIntervalDays)
+                        ),
                     onSearchQueryChange = viewModel::setSearchQuery,
                     onCloseSearch = { viewModel.setSearchQuery(""); showSearch = false },
                     onSelectTab = viewModel::selectTab,
@@ -276,14 +281,17 @@ fun VaultMainScreen(
                 }
             },
             floatingActionButton = {
-                if (selectedTab != VaultTab.SETTINGS && selectedTab != VaultTab.FILES && !isSelectionMode) {
+                if (selectedTab != VaultTab.SETTINGS && selectedTab != VaultTab.TRASH && !isSelectionMode) {
                     FloatingActionButton(
                         onClick = { Haptics.tick(); showFabActionMenu = true },
                         containerColor = VColor.AccentSolid,
                         contentColor = onAccentSolid(),
                         modifier = Modifier.testTag("import_media_fab")
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = "Add to Vault")
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.quick_add_fab_cd)
+                        )
                     }
                 }
             },

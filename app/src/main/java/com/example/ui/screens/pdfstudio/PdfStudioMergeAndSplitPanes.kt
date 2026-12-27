@@ -24,11 +24,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MergeType
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.Button
@@ -88,7 +88,7 @@ internal fun PdfMergePane(
     ) {
         if (selectedPdfs.isEmpty()) {
             PdfStudioEmptyPane(
-                icon = Icons.Default.MergeType,
+                icon = Icons.AutoMirrored.Filled.MergeType,
                 title = stringResource(R.string.pdf_studio_merge_empty_title),
                 subtitle = stringResource(R.string.pdf_studio_merge_empty_desc),
                 actionLabel = stringResource(R.string.pdf_studio_add_pdfs),
@@ -273,14 +273,20 @@ internal fun PdfStudioEmptyPane(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(VColor.AccentContainer)
-                ) {
-                    Icon(icon, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(32.dp))
+                Box(contentAlignment = Alignment.Center) {
+                    com.example.ui.theme.VaultAuroraHalo(
+                        pulse = false,
+                        modifier = Modifier.size(156.dp)
+                    )
+                    com.example.ui.components.VaultArtworkImage(
+                        resId = R.drawable.img_empty_pdf_studio_1797931660044,
+                        contentDescription = title,
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                        modifier = Modifier
+                            .width(172.dp)
+                            .height(122.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                    )
                 }
                 Text(
                     text = title,

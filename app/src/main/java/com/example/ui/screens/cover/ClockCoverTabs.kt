@@ -35,9 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.prefs.SavedClockAlarm
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
@@ -257,7 +259,7 @@ fun ClockFaceTabContent(
             Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Timer, contentDescription = null, tint = VColor.AccentB, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Timer", fontSize = 13.sp, color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.cover_timer), fontSize = 13.sp, color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
             }
         }
 
@@ -274,7 +276,7 @@ fun ClockFaceTabContent(
             Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Alarm, contentDescription = null, tint = VColor.AccentB, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Stopwatch", fontSize = 13.sp, color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.cover_stopwatch), fontSize = 13.sp, color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
             }
         }
     }
@@ -294,7 +296,7 @@ fun ClockAlarmTabContent(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column {
-            Text("Alarms", style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
+            Text(stringResource(R.string.cover_alarms), style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
             Text(nextAlarmLabel, style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
         }
         Button(
@@ -307,7 +309,7 @@ fun ClockAlarmTabContent(
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(modifier = Modifier.width(6.dp))
-            Text("New Alarm")
+            Text(stringResource(R.string.cover_new_alarm))
         }
     }
 

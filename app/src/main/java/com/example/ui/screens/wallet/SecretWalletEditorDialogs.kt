@@ -49,9 +49,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.core.DiagLog
 import com.example.data.model.SecretWalletEntry
 import com.example.data.model.SecretWalletPayload
@@ -186,7 +188,7 @@ internal fun WalletEditorDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Title (e.g., ProtonMail, Visa)") },
+                    label = { Text(stringResource(R.string.wallet_field_title)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     modifier = Modifier.fillMaxWidth().testTag("wallet_editor_title")
@@ -194,7 +196,7 @@ internal fun WalletEditorDialog(
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
-                    label = { Text("Username / SSID / Cardholder") },
+                    label = { Text(stringResource(R.string.wallet_field_username)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     modifier = Modifier.fillMaxWidth()
@@ -202,7 +204,7 @@ internal fun WalletEditorDialog(
                 OutlinedTextField(
                     value = primarySecret,
                     onValueChange = { primarySecret = it },
-                    label = { Text("Password / Card # / Recovery Phrase") },
+                    label = { Text(stringResource(R.string.wallet_field_secret)) },
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     trailingIcon = {
                         IconButton(
@@ -213,7 +215,7 @@ internal fun WalletEditorDialog(
                                 .size(Dimens.Touch)
                                 .testTag("wallet_generate_password")
                         ) {
-                            Icon(Icons.Filled.AutoAwesome, contentDescription = "Generate Strong Password", tint = VColor.AccentB)
+                            Icon(Icons.Filled.AutoAwesome, contentDescription = stringResource(R.string.wallet_generate_pw_cd), tint = VColor.AccentB)
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
@@ -235,7 +237,7 @@ internal fun WalletEditorDialog(
                                 .size(Dimens.Touch)
                                 .testTag("wallet_import_qr_button")
                         ) {
-                            Icon(Icons.Filled.PhotoLibrary, contentDescription = "Import 2FA QR Image", tint = VColor.AccentSolid)
+                            Icon(Icons.Filled.PhotoLibrary, contentDescription = stringResource(R.string.wallet_import_qr_cd), tint = VColor.AccentSolid)
                         }
                     },
                     supportingText = qrFeedback?.let { (ok, msg) ->
@@ -253,13 +255,13 @@ internal fun WalletEditorDialog(
                     ) {
                         Icon(Icons.Filled.QrCodeScanner, contentDescription = null, tint = VColor.AccentB, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Scan 2FA QR with Live Camera", color = VColor.AccentB)
+                        Text(stringResource(R.string.wallet_scan_qr_live), color = VColor.AccentB)
                     }
                 }
                 OutlinedTextField(
                     value = secondarySecret,
                     onValueChange = { secondarySecret = it },
-                    label = { Text("CVV / PIN (optional)") },
+                    label = { Text(stringResource(R.string.wallet_field_cvv)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     modifier = Modifier.fillMaxWidth()
@@ -268,7 +270,7 @@ internal fun WalletEditorDialog(
                     OutlinedTextField(
                         value = expiryMeta,
                         onValueChange = { expiryMeta = it },
-                        label = { Text("Expiry / Type") },
+                        label = { Text(stringResource(R.string.wallet_field_expiry)) },
                         singleLine = true,
                         colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                         modifier = Modifier.weight(1f)
@@ -276,7 +278,7 @@ internal fun WalletEditorDialog(
                     OutlinedTextField(
                         value = websiteIssuer,
                         onValueChange = { websiteIssuer = it },
-                        label = { Text("URL / Issuer") },
+                        label = { Text(stringResource(R.string.wallet_field_issuer)) },
                         singleLine = true,
                         colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                         modifier = Modifier.weight(1f)
@@ -285,7 +287,7 @@ internal fun WalletEditorDialog(
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text("Encrypted notes") },
+                    label = { Text(stringResource(R.string.wallet_field_notes)) },
                     minLines = 2,
                     maxLines = 4,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
@@ -341,14 +343,14 @@ internal fun WalletEditorDialog(
                 ),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Seal & Save")
+                Text(stringResource(R.string.wallet_seal_save))
             }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = Dimens.Touch)
-            ) { Text("Cancel", color = VColor.TextSecondary) }
+            ) { Text(stringResource(R.string.cancel), color = VColor.TextSecondary) }
         }
     )
 }
@@ -452,7 +454,7 @@ fun BatchTotpMigrationDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         }
     )

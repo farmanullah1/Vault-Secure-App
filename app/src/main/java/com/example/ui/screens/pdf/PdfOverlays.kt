@@ -203,7 +203,7 @@ internal fun PdfBookmarksSheet(
                 .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("Bookmarks & Page Notes", style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
+            Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_bookmarks_title), style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
 
             val allEntries = remember(bookmarkedPages, pageNotes) {
                 (bookmarkedPages + pageNotes.keys).toSortedSet().toList()
@@ -248,7 +248,7 @@ internal fun PdfBookmarksSheet(
                                 )
                                 Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Page ${pageIdx + 1}", fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+                                    Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_page_num_fmt, pageIdx + 1), fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
                                     if (!noteText.isNullOrBlank()) {
                                         Text(noteText, style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary, maxLines = 2)
                                     }
@@ -258,7 +258,7 @@ internal fun PdfBookmarksSheet(
                                         onClick = { onRemoveBookmark(pageIdx) },
                                         modifier = Modifier.size(Dimens.Touch)
                                     ) {
-                                        Icon(Icons.Default.Close, contentDescription = "Remove bookmark", tint = VColor.TextSecondary)
+                                        Icon(Icons.Default.Close, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.pdf_remove_bookmark_cd), tint = VColor.TextSecondary)
                                     }
                                 }
                             }

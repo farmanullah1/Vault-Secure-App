@@ -17,6 +17,10 @@
         android:pathData="M6,7 L10,7 Q11,7 11,8 L11,11 Q11,12 10,12 L6,12 Q5,12 5,11 L5,8 Q5,7 6,7 Z"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="1" />
+    <path
+        android:pathData="M8,7 L8,12 M5,9.5 L11,9.5"
+        android:strokeColor="#B3FFFFFF"
+        android:strokeWidth="0.7" />
 
     <!-- Numeral 1 in Bottom-Right -->
     <path

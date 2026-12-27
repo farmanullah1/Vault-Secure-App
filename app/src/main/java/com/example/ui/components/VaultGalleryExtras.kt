@@ -184,21 +184,21 @@ fun EmptyArtworkVaultState(
             verticalArrangement = Arrangement.Center
         ) {
             Box(
-                modifier = Modifier.size(212.dp),
+                modifier = Modifier.size(188.dp),
                 contentAlignment = Alignment.Center
             ) {
                 VaultAuroraHalo(
-                    modifier = Modifier.size(212.dp),
+                    modifier = Modifier.size(188.dp),
                     pulse = false
                 )
-                Image(
-                    painter = painterResource(id = artworkResId),
+                VaultArtworkImage(
+                    resId = artworkResId,
                     contentDescription = title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(168.dp)
-                        .clip(RoundedCornerShape(26.dp))
-                        .border(1.dp, VColor.OutlineStrong.copy(alpha = 0.55f), RoundedCornerShape(26.dp))
+                        .size(152.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(0.75.dp, VColor.Outline.copy(alpha = 0.65f), RoundedCornerShape(24.dp))
                 )
             }
             Spacer(modifier = Modifier.height(14.dp))

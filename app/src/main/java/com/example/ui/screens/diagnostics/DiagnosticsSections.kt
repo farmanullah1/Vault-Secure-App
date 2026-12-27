@@ -2,6 +2,7 @@ package com.example.ui.screens.diagnostics
 
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,17 +31,23 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
+import com.example.R
 import com.example.core.SafeMode
 import com.example.data.health.VaultHealthReport
 import com.example.data.health.VaultRepairResult
+import com.example.ui.components.VaultHealthGaugeRing
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.VColor
 import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
@@ -49,6 +56,75 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+@Composable
+fun DiagnosticsHeroCard(
+    issueCount: Int,
+    safeModeActive: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val score = when {
+        safeModeActive -> 0.50f
+        issueCount > 0 -> (1f - (issueCount * 0.12f)).coerceIn(0.45f, 0.88f)
+        else -> 1.0f
+    }
+    val accent = when {
+        safeModeActive || issueCount > 2 -> VColor.Warning
+        issueCount > 0 -> VColor.AccentB
+        else -> VColor.Success
+    }
+    GlassPanel(
+        radius = Dimens.RadiusCard,
+        glowTint = accent,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("diagnostics_hero_card")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            com.example.ui.components.MinimalArtworkFrame(
+                resId = R.drawable.img_security_core_minimal_1798368356715,
+                contentDescription = "Vault integrity core",
+                cornerRadius = 16.dp,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(72.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = if (issueCount == 0 && !safeModeActive) "Vault Core Optimal" else "Attention Recommended",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = VColor.TextPrimary
+                )
+                Text(
+                    text = if (issueCount == 0 && !safeModeActive) {
+                        "AES-256-GCM & index checks look healthy"
+                    } else if (safeModeActive) {
+                        "Safe Mode active — restricted vault checks"
+                    } else {
+                        "$issueCount issue(s) flagged for review"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = VColor.TextSecondary
+                )
+            }
+            VaultHealthGaugeRing(
+                scoreFraction = score,
+                accentColor = accent,
+                centerLabel = "${(score * 100).toInt()}%",
+                sizeDp = 50.dp
+            )
+        }
+    }
+}
 
 @Composable
 fun DiagnosticsHealthRecoveryCard(

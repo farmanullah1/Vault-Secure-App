@@ -15,11 +15,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MergeType
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -289,18 +289,26 @@ internal fun PdfStudioModeSelectorBar(
         modifier = Modifier.padding(top = 6.dp)
     ) {
         val modeItems = listOf(
-            Triple(PdfStudioMode.MERGE, Icons.Default.MergeType, "pdf_studio_tab_merge"),
+            Triple(PdfStudioMode.MERGE, Icons.AutoMirrored.Filled.MergeType, "pdf_studio_tab_merge"),
             Triple(PdfStudioMode.SPLIT, Icons.Default.ContentCut, "pdf_studio_tab_split"),
             Triple(PdfStudioMode.ORGANIZE, Icons.Default.GridView, "pdf_studio_tab_organize"),
             Triple(PdfStudioMode.PHOTOS_TO_PDF, Icons.Default.Collections, "pdf_studio_tab_photos")
         )
         items(modeItems.size) { i ->
             val (mode, icon, tag) = modeItems[i]
+            val modeLabel = androidx.compose.ui.res.stringResource(
+                when (mode) {
+                    PdfStudioMode.MERGE -> com.example.R.string.pdf_studio_merge
+                    PdfStudioMode.SPLIT -> com.example.R.string.pdf_studio_split
+                    PdfStudioMode.ORGANIZE -> com.example.R.string.pdf_studio_organize
+                    PdfStudioMode.PHOTOS_TO_PDF -> com.example.R.string.pdf_studio_photos_to_pdf
+                }
+            )
             FilterChip(
                 selected = activeMode == mode,
                 onClick = { Haptics.tick(); onSelectMode(mode) },
                 leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                label = { Text(mode.label, fontWeight = FontWeight.SemiBold) },
+                label = { Text(modeLabel, fontWeight = FontWeight.SemiBold) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = VColor.AccentContainer,
                     selectedLabelColor = VColor.AccentSolid,

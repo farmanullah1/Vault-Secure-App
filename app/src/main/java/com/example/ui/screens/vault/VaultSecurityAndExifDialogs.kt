@@ -38,13 +38,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaItem
 import com.example.data.repository.BatchExifInspection
@@ -53,6 +56,7 @@ import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
+import java.util.Locale
 
 @Composable
 fun AlbumUnlockPinDialog(
@@ -61,6 +65,7 @@ fun AlbumUnlockPinDialog(
     onUnlocked: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     var pin by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
 
@@ -69,7 +74,7 @@ fun AlbumUnlockPinDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.Lock, contentDescription = null, tint = VColor.AccentSolid)
-                Text("Unlock \"${album.leafName()}\"", color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.sec_dlg_unlock_album_fmt, album.leafName()), color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
             }
         },
         text = {
@@ -80,7 +85,7 @@ fun AlbumUnlockPinDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Enter the 4–8 digit album PIN to view its files and subfolders.",
+                    text = stringResource(R.string.sec_dlg_unlock_album_body),
                     color = VColor.TextSecondary,
                     fontSize = 13.sp
                 )
@@ -90,7 +95,7 @@ fun AlbumUnlockPinDialog(
                         pin = next.filter { it.isDigit() }.take(8)
                         errorMsg = null
                     },
-                    label = { Text("Album PIN") },
+                    label = { Text(stringResource(R.string.sec_dlg_album_pin_label)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -111,23 +116,23 @@ fun AlbumUnlockPinDialog(
             Button(
                 onClick = {
                     if (pin.length < 4) {
-                        errorMsg = "Enter at least 4 digits"
+                        errorMsg = context.getString(R.string.sec_dlg_err_min_digits)
                     } else if (onVerifyPin(pin)) {
                         Haptics.tick()
                         onUnlocked()
                     } else {
-                        errorMsg = "Incorrect album PIN"
+                        errorMsg = context.getString(R.string.sec_dlg_err_wrong_pin)
                     }
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch).testTag("album_unlock_confirm_button")
             ) {
-                Text("Unlock")
+                Text(stringResource(R.string.sec_dlg_unlock))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface2
@@ -142,6 +147,7 @@ fun AlbumPinLockConfigDialog(
     onRemovePin: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     var pin by remember { mutableStateOf("") }
     var confirmPin by remember { mutableStateOf("") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
@@ -150,7 +156,11 @@ fun AlbumPinLockConfigDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (isCurrentlyLocked) "Manage PIN Lock: $folderName" else "Set Album PIN Lock",
+                text = if (isCurrentlyLocked) {
+                    stringResource(R.string.sec_dlg_manage_pin_fmt, folderName)
+                } else {
+                    stringResource(R.string.sec_dlg_set_pin_title)
+                },
                 color = VColor.TextPrimary,
                 fontWeight = FontWeight.Bold
             )
@@ -163,7 +173,7 @@ fun AlbumPinLockConfigDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Requires a 4–8 digit PBKDF2-HMAC-SHA256 PIN before opening this album or previewing its thumbnails.",
+                    text = stringResource(R.string.sec_dlg_set_pin_body),
                     color = VColor.TextSecondary,
                     fontSize = 12.sp
                 )
@@ -173,7 +183,7 @@ fun AlbumPinLockConfigDialog(
                         pin = it.filter { c -> c.isDigit() }.take(8)
                         errorMsg = null
                     },
-                    label = { Text("New Album PIN (4–8 digits)") },
+                    label = { Text(stringResource(R.string.sec_dlg_new_pin_label)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -186,7 +196,7 @@ fun AlbumPinLockConfigDialog(
                         confirmPin = it.filter { c -> c.isDigit() }.take(8)
                         errorMsg = null
                     },
-                    label = { Text("Confirm Album PIN") },
+                    label = { Text(stringResource(R.string.sec_dlg_confirm_pin_label)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -204,11 +214,11 @@ fun AlbumPinLockConfigDialog(
                         },
                         border = BorderStroke(1.dp, VColor.Danger.copy(alpha = 0.6f)),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = VColor.Danger),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch)
                     ) {
                         Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Remove Album PIN Lock")
+                        Text(stringResource(R.string.sec_dlg_remove_pin))
                     }
                 }
             }
@@ -217,8 +227,8 @@ fun AlbumPinLockConfigDialog(
             Button(
                 onClick = {
                     when {
-                        pin.length < 4 -> errorMsg = "PIN must be at least 4 digits"
-                        pin != confirmPin -> errorMsg = "PIN entries do not match"
+                        pin.length < 4 -> errorMsg = context.getString(R.string.sec_dlg_err_pin_short)
+                        pin != confirmPin -> errorMsg = context.getString(R.string.sec_dlg_err_pin_mismatch)
                         else -> {
                             Haptics.tick()
                             onSetPin(pin)
@@ -228,12 +238,12 @@ fun AlbumPinLockConfigDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch).testTag("album_save_pin_button")
             ) {
-                Text("Save PIN")
+                Text(stringResource(R.string.sec_dlg_save_pin))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface2
@@ -258,7 +268,7 @@ fun BatchExifScrubDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.LocationOff, contentDescription = null, tint = VColor.AccentSolid)
-                Text("Strip EXIF Metadata", color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.sec_dlg_exif_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
             }
         },
         text = {
@@ -277,7 +287,7 @@ fun BatchExifScrubDialog(
                         modifier = Modifier.padding(vertical = 8.dp)
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp, color = VColor.AccentSolid)
-                        Text("Inspecting ${selectedPhotos.size} selected photo(s)...", color = VColor.TextSecondary, fontSize = 13.sp)
+                        Text(stringResource(R.string.sec_dlg_exif_inspecting_fmt, selectedPhotos.size), color = VColor.TextSecondary, fontSize = 13.sp)
                     }
                 } else {
                     Surface(
@@ -288,13 +298,13 @@ fun BatchExifScrubDialog(
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("Photos scanned", color = VColor.TextSecondary, fontSize = 12.sp)
+                                Text(stringResource(R.string.sec_dlg_exif_scanned), color = VColor.TextSecondary, fontSize = 12.sp)
                                 Text("${stats.totalPhotos}", color = VColor.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Icon(Icons.Default.LocationOff, contentDescription = null, tint = if (stats.photosWithGps > 0) VColor.Danger else VColor.Success, modifier = Modifier.size(14.dp))
-                                    Text("With GPS coordinates", color = VColor.TextSecondary, fontSize = 12.sp)
+                                    Text(stringResource(R.string.sec_dlg_exif_with_gps), color = VColor.TextSecondary, fontSize = 12.sp)
                                 }
                                 Text(
                                     text = "${stats.photosWithGps}",
@@ -306,7 +316,7 @@ fun BatchExifScrubDialog(
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Icon(Icons.Default.CameraAlt, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(14.dp))
-                                    Text("With camera / device tags", color = VColor.TextSecondary, fontSize = 12.sp)
+                                    Text(stringResource(R.string.sec_dlg_exif_with_camera), color = VColor.TextSecondary, fontSize = 12.sp)
                                 }
                                 Text(
                                     text = "${stats.photosWithCameraTags}",
@@ -319,6 +329,8 @@ fun BatchExifScrubDialog(
                     }
 
                     if (stats.sampleDetails.isNotEmpty()) {
+                        val noGpsText = stringResource(R.string.sec_dlg_exif_no_gps)
+                        val embeddedText = stringResource(R.string.sec_dlg_exif_embedded_tags)
                         Surface(
                             color = VColor.Surface1,
                             shape = RoundedCornerShape(10.dp),
@@ -326,14 +338,14 @@ fun BatchExifScrubDialog(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("Detected metadata preview", color = VColor.AccentSolid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.sec_dlg_exif_preview_header), color = VColor.AccentSolid, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 stats.sampleDetails.forEach { (name, exif) ->
                                     val gpsPart = if (exif.hasGps && exif.latitude != null && exif.longitude != null) {
-                                        java.lang.String.format(java.util.Locale.US, "GPS %.4f, %.4f", exif.latitude, exif.longitude)
+                                        String.format(Locale.US, "GPS %.4f, %.4f", exif.latitude, exif.longitude)
                                     } else {
-                                        "No GPS"
+                                        noGpsText
                                     }
-                                    val camPart = exif.cameraMakeModel ?: exif.dateTime ?: "Embedded tags"
+                                    val camPart = exif.cameraMakeModel ?: exif.dateTime ?: embeddedText
                                     Text(
                                         text = "$name — $gpsPart • $camPart",
                                         color = if (exif.hasGps) VColor.Danger else VColor.TextSecondary,
@@ -347,7 +359,7 @@ fun BatchExifScrubDialog(
                     }
 
                     Text(
-                        text = "Scrubbing strips GPS coordinates, camera make/model, timestamps, and serial metadata from JPEG photos and re-seals internal blobs seamlessly.",
+                        text = stringResource(R.string.sec_dlg_exif_footer),
                         color = VColor.TextSecondary,
                         fontSize = 12.sp
                     )
@@ -366,12 +378,12 @@ fun BatchExifScrubDialog(
             ) {
                 Icon(Icons.Default.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Scrub EXIF Now")
+                Text(stringResource(R.string.sec_dlg_exif_scrub_now))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface2

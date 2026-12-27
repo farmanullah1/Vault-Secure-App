@@ -196,6 +196,10 @@ internal object BackupJsonSerializer {
                 })
             }
 
+            if (data.personalRecords.isNotEmpty()) {
+                put("personalRecords", BackupPersonalRecordsSerializer.encode(data.personalRecords))
+            }
+
             if (!data.miniAppStateJson.isNullOrBlank()) {
                 put("miniAppStateJson", data.miniAppStateJson)
             }
@@ -439,6 +443,7 @@ internal object BackupJsonSerializer {
             }
         }
 
+        val personalRecords = BackupPersonalRecordsSerializer.decode(root.optJSONArray("personalRecords"))
         val miniAppState = root.optString("miniAppStateJson", "").ifBlank { null }
 
         return BackupData(
@@ -457,6 +462,7 @@ internal object BackupJsonSerializer {
             farGalleryConnections = farGalleryConnections,
             farGallerySyncItems = farGallerySyncItems,
             pdfStates = pdfStates,
+            personalRecords = personalRecords,
             miniAppStateJson = miniAppState
         )
     }

@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,7 +89,7 @@ internal fun SecretWalletClipboardBanner(
                 onClick = onClearNow,
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Clear Now", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.wallet_clear_now), color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -153,7 +154,7 @@ internal fun SecretWalletHealthBanner(
                     onClick = onOpenAuditSheet,
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Audit", color = VColor.AccentB, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.wallet_audit), color = VColor.AccentB, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -173,7 +174,7 @@ internal fun SecretWalletFilterHeader(
     OutlinedTextField(
         value = searchQuery,
         onValueChange = onSearchQueryChange,
-        placeholder = { Text("Search passwords, 2FA, cards, Wi-Fi...", color = VColor.TextTertiary) },
+        placeholder = { Text(stringResource(R.string.wallet_search_hint), color = VColor.TextTertiary) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = VColor.TextSecondary) },
         trailingIcon = {
             if (searchQuery.isNotEmpty()) {
@@ -181,7 +182,7 @@ internal fun SecretWalletFilterHeader(
                     onClick = { onSearchQueryChange("") },
                     modifier = Modifier.size(Dimens.Touch)
                 ) {
-                    Icon(Icons.Filled.Close, contentDescription = "Clear", tint = VColor.TextSecondary)
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.wallet_clear_now), tint = VColor.TextSecondary)
                 }
             }
         },
@@ -204,7 +205,7 @@ internal fun SecretWalletFilterHeader(
         FilterChip(
             selected = selectedCategory == null && !filterNeedsAttention,
             onClick = onSelectAll,
-            label = { Text("All (${entries.size})") },
+            label = { Text(stringResource(R.string.wallet_all_count_fmt, entries.size)) },
             colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface1),
             border = FilterChipDefaults.filterChipBorder(
                 enabled = true,
@@ -253,14 +254,14 @@ internal fun SecretWalletEmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.widthIn(max = 420.dp)
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_empty_wallet),
-                contentDescription = "Empty Secret Wallet",
+            com.example.ui.components.VaultArtworkImage(
+                resId = R.drawable.img_empty_wallet,
+                contentDescription = stringResource(R.string.wallet_empty_cd),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(180.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .border(Dimens.Border, VColor.Outline, RoundedCornerShape(24.dp))
+                    .size(164.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .border(0.75.dp, VColor.Outline.copy(alpha = 0.6f), RoundedCornerShape(22.dp))
             )
             Spacer(Modifier.height(16.dp))
             Text(

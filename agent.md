@@ -11,7 +11,7 @@
 - **One-Line Description:** Offline-first, disguised native Android privacy vault featuring 5 selectable launcher covers, AES-256-GCM 64 KB chunked media encryption (`vblob://`), a hierarchical Private File Manager, Far-Gallery protocol v1 + SAF sync, an incognito Private Browser, a TOTP Secret Wallet, and an offline privacy-scrubbed Error Log suite.
 - **Long Description:** To casual observers and OS launcher inspections, **SIM Service** presents itself as a working carrier utility (default `.AliasSimService` showing dual-SIM Jazz/Zong diagnostics and SIM Toolkit actions) and can camouflage its launcher icon and initial screen as Calculator (`.AliasCalculator`), My Notes (`.AliasNotes`), Weather (`.AliasWeather`), or Clock (`.AliasClock`). Entering the configured secret trigger (helpline PIN dialog in SIM Service, `PIN=` in Calculator, long-press in Notes/Weather, or 4-tap on seconds in Clock) unlocks an `AndroidKeyStore`-backed workspace (`vblob://` 64 KB AES-256-GCM files streamed purely in RAM into Coil and Media3 ExoPlayer with zero plaintext temp files on disk). Inside the vault are a 9-tab gallery/workspace shell, virtual directories with ZIP/text/PDF/APK tools, a CameraX camera/document scanner/QR 2FA reader, an in-memory `WebView` with HTTPS-only upgrades and tracker blocking, an encrypted Secret Wallet with RFC 6238 TOTP codes, hardened Far-Gallery protocol v1 + SAF auto-import with RAM-only EXIF scrubbing, `.vbk2` / `.vaultpack` (`VBK3`) backups, English LTR + Urdu RTL mirroring, an isolated Decoy PIN session, and offline crash/error diagnostics.
 - **Problem It Solves & Target Users:** Built for privacy-conscious Android users (including Pakistani telecom SIM branding for the Jazz/Zong cover and full Urdu RTL localization) who require plausible deniability, anti-shoulder-surfing defenses, and recoverable encrypted local storage without cloud accounts, telemetry, or network-dependent vaults.
-- **Current Stage:** **Feature-complete Pre-Production / Release Candidate** — `365` Kotlin files under `app/src/main/java` (all `< 500` lines each), `66` JVM/Robolectric test files (`272` `@Test` functions) passing, Room schema `v20` (with exported JSON schema in `app/schemas/`), and `0` `TODO`/`FIXME`/`HACK`/`XXX` comments.
+- **Current Stage:** **Feature-complete Pre-Production / Release Candidate** — `411` Kotlin files under `app/src/main/java` (all `< 500` lines each), `72` JVM/Robolectric test files (`307` `@Test` functions) passing, Room schema `v21` (with exported JSON schema in `app/schemas/`), `872/872` English/Urdu string parity, and `0` `TODO`/`FIXME`/`HACK`/`XXX` comments.
 
 ### Repo Layout at a Glance
 
@@ -29,21 +29,22 @@
 │       │   │   ├── data/ (68 files)
 │       │   │   │   ├── background/ (3)          # VaultMaintenanceJobService (+ Scheduler), ProactiveHealthWatcher, FarGallerySyncJobService (+ Scheduler)
 │       │   │   │   ├── backup/ (4)              # BackupManager (V1/VBK2/VBK3 + strict PBKDF2-SHA256 & selective export), BackupDryRunVerifier, BackupJsonSerializer, BackupModels (BackupArchiveSanitizer, BackupExportFilter)
-│       │   │   │   ├── dao/ (16)                # Room DAOs for all 18 entities
-│       │   │   │   ├── db/ (4)                  # VaultDatabase (v20), VaultDatabaseMigrations, VaultDatabaseMajorMigrations, DbGuard
+│       │   │   │   ├── dao/ (16)                # Room DAOs for all 19 entities (incl. PersonalRecordDao)
+│       │   │   │   ├── db/ (4)                  # VaultDatabase (v21), VaultDatabaseMigrations, VaultDatabaseMajorMigrations (incl. MIGRATION_20_21), DbGuard
 │       │   │   │   ├── duplicate/ (1)           # DuplicateFinder (2-stage size + 1 MB head/tail SHA-256)
 │       │   │   │   ├── fargallery/ (2)          # FarGallerySyncRepository, FarGallerySyncHelpers
 │       │   │   │   ├── files/ (3)               # FileFormatHelper, VaultArchiveEngine (ZIP), VaultTextFileOps
 │       │   │   │   ├── health/ (2)              # VaultHealthAuditor, VaultHealthModels / StorageAnalyzerCalculator
-│       │   │   │   ├── model/ (21)              # Room @Entity models, FTS4, SmartTagEngine, Wallet/Vault enums
+│       │   │   │   ├── model/ (21)              # Room @Entity models, FTS4, SmartTagEngine, Wallet/Vault enums, PersonalRecordPayload (incl. backMediaId)
+│       │   │   │   ├── personal/ (2)            # PersonalVCardCodec, PersonalHubPdfExporter (+ PersonalJournalGrouper)
 │       │   │   │   ├── prefs/ (1)               # MiniAppStateStore (cover mini-apps, browser tabs, PDF notes, pinned dirs)
 │       │   │   │   ├── repository/ (9)          # VaultRepository + storage/import/creation/scanner delegates, EncryptedPdfRedactionSaver, FileOperationRepository, VaultDirectoryRepository, ErrorLogRepository
 │       │   │   │   ├── search/ (1)              # SearchParser (type:, tag:, before:, after:, fav:, large:)
 │       │   │   │   └── storage/ (1)             # StorageWatcher (SAF root availability monitor)
 │       │   │   ├── integration/ (1 file)        # FarGalleryIntegrationContract (protocol v1 parser & result constants)
 │       │   │   ├── security/ (34 files)         # MasterVaultCipher, SecureTempFiles, SecurityTestHooks, VaultCryptoException, VaultCustomizationStore (typed preferences, hue/corner/density, tab order, folder privacy, cover branding, watermark/export defaults, panic/haptics), PinSecurityManager, PinHasher, PinAuthDelegate, LockoutPolicy, AutoLockPolicy, AutoWipePolicy, BackupReminderPolicy, DecoyGate, BiometricHelper, BiometricCryptoManager, SecretWalletCrypto, TotpGenerator, OtpMigrationParser, QrCodeDecoder, QrPayloadAndTables, QrReedSolomon, DisguiseLauncherManager, DisguiseShortcutSync, EncryptedMediaBridge, EphemeralShareBridge, ExifSanitizer, IntruderCaptureManager, SensitiveClipboardManager, BrowserAdBlocker, SettingsRegistry, VaultLockTileService, VerifiedSourceCleaner, WalletHealthAnalyzer, SecurityModels
-│       │   │   ├── ui/ (214 files)
-│       │   │   │   ├── components/ (30)         # Shared sheets (FarGalleryTransferSheet, VaultShareImportSheet, UnifiedFilterSheet, FolderActionSheets), AudioMiniPlayerBar, ClipboardGuardPill, PrivacyCurtainOverlay, ScrollStore, TransientMessenger, VaultErrorBanner, ImportProgressDialog, WatermarkOverlay
+│       │   │   ├── ui/ (215 files)
+│       │   │   │   ├── components/ (31)         # Shared sheets (FarGalleryTransferSheet, VaultShareImportSheet, UnifiedFilterSheet, FolderActionSheets), AudioMiniPlayerBar, ClipboardGuardPill, PrivacyCurtainOverlay, ScrollStore, TransientMessenger, VaultErrorBanner, VaultGraphicsWidgets (Canvas storage donut, health gauge, live EQ bars), ImportProgressDialog, WatermarkOverlay
 │       │   │   │   ├── player/ (24)             # Media3 ExoPlayer & AudioPlaybackController, AudioWaveformCanvas (RTL-mirrored), GestureHUD, LoopController, LrcParser, SubtitleParser, PlayerEqualizerManager, VideoTrimDialog, VoiceRecorderDialog
 │       │   │   │   ├── screens/ (147)           # 5 covers + cover/, PinEntry + pin/, Onboarding + onboarding/, VaultMain + vault/ (incl. GlobalSearchFilterBuilder), Settings + settings/ (incl. AppearanceCustomizationSection, VaultCustomizationHubSections, VaultSecurityPrivacyCustomizationCards, SettingsHubLayout, SettingsBackupScopeSelector, DisguiseTriggerPracticeDialog), FileManager + filemanager/, ErrorLog + errorlog/ (incl. ErrorLogBadges, ErrorLogRetentionDialog), FarGallerySettings*, Diagnostics*, Duplicates*, SecretWallet + wallet/, PrivateCamera + camera/, PrivateBrowser + browser/, Encrypted PDF Studio (pdfstudio/: Merge, Split, Organize/Rotate, Photos-to-PDF), Photo/Video/Audio/Note/Pdf (incl. PdfViewerLoader, PdfRedactionEngine, PdfRedactionUi, PdfRedactionBatchControls) & PhotoMarkup + markup/
 │       │   │   │   ├── theme/ (9)               # Color, VaultPalette, Dimens, Theme, VaultTypography, Type, Motion, VaultMotionEffects, VaultThemeComponents
@@ -52,14 +53,14 @@
 │       │   │   ├── viewmodel/ (26 files)        # VaultViewModel, VaultRoutes, VaultViewModelWiring, VaultViewModelDelegates + 12 domain delegates & helpers
 │       │   │   └── widget/ (1 file)             # DisguiseGlanceWidgetProvider (AppWidgetProvider)
 │       │   └── res/
-│       │       ├── drawable/                    # Vector icons, adaptive FG/BG layers, Nano Banana 3 raster artworks (img_*)
+│       │       ├── drawable/                    # Vector icons, adaptive FG/BG layers, refined widget drawables, Obsidian Aurora raster artworks (img_*)
 │       │       ├── font/                        # 6 bundled Google Font .ttf files (incl. noto_naskh_arabic.ttf)
 │       │       ├── layout/                      # widget_disguise_glance.xml
 │       │       ├── mipmap-*/                    # Adaptive launcher icons for all 5 disguise aliases + fallback PNGs
-│       │       ├── values/                      # colors.xml, strings.xml (278 strings — English incl. PDF Studio), themes.xml
-│       │       ├── values-ur/                   # strings.xml (259 strings — Urdu RTL translations)
+│       │       ├── values/                      # colors.xml, strings.xml (872 strings — English, 100% parity incl. Personal Hub dual scans/PDF exports/next-expiry, PDF stamps/redo, backup dry-run & orphan audit preview, Vault dialogs, File Manager dialogs, Security/EXIF dialogs, Browser Shield, Cover, PDF Studio, Wallet, Camera/QR & Error Logs), themes.xml
+│       │       ├── values-ur/                   # strings.xml (872 strings — Urdu RTL translations, 100% parity)
 │       │       └── xml/                         # backup_rules.xml, data_extraction_rules.xml, disguise_widget_info.xml, file_paths.xml, shortcuts.xml
-│       └── test/java/com/example/ (66 files)    # JUnit4 + Robolectric 4.16.1 suites (272 @Test methods)
+│       └── test/java/com/example/ (72 files)    # JUnit4 + Robolectric 4.16.1 suites (307 @Test methods, incl. NextPassComprehensiveTest & AppWideQualityAndHardeningTest)
 ├── build.gradle.kts                             # Top-level Gradle plugin declarations
 ├── settings.gradle.kts                          # Repositories & rootProject.name = "SIM Service"
 ├── gradle/libs.versions.toml                    # Central dependency & plugin Version Catalog
@@ -83,15 +84,15 @@
 | **Activity & Lifecycle** | `activity-compose`, `lifecycle-runtime-*` | `1.10.1` / `2.8.7` | `MainActivity : FragmentActivity()` for `BiometricPrompt`, `enableEdgeToEdge()`, PiP |
 | **Concurrency & State** | `kotlinx-coroutines-core/android` + `StateFlow` | `1.10.2` | Manual constructor/delegate wiring via `VaultViewModelWiring` & `VaultViewModelDelegates` |
 | **Navigation** | Custom Sealed State Stack (`Screen` + `VaultSessionDelegate`) | — | `AnimatedContent` with `vaultRouteTransitionSpec`; `navigation-compose` (`2.8.9`) commented out |
-| **Database** | AndroidX Room (`room-runtime`, `room-ktx`, KSP `room-compiler`) | `2.7.0` | `sim_vault_database.db` (v20), 18 entities incl. `VaultMediaFts` (FTS4) |
+| **Database** | AndroidX Room (`room-runtime`, `room-ktx`, KSP `room-compiler`) | `2.7.0` | `sim_vault_database.db` (v21), 19 entities incl. `VaultMediaFts` (FTS4) & `PersonalRecordEntity` |
 | **Preferences** | `android.content.SharedPreferences` | Framework SDK | `vault_security_prefs`, `vault_miniapp_state_prefs`, `crash_guard` (`datastore-preferences` commented out) |
-| **Security & Crypto** | `AndroidKeyStore`, `PBKDF2WithHmacSHA256`, `androidx.biometric` | `1.1.0` | 64 KB chunked AES-256-GCM (`VBLB`), `v1n:` note/log sealing, `v1:` wallet sealing |
+| **Security & Crypto** | `AndroidKeyStore`, `PBKDF2WithHmacSHA256`, `androidx.biometric` | `1.1.0` | 64 KB chunked AES-256-GCM (`VBLB`), `v1n:` note/log sealing, `v1:` wallet/personal-record sealing |
 | **Media Playback** | AndroidX Media3 (`exoplayer`, `ui`, `session`) | `1.5.1` | Custom `VaultMediaDataSource` (`EncryptedMediaBridge.kt`) decrypting `vblob://` byte ranges in RAM |
 | **Camera Capture** | CameraX (`core`, `camera2`, `lifecycle`, `view`) | `1.5.0` | Intruder front-camera capture, Private Camera, PDF scanner, pure-Kotlin `QrCodeDecoder` |
 | **Image Loading** | Coil Compose (`io.coil-kt:coil-compose`) | `2.7.0` | `CachePolicy.DISABLED` disk cache + custom `VaultBlobCoilFetcher` for `vblob://` & `.vthumb` |
 | **Storage & PDF** | `androidx.documentfile` + `android.graphics.pdf.PdfRenderer` | `1.0.1` / Framework | SAF `DocumentFile` persisted permissions; framework PDF page rendering |
-| **Typography** | 6 bundled `.ttf` Google Fonts (`res/font/` + `VaultTypography.kt`) | Static assets | Plus Jakarta Sans, Inter, Playfair Display, Space Grotesk, JetBrains Mono, Noto Naskh Arabic (multi-weight slots + Urdu script pairing) |
-| **Testing** | JUnit4 (`4.13.2`), Robolectric (`4.16.1`), `kotlinx-coroutines-test` (`1.10.2`), `androidx.test:core` (`1.6.1`), `ui-test-junit4` | — | 66 test files, 272 `@Test` functions (`@Config(sdk = [36])`, `isIncludeAndroidResources = true`) |
+| **Typography** | 6 bundled `.ttf` Google Fonts (`res/font/` + `VaultTypography.kt`) | Static assets | Plus Jakarta Sans, Inter, Playfair Display, Space Grotesk, JetBrains Mono, Noto Naskh Arabic (strict native family slots + Urdu script pairing) |
+| **Testing** | JUnit4 (`4.13.2`), Robolectric (`4.16.1`), `kotlinx-coroutines-test` (`1.10.2`), `androidx.test:core` (`1.6.1`), `ui-test-junit4` | — | 72 test files, 307 `@Test` functions (`@Config(sdk = [36])`, `isIncludeAndroidResources = true`) |
 | **Offline-Only** | Network, location & Firebase dependencies pruned | — | Unused Retrofit/OkHttp/Moshi/Location/Accompanist/Firebase entries removed from catalog & Gradle |
 
 ---
@@ -297,6 +298,7 @@
   - `img_audio_vinyl_center_1797419518867.jpg` — Centered radial holographic vinyl center disc (`AudioVinylArtwork` in `AudioPlayerComponents.kt`)
   - `img_empty_notes_cover_1797419496921.jpg` — Dark-slate stationery empty state (`NotesCoverEmptyState` in `NotesCoverDialogs.kt`)
   - `img_duplicates_radar_1797419496724.jpg` — Twin-prism hash radar illustration (`DuplicatesInitialPane` & `DuplicatesCleanStatePane` in `DuplicatesComponents.kt`)
+  - `img_empty_pdf_studio_1797931660044.jpg`, `img_empty_file_manager_1797931658641.jpg`, `img_browser_shield_hero_1797931659262.jpg`, `img_far_gallery_bridge_1797931662680.jpg`, `img_diagnostics_core_1797931661233.jpg` — Obsidian Aurora illustrations & heroes across PDF Studio, File Manager, Private Browser Shield, Far-Gallery Bridge, and Diagnostics Core
   - `img_empty_audio_1797418353172.jpg`, `img_empty_trash_1797418352144.jpg`, `img_empty_shield_1797418353801.jpg`, `img_empty_notes_1797418353713.jpg`, `img_empty_vault.jpg`, `img_empty_albums.jpg`, `img_empty_scanner.jpg`, `img_empty_wallet.jpg` — Tailored empty-state illustrations across tabs and sub-screens.
 
 ### Color Palette, Typography & Spacing Scale
@@ -378,7 +380,7 @@ Migrations (`VaultDatabaseMigrations.kt`, `VaultDatabaseMajorMigrations.kt`): `M
 # 2. Build Debug APK (signed with rootDir/debug.keystore via debugConfig)
 ./gradlew assembleDebug
 
-# 3. Run all 63 JVM & Robolectric unit test suites (252 tests; local JVM, no emulator needed)
+# 3. Run all 66 JVM & Robolectric unit test suites (272 tests; local JVM, no emulator needed)
 ./gradlew :app:testDebugUnitTest
 
 # 4. Run Robolectric tests offline in container environments where Maven Central returns HTTP 429
@@ -424,7 +426,7 @@ JAVA_TOOL_OPTIONS="-Drobolectric.offline=true -Drobolectric.dependency.dir=/home
 ## 9. Known Issues, TODOs & Tech Debt
 
 - **Explicit `TODO` / `FIXME` / `HACK` / `XXX` Comments:** `0` found across `app/src` via recursive `grep`.
-- **Expanded (Partial) Urdu (`values-ur`) String Externalization:** `app/src/main/res/values/strings.xml` and `app/src/main/res/values-ur/strings.xml` (`204` strings each) now cover app/cover titles, nav labels, dashboard status cards, backup verification badge, PDF batch templates & page ranges, Error Log retention/grouping/SW-decoder shortcut, disguise practice sandbox, top-level headers for Diagnostics/Duplicates/Files/Secret Wallet, and major Settings/Security/Recovery actions. Deeper sub-screen body rows and legacy dialog copy still contain hardcoded English strings.
+- **Expanded (Partial) Urdu (`values-ur`) String Externalization:** `app/src/main/res/values/strings.xml` and `app/src/main/res/values-ur/strings.xml` (`278` strings each — 100% key parity) now cover app/cover titles, nav labels, dashboard status cards, backup verification badge, PDF batch templates & page ranges, Error Log retention/grouping/SW-decoder shortcut, disguise practice sandbox, top-level headers for Diagnostics/Duplicates/Files/Secret Wallet, and major Settings/Security/Recovery actions. Deeper sub-screen body rows and legacy dialog copy still contain hardcoded English strings.
 - **Bundled Typography (`VaultTypography.kt`):** Maps explicit `Normal`/`Medium`/`SemiBold`/`Bold` slots per bundled family (`plus_jakarta_sans.ttf`, `inter.ttf`, `playfair_display.ttf`, `space_grotesk.ttf`, `jetbrains_mono.ttf`, `noto_naskh_arabic.ttf`); static single-file `.ttf` assets are retained per user preference.
 - **Strict Release Keystore Enforcement (Hardened):** `MasterVaultCipher` and `SecretWalletCrypto` delegate key retrieval to `SecurityTestHooks.getOrCreateAesKey(...)`; `SecurityTestHooks.isKeystoreFallbackAllowed()` requires both `BuildConfig.DEBUG` and a JVM/Robolectric test environment. In Release builds, keystore failure throws `VaultCryptoException`, blocks `VaultSessionDelegate.unlockVault`, and displays a retryable `VaultErrorBanner`.
 - **Zero-Plaintext Pre-Unlock Spool & Scratch-File Shredding (Hardened):** `PreUnlockCrashSpool.writeSpoolRecord()` never writes unencrypted `.spool` files on `MasterVaultCipher.sealText` failure. `SecureTempFiles` zero-overwrites and deletes backup staging/dry-run ZIPs (`BackupManager.kt`, `BackupDryRunVerifier.kt`), prefers anonymous RAM `memfd_create` descriptors on API 30+ for `PdfRenderer` (`PdfViewerLoader.kt`, shredding fallback files in `SerializedPdfController.closeAsync()`), and sweeps orphaned scratch files on app boot.
@@ -437,7 +439,7 @@ JAVA_TOOL_OPTIONS="-Drobolectric.offline=true -Drobolectric.dependency.dir=/home
 ## 10. Open Areas for Improvement
 
 ### ✨ Existing-Feature Enhancements
-1. **End-to-End Urdu RTL Localization (Deep Sub-Screen Body Copy):** Extract remaining body/dialog literals inside `ErrorLog*` detail sheets, `FileManager*`, `Diagnostics*`, `Duplicates*`, `SecretWallet*`, and legacy modals into `res/values/strings.xml` + `res/values-ur/strings.xml` (extending the `204` strings already externalized).
+1. **End-to-End Urdu RTL Localization (Deep Sub-Screen Body Copy):** Extract remaining body/dialog literals inside `ErrorLog*` detail sheets, `FileManager*`, `Diagnostics*`, `Duplicates*`, `SecretWallet*`, and legacy modals into `res/values/strings.xml` + `res/values-ur/strings.xml` (extending the `278` strings already externalized).
 2. **Completed Hardening & Feature Passes:** `SecureTempFiles` zero-overwrite shredding + startup sweep + `memfd_create` PDF descriptors, automatic post-export `BackupDryRunVerifier` verification + **Last Verified** badge in `SettingsBackupCard`, `PdfViewerLoader` split + pruned unused network/location/accompanist deps, PDF page-range batch redaction (`Current`/`All`/`First`/`Even`/`Odd` + custom `1-3, 5` parser), one-tap **Use Software Decoder** fallback in Error Log, RTL-mirrored `WeatherCoverArtwork` rain slant, `onAccentSolid()`/`contrastingOnColor()` fixes, `GlobalSearchFilterBuilder`, `ProactiveHealthWatcher`, `ErrorLogRetentionDialog` + `groupByFingerprint`, and `DisguiseTriggerPracticeDialog` are all implemented and verified.
 
 ### 🎨 UI Polish Opportunities

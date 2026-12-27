@@ -53,7 +53,7 @@ fun AutoLockDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Auto-Lock Timeout", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.settings_dlg_autolock_title), color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(
                 modifier = Modifier
@@ -108,7 +108,7 @@ fun AutoLockDialog(
 fun PrivacyDisclosureDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Privacy & Storage Model", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.settings_dlg_privacy_model_title), color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(
                 modifier = Modifier
@@ -143,7 +143,7 @@ fun PrivacyDisclosureDialog(onDismiss: () -> Unit) {
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Understood", color = VColor.AccentSolid)
+                Text(stringResource(R.string.settings_dlg_understood), color = VColor.AccentSolid)
             }
         },
         containerColor = VColor.Surface2
@@ -157,7 +157,7 @@ fun SafeResetDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Reset Vault Access?", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.settings_dlg_reset_title), color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
         text = {
             Text(
                 "This clears your master PIN and local library index.\n\nYour original photos, videos, and audio files in storage remain completely untouched.",
@@ -173,7 +173,7 @@ fun SafeResetDialog(
                 },
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Confirm Reset", color = VColor.Danger, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings_dlg_confirm_reset), color = VColor.Danger, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -200,7 +200,7 @@ fun HelplineDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit Carrier Helplines", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.settings_dlg_helplines_title), color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(
                 modifier = Modifier
@@ -232,7 +232,7 @@ fun HelplineDialog(
                 },
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Save", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.settings_dlg_save), color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -259,7 +259,7 @@ fun DisguisePickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Select Cover Disguise", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.settings_dlg_cover_disguise_title), color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(
                 modifier = Modifier
@@ -297,8 +297,8 @@ fun DisguisePickerDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Additional Covers", color = VColor.TextPrimary, style = MaterialTheme.typography.labelLarge)
-                            Text("Enable Calculator, Notes, Weather & Clock covers", color = VColor.TextSecondary, style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.settings_dlg_additional_covers), color = VColor.TextPrimary, style = MaterialTheme.typography.labelLarge)
+                            Text(stringResource(R.string.settings_dlg_additional_covers_sub), color = VColor.TextSecondary, style = MaterialTheme.typography.labelSmall)
                         }
                         Switch(
                             checked = experimentalCoversEnabled,

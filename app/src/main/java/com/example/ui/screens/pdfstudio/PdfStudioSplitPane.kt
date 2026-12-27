@@ -118,7 +118,7 @@ internal fun PdfSplitPane(
                     onClick = onPickSource,
                     modifier = Modifier.sizeIn(minWidth = Dimens.Touch, minHeight = Dimens.Touch)
                 ) {
-                    Icon(Icons.Default.SwapHoriz, contentDescription = "Change PDF", tint = VColor.AccentB)
+                    Icon(Icons.Default.SwapHoriz, contentDescription = stringResource(R.string.pdf_studio_change_pdf_cd), tint = VColor.AccentB)
                 }
             }
         }
@@ -158,7 +158,7 @@ internal fun PdfSplitPane(
                 OutlinedTextField(
                     value = customRangeText,
                     onValueChange = onCustomRangeChange,
-                    label = { Text("Custom pages (e.g. 1-3, 5)") },
+                    label = { Text(stringResource(R.string.pdf_studio_custom_pages_hint)) },
                     singleLine = true,
                     isError = customRangeText.isNotBlank() && rangeResult is PdfPageRangeResult.Invalid,
                     supportingText = {

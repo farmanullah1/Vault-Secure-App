@@ -268,7 +268,8 @@ class ErrorLogFeatureTest {
                 VaultDatabase.MIGRATION_16_17,
                 VaultDatabase.MIGRATION_17_18,
                 VaultDatabase.MIGRATION_18_19,
-                VaultDatabase.MIGRATION_19_20
+                VaultDatabase.MIGRATION_19_20,
+                VaultDatabase.MIGRATION_20_21
             )
             .allowMainThreadQueries()
             .build()

@@ -83,7 +83,7 @@ fun BrowserDownloadsQueueSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Vault Downloads Queue", style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
+                    Text(androidx.compose.ui.res.stringResource(com.example.R.string.browser_downloads_title), style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
                     Text(
                         "Session-scoped downloads streamed straight into your vault.",
                         style = MaterialTheme.typography.bodySmall,
@@ -97,7 +97,7 @@ fun BrowserDownloadsQueueSheet(
                     ) {
                         Icon(Icons.Filled.DeleteSweep, contentDescription = null, tint = VColor.TextSecondary, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Clear", color = VColor.TextSecondary)
+                        Text(androidx.compose.ui.res.stringResource(com.example.R.string.settings_dlg_clear), color = VColor.TextSecondary)
                     }
                 }
             }
@@ -154,8 +154,8 @@ fun BrowserDownloadsQueueSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(Icons.Filled.Download, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(32.dp))
-                        Text("No downloads in this session", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
-                        Text("Tap any downloadable link or Save Page to stream directly into the encrypted vault.", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                        Text(androidx.compose.ui.res.stringResource(com.example.R.string.browser_downloads_empty_title), color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(androidx.compose.ui.res.stringResource(com.example.R.string.browser_downloads_empty_sub), style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
                     }
                 }
             } else {
@@ -242,7 +242,7 @@ fun BrowserTabsSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Private Tabs (${tabs.size})", style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
+                Text(androidx.compose.ui.res.stringResource(com.example.R.string.browser_tabs_count_fmt, tabs.size), style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
                 Button(
                     onClick = onCreateTab,
                     colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
@@ -250,7 +250,7 @@ fun BrowserTabsSheet(
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White)
                     Spacer(Modifier.width(6.dp))
-                    Text("New Tab", color = Color.White)
+                    Text(androidx.compose.ui.res.stringResource(com.example.R.string.browser_new_tab), color = Color.White)
                 }
             }
 

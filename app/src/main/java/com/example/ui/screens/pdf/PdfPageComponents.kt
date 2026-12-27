@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -29,6 +31,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +40,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,11 +53,18 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import com.example.R
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.onAccentSolid
@@ -67,6 +78,13 @@ enum class PdfColorFilterMode(val label: String) {
         NORMAL -> NIGHT_INVERT
         NIGHT_INVERT -> WARM_SEPIA
         WARM_SEPIA -> NORMAL
+    }
+
+    @Composable
+    fun localizedLabel(): String = when (this) {
+        NORMAL -> stringResource(R.string.pdf_mode_original)
+        NIGHT_INVERT -> stringResource(R.string.pdf_mode_dark)
+        WARM_SEPIA -> stringResource(R.string.pdf_mode_sepia)
     }
 }
 
@@ -105,6 +123,8 @@ internal fun PdfPageCard(
     pageRedactions: PdfPageRedactions? = null,
     onAddBox: (PdfRedactionBox) -> Unit = {},
     onAddStroke: (PdfInkStroke) -> Unit = {},
+    onMoveTextStamp: (Int, Float, Float) -> Unit = { _, _, _ -> },
+    onTapTextStamp: (Int) -> Unit = {},
     onBitmapRendered: (Bitmap) -> Unit
 ) {
     var scale by remember { mutableFloatStateOf(1f) }
@@ -266,6 +286,50 @@ internal fun PdfPageCard(
                             accentBColor = accentBColor
                         )
                     }
+                    if (isRedactMode && pageRedactions != null && pageRedactions.textStamps.isNotEmpty()) {
+                        val pageW = this@BoxWithConstraints.constraints.maxWidth.toFloat().coerceAtLeast(1f)
+                        val pageH = (pageW * safeBmp.height.toFloat() / safeBmp.width.toFloat()).coerceAtLeast(1f)
+                        val dragDesc = stringResource(R.string.pdf_annotate_drag_handle_cd)
+                        val currentOnMove by rememberUpdatedState(onMoveTextStamp)
+                        val currentOnTap by rememberUpdatedState(onTapTextStamp)
+                        pageRedactions.textStamps.forEachIndexed { idx, stamp ->
+                            val latestStamp by rememberUpdatedState(stamp)
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .offset {
+                                        IntOffset(
+                                            (stamp.xNorm * pageW - 24f).roundToInt(),
+                                            (stamp.yNorm * pageH - 44f).roundToInt()
+                                        )
+                                    }
+                                    .minimumInteractiveComponentSize()
+                                    .size(28.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(accentColor.copy(alpha = 0.88f))
+                                    .semantics { contentDescription = dragDesc }
+                                    .pointerInput(pageIndex, idx) {
+                                        detectTapGestures { currentOnTap(idx) }
+                                    }
+                                    .pointerInput(pageIndex, idx, pageW, pageH) {
+                                        detectDragGestures { change, dragAmount ->
+                                            change.consume()
+                                            val nx = latestStamp.xNorm + dragAmount.x / pageW
+                                            val ny = latestStamp.yNorm + dragAmount.y / pageH
+                                            currentOnMove(idx, nx, ny)
+                                        }
+                                    }
+                                    .testTag("pdf_stamp_handle_${pageIndex}_$idx")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.OpenWith,
+                                    contentDescription = null,
+                                    tint = onAccentSolid(),
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
         } else if (pageError) {
@@ -286,7 +350,7 @@ internal fun PdfPageCard(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Page ${pageIndex + 1} could not be rendered",
+                    text = stringResource(R.string.pdf_page_render_error_fmt, pageIndex + 1),
                     color = VColor.TextPrimary,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center
@@ -302,7 +366,7 @@ internal fun PdfPageCard(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Retry Page")
+                    Text(stringResource(R.string.pdf_retry_page))
                 }
             }
         } else {

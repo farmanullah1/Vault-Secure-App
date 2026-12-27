@@ -14,6 +14,7 @@ import com.example.data.dao.MediaAlbumRefDao
 import com.example.data.dao.MediaBookmarkDao
 import com.example.data.dao.MediaDao
 import com.example.data.dao.OperationJournalDao
+import com.example.data.dao.PersonalRecordDao
 import com.example.data.dao.PlaybackMemoryDao
 import com.example.data.dao.SavedFilterViewDao
 import com.example.data.dao.SecretWalletDao
@@ -27,6 +28,7 @@ import com.example.data.model.FarGallerySyncItemEntity
 import com.example.data.model.IntruderEventEntity
 import com.example.data.model.MediaBookmarkEntity
 import com.example.data.model.OperationJournalEntity
+import com.example.data.model.PersonalRecordEntity
 import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.SavedFilterViewEntity
 import com.example.data.model.SecretWalletEntry
@@ -58,9 +60,10 @@ import com.example.data.model.VaultMediaItem
         FarGalleryConnectionEntity::class,
         FarGallerySyncItemEntity::class,
         TransferHistoryEntity::class,
-        ErrorLogEntity::class
+        ErrorLogEntity::class,
+        PersonalRecordEntity::class
     ],
-    version = 20,
+    version = 21,
     exportSchema = true
 )
 abstract class VaultDatabase : RoomDatabase() {
@@ -81,6 +84,7 @@ abstract class VaultDatabase : RoomDatabase() {
     abstract fun farGalleryDao(): FarGalleryDao
     abstract fun transferHistoryDao(): TransferHistoryDao
     abstract fun errorLogDao(): ErrorLogDao
+    abstract fun personalRecordDao(): PersonalRecordDao
 
     companion object {
         @Volatile
@@ -97,6 +101,7 @@ abstract class VaultDatabase : RoomDatabase() {
         val MIGRATION_17_18 = VaultDatabaseMigrations.MIGRATION_17_18
         val MIGRATION_18_19 = VaultDatabaseMigrations.MIGRATION_18_19
         val MIGRATION_19_20 = VaultDatabaseMajorMigrations.MIGRATION_19_20
+        val MIGRATION_20_21 = VaultDatabaseMajorMigrations.MIGRATION_20_21
 
         fun getInstance(context: Context): VaultDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -116,7 +121,8 @@ abstract class VaultDatabase : RoomDatabase() {
                         MIGRATION_16_17,
                         MIGRATION_17_18,
                         MIGRATION_18_19,
-                        MIGRATION_19_20
+                        MIGRATION_19_20,
+                        MIGRATION_20_21
                     )
                     .fallbackToDestructiveMigration(dropAllTables = false)
                     .build()

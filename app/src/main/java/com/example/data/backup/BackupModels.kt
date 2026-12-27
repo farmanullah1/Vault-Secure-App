@@ -24,6 +24,21 @@ data class BackupBookmarkRecord(
     val url: String
 )
 
+data class BackupPersonalRecord(
+    val recordType: String,
+    val title: String,
+    val subtitleOrHint: String = "",
+    val tagsCsv: String = "",
+    val expiryEpochDay: Long? = null,
+    val isPinned: Boolean = false,
+    val isFavorite: Boolean = false,
+    val payloadJson: String = "",
+    val linkedMediaUri: String? = null,
+    val backLinkedMediaUri: String? = null,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis()
+)
+
 data class BackupMediaRecord(
     val archiveEntryPath: String,
     val fileName: String,
@@ -130,6 +145,7 @@ data class BackupData(
     val farGalleryConnections: List<BackupFarGalleryConnectionRecord> = emptyList(),
     val farGallerySyncItems: List<BackupFarGallerySyncItemRecord> = emptyList(),
     val pdfStates: List<BackupPdfStateRecord> = emptyList(),
+    val personalRecords: List<BackupPersonalRecord> = emptyList(),
     val miniAppStateJson: String? = null
 )
 
@@ -150,7 +166,8 @@ data class ImportSummary(
     val directoryCount: Int = 0,
     val albumRefCount: Int = 0,
     val farGallerySyncCount: Int = 0,
-    val pdfAnnotationCount: Int = 0
+    val pdfAnnotationCount: Int = 0,
+    val personalRecordCount: Int = 0
 )
 
 enum class BackupExportScopeMode {

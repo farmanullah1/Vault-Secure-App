@@ -31,6 +31,17 @@ internal class VaultMediaTrashAndSyncHelper(
                 repository.moveToTrashBatch(itemsToDelete)
                 itemsToDelete.forEach { onItemDeleted(it.id) }
                 selectedItemIds.value = emptySet()
+                if (itemsToDelete.isNotEmpty()) {
+                    messenger.show(
+                        text = "Moved ${itemsToDelete.size} item(s) to Recycle Bin",
+                        actionLabel = "Undo"
+                    ) {
+                        scope.launch {
+                            runCatching { repository.restoreFromTrashBatch(itemsToDelete) }
+                                .onSuccess { messenger.show("Restored ${itemsToDelete.size} item(s)") }
+                        }
+                    }
+                }
             } catch (e: Exception) {
                 reportError(
                     "Move to Recycle Bin failed",
@@ -175,6 +186,15 @@ internal class VaultMediaTrashAndSyncHelper(
             try {
                 repository.moveToTrash(item)
                 onItemDeleted(item.id)
+                messenger.show(
+                    text = "Moved to Recycle Bin",
+                    actionLabel = "Undo"
+                ) {
+                    scope.launch {
+                        runCatching { repository.restoreFromTrash(item) }
+                            .onSuccess { messenger.show("Restored '${item.fileName}'") }
+                    }
+                }
             } catch (e: Exception) {
                 reportError(
                     "Could not move to Trash",

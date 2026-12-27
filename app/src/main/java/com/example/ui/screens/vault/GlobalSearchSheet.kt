@@ -47,6 +47,7 @@ import com.example.data.model.SecretWalletEntry
 import com.example.data.model.SecretWalletPayload
 import androidx.compose.ui.res.stringResource
 import com.example.R
+import com.example.data.model.PersonalRecordEntity
 import com.example.data.model.SmartTagEngine
 import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaItem
@@ -70,6 +71,8 @@ fun GlobalSearchModalSheet(
     walletEntries: List<SecretWalletEntry>,
     browserBookmarks: List<BrowserBookmarkEntity>,
     isDecoyActive: Boolean,
+    personalRecords: List<PersonalRecordEntity> = emptyList(),
+    onOpenPersonalRecord: (PersonalRecordEntity) -> Unit = {},
     onOpenMedia: (VaultMediaItem) -> Unit,
     onOpenAlbum: (String) -> Unit,
     onFilterByTag: (String) -> Unit,
@@ -79,6 +82,7 @@ fun GlobalSearchModalSheet(
     onDismiss: () -> Unit
 ) {
     var selectedScope by remember { mutableStateOf(GlobalSearchScope.ALL) }
+    var searchBodiesInRam by remember { mutableStateOf(false) }
     val q = query.trim()
     val parsedQuery = remember(q) { GlobalSearchFilterBuilder.parse(q) }
     val availableBuilderTags = remember(allUserTags) {
@@ -94,7 +98,9 @@ fun GlobalSearchModalSheet(
         allUserTags,
         walletEntries,
         browserBookmarks,
-        isDecoyActive
+        isDecoyActive,
+        personalRecords,
+        searchBodiesInRam
     ) {
         GlobalSearchEngine.filter(
             query = q,
@@ -105,7 +111,9 @@ fun GlobalSearchModalSheet(
             allUserTags = allUserTags,
             walletEntries = walletEntries,
             browserBookmarks = browserBookmarks,
-            isDecoyActive = isDecoyActive
+            isDecoyActive = isDecoyActive,
+            personalRecords = personalRecords,
+            searchBodiesInRam = searchBodiesInRam
         )
     }
 
@@ -133,13 +141,13 @@ fun GlobalSearchModalSheet(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Global Vault Search",
+                    text = stringResource(R.string.global_search_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = VColor.TextPrimary
                 )
                 IconButton(onClick = onDismiss, modifier = Modifier.size(Dimens.Touch)) {
-                    Icon(Icons.Default.Close, contentDescription = "Close Search", tint = VColor.TextSecondary)
+                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.global_search_close), tint = VColor.TextSecondary)
                 }
             }
 
@@ -173,13 +181,21 @@ fun GlobalSearchModalSheet(
             ) {
                 availableScopes.forEach { scope ->
                     val selected = selectedScope == scope
+                    val scopeLabel = when (scope) {
+                        GlobalSearchScope.ALL -> stringResource(R.string.global_search_scope_all)
+                        GlobalSearchScope.MEDIA -> stringResource(R.string.global_search_scope_media)
+                        GlobalSearchScope.NOTES -> stringResource(R.string.global_search_scope_notes)
+                        GlobalSearchScope.PERSONAL -> stringResource(R.string.global_search_scope_personal)
+                        GlobalSearchScope.WALLET -> stringResource(R.string.global_search_scope_wallet)
+                        GlobalSearchScope.BOOKMARKS -> stringResource(R.string.global_search_scope_bookmarks)
+                    }
                     FilterChip(
                         selected = selected,
                         onClick = {
                             Haptics.tick()
                             selectedScope = scope
                         },
-                        label = { Text(scope.label, fontSize = 12.sp) },
+                        label = { Text(scopeLabel, fontSize = 12.sp) },
                         colors = VaultThemeDefaults.filterChipColors(
                             containerColor = VColor.Surface2,
                             selectedContainerColor = VColor.AccentSolid,
@@ -197,6 +213,24 @@ fun GlobalSearchModalSheet(
                             .testTag("global_search_scope_${scope.id.lowercase()}")
                     )
                 }
+            }
+
+            if (!isDecoyActive && (selectedScope == GlobalSearchScope.ALL ||
+                    selectedScope == GlobalSearchScope.PERSONAL ||
+                    selectedScope == GlobalSearchScope.WALLET)
+            ) {
+                Spacer(modifier = Modifier.height(6.dp))
+                FilterChip(
+                    selected = searchBodiesInRam,
+                    onClick = {
+                        Haptics.tick()
+                        searchBodiesInRam = !searchBodiesInRam
+                    },
+                    label = { Text(stringResource(R.string.global_search_deep_ram_toggle), fontSize = 11.sp) },
+                    modifier = Modifier
+                        .heightIn(min = Dimens.Touch)
+                        .testTag("global_search_deep_ram_chip")
+                )
             }
 
             if (selectedScope == GlobalSearchScope.ALL ||
@@ -221,7 +255,9 @@ fun GlobalSearchModalSheet(
             ) {
                 if (matches.tags.isNotEmpty()) {
                     item {
-                        GlobalSearchSectionHeader(if (q.isBlank()) "QUICK TAGS & SMART FILTERS" else "MATCHING TAGS")
+                        GlobalSearchSectionHeader(
+                            stringResource(if (q.isBlank()) R.string.global_search_hdr_quick_tags else R.string.global_search_hdr_matching_tags)
+                        )
                         Spacer(modifier = Modifier.height(6.dp))
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -255,7 +291,11 @@ fun GlobalSearchModalSheet(
                 }
 
                 if (matches.albums.isNotEmpty()) {
-                    item(key = "header_albums") { GlobalSearchSectionHeader(if (q.isBlank()) "ALBUMS" else "MATCHING ALBUMS") }
+                    item(key = "header_albums") {
+                        GlobalSearchSectionHeader(
+                            stringResource(if (q.isBlank()) R.string.global_search_hdr_albums else R.string.global_search_hdr_matching_albums)
+                        )
+                    }
                     items(matches.albums, key = { "album_$it" }) { folder ->
                         GlobalSearchAlbumRow(
                             folder = folder,
@@ -265,8 +305,21 @@ fun GlobalSearchModalSheet(
                     }
                 }
 
+                if (matches.personal.isNotEmpty()) {
+                    item {
+                        GlobalSearchSectionHeader(stringResource(R.string.global_search_hdr_personal_fmt, matches.personal.size))
+                    }
+                    items(matches.personal, key = { "personal_${it.first.id}" }) { (rec, snippet) ->
+                        GlobalSearchPersonalRow(
+                            record = rec,
+                            snippet = snippet,
+                            onClick = { onOpenPersonalRecord(rec) }
+                        )
+                    }
+                }
+
                 if (matches.wallet.isNotEmpty()) {
-                    item { GlobalSearchSectionHeader("SECRET WALLET (${matches.wallet.size})") }
+                    item { GlobalSearchSectionHeader(stringResource(R.string.global_search_hdr_wallet_fmt, matches.wallet.size)) }
                     items(matches.wallet, key = { "wallet_${it.first.id}" }) { (entry, payload) ->
                         GlobalSearchWalletRow(
                             entry = entry,
@@ -278,7 +331,7 @@ fun GlobalSearchModalSheet(
                 }
 
                 if (matches.bookmarks.isNotEmpty()) {
-                    item { GlobalSearchSectionHeader("BROWSER BOOKMARKS (${matches.bookmarks.size})") }
+                    item { GlobalSearchSectionHeader(stringResource(R.string.global_search_hdr_bookmarks_fmt, matches.bookmarks.size)) }
                     items(matches.bookmarks, key = { "bm_${it.id}" }) { bookmark ->
                         GlobalSearchBookmarkRow(
                             bookmark = bookmark,
@@ -288,7 +341,7 @@ fun GlobalSearchModalSheet(
                 }
 
                 if (matches.notes.isNotEmpty()) {
-                    item { GlobalSearchSectionHeader("PRIVATE NOTES (${matches.notes.size})") }
+                    item { GlobalSearchSectionHeader(stringResource(R.string.global_search_hdr_notes_fmt, matches.notes.size)) }
                     items(matches.notes, key = { "note_${it.first.id}" }) { (noteItem, snippet) ->
                         GlobalSearchNoteRow(
                             noteItem = noteItem,
@@ -299,7 +352,7 @@ fun GlobalSearchModalSheet(
                 }
 
                 if (matches.media.isNotEmpty()) {
-                    item { GlobalSearchSectionHeader("VAULT MEDIA & DOCS (${matches.media.size})") }
+                    item { GlobalSearchSectionHeader(stringResource(R.string.global_search_hdr_media_fmt, matches.media.size)) }
                     items(matches.media, key = { "media_${it.id}" }) { item ->
                         GlobalSearchMediaRow(
                             item = item,
@@ -311,12 +364,21 @@ fun GlobalSearchModalSheet(
                 val hasAnyResults = matches.media.isNotEmpty() ||
                     matches.notes.isNotEmpty() ||
                     matches.albums.isNotEmpty() ||
+                    matches.personal.isNotEmpty() ||
                     matches.wallet.isNotEmpty() ||
                     matches.bookmarks.isNotEmpty()
                 if (q.isNotBlank() && !hasAnyResults) {
                     item {
+                        val scopeDisplay = when (selectedScope) {
+                            GlobalSearchScope.ALL -> stringResource(R.string.global_search_scope_all)
+                            GlobalSearchScope.MEDIA -> stringResource(R.string.global_search_scope_media)
+                            GlobalSearchScope.NOTES -> stringResource(R.string.global_search_scope_notes)
+                            GlobalSearchScope.PERSONAL -> stringResource(R.string.global_search_scope_personal)
+                            GlobalSearchScope.WALLET -> stringResource(R.string.global_search_scope_wallet)
+                            GlobalSearchScope.BOOKMARKS -> stringResource(R.string.global_search_scope_bookmarks)
+                        }
                         Text(
-                            text = "No matches found for \"$q\" in ${selectedScope.label}. Try another keyword or switch filter scope.",
+                            text = stringResource(R.string.global_search_empty_fmt, q, scopeDisplay),
                             style = MaterialTheme.typography.bodyMedium,
                             color = VColor.TextSecondary,
                             modifier = Modifier.padding(vertical = 12.dp)

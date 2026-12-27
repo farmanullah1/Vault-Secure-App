@@ -43,10 +43,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.VaultDirectoryEntity
 import com.example.data.model.VaultMediaItem
 import com.example.data.repository.DirectoryStats
@@ -87,7 +89,7 @@ fun DirectoryPickerDialog(
                         OutlinedTextField(
                             value = newFolderName,
                             onValueChange = { newFolderName = it },
-                            label = { Text("New root folder") },
+                            label = { Text(stringResource(R.string.fm_dlg_new_root_folder)) },
                             singleLine = true,
                             colors = VaultThemeDefaults.outlinedTextFieldColors(),
                             modifier = Modifier.weight(1f)
@@ -101,13 +103,16 @@ fun DirectoryPickerDialog(
                                 }
                             },
                             modifier = Modifier.heightIn(min = Dimens.Touch)
-                        ) { Text("Create") }
+                        ) { Text(stringResource(R.string.fm_dlg_create)) }
                     }
                 } else {
-                    TextButton(onClick = { showNewFolderField = true }) {
+                    TextButton(
+                        onClick = { showNewFolderField = true },
+                        modifier = Modifier.heightIn(min = Dimens.Touch)
+                    ) {
                         Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("New Folder in Root")
+                        Text(stringResource(R.string.fm_dlg_new_folder_in_root))
                     }
                 }
 
@@ -123,6 +128,7 @@ fun DirectoryPickerDialog(
                             border = BorderStroke(1.dp, VColor.Outline),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = Dimens.Touch)
                                 .clip(RoundedCornerShape(10.dp))
                                 .clickable { onSelectDirectory(dir) }
                                 .testTag("dir_pick_${dir.id}")
@@ -136,7 +142,7 @@ fun DirectoryPickerDialog(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(dir.name, fontWeight = FontWeight.SemiBold, color = VColor.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
-                                        text = "${dir.fullPath} • ${stat?.recursiveItemCount ?: 0} items",
+                                        text = stringResource(R.string.fm_dlg_dir_path_items_fmt, dir.fullPath, stat?.recursiveItemCount ?: 0),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = VColor.TextSecondary,
                                         maxLines = 1,
@@ -152,7 +158,7 @@ fun DirectoryPickerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         }
     )
@@ -171,13 +177,13 @@ fun TransferConflictDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.WarningAmber, contentDescription = null, tint = VColor.Warning)
-                Text("${conflictState.conflicts.size} Name Conflict(s)", color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.fm_dlg_conflicts_title_fmt, conflictState.conflicts.size), color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Destination '${conflictState.targetDirectory.fullPath}' already has items with matching names.",
+                    text = stringResource(R.string.fm_dlg_conflicts_body_fmt, conflictState.targetDirectory.fullPath),
                     style = MaterialTheme.typography.bodySmall,
                     color = VColor.TextSecondary
                 )
@@ -189,8 +195,16 @@ fun TransferConflictDialog(
                     ) {
                         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(first.sourceItem.fileName, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
-                            Text("Incoming: ${formatFileSize(first.sourceItem.fileSizeBytes)} • ${formatRelativeTime(first.sourceItem.dateAdded)}", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
-                            Text("Existing: ${formatFileSize(first.existingTarget.fileSizeBytes)} • ${formatRelativeTime(first.existingTarget.dateAdded)}", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
+                            Text(
+                                stringResource(R.string.fm_dlg_incoming_fmt, formatFileSize(first.sourceItem.fileSizeBytes), formatRelativeTime(first.sourceItem.dateAdded)),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = VColor.TextSecondary
+                            )
+                            Text(
+                                stringResource(R.string.fm_dlg_existing_fmt, formatFileSize(first.existingTarget.fileSizeBytes), formatRelativeTime(first.existingTarget.dateAdded)),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = VColor.TextSecondary
+                            )
                         }
                     }
                 }
@@ -199,21 +213,23 @@ fun TransferConflictDialog(
                         onClick = { onResolve(FileConflictPolicy.KEEP_BOTH) },
                         colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                         modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch).testTag("conflict_keep_both")
-                    ) { Text("Keep Both (Safe Rename)") }
+                    ) { Text(stringResource(R.string.fm_dlg_keep_both)) }
                     OutlinedButton(
                         onClick = { onResolve(FileConflictPolicy.REPLACE) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch).testTag("conflict_replace")
-                    ) { Text("Replace (Move Old to Trash)", color = VColor.Danger) }
+                    ) { Text(stringResource(R.string.fm_dlg_replace), color = VColor.Danger) }
                     OutlinedButton(
                         onClick = { onResolve(FileConflictPolicy.SKIP) },
                         modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch).testTag("conflict_skip")
-                    ) { Text("Skip Conflicting") }
+                    ) { Text(stringResource(R.string.fm_dlg_skip)) }
                 }
             }
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = VColor.TextSecondary) }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
+            }
         }
     )
 }
@@ -240,7 +256,7 @@ fun FileCompareDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.AutoMirrored.Filled.CompareArrows, contentDescription = null, tint = VColor.AccentSolid)
-                Text("Compare Files", color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.fm_dlg_compare_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
             }
         },
         text = {
@@ -252,9 +268,9 @@ fun FileCompareDialog(
                 ) {
                     Text(
                         text = when {
-                            shaA.isNullOrBlank() || shaB.isNullOrBlank() -> "Computing SHA-256 digests..."
-                            identicalBytes -> "Exact content match (identical SHA-256 checksums)"
-                            else -> "Different file contents (SHA-256 digests differ)"
+                            shaA.isNullOrBlank() || shaB.isNullOrBlank() -> stringResource(R.string.fm_dlg_compare_computing)
+                            identicalBytes -> stringResource(R.string.fm_dlg_compare_match)
+                            else -> stringResource(R.string.fm_dlg_compare_diff)
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
@@ -262,12 +278,14 @@ fun FileCompareDialog(
                         modifier = Modifier.padding(10.dp)
                     )
                 }
-                CompareColumnCard("File A", first, shaA)
-                CompareColumnCard("File B", second, shaB)
+                CompareColumnCard(stringResource(R.string.fm_dlg_file_a), first, shaA)
+                CompareColumnCard(stringResource(R.string.fm_dlg_file_b), second, shaB)
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = VColor.AccentSolid) }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.close), color = VColor.AccentSolid)
+            }
         }
     )
 }
@@ -282,9 +300,10 @@ private fun CompareColumnCard(tag: String, item: VaultMediaItem, sha: String?) {
         Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text("$tag: ${item.fileName}", fontWeight = FontWeight.Bold, color = VColor.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${item.mimeType} • ${formatFileSize(item.fileSizeBytes)}", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
-            Text("Folder: ${item.folderName} • ${formatRelativeTime(item.dateAdded)}", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+            Text(stringResource(R.string.fm_dlg_compare_folder_fmt, item.folderName, formatRelativeTime(item.dateAdded)), style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+            val shaLabel = sha?.take(24)?.plus("…") ?: stringResource(R.string.fm_dlg_sha_pending)
             Text(
-                text = "SHA-256: ${sha?.take(24)?.plus("…") ?: "pending"}",
+                text = stringResource(R.string.fm_dlg_compare_sha_fmt, shaLabel),
                 fontFamily = LocalMonoFontFamily.current,
                 fontSize = 10.sp,
                 color = VColor.TextSecondary
@@ -307,19 +326,29 @@ fun DirectoryPropertiesDialog(
         title = { Text(directory.name, color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                PropLine("Virtual Path", directory.fullPath)
-                PropLine("Kind", if (directory.isSystemVirtual) "System Virtual Folder" else "User Virtual Folder")
-                PropLine("Direct Items", "${stats?.directItemCount ?: 0}")
-                PropLine("Recursive Items", "${stats?.recursiveItemCount ?: 0}")
-                PropLine("Subfolders", "${stats?.childDirCount ?: 0}")
-                PropLine("Direct Size", formatFileSize(stats?.directBytes ?: 0L))
-                PropLine("Recursive Size", formatFileSize(stats?.recursiveBytes ?: 0L))
-                PropLine("Hidden", if (directory.isHidden) "Yes" else "No")
-                PropLine("Pinned / Favorite", "${if (isPinned) "Pinned" else "Unpinned"} • ${if (isFavorite) "Favorite" else "Standard"}")
+                PropLine(stringResource(R.string.fm_dlg_prop_virtual_path), directory.fullPath)
+                PropLine(
+                    stringResource(R.string.fm_dlg_prop_kind),
+                    stringResource(if (directory.isSystemVirtual) R.string.fm_dlg_prop_kind_system else R.string.fm_dlg_prop_kind_user)
+                )
+                PropLine(stringResource(R.string.fm_dlg_prop_direct_items), "${stats?.directItemCount ?: 0}")
+                PropLine(stringResource(R.string.fm_dlg_prop_recursive_items), "${stats?.recursiveItemCount ?: 0}")
+                PropLine(stringResource(R.string.fm_dlg_prop_subfolders), "${stats?.childDirCount ?: 0}")
+                PropLine(stringResource(R.string.fm_dlg_prop_direct_size), formatFileSize(stats?.directBytes ?: 0L))
+                PropLine(stringResource(R.string.fm_dlg_prop_recursive_size), formatFileSize(stats?.recursiveBytes ?: 0L))
+                PropLine(
+                    stringResource(R.string.fm_dlg_prop_hidden),
+                    stringResource(if (directory.isHidden) R.string.fm_dlg_prop_yes else R.string.fm_dlg_prop_no)
+                )
+                val pinText = stringResource(if (isPinned) R.string.fm_dlg_prop_pinned else R.string.fm_dlg_prop_unpinned)
+                val favText = stringResource(if (isFavorite) R.string.fm_dlg_prop_favorite else R.string.fm_dlg_prop_standard)
+                PropLine(stringResource(R.string.fm_dlg_prop_pin_fav), "$pinText • $favText")
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = VColor.AccentSolid) }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.close), color = VColor.AccentSolid)
+            }
         }
     )
 }
@@ -336,15 +365,15 @@ fun EmptyFoldersDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.FolderOff, contentDescription = null, tint = VColor.AccentSolid)
-                Text("Empty Folders (${emptyDirs.size})", color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.fm_dlg_empty_folders_title_fmt, emptyDirs.size), color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
             }
         },
         text = {
             if (emptyDirs.isEmpty()) {
-                Text("No empty custom folders were found.", color = VColor.TextSecondary)
+                Text(stringResource(R.string.fm_dlg_empty_folders_none), color = VColor.TextSecondary)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Advisory cleanup: select a folder below to delete it manually.", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                    Text(stringResource(R.string.fm_dlg_empty_folders_hint), style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
                     LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(emptyDirs, key = { it.id }) { dir ->
                             Row(
@@ -356,7 +385,7 @@ fun EmptyFoldersDialog(
                                     Text(dir.fullPath, style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
                                 }
                                 IconButton(onClick = { onDeleteDir(dir.id) }, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.DeleteOutline, contentDescription = "Delete ${dir.name}", tint = VColor.Danger)
+                                    Icon(Icons.Default.DeleteOutline, contentDescription = stringResource(R.string.fm_dlg_delete_folder_cd_fmt, dir.name), tint = VColor.Danger)
                                 }
                             }
                         }
@@ -365,7 +394,9 @@ fun EmptyFoldersDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Done", color = VColor.AccentSolid) }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.done), color = VColor.AccentSolid)
+            }
         }
     )
 }
@@ -404,7 +435,7 @@ fun FileTextInputDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         }
     )

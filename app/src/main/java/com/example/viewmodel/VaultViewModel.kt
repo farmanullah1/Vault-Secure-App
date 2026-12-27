@@ -118,6 +118,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val fileManager: VaultFileManagerDelegate get() = delegates.fileManager
     val farGallery: VaultFarGalleryDelegate get() = delegates.farGallery
     val errorLog: ErrorLogDelegate get() = delegates.errorLog
+    val personalRecords: PersonalRecordsDelegate get() = delegates.personalRecords
 
     val isDecoyActive: StateFlow<Boolean> get() = sessionDelegate.isDecoyActive
     val errorBanner: StateFlow<VaultBannerError?> get() = sessionDelegate.errorBanner

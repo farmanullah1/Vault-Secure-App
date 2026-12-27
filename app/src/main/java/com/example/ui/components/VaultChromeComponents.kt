@@ -342,6 +342,7 @@ fun StorageAnalyzerCard(
 ) {
     com.example.ui.theme.GlassPanel(
         radius = Dimens.RadiusCard,
+        glowTint = VColor.AccentB,
         modifier = modifier
             .fillMaxWidth()
             .testTag("storage_analyzer_card")
@@ -362,7 +363,7 @@ fun StorageAnalyzerCard(
                             color = VColor.TextPrimary
                         )
                         Text(
-                            text = "${formatFileSize(breakdown.totalVaultBytes)} used • ${formatFileSize(breakdown.deviceFreeBytes)} free on device",
+                            text = "${formatFileSize(breakdown.deviceFreeBytes)} free on device",
                             style = MaterialTheme.typography.bodySmall.tabular(LocalMonoFontFamily.current),
                             color = VColor.TextSecondary
                         )
@@ -378,90 +379,64 @@ fun StorageAnalyzerCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            val photoColor = VColor.Photos
-            val videoColor = VColor.Videos
-            val audioColor = VColor.Audio
-            val docsColor = VColor.Files
-            val trashColor = VColor.Danger
-            val trackBg = VColor.Surface3
+            val segments = listOf(
+                StorageDonutSegment("Photos", breakdown.photosBytes, VColor.Photos),
+                StorageDonutSegment("Videos", breakdown.videosBytes, VColor.Videos),
+                StorageDonutSegment("Audio", breakdown.audioBytes, VColor.Audio),
+                StorageDonutSegment("Docs", breakdown.docsNotesBytes, VColor.Files),
+                StorageDonutSegment("Trash", breakdown.trashBytes, VColor.Danger)
+            )
 
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(12.dp)
-                    .clip(RoundedCornerShape(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                drawRoundRect(
-                    color = trackBg,
-                    topLeft = Offset.Zero,
-                    size = size,
-                    cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                VaultStorageDonutChart(
+                    totalBytes = breakdown.totalVaultBytes,
+                    segments = segments,
+                    sizeDp = 104.dp,
+                    strokeWidth = 10.dp
                 )
-                val total = breakdown.totalVaultBytes.coerceAtLeast(1L).toFloat()
-                if (breakdown.totalVaultBytes > 0L) {
-                    val segments = listOf(
-                        breakdown.photosBytes to photoColor,
-                        breakdown.videosBytes to videoColor,
-                        breakdown.audioBytes to audioColor,
-                        breakdown.docsNotesBytes to docsColor,
-                        breakdown.trashBytes to trashColor
-                    ).filter { it.first > 0L }
-
-                    var cursorX = 0f
-                    segments.forEachIndexed { idx, (bytes, segColor) ->
-                        val segW = (bytes / total) * size.width
-                        val drawW = if (idx == segments.lastIndex) (size.width - cursorX).coerceAtLeast(0f) else segW
-                        if (drawW > 0.5f) {
-                            drawRect(
-                                color = segColor,
-                                topLeft = Offset(cursorX, 0f),
-                                size = Size(drawW, size.height)
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    segments.forEach { seg ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(seg.color)
+                                )
+                                Text(
+                                    text = seg.label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = VColor.TextSecondary
+                                )
+                            }
+                            Text(
+                                text = formatFileSize(seg.bytes),
+                                style = MaterialTheme.typography.labelMedium.tabular(LocalMonoFontFamily.current),
+                                fontWeight = FontWeight.SemiBold,
+                                color = VColor.TextPrimary
                             )
-                            cursorX += drawW
                         }
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                StorageLegendPill("Photos", breakdown.photosBytes, photoColor)
-                StorageLegendPill("Videos", breakdown.videosBytes, videoColor)
-                StorageLegendPill("Audio", breakdown.audioBytes, audioColor)
-                StorageLegendPill("Docs", breakdown.docsNotesBytes, docsColor)
-                StorageLegendPill("Trash", breakdown.trashBytes, trashColor)
-            }
         }
     }
 }
 
-@Composable
-private fun StorageLegendPill(label: String, bytes: Long, color: Color) {
-    Column(horizontalAlignment = Alignment.Start) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(color)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = VColor.TextSecondary
-            )
-        }
-        Text(
-            text = formatFileSize(bytes),
-            style = MaterialTheme.typography.labelSmall.tabular(LocalMonoFontFamily.current),
-            fontWeight = FontWeight.SemiBold,
-            color = VColor.TextPrimary
-        )
-    }
-}

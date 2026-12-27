@@ -133,12 +133,13 @@ internal fun WeatherHourlyForecastCard(
     hourlyList: List<HourlyForecast>,
     sunColor: Color
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, VColor.Outline, RoundedCornerShape(16.dp)),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = VColor.Surface2.copy(alpha = 0.78f))
+    val parsedTemps = remember(hourlyList) {
+        hourlyList.map { it.temp.replace("°", "").trim().toIntOrNull() ?: 0 }
+    }
+    com.example.ui.theme.GlassPanel(
+        radius = 18.dp,
+        glowTint = sunColor.copy(alpha = 0.55f),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(
@@ -148,7 +149,12 @@ internal fun WeatherHourlyForecastCard(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+            WeatherHourlySparkline(
+                temps = parsedTemps,
+                accentColor = sunColor
+            )
+            Spacer(modifier = Modifier.height(10.dp))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(horizontal = 2.dp)
@@ -315,11 +321,9 @@ internal fun WeatherMetricCard(
     icon: ImageVector,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    com.example.ui.theme.GlassPanel(
+        radius = 16.dp,
         modifier = modifier
-            .border(1.dp, VColor.Outline, RoundedCornerShape(14.dp)),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = VColor.Surface2.copy(alpha = 0.78f))
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(

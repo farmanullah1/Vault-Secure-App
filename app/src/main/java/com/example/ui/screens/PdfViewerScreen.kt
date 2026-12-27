@@ -28,22 +28,17 @@ import androidx.compose.ui.platform.testTag
 import com.example.data.model.VaultMediaItem
 import com.example.data.prefs.MiniAppStateStore
 import com.example.ui.components.LocalTransientMessenger
-import com.example.ui.screens.pdf.PdfBookmarksSheet
 import com.example.ui.screens.pdf.PdfColorFilterMode
 import com.example.ui.screens.pdf.PdfDocumentContentArea
-import com.example.ui.screens.pdf.PdfJumpPageDialog
 import com.example.ui.screens.pdf.PdfOpenResult
 import com.example.ui.screens.pdf.PdfPageNoteBanner
-import com.example.ui.screens.pdf.PdfPageNoteDialog
 import com.example.ui.screens.pdf.PdfPageRedactions
-import com.example.ui.screens.pdf.PdfPropertiesDialog
 import com.example.ui.screens.pdf.PdfRedactionDock
 import com.example.ui.screens.pdf.PdfRedactionEngine
-import com.example.ui.screens.pdf.PdfRedactionSaveDialog
 import com.example.ui.screens.pdf.PdfRedactionTool
-import com.example.ui.screens.pdf.PdfShareWarningDialog
 import com.example.ui.screens.pdf.PdfThumbnailScrubberStrip
 import com.example.ui.screens.pdf.PdfTopControlBar
+import com.example.ui.screens.pdf.PdfViewerDialogsHost
 import com.example.ui.screens.pdf.SerializedPdfController
 import com.example.ui.screens.pdf.applyPageToIndices
 import com.example.ui.screens.pdf.applyTemplateToIndices
@@ -108,6 +103,8 @@ fun PdfViewerScreen(
     var isRedactMode by remember(docKey) { mutableStateOf(false) }; var activeRedactTool by remember { mutableStateOf(PdfRedactionTool.BLACKOUT) }
     var pageEdits by remember(docKey) { mutableStateOf<Map<Int, PdfPageRedactions>>(emptyMap()) }
     var showSaveRedactionDialog by remember { mutableStateOf(false) }; var isSavingRedaction by remember { mutableStateOf(false) }
+    var showSignatureDialog by remember { mutableStateOf(false) }; var showTextStampDialog by remember { mutableStateOf(false) }
+    var editingStampTarget by remember(docKey) { mutableStateOf<Pair<Int, Int>?>(null) }
 
     LaunchedEffect(pdfController, currentPage, showPropertiesDialog) {
         val controller = pdfController
@@ -135,6 +132,9 @@ fun PdfViewerScreen(
         when {
             isSavingRedaction -> Unit
             showSaveRedactionDialog -> showSaveRedactionDialog = false
+            showSignatureDialog -> showSignatureDialog = false
+            showTextStampDialog -> showTextStampDialog = false
+            editingStampTarget != null -> editingStampTarget = null
             isRedactMode -> isRedactMode = false
             showPropertiesDialog -> showPropertiesDialog = false
             showBookmarksSheet -> showBookmarksSheet = false
@@ -217,7 +217,7 @@ fun PdfViewerScreen(
     val currentPageEdits = pageEdits[currentPageIndex]
     val hasAnyRedactions = pageEdits.values.any { !it.isEmpty }
     val editedPageCount = pageEdits.values.count { !it.isEmpty }
-    val totalMarksCount = pageEdits.values.sumOf { it.boxes.size + it.strokes.size }
+    val totalMarksCount = pageEdits.values.sumOf { it.boxes.size + it.strokes.size + it.textStamps.size }
     val canRedact = item != null && onSaveRedactedPdf != null
 
     Column(
@@ -291,6 +291,13 @@ fun PdfViewerScreen(
                 val prev = pageEdits[pageIdx] ?: PdfPageRedactions()
                 pageEdits = pageEdits + (pageIdx to prev.addStroke(stroke))
             },
+            onMoveTextStamp = { pageIdx, stampIdx, nx, ny ->
+                val prev = pageEdits[pageIdx] ?: return@PdfDocumentContentArea
+                pageEdits = pageEdits + (pageIdx to prev.moveTextStamp(stampIdx, nx, ny))
+            },
+            onTapTextStamp = { pageIdx, stampIdx ->
+                if (isRedactMode) editingStampTarget = pageIdx to stampIdx
+            },
             onBitmapRendered = ::cachePageBitmap,
             onRetry = { retryNonce++ },
             onBack = onBack,
@@ -302,7 +309,8 @@ fun PdfViewerScreen(
                 activeTool = activeRedactTool,
                 pageCount = pageCount,
                 currentPageIndex = currentPageIndex,
-                canUndo = currentPageEdits?.isEmpty == false,
+                canUndo = currentPageEdits?.canUndo == true,
+                canRedo = currentPageEdits?.canRedo == true,
                 canClearPage = currentPageEdits?.isEmpty == false,
                 hasAnyEdits = hasAnyRedactions,
                 isSaving = isSavingRedaction,
@@ -321,7 +329,10 @@ fun PdfViewerScreen(
                     }
                 },
                 onUndo = { pageEdits[currentPageIndex]?.let { pageEdits = pageEdits + (currentPageIndex to it.undoLast()) } },
+                onRedo = { pageEdits[currentPageIndex]?.let { pageEdits = pageEdits + (currentPageIndex to it.redoLast()) } },
                 onClearPage = { pageEdits = pageEdits - currentPageIndex },
+                onOpenSignatureDialog = { showSignatureDialog = true },
+                onOpenTextStampDialog = { showTextStampDialog = true },
                 onOpenSaveDialog = { showSaveRedactionDialog = true }
             )
         }
@@ -343,111 +354,100 @@ fun PdfViewerScreen(
         }
     }
 
-    if (showBookmarksSheet) {
-        PdfBookmarksSheet(
-            bookmarkedPages = bookmarkedPages,
-            pageNotes = pageNotes,
-            onSelectPage = { pageIdx ->
-                showBookmarksSheet = false
-                scope.launch { listState.animateScrollToItem(pageIdx) }
-            },
-            onRemoveBookmark = { pageIdx ->
-                val next = bookmarkedPages - pageIdx
-                bookmarkedPages = next
-                miniAppStore.saveDocumentBookmarks(docKey, next)
-            },
-            onDismiss = { showBookmarksSheet = false }
-        )
+    val activeEditingStamp = editingStampTarget?.let { (pIdx, sIdx) ->
+        pageEdits[pIdx]?.textStamps?.getOrNull(sIdx)
     }
 
-    if (showJumpDialog && pageCount > 0) {
-        PdfJumpPageDialog(
-            currentPage = currentPage,
-            pageCount = pageCount,
-            bookmarkedPages = bookmarkedPages,
-            pageNotes = pageNotes,
-            onDismiss = { showJumpDialog = false },
-            onJumpToPage = { idx ->
-                showJumpDialog = false
-                scope.launch { listState.animateScrollToItem(idx) }
-            }
-        )
-    }
-
-    if (showPageNoteDialog) {
-        PdfPageNoteDialog(
-            currentPage = currentPage,
-            initialNote = pageNotes[currentPageIndex].orEmpty(),
-            onDismiss = { showPageNoteDialog = false },
-            onSave = { noteDraft ->
-                miniAppStore.savePdfPageNote(docKey, currentPageIndex, noteDraft)
-                pageNotes = miniAppStore.getPdfPageNotes(docKey)
-                showPageNoteDialog = false
-                messenger.show(if (noteDraft.isBlank()) "Page note cleared" else "Saved note for page $currentPage")
-            }
-        )
-    }
-
-    if (showShareWarning && item != null) {
-        PdfShareWarningDialog(
-            item = item,
-            onConfirmShare = {
-                showShareWarning = false
-                scope.launch {
-                    shareVaultPdfDocument(context, item) { msg -> messenger.show(msg) }
+    PdfViewerDialogsHost(
+        item = item,
+        docKey = docKey,
+        currentPage = currentPage,
+        currentPageIndex = currentPageIndex,
+        pageCount = pageCount,
+        currentPageSizePt = currentPageSizePt,
+        bookmarkedPages = bookmarkedPages,
+        pageNotes = pageNotes,
+        miniAppStore = miniAppStore,
+        showBookmarksSheet = showBookmarksSheet,
+        showJumpDialog = showJumpDialog,
+        showPageNoteDialog = showPageNoteDialog,
+        showShareWarning = showShareWarning,
+        showPropertiesDialog = showPropertiesDialog,
+        showSaveRedactionDialog = showSaveRedactionDialog && pdfController != null && onSaveRedactedPdf != null,
+        showSignatureDialog = showSignatureDialog,
+        showTextStampDialog = showTextStampDialog,
+        editingStamp = activeEditingStamp,
+        editedPageCount = editedPageCount,
+        totalMarksCount = totalMarksCount,
+        isSavingRedaction = isSavingRedaction,
+        onJumpToPage = { idx -> scope.launch { listState.animateScrollToItem(idx) } },
+        onUpdateBookmarks = { bookmarkedPages = it },
+        onUpdateNotes = { nextNotes, noteDraft ->
+            pageNotes = nextNotes
+            messenger.show(if (noteDraft.isBlank()) "Page note cleared" else "Saved note for page $currentPage")
+        },
+        onConfirmShare = {
+            val target = item ?: return@PdfViewerDialogsHost
+            showShareWarning = false
+            scope.launch { shareVaultPdfDocument(context, target) { msg -> messenger.show(msg) } }
+        },
+        onConfirmSaveRedaction = { replaceOriginal ->
+            val controller = pdfController ?: return@PdfViewerDialogsHost
+            val target = item ?: return@PdfViewerDialogsHost
+            val saver = onSaveRedactedPdf ?: return@PdfViewerDialogsHost
+            showSaveRedactionDialog = false
+            isSavingRedaction = true
+            scope.launch {
+                val bytes = runCatching { PdfRedactionEngine.exportRedactedPdfBytes(controller, pageEdits) }.getOrNull()
+                if (bytes == null) {
+                    isSavingRedaction = false
+                    messenger.show("Failed flattening PDF pages")
+                    return@launch
                 }
-            },
-            onDismiss = { showShareWarning = false }
-        )
-    }
-
-    if (showPropertiesDialog && item != null) {
-        PdfPropertiesDialog(
-            fileName = item.fileName,
-            pageCount = pageCount,
-            currentPage = currentPage,
-            pageWidthPt = currentPageSizePt.first,
-            pageHeightPt = currentPageSizePt.second,
-            fileSizeBytes = item.fileSizeBytes,
-            folderName = item.folderName,
-            bookmarksCount = bookmarkedPages.size,
-            notesCount = pageNotes.count { it.value.isNotBlank() },
-            onDismiss = { showPropertiesDialog = false }
-        )
-    }
-
-    if (showSaveRedactionDialog && item != null && pdfController != null && onSaveRedactedPdf != null) {
-        PdfRedactionSaveDialog(
-            editedPageCount = editedPageCount,
-            totalMarksCount = totalMarksCount,
-            isSaving = isSavingRedaction,
-            onConfirmSave = { replaceOriginal ->
-                val controller = pdfController ?: return@PdfRedactionSaveDialog
-                showSaveRedactionDialog = false
-                isSavingRedaction = true
-                scope.launch {
-                    val bytes = runCatching { PdfRedactionEngine.exportRedactedPdfBytes(controller, pageEdits) }
-                        .getOrNull()
-                    if (bytes == null) {
+                saver(
+                    target,
+                    bytes,
+                    replaceOriginal,
+                    { isSavingRedaction = false },
+                    { savedId ->
                         isSavingRedaction = false
-                        messenger.show("Failed flattening PDF pages")
-                        return@launch
+                        isRedactMode = false
+                        pageEdits = emptyMap()
+                        onSavedRedactedCopy?.invoke(savedId)
                     }
-                    onSaveRedactedPdf(
-                        item,
-                        bytes,
-                        replaceOriginal,
-                        { isSavingRedaction = false },
-                        { savedId ->
-                            isSavingRedaction = false
-                            isRedactMode = false
-                            pageEdits = emptyMap()
-                            onSavedRedactedCopy?.invoke(savedId)
-                        }
-                    )
-                }
-            },
-            onDismiss = { showSaveRedactionDialog = false }
-        )
-    }
+                )
+            }
+        },
+        onPlaceSignature = { stroke ->
+            val prev = pageEdits[currentPageIndex] ?: PdfPageRedactions()
+            pageEdits = pageEdits + (currentPageIndex to prev.addStroke(stroke))
+            showSignatureDialog = false
+        },
+        onPlaceTextStamp = { stamp ->
+            val prev = pageEdits[currentPageIndex] ?: PdfPageRedactions()
+            pageEdits = pageEdits + (currentPageIndex to prev.addTextStamp(stamp))
+            showTextStampDialog = false
+        },
+        onUpdateEditingStamp = { updated ->
+            val (pIdx, sIdx) = editingStampTarget ?: return@PdfViewerDialogsHost
+            val prev = pageEdits[pIdx] ?: return@PdfViewerDialogsHost
+            pageEdits = pageEdits + (pIdx to prev.updateTextStamp(sIdx, updated))
+            editingStampTarget = null
+        },
+        onDeleteEditingStamp = {
+            val (pIdx, sIdx) = editingStampTarget ?: return@PdfViewerDialogsHost
+            val prev = pageEdits[pIdx] ?: return@PdfViewerDialogsHost
+            pageEdits = pageEdits + (pIdx to prev.removeTextStamp(sIdx))
+            editingStampTarget = null
+        },
+        onDismissBookmarks = { showBookmarksSheet = false },
+        onDismissJump = { showJumpDialog = false },
+        onDismissNote = { showPageNoteDialog = false },
+        onDismissShare = { showShareWarning = false },
+        onDismissProperties = { showPropertiesDialog = false },
+        onDismissSaveRedaction = { showSaveRedactionDialog = false },
+        onDismissSignature = { showSignatureDialog = false },
+        onDismissTextStamp = { showTextStampDialog = false },
+        onDismissEditingStamp = { editingStampTarget = null }
+    )
 }

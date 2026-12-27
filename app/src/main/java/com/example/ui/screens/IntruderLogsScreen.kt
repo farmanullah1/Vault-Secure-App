@@ -136,7 +136,7 @@ fun IntruderLogsScreen(
             EmptyArtworkVaultState(
                 title = "No Intrusion Attempts",
                 subtitle = "No unauthorized PIN entries or break-in attempts have been detected on this device.",
-                artworkResId = R.drawable.img_empty_shield_1797418353801
+                artworkResId = R.drawable.img_security_core_minimal_1798368356715
             )
         } else {
             LazyColumn(

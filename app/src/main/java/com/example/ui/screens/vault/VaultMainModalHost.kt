@@ -44,6 +44,7 @@ internal fun VaultMainModalHost(
     val notePlaintextCache by viewModel.notePlaintextCache.collectAsState()
     val browserBookmarks by viewModel.browserBookmarks.collectAsState()
     val walletEntries by viewModel.walletEntries.collectAsState()
+    val personalRecordsList by viewModel.personalRecords.allRecords.collectAsState()
     val isDecoyActive by viewModel.isDecoyActive.collectAsState()
     val activeFilterChip by viewModel.activeFilterChip.collectAsState()
     val autoLockSeconds by viewModel.autoLockSecondsFlow.collectAsState()
@@ -210,16 +211,16 @@ internal fun VaultMainModalHost(
     }
 
     if (state.showFabActionMenu) {
-        VaultFabActionDialog(
+        VaultQuickAddSheet(
             isDecoyActive = isDecoyActive,
-            onImportPhotosVideos = { state.onDismissFabActionMenu(); state.onOpenImportChoice() },
-            onImportDocuments = { state.onDismissFabActionMenu(); state.onOpenDocsPicker() },
-            onWriteSecretNote = { state.onDismissFabActionMenu(); state.onOpenCreateNote() },
-            onCreateAlbum = { state.onDismissFabActionMenu(); state.onOpenCreateFolder() },
+            onImportPhotosFiles = { state.onDismissFabActionMenu(); state.onOpenImportChoice() },
+            onOpenCamera = { state.onDismissFabActionMenu(); viewModel.navigateTo(Screen.PrivateCamera(com.example.viewmodel.CameraCaptureMode.PHOTO)) },
+            onScanPdf = { state.onDismissFabActionMenu(); viewModel.navigateTo(Screen.PrivateCamera(com.example.viewmodel.CameraCaptureMode.SCAN_PDF)) },
+            onWriteQuickNote = { state.onDismissFabActionMenu(); state.onOpenCreateNote() },
+            onAddPersonalRecord = { state.onDismissFabActionMenu(); viewModel.navigateTo(Screen.PersonalHub()) },
             onRecordVoiceNote = { state.onDismissFabActionMenu(); state.onOpenVoiceRecorder() },
-            onOpenCamera = { state.onDismissFabActionMenu(); viewModel.navigateTo(Screen.PrivateCamera()) },
+            onCreateAlbum = { state.onDismissFabActionMenu(); state.onOpenCreateFolder() },
             onOpenBrowser = { state.onDismissFabActionMenu(); viewModel.navigateTo(Screen.PrivateBrowser) },
-            onOpenWallet = { state.onDismissFabActionMenu(); viewModel.navigateTo(Screen.SecretWallet) },
             onDismiss = state.onDismissFabActionMenu
         )
     }
@@ -404,6 +405,11 @@ internal fun VaultMainModalHost(
             walletEntries = walletEntries,
             browserBookmarks = browserBookmarks,
             isDecoyActive = isDecoyActive,
+            personalRecords = personalRecordsList,
+            onOpenPersonalRecord = { rec ->
+                viewModel.setShowGlobalSearch(false)
+                viewModel.navigateTo(Screen.PersonalHub(rec.recordType))
+            },
             onOpenMedia = { item ->
                 viewModel.setShowGlobalSearch(false)
                 onOpenMediaItem(item)

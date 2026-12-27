@@ -81,17 +81,16 @@ fun VaultStorageHeroCard(
     GlassPanel(
         modifier = Modifier
             .fillMaxWidth()
-            .border(Dimens.Border, VColor.Accent, RoundedCornerShape(Dimens.RadiusCard)),
+            .border(0.75.dp, VColor.Outline.copy(alpha = 0.65f), RoundedCornerShape(Dimens.RadiusCard)),
         radius = Dimens.RadiusCard
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            Image(
-                painter = painterResource(id = R.drawable.img_vault_hero_aurora_1797419496780),
+            com.example.ui.components.VaultArtworkImage(
+                resId = R.drawable.img_vault_hero_minimal_1798279075930,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .matchParentSize()
-                    .alpha(if (isDarkBg) 0.38f else 0.14f)
+                alpha = if (isDarkBg) 0.52f else 0.16f,
+                modifier = Modifier.matchParentSize()
             )
             Box(
                 modifier = Modifier
@@ -99,8 +98,8 @@ fun VaultStorageHeroCard(
                     .background(
                         Brush.horizontalGradient(
                             colors = listOf(
-                                scrimColor.copy(alpha = 0.88f),
-                                scrimColor.copy(alpha = 0.56f),
+                                scrimColor.copy(alpha = 0.84f),
+                                scrimColor.copy(alpha = 0.45f),
                                 Color.Transparent
                             )
                         )
@@ -115,16 +114,16 @@ fun VaultStorageHeroCard(
             Box(contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
                     progress = { usedRatio },
-                    modifier = Modifier.size(64.dp),
+                    modifier = Modifier.size(56.dp),
                     color = VColor.AccentSolid,
-                    trackColor = VColor.Surface3,
-                    strokeWidth = 6.dp
+                    trackColor = VColor.Surface3.copy(alpha = 0.7f),
+                    strokeWidth = 4.5.dp
                 )
                 Icon(
                     imageVector = Icons.Default.Storage,
                     contentDescription = null,
-                    tint = VColor.AccentB,
-                    modifier = Modifier.size(24.dp)
+                    tint = VColor.TextSecondary,
+                    modifier = Modifier.size(20.dp)
                 )
             }
 
@@ -182,8 +181,8 @@ fun VaultStorageHeroCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = Dimens.Touch)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(VColor.Surface2)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(VColor.Surface2.copy(alpha = 0.55f))
                         .clickable { onOpenDuplicates() }
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -263,10 +262,10 @@ fun ContinueWatchingCarousel(
 
                 Box(
                     modifier = Modifier
-                        .width(160.dp)
+                        .width(156.dp)
                         .clip(RoundedCornerShape(Dimens.RadiusCard))
                         .background(VColor.Surface1)
-                        .border(Dimens.Border, VColor.Outline, RoundedCornerShape(Dimens.RadiusCard))
+                        .border(0.75.dp, VColor.Outline.copy(alpha = 0.55f), RoundedCornerShape(Dimens.RadiusCard))
                         .pressable(onClick = {
                             Haptics.tick()
                             onOpenMedia(mediaItem)
@@ -374,7 +373,7 @@ fun RecentlyAddedCarousel(
                         .width(114.dp)
                         .clip(RoundedCornerShape(Dimens.RadiusCard))
                         .background(VColor.Surface1)
-                        .border(Dimens.Border, VColor.Outline, RoundedCornerShape(Dimens.RadiusCard))
+                        .border(0.75.dp, VColor.Outline.copy(alpha = 0.55f), RoundedCornerShape(Dimens.RadiusCard))
                         .pressable(onClick = {
                             Haptics.tick()
                             onOpenMedia(item)

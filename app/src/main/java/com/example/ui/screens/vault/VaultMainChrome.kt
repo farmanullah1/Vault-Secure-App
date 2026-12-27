@@ -83,7 +83,7 @@ internal fun VaultMainTopBar(
     showSearch: Boolean,
     searchQuery: String,
     isIncognito: Boolean,
-    trashCount: Int,
+    hasAlertDot: Boolean,
     onSearchQueryChange: (String) -> Unit,
     onCloseSearch: () -> Unit,
     onSelectTab: (VaultTab) -> Unit,
@@ -118,14 +118,18 @@ internal fun VaultMainTopBar(
                         onClick = { onSelectTab(VaultTab.ALL) },
                         modifier = Modifier.size(Dimens.Touch).testTag("secondary_tab_back_button")
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Home", tint = VColor.TextPrimary)
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back_to_home), tint = VColor.TextPrimary)
                     }
                 }
             },
             title = {
                 when {
                     selectedTab == VaultTab.TRASH -> Text(
-                        text = if (isSelectionMode) "$selectedCount Selected • ${formatFileSize(selectedBytes)}" else "Recycle Bin",
+                        text = if (isSelectionMode) {
+                            stringResource(R.string.top_bar_selected_fmt, selectedCount, formatFileSize(selectedBytes))
+                        } else {
+                            stringResource(R.string.nav_trash)
+                        },
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         color = VColor.Danger,
@@ -133,7 +137,7 @@ internal fun VaultMainTopBar(
                         overflow = TextOverflow.Ellipsis
                     )
                     isSelectionMode -> Text(
-                        text = "$selectedCount Selected • ${formatFileSize(selectedBytes)}",
+                        text = stringResource(R.string.top_bar_selected_fmt, selectedCount, formatFileSize(selectedBytes)),
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         color = VColor.TextPrimary,
@@ -143,11 +147,11 @@ internal fun VaultMainTopBar(
                     showSearch -> OutlinedTextField(
                         value = searchQuery,
                         onValueChange = onSearchQueryChange,
-                        placeholder = { Text("Filter this tab...") },
+                        placeholder = { Text(stringResource(R.string.top_bar_filter_tab_hint)) },
                         singleLine = true,
                         trailingIcon = {
                             IconButton(onClick = onCloseSearch, modifier = Modifier.size(Dimens.Touch)) {
-                                Icon(Icons.Default.Close, contentDescription = "Close tab filter", tint = VColor.TextSecondary)
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_close_tab_filter), tint = VColor.TextSecondary)
                             }
                         },
                         colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
@@ -159,8 +163,8 @@ internal fun VaultMainTopBar(
                             VaultTab.FILES -> stringResource(R.string.nav_files)
                             VaultTab.ALBUMS -> stringResource(R.string.nav_albums)
                             VaultTab.SETTINGS -> stringResource(R.string.nav_settings)
-                            VaultTab.AUDIO -> "Audio & Voice"
-                            VaultTab.DOCS_NOTES -> "Docs & Notes"
+                            VaultTab.AUDIO -> stringResource(R.string.top_bar_audio_voice)
+                            VaultTab.DOCS_NOTES -> stringResource(R.string.top_bar_docs_notes)
                             else -> stringResource(R.string.vault_title)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -175,7 +179,7 @@ internal fun VaultMainTopBar(
                                     else -> Icons.Default.Lock
                                 },
                                 contentDescription = null,
-                                tint = VColor.AccentSolid,
+                                tint = VColor.TextSecondary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -197,7 +201,7 @@ internal fun VaultMainTopBar(
                                         .padding(horizontal = 8.dp, vertical = 2.dp)
                                         .testTag("incognito_chip")
                                 ) {
-                                    Text("Incognito", color = VColor.AccentA, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.top_bar_incognito), color = VColor.AccentA, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
@@ -293,7 +297,7 @@ internal fun VaultMainTopBar(
                         onClick = { Haptics.tick(); onOpenGlobalSearch() },
                         modifier = Modifier.size(Dimens.Touch).testTag("global_search_button")
                     ) {
-                        Icon(Icons.Default.Search, contentDescription = "Global Search", tint = VColor.TextPrimary)
+                        Icon(Icons.Default.Search, contentDescription = stringResource(R.string.cd_global_search), tint = VColor.TextPrimary)
                     }
                     IconButton(
                         onClick = { Haptics.tick(); onOpenToolsDrawer() },
@@ -301,27 +305,28 @@ internal fun VaultMainTopBar(
                     ) {
                         BadgedBox(
                             badge = {
-                                if (trashCount > 0) {
-                                    Badge(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()) {
-                                        Text("$trashCount", fontFamily = LocalMonoFontFamily.current)
-                                    }
+                                if (hasAlertDot) {
+                                    Badge(
+                                        containerColor = VColor.Warning,
+                                        modifier = Modifier.size(8.dp).testTag("tools_alert_dot")
+                                    )
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.Apps, contentDescription = "Privacy Tools", tint = VColor.TextPrimary)
+                            Icon(Icons.Default.Apps, contentDescription = stringResource(R.string.cd_privacy_tools), tint = VColor.TextPrimary)
                         }
                     }
                     IconButton(
                         onClick = { Haptics.tick(); onOpenQuickTheme() },
                         modifier = Modifier.size(Dimens.Touch).testTag("quick_theme_toggle_button")
                     ) {
-                        Icon(Icons.Default.Palette, contentDescription = "Quick Appearance", tint = VColor.AccentSolid)
+                        Icon(Icons.Default.Palette, contentDescription = stringResource(R.string.cd_quick_appearance), tint = VColor.TextSecondary)
                     }
                     IconButton(
                         onClick = onLockVault,
                         modifier = Modifier.size(Dimens.Touch).testTag("lock_vault_button")
                     ) {
-                        Icon(Icons.Default.Lock, contentDescription = "Lock Vault", tint = VColor.Danger)
+                        Icon(Icons.Default.Lock, contentDescription = stringResource(R.string.cd_lock_vault), tint = VColor.Danger.copy(alpha = 0.85f))
                     }
                 }
             }
@@ -336,8 +341,8 @@ internal fun VaultMainTopBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(1.dp)
-                .background(if (reduceBlur) VColor.Outline else VColor.GlassBorder)
+                .height(0.5.dp)
+                .background(if (reduceBlur) VColor.Outline.copy(alpha = 0.45f) else VColor.GlassBorder.copy(alpha = 0.55f))
         )
     }
 }

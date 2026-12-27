@@ -56,11 +56,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.core.DiagLog
 import com.example.data.model.BrowserBookmarkEntity
 import com.example.ui.theme.Dimens
@@ -153,13 +155,13 @@ fun BrowserTopToolbar(
                 onClick = onCloseBrowser,
                 modifier = Modifier.size(Dimens.Touch).testTag("browser_close_button")
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close Browser", tint = VColor.TextPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.browser_close_cd), tint = VColor.TextPrimary)
             }
             OutlinedTextField(
                 value = addressInput,
                 onValueChange = onAddressChange,
                 singleLine = true,
-                placeholder = { Text("Search or enter HTTPS URL", color = VColor.TextTertiary) },
+                placeholder = { Text(stringResource(R.string.browser_url_placeholder), color = VColor.TextTertiary) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { onNavigateInput(addressInput) }),
                 shape = RoundedCornerShape(14.dp),
@@ -185,7 +187,7 @@ fun BrowserTopToolbar(
                 onClick = onBurnSession,
                 modifier = Modifier.size(Dimens.Touch).testTag("browser_burn_button")
             ) {
-                Icon(Icons.Filled.LocalFireDepartment, contentDescription = "Burn Session", tint = VColor.Danger)
+                Icon(Icons.Filled.LocalFireDepartment, contentDescription = stringResource(R.string.browser_burn_session_cd), tint = VColor.Danger)
             }
         }
 
@@ -212,7 +214,7 @@ fun BrowserTopToolbar(
                 selected = isDarkPagesEnabled,
                 onClick = onToggleDarkPages,
                 leadingIcon = { Icon(Icons.Filled.DarkMode, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                label = { Text("Dark Page") },
+                label = { Text(stringResource(R.string.browser_dark_page)) },
                 colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2),
                 modifier = Modifier.heightIn(min = Dimens.Touch).testTag("browser_dark_pages_toggle")
             )
@@ -220,7 +222,7 @@ fun BrowserTopToolbar(
                 selected = isReaderActive,
                 onClick = onOpenReader,
                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                label = { Text("Reader") },
+                label = { Text(stringResource(R.string.browser_reader)) },
                 colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2),
                 modifier = Modifier.heightIn(min = Dimens.Touch).testTag("browser_reader_toggle")
             )
@@ -228,7 +230,7 @@ fun BrowserTopToolbar(
                 selected = showFindBar,
                 onClick = onToggleFindBar,
                 leadingIcon = { Icon(Icons.Filled.FindInPage, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                label = { Text("Find") },
+                label = { Text(stringResource(R.string.browser_find)) },
                 colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2),
                 modifier = Modifier.heightIn(min = Dimens.Touch).testTag("browser_find_toggle")
             )
@@ -237,7 +239,7 @@ fun BrowserTopToolbar(
                     selected = false,
                     onClick = onOpenAutofill,
                     leadingIcon = { Icon(Icons.Filled.Key, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                    label = { Text("Fill Login") },
+                    label = { Text(stringResource(R.string.browser_fill_login)) },
                     colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2),
                     modifier = Modifier.heightIn(min = Dimens.Touch).testTag("browser_autofill_chip")
                 )

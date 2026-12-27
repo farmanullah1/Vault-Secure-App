@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
@@ -37,12 +38,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.backup.DryRunVerificationState
+import com.example.data.health.OrphanAndCacheAuditResult
+import com.example.data.health.OrphanAndCacheAuditor
 import com.example.security.BackupReminderPolicy
+import com.example.security.VaultBlobUri
 import com.example.ui.theme.VColor
 import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
@@ -50,7 +55,9 @@ import com.example.viewmodel.VaultViewModel
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun SettingsBackupSection(
@@ -68,8 +75,11 @@ fun SettingsBackupSection(
     val lastVerifiedFormat by viewModel.lastBackupVerifiedFormat.collectAsState()
     val reminderNotifications by viewModel.backupReminderNotifications.collectAsState()
 
+    val context = LocalContext.current
+    val allMedia by viewModel.allMedia.collectAsState()
     var pendingDryRunUri by remember { mutableStateOf<Uri?>(null) }
     var showReminderDialog by remember { mutableStateOf(false) }
+    var auditReport by remember { mutableStateOf<OrphanAndCacheAuditResult?>(null) }
 
     val dryRunPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -200,6 +210,40 @@ fun SettingsBackupSection(
                     style = MaterialTheme.typography.labelLarge
                 )
             }
+
+            OutlinedButton(
+                onClick = {
+                    Haptics.tick()
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            val refs = allMedia.mapNotNull { item ->
+                                if (VaultBlobUri.isVaultBlob(item.uriString)) {
+                                    VaultBlobUri.resolveFile(context, item.uriString)?.name
+                                } else null
+                            }.toSet()
+                            OrphanAndCacheAuditor.inspect(
+                                cacheDir = context.cacheDir,
+                                vaultDir = VaultBlobUri.getVaultDir(context),
+                                referencedBlobNames = refs
+                            )
+                        }
+                        auditReport = result
+                    }
+                },
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("orphan_cache_audit_button")
+            ) {
+                Icon(Icons.Default.CleaningServices, contentDescription = null, tint = VColor.TextSecondary)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.audit_orphan_cache_action),
+                    color = VColor.TextPrimary,
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
         }
     }
 
@@ -272,6 +316,17 @@ fun SettingsBackupSection(
                 viewModel.setBackupReminderNotifications(enabled)
             },
             onDismiss = { showReminderDialog = false }
+        )
+    }
+
+    auditReport?.let { rep ->
+        SettingsOrphanAuditDialog(
+            report = rep,
+            onOpenDiagnostics = {
+                auditReport = null
+                viewModel.navigateTo(com.example.viewmodel.Screen.Diagnostics)
+            },
+            onDismiss = { auditReport = null }
         )
     }
 }

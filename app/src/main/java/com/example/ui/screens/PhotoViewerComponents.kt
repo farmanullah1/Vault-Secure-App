@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -199,6 +200,20 @@ internal fun PhotoDetailsBottomSheet(
         exifSummary = com.example.security.ExifSanitizer.inspectVaultPhoto(context, item.uriString)
     }
 
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val mpLabel = remember(item.width, item.height) {
+        com.example.data.health.MediaDetailFormatter.megapixelsLabel(item.width, item.height)
+    }
+    val ratioLabel = remember(item.width, item.height) {
+        com.example.data.health.MediaDetailFormatter.aspectRatioLabel(item.width, item.height)
+    }
+    val orientKey = remember(item.width, item.height) {
+        com.example.data.health.MediaDetailFormatter.orientationKey(item.width, item.height)
+    }
+    val shortHash = remember(item.contentSha256) {
+        com.example.data.health.MediaDetailFormatter.shortFingerprint(item.contentSha256)
+    }
+
     VaultModalBottomSheet(onDismissRequest = onDismiss, containerColor = VColor.Surface1) {
         Column(
             Modifier
@@ -206,20 +221,90 @@ internal fun PhotoDetailsBottomSheet(
                 .padding(horizontal = 24.dp, vertical = 12.dp)
                 .testTag("photo_details_sheet")
         ) {
-            Text("Photo Details", color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(14.dp))
-            PhotoDetailRow("File Name", item.fileName)
-            PhotoDetailRow("Format", item.mimeType.ifBlank { "image/*" })
-            if (item.width > 0 && item.height > 0) {
-                PhotoDetailRow("Dimensions", "${item.width} × ${item.height} px")
+            Text(
+                androidx.compose.ui.res.stringResource(com.example.R.string.media_details_title),
+                color = VColor.TextPrimary,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                com.example.ui.components.InlineMetaChip(
+                    label = if (item.isEncryptedInternal) "AES-256" else item.sourceId.ifBlank { "SAF" },
+                    tint = if (item.isEncryptedInternal) VColor.Success else VColor.TextSecondary
+                )
+                mpLabel?.let {
+                    com.example.ui.components.InlineMetaChip(label = it, tint = VColor.AccentSolid)
+                }
+                ratioLabel?.let {
+                    com.example.ui.components.InlineMetaChip(label = it, tint = VColor.AccentB)
+                }
+                com.example.ui.components.InlineMetaChip(
+                    label = formatFileSize(item.fileSizeBytes),
+                    tint = VColor.TextSecondary
+                )
             }
-            PhotoDetailRow("Size", formatFileSize(item.fileSizeBytes))
+            Spacer(Modifier.height(12.dp))
+            PhotoDetailRow(androidx.compose.ui.res.stringResource(com.example.R.string.media_detail_filename), item.fileName)
+            PhotoDetailRow(androidx.compose.ui.res.stringResource(com.example.R.string.media_detail_format), item.mimeType.ifBlank { "image/*" })
+            if (item.width > 0 && item.height > 0) {
+                val orientLabel = when (orientKey) {
+                    "landscape" -> androidx.compose.ui.res.stringResource(com.example.R.string.media_orient_landscape)
+                    "portrait" -> androidx.compose.ui.res.stringResource(com.example.R.string.media_orient_portrait)
+                    else -> androidx.compose.ui.res.stringResource(com.example.R.string.media_orient_square)
+                }
+                PhotoDetailRow(
+                    androidx.compose.ui.res.stringResource(com.example.R.string.media_detail_dimensions),
+                    "${item.width} × ${item.height} px · $orientLabel"
+                )
+            }
             val dateFormatted = SimpleDateFormat("MMM d, yyyy HH:mm", Locale.getDefault()).format(Date(item.dateAdded))
             val relTime = formatRelativeTime(item.dateAdded)
-            PhotoDetailRow("Added", "$dateFormatted ($relTime)")
+            PhotoDetailRow(androidx.compose.ui.res.stringResource(com.example.R.string.media_detail_added), "$dateFormatted ($relTime)")
+            if (item.originalDirectory.isNotBlank()) {
+                PhotoDetailRow(androidx.compose.ui.res.stringResource(com.example.R.string.media_detail_origin), item.originalDirectory)
+            }
             val allAlbumLabels = (listOf(item.folderName) + linkedAlbums).filter { it.isNotBlank() }.distinct()
-            PhotoDetailRow("Albums", allAlbumLabels.joinToString(", "))
-            PhotoDetailRow("Storage", if (item.isEncryptedInternal) "AES-256-GCM Sealed" else item.sourceId)
+            PhotoDetailRow(androidx.compose.ui.res.stringResource(com.example.R.string.media_detail_albums), allAlbumLabels.joinToString(", "))
+            PhotoDetailRow(
+                androidx.compose.ui.res.stringResource(com.example.R.string.media_detail_storage),
+                if (item.isEncryptedInternal) androidx.compose.ui.res.stringResource(com.example.R.string.media_storage_sealed) else item.sourceId
+            )
+            if (shortHash != null && item.contentSha256 != null) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            com.example.ui.util.Haptics.tick()
+                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(item.contentSha256))
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(com.example.R.string.media_hash_copied),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                        .padding(vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        androidx.compose.ui.res.stringResource(com.example.R.string.media_detail_sha256),
+                        color = VColor.TextSecondary,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        "$shortHash  ⧉",
+                        color = VColor.AccentSolid,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = com.example.ui.theme.LocalMonoFontFamily.current),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
 
             Spacer(Modifier.height(10.dp))
             androidx.compose.material3.Surface(

@@ -223,6 +223,32 @@ internal object VaultDatabaseMajorMigrations {
         }
     }
 
+    val MIGRATION_20_21 = object : Migration(20, 21) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS personal_records (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    recordType TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    subtitleOrHint TEXT NOT NULL,
+                    tagsCsv TEXT NOT NULL,
+                    expiryEpochDay INTEGER,
+                    linkedMediaId INTEGER,
+                    isPinned INTEGER NOT NULL,
+                    isFavorite INTEGER NOT NULL,
+                    sealedPayload TEXT NOT NULL,
+                    createdAt INTEGER NOT NULL,
+                    updatedAt INTEGER NOT NULL
+                )
+                """.trimIndent()
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_personal_records_recordType ON personal_records(recordType)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_personal_records_expiryEpochDay ON personal_records(expiryEpochDay)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_personal_records_updatedAt ON personal_records(updatedAt)")
+        }
+    }
+
     private fun backfillDirectoriesAndAlbumRefs(db: SupportSQLiteDatabase) {
         val now = System.currentTimeMillis()
         val dirIdsByPath = mutableMapOf<String, Long>()

@@ -347,126 +347,14 @@ fun QuickAppearanceSheet(
                 onSelectPalette = onSelectPalette
             )
 
-            // 5. Ambient Tints Toggle
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(VColor.Surface2)
-                    .clickable {
-                        Haptics.tick()
-                        onToggleAmbientTint(!ambientTintEnabled)
-                    }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.WaterDrop, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "Ambient Category Tints",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = VColor.TextPrimary
-                        )
-                        Text(
-                            text = "Soft background wash tinted by active tab or audio artwork",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = VColor.TextSecondary
-                        )
-                    }
-                }
-                Switch(
-                    checked = ambientTintEnabled,
-                    onCheckedChange = {
-                        Haptics.tick()
-                        onToggleAmbientTint(it)
-                    },
-                    colors = VaultThemeDefaults.switchColors(),
-                    modifier = Modifier.testTag("quick_ambient_tint_switch")
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(VColor.Surface2)
-                    .clickable {
-                        Haptics.tick()
-                        onToggleReduceBlur(!reduceBlurEnabled)
-                    }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.BlurOff, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "Reduce Glass Blur",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = VColor.TextPrimary
-                        )
-                        Text(
-                            text = "Use solid high-contrast surfaces instead of translucent glass",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = VColor.TextSecondary
-                        )
-                    }
-                }
-                Switch(
-                    checked = reduceBlurEnabled,
-                    onCheckedChange = {
-                        Haptics.tick()
-                        onToggleReduceBlur(it)
-                    },
-                    colors = VaultThemeDefaults.switchColors(),
-                    modifier = Modifier.testTag("quick_reduce_blur_switch")
-                )
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(VColor.Surface2)
-                    .clickable {
-                        Haptics.tick()
-                        onToggleReduceMotion(!reduceMotionEnabled)
-                    }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.Animation, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "Reduce Motion",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = VColor.TextPrimary
-                        )
-                        Text(
-                            text = "Minimize springs, ambient drift, and transition animations",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = VColor.TextSecondary
-                        )
-                    }
-                }
-                Switch(
-                    checked = reduceMotionEnabled,
-                    onCheckedChange = {
-                        Haptics.tick()
-                        onToggleReduceMotion(it)
-                    },
-                    colors = VaultThemeDefaults.switchColors(),
-                    modifier = Modifier.testTag("quick_reduce_motion_switch")
-                )
-            }
+            QuickAppearanceTogglesSection(
+                ambientTintEnabled = ambientTintEnabled,
+                onToggleAmbientTint = onToggleAmbientTint,
+                reduceBlurEnabled = reduceBlurEnabled,
+                onToggleReduceBlur = onToggleReduceBlur,
+                reduceMotionEnabled = reduceMotionEnabled,
+                onToggleReduceMotion = onToggleReduceMotion
+            )
 
             QuickOledExtraDimCard(
                 oledExtraDimPercent = oledExtraDimPercent,

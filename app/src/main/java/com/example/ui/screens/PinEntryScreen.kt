@@ -47,6 +47,7 @@ import com.example.ui.screens.pin.PinDotsAndStatus
 import com.example.ui.screens.pin.PinEntryHeader
 import com.example.ui.screens.pin.PinEntryKeypad
 import com.example.ui.screens.pin.PinEntryTopBar
+import com.example.ui.screens.pin.PinLengthSelector
 import com.example.ui.theme.CoverBackground
 import com.example.ui.util.LocalReduceMotion
 import com.example.viewmodel.VaultViewModel
@@ -84,7 +85,8 @@ fun PinEntryScreen(
     val reduceMotion = LocalReduceMotion.current
     val shakeOffset = remember { Animatable(0f) }
 
-    val targetLength = if (isSetupMode) 4 else securityManager.pinLength
+    var setupPinLength by remember { mutableIntStateOf(4) }
+    val targetLength = if (isSetupMode) setupPinLength else securityManager.pinLength
 
     LaunchedEffect(errorMessage, reduceMotion) {
         if (errorMessage != null && !reduceMotion) {
@@ -180,17 +182,17 @@ fun PinEntryScreen(
                             }
                             isVerifying = false
                             if (success) {
-                                viewModel.messenger.show("PIN Created Successfully")
+                                viewModel.messenger.show(context.getString(R.string.pin_created_success))
                                 isSetupMode = false
                                 viewModel.unlockVault()
                             } else {
-                                errorMessage = "Failed to store PIN securely"
+                                errorMessage = context.getString(R.string.pin_store_failed)
                                 enteredPin = ""
                                 setupStep = 1
                             }
                         }
                     } else {
-                        errorMessage = "PINs do not match. Try again."
+                        errorMessage = context.getString(R.string.pin_mismatch)
                         enteredPin = ""
                         setupStep = 1
                     }
@@ -221,7 +223,7 @@ fun PinEntryScreen(
                                     entryPoint = IntruderEntryPoint.COVER,
                                     isDeviceLocked = false
                                 )
-                                errorMessage = "Incorrect PIN (${result.attemptsRemainingBeforeLockout} attempts remaining)"
+                                errorMessage = context.getString(R.string.pin_incorrect_fmt, result.attemptsRemainingBeforeLockout)
                                 enteredPin = ""
                             }
                             is PinSecurityManager.VerificationResult.LockedOut -> {
@@ -233,7 +235,7 @@ fun PinEntryScreen(
                                     isDeviceLocked = false
                                 )
                                 lockoutMs = result.remainingMs
-                                errorMessage = "Too many failed attempts"
+                                errorMessage = context.getString(R.string.pin_too_many_attempts)
                                 enteredPin = ""
                             }
                             is PinSecurityManager.VerificationResult.NoPinConfigured -> {
@@ -291,10 +293,26 @@ fun PinEntryScreen(
                 PinEntryHeader(
                     isSetupMode = isSetupMode,
                     setupStep = setupStep,
+                    targetLength = targetLength,
                     hardwareMode = hardwareMode
                 )
 
-                Spacer(modifier = Modifier.height(28.dp))
+                if (isSetupMode && setupStep == 1) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    PinLengthSelector(
+                        selectedLength = setupPinLength,
+                        onSelectLength = { newLen ->
+                            if (newLen != setupPinLength) {
+                                setupPinLength = newLen
+                                enteredPin = ""
+                                firstEnteredPin = ""
+                                errorMessage = null
+                            }
+                        }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(22.dp))
 
                 PinDotsAndStatus(
                     enteredCount = enteredPin.length,

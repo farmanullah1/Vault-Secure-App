@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Audiotrack
+import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreditCard
@@ -19,6 +21,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -30,12 +33,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.BrowserBookmarkEntity
 import com.example.data.model.MediaType
+import com.example.data.model.PersonalRecordEntity
+import com.example.data.model.PersonalRecordType
 import com.example.data.model.SecretWalletEntry
 import com.example.data.model.SecretWalletPayload
 import com.example.data.model.VaultAlbumEntity
@@ -93,7 +100,7 @@ internal fun GlobalSearchAlbumRow(
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = "Open album",
+                text = stringResource(R.string.global_search_open_album),
                 style = MaterialTheme.typography.labelSmall,
                 color = tint
             )
@@ -160,7 +167,7 @@ internal fun GlobalSearchWalletRow(
                 ) {
                     Icon(
                         imageVector = Icons.Default.ContentCopy,
-                        contentDescription = "Copy secret for ${entry.title}",
+                        contentDescription = stringResource(R.string.global_search_copy_secret_fmt, entry.title),
                         tint = VColor.AccentSolid,
                         modifier = Modifier.size(18.dp)
                     )
@@ -312,6 +319,60 @@ internal fun GlobalSearchMediaRow(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun GlobalSearchPersonalRow(
+    record: PersonalRecordEntity,
+    snippet: String,
+    onClick: () -> Unit
+) {
+    val (icon, tint) = when (PersonalRecordType.fromId(record.recordType)) {
+        PersonalRecordType.JOURNAL -> Icons.AutoMirrored.Filled.MenuBook to VColor.AccentA
+        PersonalRecordType.ID_CARD -> Icons.Default.Badge to VColor.Warning
+        PersonalRecordType.CONTACT -> Icons.Default.Person to VColor.AccentB
+    }
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable {
+                Haptics.tick()
+                onClick()
+            },
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = VColor.Surface2)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = record.title,
+                    color = VColor.TextPrimary,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (snippet.isNotBlank()) {
+                    Text(
+                        text = snippet,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = VColor.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.global_search_open_hub),
+                style = MaterialTheme.typography.labelSmall,
+                color = tint
+            )
         }
     }
 }

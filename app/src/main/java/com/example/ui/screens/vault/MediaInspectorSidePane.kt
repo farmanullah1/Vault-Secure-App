@@ -49,10 +49,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.MediaType
 import com.example.data.model.VaultMediaItem
 import com.example.security.VaultBlobUri
@@ -100,10 +102,10 @@ fun MediaInspectorSidePane(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Default.Info, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
-                Text("Inspector", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+                Text(stringResource(R.string.vault_inspector_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
             }
             IconButton(onClick = onClose, modifier = Modifier.size(Dimens.Touch)) {
-                Icon(Icons.Default.Close, contentDescription = "Close Inspector", tint = VColor.TextSecondary)
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.vault_inspector_close_cd), tint = VColor.TextSecondary)
             }
         }
 
@@ -211,7 +213,7 @@ fun MediaInspectorSidePane(
             ) {
                 Icon(Icons.Default.OpenInFull, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Open", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.vault_action_open), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             OutlinedButton(
                 onClick = onToggleFavorite,

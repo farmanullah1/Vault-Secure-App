@@ -42,10 +42,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
@@ -72,7 +74,7 @@ internal fun PdfJumpPageDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = VColor.Surface1,
-        title = { Text("Navigate PDF (1–$pageCount)", color = VColor.TextPrimary) },
+        title = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_nav_title_fmt, pageCount), color = VColor.TextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PrimaryTabRow(
@@ -83,19 +85,19 @@ internal fun PdfJumpPageDialog(
                     Tab(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        text = { Text("Page #", fontSize = 12.sp, maxLines = 1) },
+                        text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_nav_tab_page), fontSize = 12.sp, maxLines = 1) },
                         modifier = Modifier.testTag("pdf_jump_tab_page")
                     )
                     Tab(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        text = { Text("Marks (${sortedBookmarks.size})", fontSize = 12.sp, maxLines = 1) },
+                        text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_nav_tab_marks_fmt, sortedBookmarks.size), fontSize = 12.sp, maxLines = 1) },
                         modifier = Modifier.testTag("pdf_jump_tab_bookmarks")
                     )
                     Tab(
                         selected = selectedTab == 2,
                         onClick = { selectedTab = 2 },
-                        text = { Text("Notes (${sortedNotes.size})", fontSize = 12.sp, maxLines = 1) },
+                        text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_nav_tab_notes_fmt, sortedNotes.size), fontSize = 12.sp, maxLines = 1) },
                         modifier = Modifier.testTag("pdf_jump_tab_notes")
                     )
                 }
@@ -111,7 +113,7 @@ internal fun PdfJumpPageDialog(
                                     sliderVal = n.coerceIn(1, pageCount).toFloat()
                                 }
                             },
-                            label = { Text("Page number") },
+                            label = { Text(stringResource(R.string.pdf_page_number_label)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = VaultThemeDefaults.outlinedTextFieldColors(),
@@ -148,7 +150,7 @@ internal fun PdfJumpPageDialog(
                     }
                     1 -> {
                         if (sortedBookmarks.isEmpty()) {
-                            Text("No bookmarks added yet.", color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_nav_no_bookmarks), color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall)
                         } else {
                             LazyColumn(
                                 modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp),
@@ -163,7 +165,7 @@ internal fun PdfJumpPageDialog(
                                         Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Icon(Icons.Default.Bookmark, contentDescription = null, tint = VColor.Warning, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(8.dp))
-                                            Text("Page ${idx + 1}", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
+                                            Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_page_num_fmt, idx + 1), color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
                                 }
@@ -172,7 +174,7 @@ internal fun PdfJumpPageDialog(
                     }
                     else -> {
                         if (sortedNotes.isEmpty()) {
-                            Text("No page notes recorded yet.", color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                            Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_nav_no_notes), color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall)
                         } else {
                             LazyColumn(
                                 modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp),
@@ -185,7 +187,7 @@ internal fun PdfJumpPageDialog(
                                         modifier = Modifier.fillMaxWidth().clickable { onJumpToPage(entry.key) }
                                     ) {
                                         Column(modifier = Modifier.padding(10.dp)) {
-                                            Text("Page ${entry.key + 1}", color = VColor.AccentSolid, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                            Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_page_num_fmt, entry.key + 1), color = VColor.AccentSolid, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                             Text(entry.value, color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2)
                                         }
                                     }
@@ -206,13 +208,13 @@ internal fun PdfJumpPageDialog(
                     colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Go", color = Color.White)
+                    Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_nav_go), color = Color.White)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Close", color = VColor.TextSecondary)
+                Text(androidx.compose.ui.res.stringResource(com.example.R.string.pdf_nav_close), color = VColor.TextSecondary)
             }
         }
     )
@@ -247,12 +249,12 @@ internal fun PdfPageNoteDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Save", color = Color.White)
+                Text(stringResource(R.string.save), color = Color.White)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         }
     )
@@ -274,7 +276,7 @@ internal fun PdfPropertiesDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = VColor.Surface1,
-        title = { Text("PDF Properties", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.pdf_properties_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PdfPropRow("File Name", fileName)
@@ -291,7 +293,7 @@ internal fun PdfPropertiesDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Close", color = VColor.AccentSolid)
+                Text(stringResource(R.string.close), color = VColor.AccentSolid)
             }
         }
     )

@@ -64,6 +64,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -191,12 +193,12 @@ fun FirstTimePermissionsScreen(
                             modifier = Modifier
                                 .widthIn(max = 420.dp)
                                 .fillMaxWidth()
-                                .height(144.dp)
+                                .height(138.dp)
                                 .clip(RoundedCornerShape(Dimens.RadiusCard))
-                                .border(Dimens.Border, VColor.Accent, RoundedCornerShape(Dimens.RadiusCard))
+                                .border(0.75.dp, VColor.Outline.copy(alpha = 0.65f), RoundedCornerShape(Dimens.RadiusCard))
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.img_onboarding_shield_1797419496384),
+                            com.example.ui.components.VaultArtworkImage(
+                                resId = R.drawable.img_onboarding_shield_minimal_1798279076694,
                                 contentDescription = "Private Safe crystalline shield",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
@@ -206,7 +208,7 @@ fun FirstTimePermissionsScreen(
                                     .fillMaxSize()
                                     .background(
                                         Brush.verticalGradient(
-                                            colors = listOf(Color.Transparent, VColor.Bg.copy(alpha = 0.72f))
+                                            colors = listOf(Color.Transparent, VColor.Bg.copy(alpha = 0.65f))
                                         )
                                     )
                             )
@@ -215,14 +217,15 @@ fun FirstTimePermissionsScreen(
                         Spacer(modifier = Modifier.height(14.dp))
 
                         Text(
-                            text = "Set Up Private Safe",
+                            text = androidx.compose.ui.res.stringResource(R.string.onboarding_title),
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
-                            color = VColor.TextPrimary
+                            color = VColor.TextPrimary,
+                            modifier = Modifier.semantics { heading() }
                         )
 
                         Text(
-                            text = "Tailor your visual comfort, cover stealth, and storage permissions before entering.",
+                            text = androidx.compose.ui.res.stringResource(R.string.onboarding_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = VColor.TextSecondary,
                             textAlign = TextAlign.Center,
@@ -251,12 +254,17 @@ fun FirstTimePermissionsScreen(
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "100% Offline Vault: Private Safe never asks for internet, contacts, or location.",
+                                text = androidx.compose.ui.res.stringResource(R.string.onboarding_offline_guarantee),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = VColor.TextPrimary
                             )
                         }
                     }
+                }
+
+                // Inside Your Vault Tour Card
+                item {
+                    com.example.ui.screens.onboarding.OnboardingVaultTourCard()
                 }
 
                 // Interactive Appearance & Comfort Card
@@ -279,10 +287,12 @@ fun FirstTimePermissionsScreen(
                 item {
                     PermissionItemCard(
                         icon = Icons.Default.Folder,
-                        title = "Vault Storage Folder",
-                        badge = if (selectedFolderUri != null) "Configured" else "Recommended",
+                        title = androidx.compose.ui.res.stringResource(R.string.onboarding_folder_title),
+                        badge = androidx.compose.ui.res.stringResource(
+                            if (selectedFolderUri != null) R.string.onboarding_badge_configured else R.string.onboarding_badge_recommended
+                        ),
                         isGranted = selectedFolderUri != null,
-                        description = "Choose where secured files live. A hidden .nomedia file keeps private media out of public galleries.",
+                        description = androidx.compose.ui.res.stringResource(R.string.onboarding_folder_desc),
                         actionButton = {
                             Button(
                                 onClick = { Haptics.tick(); folderPicker.launch(null) },
@@ -295,7 +305,9 @@ fun FirstTimePermissionsScreen(
                                     .testTag("setup_folder_button")
                             ) {
                                 Text(
-                                    text = if (selectedFolderUri != null) "Change" else "Choose Folder",
+                                    text = androidx.compose.ui.res.stringResource(
+                                        if (selectedFolderUri != null) R.string.onboarding_action_change else R.string.onboarding_action_choose_folder
+                                    ),
                                     color = if (selectedFolderUri != null) VColor.TextPrimary else onAccentSolid(),
                                     style = MaterialTheme.typography.labelMedium
                                 )
@@ -308,10 +320,12 @@ fun FirstTimePermissionsScreen(
                 item {
                     PermissionItemCard(
                         icon = Icons.Default.Notifications,
-                        title = "Notifications",
-                        badge = if (hasNotificationPermission) "Granted" else "Recommended",
+                        title = androidx.compose.ui.res.stringResource(R.string.onboarding_notifications_title),
+                        badge = androidx.compose.ui.res.stringResource(
+                            if (hasNotificationPermission) R.string.onboarding_badge_granted else R.string.onboarding_badge_recommended
+                        ),
                         isGranted = hasNotificationPermission,
-                        description = "Lets Android show import progress and background audio player controls in your status bar.",
+                        description = androidx.compose.ui.res.stringResource(R.string.onboarding_notifications_desc),
                         actionButton = {
                             if (!hasNotificationPermission) {
                                 Button(
@@ -329,13 +343,13 @@ fun FirstTimePermissionsScreen(
                                         .heightIn(min = 48.dp)
                                         .testTag("setup_notifications_button")
                                 ) {
-                                    Text("Allow", color = onAccentSolid(), style = MaterialTheme.typography.labelMedium)
+                                    Text(androidx.compose.ui.res.stringResource(R.string.onboarding_action_allow), color = onAccentSolid(), style = MaterialTheme.typography.labelMedium)
                                 }
                             } else {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Default.CheckCircle, contentDescription = null, tint = VColor.Success, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Active", color = VColor.Success, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                    Text(androidx.compose.ui.res.stringResource(R.string.onboarding_action_active), color = VColor.Success, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -346,10 +360,12 @@ fun FirstTimePermissionsScreen(
                 item {
                     PermissionItemCard(
                         icon = Icons.Default.Fingerprint,
-                        title = "Fingerprint / Face Unlock",
-                        badge = if (biometricEnabled && isBiometricAvailable) "Enabled" else "Optional",
+                        title = androidx.compose.ui.res.stringResource(R.string.onboarding_biometric_title),
+                        badge = androidx.compose.ui.res.stringResource(
+                            if (biometricEnabled && isBiometricAvailable) R.string.onboarding_badge_enabled else R.string.onboarding_badge_optional
+                        ),
                         isGranted = biometricEnabled && isBiometricAvailable,
-                        description = "Unlock quickly with your fingerprint or face while keeping your master PIN as fallback.",
+                        description = androidx.compose.ui.res.stringResource(R.string.onboarding_biometric_desc),
                         actionButton = {
                             Switch(
                                 checked = biometricEnabled && isBiometricAvailable,
@@ -373,10 +389,12 @@ fun FirstTimePermissionsScreen(
                 item {
                     PermissionItemCard(
                         icon = if (isBatteryOptimizedIgnored) Icons.Default.BatteryChargingFull else Icons.Default.BatteryAlert,
-                        title = "Unrestricted Background",
-                        badge = if (isBatteryOptimizedIgnored) "Unrestricted" else "Optional",
+                        title = androidx.compose.ui.res.stringResource(R.string.onboarding_battery_title),
+                        badge = androidx.compose.ui.res.stringResource(
+                            if (isBatteryOptimizedIgnored) R.string.onboarding_badge_unrestricted else R.string.onboarding_badge_optional
+                        ),
                         isGranted = isBatteryOptimizedIgnored,
-                        description = "Keeps long file imports and encrypted audio playback running reliably when the screen turns off.",
+                        description = androidx.compose.ui.res.stringResource(R.string.onboarding_battery_desc),
                         actionButton = {
                             Button(
                                 onClick = {
@@ -404,7 +422,7 @@ fun FirstTimePermissionsScreen(
                                     .heightIn(min = 48.dp)
                                     .testTag("setup_battery_button")
                             ) {
-                                Text("Review", color = VColor.TextPrimary, style = MaterialTheme.typography.labelMedium)
+                                Text(androidx.compose.ui.res.stringResource(R.string.onboarding_action_review), color = VColor.TextPrimary, style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     )
@@ -444,7 +462,7 @@ fun FirstTimePermissionsScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent)
                     ) {
                         Text(
-                            text = "Enter Private Safe",
+                            text = androidx.compose.ui.res.stringResource(R.string.onboarding_enter_vault),
                             color = onAccentSolid(),
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp)

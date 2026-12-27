@@ -211,9 +211,10 @@ class UiAndSecurityRegressionTest {
             R.drawable.img_empty_trash_1797418352144,
             R.drawable.img_empty_shield_1797418353801,
             R.drawable.img_empty_notes_1797418353713,
-            R.drawable.img_vault_hero_aurora_1797419496780,
+            R.drawable.img_vault_hero_minimal_1798279075930,
+            R.drawable.img_empty_vault_minimal_1798279077223,
             R.drawable.img_audio_vinyl_center_1797419518867,
-            R.drawable.img_onboarding_shield_1797419496384,
+            R.drawable.img_onboarding_shield_minimal_1798279076694,
             R.drawable.img_empty_notes_cover_1797419496921,
             R.drawable.img_duplicates_radar_1797419496724
         )

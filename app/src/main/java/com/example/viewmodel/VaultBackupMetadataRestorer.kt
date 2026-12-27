@@ -5,6 +5,9 @@ import com.example.data.db.VaultDatabase
 import com.example.data.model.BrowserBookmarkEntity
 import com.example.data.model.FarGalleryConnectionEntity
 import com.example.data.model.FarGallerySyncItemEntity
+import com.example.data.model.PersonalRecordEntity
+import com.example.data.model.PersonalRecordPayload
+import com.example.data.model.PersonalRecordType
 import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.SecretWalletEntry
 import com.example.data.model.SecretWalletPayload
@@ -124,6 +127,42 @@ internal object VaultBackupMetadataRestorer {
         if (data.browserBookmarks.isNotEmpty()) {
             for (bm in data.browserBookmarks) {
                 database.browserBookmarkDao().insert(BrowserBookmarkEntity(title = bm.title, url = bm.url))
+            }
+        }
+
+        if (data.personalRecords.isNotEmpty()) {
+            val mediaByUri = currentMedia.associateBy { it.uriString }
+            val mediaByOrigUri = currentMedia
+                .filter { it.originalPathOrUri.isNotBlank() }
+                .associateBy { it.originalPathOrUri }
+            for (rec in data.personalRecords) {
+                val resolvedMediaId = rec.linkedMediaUri?.let { uri ->
+                    mediaByUri[uri]?.id ?: mediaByOrigUri[uri]?.id
+                }
+                val resolvedBackMediaId = rec.backLinkedMediaUri?.let { uri ->
+                    mediaByUri[uri]?.id ?: mediaByOrigUri[uri]?.id
+                }
+                val parsedPayload = PersonalRecordPayload.fromJsonString(rec.payloadJson)
+                val finalPayload = if (rec.backLinkedMediaUri != null) {
+                    parsedPayload.copy(backMediaId = resolvedBackMediaId)
+                } else {
+                    parsedPayload
+                }
+                database.personalRecordDao().insert(
+                    PersonalRecordEntity.createSealed(
+                        recordType = PersonalRecordType.fromId(rec.recordType),
+                        title = rec.title,
+                        subtitleOrHint = rec.subtitleOrHint,
+                        tagsCsv = rec.tagsCsv,
+                        expiryEpochDay = rec.expiryEpochDay,
+                        linkedMediaId = resolvedMediaId,
+                        isPinned = rec.isPinned,
+                        isFavorite = rec.isFavorite,
+                        payload = finalPayload,
+                        createdAt = rec.createdAt,
+                        updatedAt = rec.updatedAt
+                    )
+                )
             }
         }
 

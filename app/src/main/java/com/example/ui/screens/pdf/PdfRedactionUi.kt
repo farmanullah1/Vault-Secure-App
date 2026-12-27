@@ -14,13 +14,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.BlurOn
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Square
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,15 +45,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -63,131 +57,6 @@ import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
-import kotlin.math.max
-import kotlin.math.min
-
-fun DrawScope.drawPdfPageRedactions(
-    edits: PdfPageRedactions?,
-    activeTool: PdfRedactionTool,
-    dragStart: Offset?,
-    dragCurrent: Offset?,
-    activeStrokePoints: List<Pair<Float, Float>>,
-    accentColor: Color,
-    accentBColor: Color = accentColor
-) {
-    val w = size.width
-    val h = size.height
-    if (w <= 0f || h <= 0f) return
-
-    edits?.boxes.orEmpty().forEach { box ->
-        val l = min(box.left, box.right) * w
-        val t = min(box.top, box.bottom) * h
-        val bw = max(2f, (max(box.left, box.right) - min(box.left, box.right)) * w)
-        val bh = max(2f, (max(box.top, box.bottom) - min(box.top, box.bottom)) * h)
-        when (box.tool) {
-            PdfRedactionTool.BLACKOUT, PdfRedactionTool.INK_PEN -> {
-                drawRect(color = Color.Black, topLeft = Offset(l, t), size = Size(bw, bh))
-                drawRect(
-                    color = Color.White.copy(alpha = 0.45f),
-                    topLeft = Offset(l, t),
-                    size = Size(bw, bh),
-                    style = Stroke(width = 1.5.dp.toPx())
-                )
-            }
-            PdfRedactionTool.PIXELATE -> {
-                drawRect(
-                    color = Color(0xFF1E293B).copy(alpha = 0.90f),
-                    topLeft = Offset(l, t),
-                    size = Size(bw, bh)
-                )
-                val step = 10.dp.toPx()
-                var x = l
-                while (x < l + bw) {
-                    var y = t
-                    while (y < t + bh) {
-                        val cw = min(step, l + bw - x)
-                        val ch = min(step, t + bh - y)
-                        drawRect(
-                            color = Color.White.copy(alpha = 0.14f),
-                            topLeft = Offset(x, y),
-                            size = Size(cw, ch),
-                            style = Stroke(width = 0.8.dp.toPx())
-                        )
-                        y += step
-                    }
-                    x += step
-                }
-                drawRect(
-                    color = accentColor.copy(alpha = 0.7f),
-                    topLeft = Offset(l, t),
-                    size = Size(bw, bh),
-                    style = Stroke(width = 1.5.dp.toPx())
-                )
-            }
-            PdfRedactionTool.BLUR -> {
-                drawRect(
-                    color = Color(0xFF334155).copy(alpha = 0.82f),
-                    topLeft = Offset(l, t),
-                    size = Size(bw, bh)
-                )
-                drawRect(
-                    color = accentBColor.copy(alpha = 0.75f),
-                    topLeft = Offset(l, t),
-                    size = Size(bw, bh),
-                    style = Stroke(width = 1.5.dp.toPx())
-                )
-            }
-        }
-    }
-
-    fun drawStroke(pts: List<Pair<Float, Float>>, colorArgb: Long, widthNorm: Float) {
-        if (pts.size < 2) return
-        val path = Path().apply {
-            moveTo(pts[0].first * w, pts[0].second * h)
-            for (i in 1 until pts.size) {
-                lineTo(pts[i].first * w, pts[i].second * h)
-            }
-        }
-        val px = max(4f, widthNorm * min(w, h))
-        drawPath(
-            path = path,
-            color = Color(colorArgb),
-            style = Stroke(width = px, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        )
-    }
-
-    edits?.strokes.orEmpty().forEach { s ->
-        drawStroke(s.points, s.colorArgb, s.widthNorm)
-    }
-    if (activeStrokePoints.size >= 2) {
-        drawStroke(activeStrokePoints, 0xFF111827L, 0.012f)
-    }
-
-    if (dragStart != null && dragCurrent != null && activeTool != PdfRedactionTool.INK_PEN) {
-        val rect = Rect(
-            left = min(dragStart.x, dragCurrent.x),
-            top = min(dragStart.y, dragCurrent.y),
-            right = max(dragStart.x, dragCurrent.x),
-            bottom = max(dragStart.y, dragCurrent.y)
-        )
-        drawRect(
-            color = when (activeTool) {
-                PdfRedactionTool.BLACKOUT -> Color.Black.copy(alpha = 0.75f)
-                PdfRedactionTool.PIXELATE -> accentColor.copy(alpha = 0.45f)
-                PdfRedactionTool.BLUR -> accentBColor.copy(alpha = 0.45f)
-                PdfRedactionTool.INK_PEN -> Color.Black
-            },
-            topLeft = rect.topLeft,
-            size = rect.size
-        )
-        drawRect(
-            color = Color.White,
-            topLeft = rect.topLeft,
-            size = rect.size,
-            style = Stroke(width = 1.5.dp.toPx())
-        )
-    }
-}
 
 @Composable
 internal fun PdfRedactionDock(
@@ -195,6 +64,7 @@ internal fun PdfRedactionDock(
     pageCount: Int = 1,
     currentPageIndex: Int = 0,
     canUndo: Boolean,
+    canRedo: Boolean = false,
     canClearPage: Boolean,
     hasAnyEdits: Boolean,
     isSaving: Boolean,
@@ -202,7 +72,10 @@ internal fun PdfRedactionDock(
     onApplyTemplateToPages: (PdfRedactionTemplate, Set<Int>) -> Unit = { _, _ -> },
     onApplyPageToPages: (Set<Int>) -> Unit = {},
     onUndo: () -> Unit,
+    onRedo: () -> Unit = {},
     onClearPage: () -> Unit,
+    onOpenSignatureDialog: () -> Unit = {},
+    onOpenTextStampDialog: () -> Unit = {},
     onOpenSaveDialog: () -> Unit
 ) {
     Surface(
@@ -261,6 +134,20 @@ internal fun PdfRedactionDock(
                     testTag = "pdf_redact_tool_ink",
                     onClick = { onSelectTool(PdfRedactionTool.INK_PEN) }
                 )
+                ToolChip(
+                    selected = false,
+                    label = stringResource(R.string.pdf_annotate_signature),
+                    icon = Icons.Default.Draw,
+                    testTag = "pdf_annotate_signature_chip",
+                    onClick = onOpenSignatureDialog
+                )
+                ToolChip(
+                    selected = false,
+                    label = stringResource(R.string.pdf_annotate_text_note),
+                    icon = Icons.Default.TextFields,
+                    testTag = "pdf_annotate_text_stamp_chip",
+                    onClick = onOpenTextStampDialog
+                )
             }
 
             Row(
@@ -283,6 +170,22 @@ internal fun PdfRedactionDock(
                             imageVector = Icons.AutoMirrored.Filled.Undo,
                             contentDescription = stringResource(R.string.pdf_redact_undo),
                             tint = if (canUndo) VColor.TextPrimary else VColor.TextTertiary
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            Haptics.tick()
+                            onRedo()
+                        },
+                        enabled = canRedo && !isSaving,
+                        modifier = Modifier
+                            .size(Dimens.Touch)
+                            .testTag("pdf_redact_redo")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Redo,
+                            contentDescription = stringResource(R.string.pdf_redact_redo),
+                            tint = if (canRedo) VColor.TextPrimary else VColor.TextTertiary
                         )
                     }
                     IconButton(

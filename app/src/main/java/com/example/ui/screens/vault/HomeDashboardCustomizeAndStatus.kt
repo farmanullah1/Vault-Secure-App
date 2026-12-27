@@ -83,13 +83,25 @@ fun HomeSecurityStatusBar(
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                imageVector = if (isDecoy) Icons.Default.Shield else Icons.Default.VerifiedUser,
-                contentDescription = null,
-                tint = if (isDecoy) VColor.Warning else VColor.Success,
-                modifier = Modifier.size(20.dp)
+            val healthScore = when {
+                isDecoy -> 0.55f
+                unseenIntruders > 0 -> 0.62f
+                isBackupOverdue -> 0.80f
+                else -> 1.0f
+            }
+            val healthColor = when {
+                isDecoy -> VColor.Warning
+                unseenIntruders > 0 -> VColor.Danger
+                isBackupOverdue -> VColor.Warning
+                else -> VColor.Success
+            }
+            com.example.ui.components.VaultHealthGaugeRing(
+                scoreFraction = healthScore,
+                accentColor = healthColor,
+                centerLabel = "${(healthScore * 100).toInt()}%",
+                sizeDp = 42.dp
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(

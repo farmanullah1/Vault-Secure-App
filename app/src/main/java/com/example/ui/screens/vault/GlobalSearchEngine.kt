@@ -2,6 +2,9 @@ package com.example.ui.screens.vault
 
 import com.example.data.model.BrowserBookmarkEntity
 import com.example.data.model.MediaType
+import com.example.data.model.PersonalRecordEntity
+import com.example.data.model.PersonalRecordPayload
+import com.example.data.model.PersonalRecordType
 import com.example.data.model.SecretWalletEntry
 import com.example.data.model.SecretWalletPayload
 import com.example.data.model.SmartTagEngine
@@ -11,6 +14,7 @@ enum class GlobalSearchScope(val id: String, val label: String) {
     ALL("ALL", "All"),
     MEDIA("MEDIA", "Media"),
     NOTES("NOTES", "Notes"),
+    PERSONAL("PERSONAL", "Personal Hub"),
     WALLET("WALLET", "Wallet"),
     BOOKMARKS("BOOKMARKS", "Bookmarks")
 }
@@ -21,7 +25,8 @@ internal data class GlobalSearchMatchSet(
     val albums: List<String>,
     val tags: List<String>,
     val wallet: List<Pair<SecretWalletEntry, SecretWalletPayload>>,
-    val bookmarks: List<BrowserBookmarkEntity>
+    val bookmarks: List<BrowserBookmarkEntity>,
+    val personal: List<Pair<PersonalRecordEntity, String>> = emptyList()
 )
 
 internal object GlobalSearchEngine {
@@ -36,7 +41,9 @@ internal object GlobalSearchEngine {
         allUserTags: List<String>,
         walletEntries: List<SecretWalletEntry>,
         browserBookmarks: List<BrowserBookmarkEntity>,
-        isDecoyActive: Boolean
+        isDecoyActive: Boolean,
+        personalRecords: List<PersonalRecordEntity> = emptyList(),
+        searchBodiesInRam: Boolean = false
     ): GlobalSearchMatchSet {
         val q = query.trim()
         val parsed = GlobalSearchFilterBuilder.parse(q)
@@ -45,6 +52,7 @@ internal object GlobalSearchEngine {
 
         val includeMedia = scope == GlobalSearchScope.ALL || scope == GlobalSearchScope.MEDIA
         val includeNotes = scope == GlobalSearchScope.ALL || scope == GlobalSearchScope.NOTES
+        val includePersonal = !isDecoyActive && (scope == GlobalSearchScope.ALL || scope == GlobalSearchScope.PERSONAL)
         val includeWallet = !isDecoyActive && (scope == GlobalSearchScope.ALL || scope == GlobalSearchScope.WALLET)
         val includeBookmarks = !isDecoyActive && (scope == GlobalSearchScope.ALL || scope == GlobalSearchScope.BOOKMARKS)
 
@@ -138,9 +146,56 @@ internal object GlobalSearchEngine {
                 val matched = entry.title.contains(freeText, ignoreCase = true) ||
                     entry.usernameOrHint.contains(freeText, ignoreCase = true) ||
                     entry.category.contains(freeText, ignoreCase = true) ||
-                    payload.websiteOrIssuer.contains(freeText, ignoreCase = true)
+                    payload.websiteOrIssuer.contains(freeText, ignoreCase = true) ||
+                    (searchBodiesInRam && payload.notes.contains(freeText, ignoreCase = true))
                 if (matched) entry to payload else null
             }.take(12)
+        }
+
+        val matchingPersonal = if (!includePersonal || (parsed.hasStructuredOperators && freeText.isBlank())) {
+            emptyList()
+        } else if (freeText.isBlank()) {
+            if (scope == GlobalSearchScope.PERSONAL) {
+                personalRecords.take(15).map { rec -> rec to rec.subtitleOrHint }
+            } else emptyList()
+        } else {
+            personalRecords.mapNotNull { rec ->
+                val metaHit = rec.title.contains(freeText, ignoreCase = true) ||
+                    rec.subtitleOrHint.contains(freeText, ignoreCase = true) ||
+                    rec.tagsCsv.contains(freeText, ignoreCase = true)
+                if (metaHit) {
+                    rec to rec.subtitleOrHint
+                } else if (searchBodiesInRam) {
+                    val payload = runCatching { rec.unsealPayload() }.getOrDefault(PersonalRecordPayload())
+                    val snippetSource = when (PersonalRecordType.fromId(rec.recordType)) {
+                        PersonalRecordType.JOURNAL -> listOf(
+                            payload.journalBody,
+                            payload.mood,
+                            payload.checklist.joinToString(" ") { it.text }
+                        ).firstOrNull { it.contains(freeText, ignoreCase = true) }
+                        PersonalRecordType.ID_CARD -> listOf(
+                            payload.holderName,
+                            payload.issuer,
+                            payload.notes
+                        ).firstOrNull { it.contains(freeText, ignoreCase = true) }
+                        PersonalRecordType.CONTACT -> listOf(
+                            payload.organization,
+                            payload.phones.joinToString(" "),
+                            payload.emails.joinToString(" "),
+                            payload.address,
+                            payload.notes
+                        ).firstOrNull { it.contains(freeText, ignoreCase = true) }
+                    }
+                    if (snippetSource != null) {
+                        val preview = if (rec.recordType == PersonalRecordType.ID_CARD.id) {
+                            rec.subtitleOrHint
+                        } else {
+                            snippetSource.replace(Regex("\\s+"), " ").trim().take(80)
+                        }
+                        rec to preview
+                    } else null
+                } else null
+            }.take(15)
         }
 
         val matchingBookmarks = if (!includeBookmarks || (parsed.hasStructuredOperators && freeText.isBlank())) {
@@ -159,7 +214,8 @@ internal object GlobalSearchEngine {
             albums = matchingAlbums,
             tags = matchingTags,
             wallet = matchingWallet,
-            bookmarks = matchingBookmarks
+            bookmarks = matchingBookmarks,
+            personal = matchingPersonal
         )
     }
 

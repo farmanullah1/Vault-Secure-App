@@ -1,6 +1,7 @@
 package com.example.ui.screens.browser
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -30,17 +32,21 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import com.example.R
 import com.example.data.model.SecretWalletEntry
 import com.example.data.prefs.MiniAppStateStore
 import com.example.security.BrowserAdBlocker
@@ -74,9 +80,25 @@ fun BrowserTrackersSheet(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Filled.Shield, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(24.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Privacy Shield & HTTPS-Only", style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
-                    Text("Session-only telemetry; zero history leaves the device.", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                    Text(stringResource(R.string.browser_shield_title), style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
+                    Text(stringResource(R.string.browser_shield_subtitle), style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
                 }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(0.75.dp, VColor.Outline.copy(alpha = 0.6f)),
+                color = VColor.Surface2,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                com.example.ui.components.VaultArtworkImage(
+                    resId = R.drawable.img_security_core_minimal_1798368356715,
+                    contentDescription = stringResource(R.string.browser_shield_hero_cd),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(118.dp)
+                )
             }
 
             Row(
@@ -89,8 +111,8 @@ fun BrowserTrackersSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Tracker & Ad Blocker", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text("Blocks known analytics, pixels & ad beacons", color = VColor.TextSecondary, fontSize = 12.sp)
+                    Text(stringResource(R.string.browser_shield_adblock_title), color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(stringResource(R.string.browser_shield_adblock_desc), color = VColor.TextSecondary, fontSize = 12.sp)
                 }
                 Switch(
                     checked = adBlockEnabled,
@@ -110,8 +132,8 @@ fun BrowserTrackersSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("HTTPS-Only Mode", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text("Auto-upgrades HTTP links & warns if TLS fails", color = VColor.TextSecondary, fontSize = 12.sp)
+                    Text(stringResource(R.string.browser_shield_https_title), color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(stringResource(R.string.browser_shield_https_desc), color = VColor.TextSecondary, fontSize = 12.sp)
                 }
                 Switch(
                     checked = telemetry.httpsOnlyEnabled,
@@ -133,7 +155,7 @@ fun BrowserTrackersSheet(
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text("${telemetry.blockedTotal}", color = VColor.AccentSolid, fontFamily = mono, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("Trackers blocked", color = VColor.TextSecondary, fontSize = 11.sp)
+                        Text(stringResource(R.string.browser_shield_blocked_label), color = VColor.TextSecondary, fontSize = 11.sp)
                     }
                 }
                 Surface(
@@ -144,7 +166,7 @@ fun BrowserTrackersSheet(
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text("${telemetry.upgradedCount}", color = VColor.Success, fontFamily = mono, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("Upgraded to HTTPS", color = VColor.TextSecondary, fontSize = 11.sp)
+                        Text(stringResource(R.string.browser_shield_upgraded_label), color = VColor.TextSecondary, fontSize = 11.sp)
                     }
                 }
             }
@@ -157,13 +179,13 @@ fun BrowserTrackersSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("No blocked tracker hosts recorded yet", color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.browser_shield_none_title), color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.size(4.dp))
-                        Text("Blocked tracker domains appear here while browsing.", color = VColor.TextSecondary, fontSize = 12.sp)
+                        Text(stringResource(R.string.browser_shield_none_desc), color = VColor.TextSecondary, fontSize = 12.sp)
                     }
                 }
             } else {
-                Text("Blocked Tracker Hosts", color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.browser_shield_hosts_header), color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -204,18 +226,18 @@ fun BrowserHttpProceedOnceDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Filled.Warning, contentDescription = null, tint = VColor.Warning)
-                Text("HTTPS Unavailable", color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.browser_shield_http_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("http_proceed_once_dialog")) {
                 Text(
-                    "HTTPS-Only Mode tried upgrading this site, but it could not complete a secure connection:",
+                    stringResource(R.string.browser_shield_http_body),
                     color = VColor.TextSecondary,
                     fontSize = 13.sp
                 )
                 Text(httpUrl, color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("Unencrypted HTTP traffic can be observed on the network.", color = VColor.Warning, fontSize = 12.sp)
+                Text(stringResource(R.string.browser_shield_http_warning), color = VColor.Warning, fontSize = 12.sp)
             }
         },
         confirmButton = {
@@ -226,7 +248,7 @@ fun BrowserHttpProceedOnceDialog(
             ) {
                 Icon(Icons.Filled.Https, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Proceed Once (HTTP)")
+                Text(stringResource(R.string.browser_shield_http_proceed))
             }
         },
         dismissButton = {
@@ -234,7 +256,7 @@ fun BrowserHttpProceedOnceDialog(
                 onClick = onGoBackSafely,
                 modifier = Modifier.heightIn(min = Dimens.Touch).testTag("http_go_back_button")
             ) {
-                Text("Go Back Safely", color = VColor.AccentSolid)
+                Text(stringResource(R.string.browser_shield_http_back), color = VColor.AccentSolid)
             }
         },
         containerColor = VColor.Surface2

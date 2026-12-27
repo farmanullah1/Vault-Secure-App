@@ -200,7 +200,7 @@ fun PhotosTabPane(
         EmptyArtworkVaultState(
             title = if (showFavoritesOnly) "No Favorite Photos" else "No Secured Photos",
             subtitle = if (showFavoritesOnly) "Star photos to keep them in quick favorites." else "Import sensitive photos or shoot straight into private storage.",
-            artworkResId = R.drawable.img_empty_vault,
+            artworkResId = R.drawable.img_empty_vault_minimal_1798279077223,
             actionText = if (showFavoritesOnly) null else "Import Photos",
             onAction = if (showFavoritesOnly) null else onImportPhotos
         )

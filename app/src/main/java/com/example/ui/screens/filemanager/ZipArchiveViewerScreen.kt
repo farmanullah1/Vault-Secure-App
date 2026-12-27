@@ -54,9 +54,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.files.ZipEntryInfo
 import com.example.data.files.ZipExtractionResult
 import com.example.data.files.ZipInspectResult
@@ -150,7 +152,7 @@ fun ZipArchiveViewerScreen(
                     },
                     modifier = Modifier.size(Dimens.Touch).testTag("zip_select_all_button")
                 ) {
-                    Icon(Icons.Default.SelectAll, contentDescription = "Select all entries", tint = VColor.AccentSolid)
+                    Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.fm_zip_select_all_cd), tint = VColor.AccentSolid)
                 }
             }
         }
@@ -186,7 +188,7 @@ fun ZipArchiveViewerScreen(
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         CircularProgressIndicator(color = VColor.AccentSolid)
-                        Text("Inspecting encrypted ZIP archive...", color = VColor.TextSecondary)
+                        Text(stringResource(R.string.fm_zip_inspecting), color = VColor.TextSecondary)
                     }
                 }
             } else {
@@ -288,7 +290,7 @@ fun ZipArchiveViewerScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                     TextButton(onClick = { lastExtractionResult = null }) {
-                                        Text("Dismiss", color = VColor.Success)
+                                        Text(stringResource(R.string.fm_dismiss), color = VColor.Success)
                                     }
                                 }
                             }
@@ -311,7 +313,7 @@ fun ZipArchiveViewerScreen(
                                 ) {
                                     Icon(Icons.Default.Unarchive, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Extract All")
+                                    Text(stringResource(R.string.fm_zip_extract_all))
                                 }
                                 OutlinedButton(
                                     onClick = {
@@ -334,7 +336,7 @@ fun ZipArchiveViewerScreen(
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Icon(Icons.Default.Archive, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(44.dp))
-                                    Text("This archive is empty.", color = VColor.TextSecondary)
+                                    Text(stringResource(R.string.fm_zip_empty), color = VColor.TextSecondary)
                                 }
                             }
                         } else {

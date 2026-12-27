@@ -13,6 +13,7 @@ import com.example.ui.theme.TextScalePreset
 import com.example.ui.theme.ThemeMode
 import com.example.ui.theme.TypographyStyle
 import com.example.ui.theme.VaultPalette
+import com.example.viewmodel.Screen
 import com.example.viewmodel.VaultViewModel
 
 internal data class SettingsCategoryProps(
@@ -169,7 +170,8 @@ internal fun SettingsCategoryContent(
             onShowAutoWipeDialog = props.onShowAutoWipeDialog,
             onShowDisguiseDialog = props.onShowDisguiseDialog,
             onShowHelplineDialog = props.onShowHelplineDialog,
-            onShowMessage = { props.viewModel.messenger.show(it) }
+            onShowMessage = { props.viewModel.messenger.show(it) },
+            onOpenSecurityAudit = { props.viewModel.navigateTo(Screen.SecurityAudit) }
         )
 
         SettingsHubCategory.GALLERY -> SettingsGalleryHubSection(

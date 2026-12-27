@@ -247,7 +247,7 @@ fun AudioTabPane(
         EmptyArtworkVaultState(
             title = if (showFavoritesOnly) "No Favorite Audio" else "No Secured Audio",
             subtitle = "Record confidential voice notes or import audio files into your private safe.",
-            artworkResId = R.drawable.img_empty_audio_1797418353172,
+            artworkResId = R.drawable.img_empty_audio_minimal_1798368355935,
             actionText = if (showFavoritesOnly) null else "Record Voice Note",
             onAction = if (showFavoritesOnly) null else onOpenVoiceRecorder
         )
@@ -360,7 +360,7 @@ fun DocsNotesTabPane(
         EmptyArtworkVaultState(
             title = if (showFavoritesOnly) "No Favorite Notes" else "No Documents or Notes",
             subtitle = "Write a Markdown note or scan confidential documents into PDF.",
-            artworkResId = R.drawable.img_empty_notes_1797418353713,
+            artworkResId = R.drawable.img_empty_notes_minimal_1798368356351,
             actionText = "New Private Note",
             onAction = onCreateNote
         )

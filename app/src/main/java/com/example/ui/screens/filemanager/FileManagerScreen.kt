@@ -195,7 +195,7 @@ fun FileManagerScreen(
 
     val cat = activeCategory
     val titleText = when {
-        selectedIds.isNotEmpty() -> "${selectedIds.size} Selected • ${formatFileSize(selectedItems.sumOf { it.fileSizeBytes })}"
+        selectedIds.isNotEmpty() -> "${androidx.compose.ui.res.stringResource(com.example.R.string.fm_items_selected_fmt, selectedIds.size)} • ${formatFileSize(selectedItems.sumOf { it.fileSizeBytes })}"
         cat != null -> cat.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
         currentDir != null -> currentDir.name
         else -> androidx.compose.ui.res.stringResource(com.example.R.string.file_manager_title)
@@ -221,33 +221,33 @@ fun FileManagerScreen(
             DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }, modifier = Modifier.background(VColor.Surface2)) {
                 if (!isHomeMode) {
                     DropdownMenuItem(
-                        text = { Text("Previous Folder") },
+                        text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_prev_folder)) },
                         enabled = canGoBackDir,
                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
                         onClick = { showMoreMenu = false; fm.navigateBackDirectory(); selectedIds = emptySet() }
                     )
                     DropdownMenuItem(
-                        text = { Text("Next Folder") },
+                        text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_next_folder)) },
                         enabled = canGoForwardDir,
                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null) },
                         onClick = { showMoreMenu = false; fm.navigateForwardDirectory(); selectedIds = emptySet() }
                     )
                     DropdownMenuItem(
-                        text = { Text("Sort Order...") },
+                        text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_sort_label)) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null) },
                         onClick = { showMoreMenu = false; showSortMenu = true }
                     )
                 }
-                DropdownMenuItem(text = { Text("New Folder") }, onClick = { showMoreMenu = false; textDialogMode = "NEW_FOLDER" })
-                DropdownMenuItem(text = { Text("New Text / JSON File") }, onClick = { showMoreMenu = false; textDialogMode = "NEW_TEXT" })
-                DropdownMenuItem(text = { Text("Import Files") }, onClick = { showMoreMenu = false; importPicker.launch(arrayOf("*/*")) })
-                DropdownMenuItem(text = { Text("PDF Studio (Merge / Split)") }, onClick = { showMoreMenu = false; viewModel.navigateTo(Screen.PdfStudio()) })
-                DropdownMenuItem(text = { Text("Storage Analyzer") }, onClick = { showMoreMenu = false; viewModel.navigateTo(Screen.StorageAnalyzer) })
-                DropdownMenuItem(text = { Text("Empty Folders") }, onClick = { showMoreMenu = false; showEmptyFolders = true })
-                DropdownMenuItem(text = { Text("Duplicate Finder") }, onClick = { showMoreMenu = false; viewModel.navigateTo(Screen.Duplicates) })
-                DropdownMenuItem(text = { Text("Transfer History") }, onClick = { showMoreMenu = false; showTransferHistory = true })
+                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_new_folder)) }, onClick = { showMoreMenu = false; textDialogMode = "NEW_FOLDER" })
+                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_new_text)) }, onClick = { showMoreMenu = false; textDialogMode = "NEW_TEXT" })
+                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_import_files)) }, onClick = { showMoreMenu = false; importPicker.launch(arrayOf("*/*")) })
+                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_pdf_studio)) }, onClick = { showMoreMenu = false; viewModel.navigateTo(Screen.PdfStudio()) })
+                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_storage_analyzer)) }, onClick = { showMoreMenu = false; viewModel.navigateTo(Screen.StorageAnalyzer) })
+                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_empty_folders)) }, onClick = { showMoreMenu = false; showEmptyFolders = true })
+                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_duplicate_finder)) }, onClick = { showMoreMenu = false; viewModel.navigateTo(Screen.Duplicates) })
+                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_transfer_history)) }, onClick = { showMoreMenu = false; showTransferHistory = true })
                 DropdownMenuItem(text = { Text(if (showHiddenDirs) "Hide Hidden Folders" else "Show Hidden Folders") }, onClick = { showMoreMenu = false; fm.toggleShowHiddenDirectories() })
-                DropdownMenuItem(text = { Text("Refresh / Rescan") }, leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) }, onClick = { showMoreMenu = false; viewModel.syncFolder(); fm.refreshExternalSourcePermissions(allSources) })
+                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_refresh)) }, leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) }, onClick = { showMoreMenu = false; viewModel.syncFolder(); fm.refreshExternalSourcePermissions(allSources) })
             }
             DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }, modifier = Modifier.background(VColor.Surface2)) {
                 listOf(
@@ -349,7 +349,7 @@ fun FileManagerScreen(
             OutlinedTextField(
                 value = dirSearchQuery,
                 onValueChange = fm::setDirectorySearchQuery,
-                placeholder = { Text("Filter current directory...") },
+                placeholder = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_search_placeholder)) },
                 singleLine = true,
                 trailingIcon = {
                     IconButton(onClick = { fm.setDirectorySearchQuery(""); showSearchField = false }) {

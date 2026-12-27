@@ -1,220 +1,61 @@
 package com.example.ui.screens.vault
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Slideshow
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.data.model.DurationBucket
 import com.example.data.model.SavedFilterViewEntity
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.LocalMonoFontFamily
-import com.example.ui.theme.LocalReduceBlur
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import com.example.ui.theme.onAccentSolid
 import com.example.ui.util.Haptics
 import com.example.viewmodel.VaultTab
-
-@Composable
-internal fun VaultNavigationRail(
-    selectedTab: VaultTab,
-    photoCount: Int,
-    videoCount: Int,
-    audioCount: Int,
-    docsNotesCount: Int,
-    isDecoyActive: Boolean,
-    onSelectTab: (VaultTab) -> Unit,
-    onOpenGallery: () -> Unit,
-    onOpenWallet: () -> Unit
-) {
-    val reduceBlur = LocalReduceBlur.current
-    val galleryCount = photoCount + videoCount
-    val isGallerySelected = selectedTab == VaultTab.PHOTOS || selectedTab == VaultTab.VIDEOS
-    NavigationRail(
-        containerColor = if (reduceBlur) VColor.Surface1 else VColor.GlassFill,
-        modifier = Modifier
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .border(Dimens.Border, if (reduceBlur) VColor.Outline else VColor.GlassBorder)
-    ) {
-        Spacer(modifier = Modifier.height(12.dp))
-        val railColors = NavigationRailItemDefaults.colors(
-            selectedIconColor = VColor.AccentSolid,
-            selectedTextColor = VColor.AccentSolid,
-            indicatorColor = VColor.AccentSolid.copy(alpha = 0.16f),
-            unselectedIconColor = VColor.TextSecondary,
-            unselectedTextColor = VColor.TextSecondary
-        )
-        NavigationRailItem(
-            selected = selectedTab == VaultTab.ALL,
-            onClick = { Haptics.tick(); onSelectTab(VaultTab.ALL) },
-            icon = { Icon(Icons.Default.Home, contentDescription = stringResource(R.string.nav_home)) },
-            label = { Text(stringResource(R.string.nav_home), fontSize = 11.sp) },
-            colors = railColors,
-            modifier = Modifier.testTag("tab_home")
-        )
-        NavigationRailItem(
-            selected = isGallerySelected,
-            onClick = { Haptics.tick(); onOpenGallery() },
-            icon = {
-                BadgedBox(
-                    badge = {
-                        if (galleryCount > 0) {
-                            Badge(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()) {
-                                Text("$galleryCount", fontFamily = LocalMonoFontFamily.current)
-                            }
-                        }
-                    }
-                ) {
-                    Icon(Icons.Default.PhotoLibrary, contentDescription = stringResource(R.string.nav_gallery))
-                }
-            },
-            label = { Text(stringResource(R.string.nav_gallery), fontSize = 11.sp) },
-            colors = railColors,
-            modifier = Modifier.testTag("tab_gallery")
-        )
-        NavigationRailItem(
-            selected = selectedTab == VaultTab.FILES,
-            onClick = { Haptics.tick(); onSelectTab(VaultTab.FILES) },
-            icon = { Icon(Icons.Default.FolderOpen, contentDescription = stringResource(R.string.nav_files)) },
-            label = { Text(stringResource(R.string.nav_files), fontSize = 11.sp) },
-            colors = railColors,
-            modifier = Modifier.testTag("tab_files")
-        )
-        NavigationRailItem(
-            selected = selectedTab == VaultTab.ALBUMS,
-            onClick = { Haptics.tick(); onSelectTab(VaultTab.ALBUMS) },
-            icon = { Icon(Icons.Default.Folder, contentDescription = stringResource(R.string.nav_albums)) },
-            label = { Text(stringResource(R.string.nav_albums), fontSize = 11.sp) },
-            colors = railColors,
-            modifier = Modifier.testTag("tab_albums")
-        )
-        NavigationRailItem(
-            selected = selectedTab == VaultTab.AUDIO,
-            onClick = { Haptics.tick(); onSelectTab(VaultTab.AUDIO) },
-            icon = {
-                BadgedBox(
-                    badge = {
-                        if (audioCount > 0) {
-                            Badge(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()) {
-                                Text("$audioCount", fontFamily = LocalMonoFontFamily.current)
-                            }
-                        }
-                    }
-                ) {
-                    Icon(Icons.Default.Audiotrack, contentDescription = "Audio")
-                }
-            },
-            label = { Text("Audio", fontSize = 11.sp) },
-            colors = railColors,
-            modifier = Modifier.testTag("tab_audio")
-        )
-        NavigationRailItem(
-            selected = selectedTab == VaultTab.DOCS_NOTES,
-            onClick = { Haptics.tick(); onSelectTab(VaultTab.DOCS_NOTES) },
-            icon = {
-                BadgedBox(
-                    badge = {
-                        if (docsNotesCount > 0) {
-                            Badge(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()) {
-                                Text("$docsNotesCount", fontFamily = LocalMonoFontFamily.current)
-                            }
-                        }
-                    }
-                ) {
-                    Icon(Icons.Default.Description, contentDescription = "Docs & Notes")
-                }
-            },
-            label = { Text("Docs", fontSize = 11.sp) },
-            colors = railColors,
-            modifier = Modifier.testTag("tab_docs_notes")
-        )
-        if (!isDecoyActive) {
-            NavigationRailItem(
-                selected = false,
-                onClick = { Haptics.tick(); onOpenWallet() },
-                icon = { Icon(Icons.Default.Key, contentDescription = "Secret Wallet") },
-                label = { Text("Wallet", fontSize = 11.sp) },
-                colors = railColors,
-                modifier = Modifier.testTag("nav_rail_wallet")
-            )
-        }
-        Spacer(modifier = Modifier.weight(1f))
-        NavigationRailItem(
-            selected = selectedTab == VaultTab.SETTINGS,
-            onClick = { Haptics.tick(); onSelectTab(VaultTab.SETTINGS) },
-            icon = { Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.nav_settings)) },
-            label = { Text(stringResource(R.string.nav_settings), fontSize = 11.sp) },
-            colors = railColors,
-            modifier = Modifier.testTag("tab_settings")
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-    }
-}
 
 @Composable
 internal fun VaultFloatingBottomBar(
@@ -314,27 +155,6 @@ private data class VaultNavTabSpec(
     val onClick: () -> Unit
 )
 
-@Composable
-internal fun StorageOfflineBanner(onRetry: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.EdgeMargin, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = VColor.Danger.copy(alpha = 0.15f)),
-        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Danger.copy(alpha = 0.5f)))
-    ) {
-        Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Warning, contentDescription = null, tint = VColor.Danger)
-            Spacer(modifier = Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text("SD card not available", color = VColor.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text("Insert the card and try again.", color = VColor.TextSecondary, fontSize = 12.sp)
-            }
-            TextButton(onClick = onRetry) {
-                Text("Retry", color = VColor.AccentSolid, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-}
 
 @Composable
 internal fun CompactFilterBar(
@@ -367,7 +187,14 @@ internal fun CompactFilterBar(
                 selected = activeFilterCount > 0,
                 onClick = { Haptics.tick(); onOpenFilterSheet() },
                 leadingIcon = { Icon(Icons.Default.FilterList, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                label = { Text(if (activeFilterCount > 0) "Filters • $activeFilterCount" else "Filters", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) },
+                label = {
+                    Text(
+                        if (activeFilterCount > 0) stringResource(R.string.filter_btn_count_fmt, activeFilterCount)
+                        else stringResource(R.string.filter_btn_label),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
                 colors = VaultThemeDefaults.filterChipColors(
                     containerColor = VColor.Surface1,
                     labelColor = VColor.TextPrimary,
@@ -390,7 +217,7 @@ internal fun CompactFilterBar(
                     selected = false,
                     onClick = { Haptics.tick(); onResetFilters() },
                     leadingIcon = { Icon(Icons.Default.RestartAlt, contentDescription = null, tint = VColor.Danger, modifier = Modifier.size(16.dp)) },
-                    label = { Text("Reset", fontSize = 12.sp, color = VColor.Danger, fontWeight = FontWeight.SemiBold) },
+                    label = { Text(stringResource(R.string.filter_reset), fontSize = 12.sp, color = VColor.Danger, fontWeight = FontWeight.SemiBold) },
                     colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface1, labelColor = VColor.Danger, iconColor = VColor.Danger),
                     border = FilterChipDefaults.filterChipBorder(enabled = true, selected = false, borderColor = VColor.Danger.copy(alpha = 0.45f)),
                     modifier = Modifier.testTag("reset_filters_button")
@@ -403,7 +230,7 @@ internal fun CompactFilterBar(
                 selected = showSearch,
                 onClick = { Haptics.tick(); onToggleSearch() },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(15.dp)) },
-                label = { Text("Find", fontSize = 12.sp) },
+                label = { Text(stringResource(R.string.filter_find), fontSize = 12.sp) },
                 colors = VaultThemeDefaults.filterChipColors(
                     containerColor = VColor.Surface1,
                     selectedContainerColor = VColor.AccentSolid
@@ -418,7 +245,7 @@ internal fun CompactFilterBar(
                 selected = showFavoritesOnly,
                 onClick = { Haptics.tick(); onToggleFavorites() },
                 leadingIcon = { Icon(if (showFavoritesOnly) Icons.Default.Favorite else Icons.Default.FavoriteBorder, contentDescription = null, modifier = Modifier.size(15.dp)) },
-                label = { Text("Favorites", fontSize = 12.sp) },
+                label = { Text(stringResource(R.string.filter_favorites), fontSize = 12.sp) },
                 colors = VaultThemeDefaults.filterChipColors(
                     containerColor = VColor.Surface1,
                     selectedContainerColor = VColor.AccentSolid
@@ -447,7 +274,7 @@ internal fun CompactFilterBar(
                     enabled = hasPhotos,
                     onClick = { Haptics.tick(); onStartSlideshow() },
                     leadingIcon = { Icon(Icons.Default.Slideshow, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                    label = { Text("Slideshow", fontSize = 12.sp) },
+                    label = { Text(stringResource(R.string.filter_slideshow), fontSize = 12.sp) },
                     colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface1, labelColor = VColor.TextSecondary, iconColor = VColor.AccentSolid),
                     border = FilterChipDefaults.filterChipBorder(enabled = true, selected = false, borderColor = VColor.Outline)
                 )

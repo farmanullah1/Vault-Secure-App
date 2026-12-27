@@ -408,7 +408,11 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun applySecurityFlags() {
-        if (viewModel.securityManager.isFlagSecureEnabled) {
+        val shouldApplySecureFlag = com.example.security.EmulatorSecurityPolicy.shouldApplyFlagSecure(
+            userPreferenceEnabled = viewModel.securityManager.isFlagSecureEnabled,
+            isDebugBuild = BuildConfig.DEBUG
+        )
+        if (shouldApplySecureFlag) {
             window.setFlags(
                 WindowManager.LayoutParams.FLAG_SECURE,
                 WindowManager.LayoutParams.FLAG_SECURE

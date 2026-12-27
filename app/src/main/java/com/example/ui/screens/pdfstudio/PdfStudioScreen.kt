@@ -373,119 +373,52 @@ fun PdfStudioScreen(
         }
     }
 
-    if (showPicker) {
-        val isPhotoMode = activeMode == PdfStudioMode.PHOTOS_TO_PDF
-        val isMulti = activeMode == PdfStudioMode.MERGE || isPhotoMode
-        val initIds = when (activeMode) {
-            PdfStudioMode.MERGE -> mergeIds.toSet()
-            PdfStudioMode.SPLIT -> setOfNotNull(splitSourceId)
-            PdfStudioMode.ORGANIZE -> setOfNotNull(organizeSourceId)
-            PdfStudioMode.PHOTOS_TO_PDF -> photoIds.toSet()
-        }
-        PdfStudioMediaPickerDialog(
-            title = if (isPhotoMode) "Select Vault Photos" else if (isMulti) "Select PDFs to Merge" else "Select Source PDF",
-            items = if (isPhotoMode) availablePhotos else availablePdfs,
-            multiSelect = isMulti,
-            initiallySelectedIds = initIds,
-            showPhotoThumbnails = isPhotoMode,
-            thumbnailGenerator = viewModel.repository.thumbnailGenerator,
-            onConfirm = { ids ->
-                showPicker = false
-                inlineError = null
-                when (activeMode) {
-                    PdfStudioMode.MERGE -> {
-                        val kept = mergeIds.filter { it in ids }
-                        val added = ids.filter { it !in kept }
-                        mergeIds = kept + added
-                    }
-                    PdfStudioMode.SPLIT -> {
-                        splitSourceId = ids.firstOrNull()
-                        customRangeText = ""
-                        selectedPreset = PdfPageRangePreset.ALL
-                    }
-                    PdfStudioMode.ORGANIZE -> {
-                        organizeSourceId = ids.firstOrNull()
-                        organizePages = emptyList()
-                        organizeUndoStack = emptyList()
-                        originalOrganizePages = emptyList()
-                    }
-                    PdfStudioMode.PHOTOS_TO_PDF -> {
-                        val kept = photoIds.filter { it in ids }
-                        val added = ids.filter { it !in kept }
-                        photoIds = kept + added
-                    }
-                }
-            },
-            onDismiss = { showPicker = false }
-        )
-    }
-
-    if (showExportDialog) {
-        val allowReplace = activeMode == PdfStudioMode.ORGANIZE ||
-            (activeMode == PdfStudioMode.SPLIT && splitOutputMode == PdfSplitOutputMode.SINGLE_FILE)
-        val baseSuggested = PdfStudioHelpers.defaultOutputName(activeMode, firstSourceName)
-        PdfStudioExportDialog(
-            mode = activeMode,
-            suggestedFileName = VaultCustomizationRules.formatExportName(
-                customization.exportFilePrefix,
-                baseSuggested.removeSuffix(".pdf"),
-                "pdf"
-            ),
-            availableFolders = availableFolders,
-            initialFolder = initialFolder,
-            allowReplaceOriginal = allowReplace,
-            splitOutputMode = splitOutputMode,
-            defaultWatermarkText = customization.watermarkCustomText,
-            onConfirm = { outputName, folder, replaceOrig, watermark ->
-                showExportDialog = false
-                inlineError = null
-                exportProgress = PdfComposeProgress(0, 1, "Preparing encrypted stream…")
-                val modeSnapshot = activeMode
-                exportJob = scope.launch {
-                    try {
-                        val result = executePdfStudioExport(
-                            context = context,
-                            repository = viewModel.repository,
-                            mode = modeSnapshot,
-                            outputName = outputName,
-                            folder = folder,
-                            replaceOriginal = replaceOrig,
-                            watermark = watermark,
-                            mergePdfs = mergePdfs,
-                            splitPdf = splitPdf,
-                            splitRangeResult = splitRangeResult,
-                            splitOutputMode = splitOutputMode,
-                            organizePdf = organizePdf,
-                            organizePages = organizePages,
-                            selectedPhotos = selectedPhotos,
-                            photoConfig = photoConfig,
-                            onProgress = { exportProgress = it }
-                        )
-                        lastSavedSummary = result.summaryText to result.openMediaId
-                        messenger.show(result.toastMessage)
-                    } catch (ce: CancellationException) {
-                        messenger.show("PDF export canceled")
-                        throw ce
-                    } catch (e: Exception) {
-                        DiagLog.e("PdfStudio", "Export failed mode=$modeSnapshot", e)
-                        inlineError = "Export failed: ${e.localizedMessage ?: "Unexpected PDF error"}"
-                    } finally {
-                        exportProgress = null
-                        exportJob = null
-                    }
-                }
-            },
-            onDismiss = { showExportDialog = false }
-        )
-    }
-
-    exportProgress?.let { progress ->
-        PdfStudioProgressDialog(
-            progress = progress,
-            onCancel = {
-                exportJob?.cancel()
-                exportProgress = null
-            }
-        )
-    }
+    PdfStudioDialogsHost(
+        context = context,
+        scope = scope,
+        viewModel = viewModel,
+        messenger = messenger,
+        customization = customization,
+        activeMode = activeMode,
+        availablePdfs = availablePdfs,
+        availablePhotos = availablePhotos,
+        availableFolders = availableFolders,
+        mergeIds = mergeIds,
+        onMergeIdsChange = { mergeIds = it },
+        splitSourceId = splitSourceId,
+        onSplitSourceSelected = { id ->
+            splitSourceId = id
+            customRangeText = ""
+            selectedPreset = PdfPageRangePreset.ALL
+        },
+        organizeSourceId = organizeSourceId,
+        onOrganizeSourceSelected = { id ->
+            organizeSourceId = id
+            organizePages = emptyList()
+            organizeUndoStack = emptyList()
+            originalOrganizePages = emptyList()
+        },
+        photoIds = photoIds,
+        onPhotoIdsChange = { photoIds = it },
+        mergePdfs = mergePdfs,
+        splitPdf = splitPdf,
+        splitRangeResult = splitRangeResult,
+        splitOutputMode = splitOutputMode,
+        organizePdf = organizePdf,
+        organizePages = organizePages,
+        selectedPhotos = selectedPhotos,
+        photoConfig = photoConfig,
+        firstSourceName = firstSourceName,
+        initialFolder = initialFolder,
+        showPicker = showPicker,
+        onDismissPicker = { showPicker = false },
+        showExportDialog = showExportDialog,
+        onDismissExportDialog = { showExportDialog = false },
+        exportProgress = exportProgress,
+        onSetExportProgress = { exportProgress = it },
+        exportJob = exportJob,
+        onSetExportJob = { exportJob = it },
+        onSetInlineError = { inlineError = it },
+        onSetLastSavedSummary = { lastSavedSummary = it }
+    )
 }

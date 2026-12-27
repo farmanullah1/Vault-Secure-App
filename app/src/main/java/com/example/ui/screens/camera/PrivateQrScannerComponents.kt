@@ -43,9 +43,11 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.security.TotpConfig
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
@@ -141,7 +143,7 @@ fun ScannedQr2FaConfirmDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Entry Title") },
+                    label = { Text(stringResource(R.string.qr_entry_title)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     modifier = Modifier.fillMaxWidth().testTag("qr_2fa_title_input")
@@ -149,7 +151,7 @@ fun ScannedQr2FaConfirmDialog(
                 OutlinedTextField(
                     value = account,
                     onValueChange = { account = it },
-                    label = { Text("Account / Email") },
+                    label = { Text(stringResource(R.string.qr_account_email)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     modifier = Modifier.fillMaxWidth()
@@ -157,7 +159,7 @@ fun ScannedQr2FaConfirmDialog(
                 OutlinedTextField(
                     value = issuer,
                     onValueChange = { issuer = it },
-                    label = { Text("Service / Issuer") },
+                    label = { Text(stringResource(R.string.qr_service_issuer)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     modifier = Modifier.fillMaxWidth()
@@ -178,7 +180,7 @@ fun ScannedQr2FaConfirmDialog(
             ) {
                 Icon(Icons.Default.Key, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Save to Wallet")
+                Text(stringResource(R.string.qr_save_to_wallet))
             }
         },
         dismissButton = {
@@ -186,7 +188,7 @@ fun ScannedQr2FaConfirmDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Scan Again", color = VColor.TextSecondary)
+                Text(stringResource(R.string.qr_scan_again), color = VColor.TextSecondary)
             }
         }
     )

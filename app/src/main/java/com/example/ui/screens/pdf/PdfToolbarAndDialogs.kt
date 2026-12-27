@@ -110,7 +110,7 @@ internal fun PdfTopControlBar(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.pdf_menu_back_cd),
                 tint = VColor.TextPrimary
             )
         }
@@ -127,7 +127,7 @@ internal fun PdfTopControlBar(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = if (pageCount > 0) "$pageCount pages • ${filterMode.label}" else "PDF Document",
+                text = if (pageCount > 0) "$pageCount pages • ${filterMode.localizedLabel()}" else "PDF Document",
                 color = VColor.TextSecondary,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
@@ -161,7 +161,7 @@ internal fun PdfTopControlBar(
             ) {
                 Icon(
                     imageVector = if (isCurrentBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    contentDescription = "Bookmark current page",
+                    contentDescription = stringResource(R.string.pdf_menu_bookmark_cd),
                     tint = if (isCurrentBookmarked) VColor.Warning else VColor.TextPrimary
                 )
             }
@@ -192,7 +192,7 @@ internal fun PdfTopControlBar(
                         .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                         .testTag("pdf_more_menu")
                 ) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "More PDF tools", tint = VColor.TextPrimary)
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.pdf_menu_more_cd), tint = VColor.TextPrimary)
                 }
                 DropdownMenu(
                     expanded = showMoreMenu,
@@ -213,7 +213,7 @@ internal fun PdfTopControlBar(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Reading Filter (${filterMode.label})") },
+                        text = { Text(stringResource(R.string.pdf_menu_filter_fmt, filterMode.localizedLabel())) },
                         leadingIcon = { Icon(Icons.Default.Contrast, contentDescription = null) },
                         onClick = { showMoreMenu = false; onCycleFilterMode() },
                         modifier = Modifier.testTag("pdf_filter_mode_button")
@@ -231,7 +231,7 @@ internal fun PdfTopControlBar(
                         modifier = Modifier.testTag("pdf_page_note_button")
                     )
                     DropdownMenuItem(
-                        text = { Text("Saved Bookmarks & Notes") },
+                        text = { Text(stringResource(R.string.pdf_menu_bookmarks_notes)) },
                         leadingIcon = { Icon(Icons.Default.Bookmarks, contentDescription = null) },
                         onClick = { showMoreMenu = false; onOpenBookmarksSheet() },
                         modifier = Modifier.testTag("pdf_bookmarks_sheet_button")
@@ -245,14 +245,14 @@ internal fun PdfTopControlBar(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("Document Properties") },
+                        text = { Text(stringResource(R.string.pdf_menu_properties)) },
                         leadingIcon = { Icon(Icons.Default.Info, contentDescription = null) },
                         onClick = { showMoreMenu = false; onOpenProperties() },
                         modifier = Modifier.testTag("pdf_properties_button")
                     )
                     if (canShare) {
                         DropdownMenuItem(
-                            text = { Text("Share Document") },
+                            text = { Text(stringResource(R.string.pdf_menu_share)) },
                             leadingIcon = { Icon(Icons.Default.Share, contentDescription = null) },
                             onClick = { showMoreMenu = false; onShare() },
                             modifier = Modifier.testTag("pdf_share_button")
@@ -312,6 +312,8 @@ internal fun PdfDocumentContentArea(
     pageEdits: Map<Int, PdfPageRedactions> = emptyMap(),
     onAddBox: (Int, PdfRedactionBox) -> Unit = { _, _ -> },
     onAddStroke: (Int, PdfInkStroke) -> Unit = { _, _ -> },
+    onMoveTextStamp: (Int, Int, Float, Float) -> Unit = { _, _, _, _ -> },
+    onTapTextStamp: (Int, Int) -> Unit = { _, _ -> },
     onBitmapRendered: (Int, android.graphics.Bitmap) -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
@@ -329,7 +331,7 @@ internal fun PdfDocumentContentArea(
                 ) {
                     CircularProgressIndicator(color = VColor.AccentA)
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Rendering Document...", color = VColor.TextSecondary)
+                    Text(stringResource(R.string.pdf_rendering_doc), color = VColor.TextSecondary)
                 }
             }
             errorMessage != null -> {
@@ -340,7 +342,7 @@ internal fun PdfDocumentContentArea(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Warning,
-                        contentDescription = "PDF load error",
+                        contentDescription = stringResource(R.string.pdf_load_error_cd),
                         tint = VColor.Danger,
                         modifier = Modifier.size(48.dp)
                     )
@@ -367,7 +369,7 @@ internal fun PdfDocumentContentArea(
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Retry")
+                                Text(stringResource(R.string.retry))
                             }
                         }
                         OutlinedButton(
@@ -376,7 +378,7 @@ internal fun PdfDocumentContentArea(
                                 .heightIn(min = 48.dp)
                                 .testTag("pdf_error_back_button")
                         ) {
-                            Text("Go Back", color = VColor.TextPrimary)
+                            Text(stringResource(R.string.go_back), color = VColor.TextPrimary)
                         }
                     }
                 }
@@ -399,6 +401,8 @@ internal fun PdfDocumentContentArea(
                             pageRedactions = pageEdits[pageIndex],
                             onAddBox = { box -> onAddBox(pageIndex, box) },
                             onAddStroke = { stroke -> onAddStroke(pageIndex, stroke) },
+                            onMoveTextStamp = { stampIdx, nx, ny -> onMoveTextStamp(pageIndex, stampIdx, nx, ny) },
+                            onTapTextStamp = { stampIdx -> onTapTextStamp(pageIndex, stampIdx) },
                             onBitmapRendered = { bmp -> onBitmapRendered(pageIndex, bmp) }
                         )
                     }
@@ -417,7 +421,7 @@ internal fun PdfShareWarningDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = VColor.Surface1,
-        title = { Text("Share Outside Safe?", color = VColor.TextPrimary) },
+        title = { Text(stringResource(R.string.pdf_share_outside_title), color = VColor.TextPrimary) },
         text = {
             Text(
                 "Decrypts '${item.fileName}' into a temporary FileProvider share cache that auto-wipes when the safe locks.",
@@ -431,7 +435,7 @@ internal fun PdfShareWarningDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = VColor.Danger, contentColor = contrastingOnColor(VColor.Danger)),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Share Copy")
+                Text(stringResource(R.string.pdf_share_copy))
             }
         },
         dismissButton = {
@@ -439,7 +443,7 @@ internal fun PdfShareWarningDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         }
     )

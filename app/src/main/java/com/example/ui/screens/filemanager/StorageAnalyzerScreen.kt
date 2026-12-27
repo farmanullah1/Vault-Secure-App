@@ -115,7 +115,7 @@ fun StorageAnalyzerScreen(
                 enabled = !isAuditingHealth,
                 modifier = Modifier.size(Dimens.Touch).testTag("analyzer_refresh_button")
             ) {
-                Icon(Icons.Default.Refresh, contentDescription = "Refresh Storage Audit", tint = VColor.AccentSolid)
+                Icon(Icons.Default.Refresh, contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.fm_storage_refresh_cd), tint = VColor.AccentSolid)
             }
         }
     ) {
@@ -141,7 +141,7 @@ fun StorageAnalyzerScreen(
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Icon(Icons.Default.Storage, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
-                                Text("Device Storage", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+                                Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_storage_device), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
                             }
                             Text(
                                 text = "${formatFileSize(storageBreakdown.deviceFreeBytes)} free",
@@ -170,7 +170,7 @@ fun StorageAnalyzerScreen(
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Icon(Icons.Default.CleaningServices, contentDescription = null, tint = VColor.Success, modifier = Modifier.size(18.dp))
-                                Text("Encrypted Vault", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+                                Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_storage_vault), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
                             }
                             Text(
                                 text = formatFileSize(storageBreakdown.totalVaultBytes),

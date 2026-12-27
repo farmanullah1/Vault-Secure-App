@@ -59,6 +59,7 @@ import com.example.ui.components.StorageAnalyzerCard
 import com.example.ui.components.VaultScreenScaffold
 import com.example.ui.screens.diagnostics.DiagnosticsDatabaseCard
 import com.example.ui.screens.diagnostics.DiagnosticsHealthRecoveryCard
+import com.example.ui.screens.diagnostics.DiagnosticsHeroCard
 import com.example.ui.screens.diagnostics.DiagnosticsLogSection
 import com.example.ui.screens.diagnostics.DiagnosticsRestoreDialog
 import com.example.ui.screens.diagnostics.DiagnosticsSystemStatusCard
@@ -188,6 +189,30 @@ fun DiagnosticsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // Obsidian Aurora Diagnostics Hero Card
+            item {
+                DiagnosticsHeroCard(
+                    issueCount = healthReport?.totalIssues ?: 0,
+                    safeModeActive = SafeMode.active
+                )
+            }
+            item {
+                val backupTs by viewModel.lastBackupTimestampMs.collectAsState()
+                val backupDays by viewModel.backupReminderIntervalDays.collectAsState()
+                val autoLock by viewModel.autoLockSecondsFlow.collectAsState()
+                com.example.ui.screens.diagnostics.DiagnosticsPostureCard(
+                    pinLength = viewModel.securityManager.pinLength,
+                    autoLockSeconds = autoLock,
+                    isBackupOverdue = !isDecoyActive && com.example.security.BackupReminderPolicy.isBackupOverdue(backupTs, backupDays),
+                    safeModeActive = SafeMode.active,
+                    healthIssueCount = healthReport?.totalIssues ?: 0,
+                    openErrorCount = errorSummary.openCount,
+                    isDecoy = isDecoyActive,
+                    onOpenSettings = { onBack() },
+                    onOpenErrorLog = { viewModel.navigateTo(com.example.viewmodel.Screen.ErrorLog) }
+                )
+            }
+
             // Safe Mode Warning / Banner (if active)
             if (SafeMode.active) {
                 item {

@@ -64,7 +64,14 @@ class VaultMaintenanceJobService : JobService() {
                 val healthWatcherResult = ProactiveHealthWatcher(
                     context = ctx,
                     mediaDao = db.mediaDao(),
-                    errorLogRepository = com.example.data.repository.ErrorLogRepository(ctx, db.errorLogDao())
+                    errorLogRepository = com.example.data.repository.ErrorLogRepository(ctx, db.errorLogDao()),
+                    personalRecordDao = db.personalRecordDao(),
+                    isBackupOverdueCheck = {
+                        com.example.security.BackupReminderPolicy.isBackupOverdue(
+                            lastBackupTimestampMs = security.lastBackupTimestampMs,
+                            intervalDays = security.backupReminderIntervalDays
+                        )
+                    }
                 ).runChecks()
                 security.lastMaintenanceTimestamp = System.currentTimeMillis()
                 checkAndNotifyBackupDue(ctx, security)

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
@@ -20,9 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 
 @Composable
@@ -32,44 +36,46 @@ fun VaultImportChoiceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Import to Private Safe", color = VColor.TextPrimary) },
+        title = { Text(stringResource(R.string.vault_dlg_import_title), color = VColor.TextPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Choose how you would like to secure the selected media files:",
+                    text = stringResource(R.string.vault_dlg_import_subtitle),
                     color = VColor.TextSecondary,
                     fontSize = 13.sp
                 )
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = Dimens.Touch)
                         .clickable { onSelectMode(false) },
                     colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
                     border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text("Copy to Safe", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
-                        Text("Duplicates file into the vault folder. Original remains in gallery.", color = VColor.TextSecondary, fontSize = 12.sp)
+                        Text(stringResource(R.string.vault_dlg_copy_title), color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.vault_dlg_copy_desc), color = VColor.TextSecondary, fontSize = 12.sp)
                     }
                 }
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = Dimens.Touch)
                         .clickable { onSelectMode(true) },
                     colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
                     border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text("Move to Safe (Recommended)", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
-                        Text("Moves file to safe and deletes original, removing it from gallery index.", color = VColor.TextSecondary, fontSize = 12.sp)
+                        Text(stringResource(R.string.vault_dlg_move_title), color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.vault_dlg_move_desc), color = VColor.TextSecondary, fontSize = 12.sp)
                     }
                 }
             }
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = VColor.TextSecondary)
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface2
@@ -85,21 +91,21 @@ fun BatchDeleteConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Move $count Items to Trash?", color = VColor.TextPrimary) },
+        title = { Text(stringResource(R.string.vault_dlg_batch_trash_title_fmt, count), color = VColor.TextPrimary) },
         text = {
             Text(
-                "Selected items will be moved to the Recycle Bin and can be restored within $retentionDays days.",
+                stringResource(R.string.vault_dlg_batch_trash_body_fmt, retentionDays),
                 color = VColor.TextSecondary
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Move to Trash", color = VColor.Danger, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.vault_dlg_move_to_trash), color = VColor.Danger, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = VColor.TextSecondary)
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface1
@@ -115,17 +121,18 @@ fun EmptyTrashConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Empty Recycle Bin?", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.vault_dlg_empty_trash_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "All files in the Recycle Bin will be permanently removed. This action cannot be undone.",
+                    stringResource(R.string.vault_dlg_empty_trash_body),
                     color = VColor.TextSecondary,
                     fontSize = 13.sp
                 )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = Dimens.Touch)
                         .clickable { onSecureShredChange(!secureShred) }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -141,20 +148,20 @@ fun EmptyTrashConfirmDialog(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Column {
-                        Text("Secure Shred", color = VColor.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Overwrite file contents with random bytes before deletion", color = VColor.TextSecondary, fontSize = 11.sp)
+                        Text(stringResource(R.string.vault_dlg_secure_shred), color = VColor.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.vault_dlg_secure_shred_desc), color = VColor.TextSecondary, fontSize = 11.sp)
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Permanently Delete All", color = VColor.Danger, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.vault_dlg_delete_all_permanent), color = VColor.Danger, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = VColor.TextSecondary)
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface1
@@ -171,13 +178,14 @@ fun SinglePurgeConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Permanently Delete?", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.vault_dlg_single_purge_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Permanently delete \"$fileName\"? This cannot be recovered.", color = VColor.TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.vault_dlg_single_purge_body_fmt, fileName), color = VColor.TextSecondary, fontSize = 13.sp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = Dimens.Touch)
                         .clickable { onSecureShredChange(!secureShred) }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -192,18 +200,18 @@ fun SinglePurgeConfirmDialog(
                         )
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Secure Shred (Zero-fill overwrite)", color = VColor.TextPrimary, fontSize = 12.sp)
+                    Text(stringResource(R.string.vault_dlg_secure_shred_zero), color = VColor.TextPrimary, fontSize = 12.sp)
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Delete Forever", color = VColor.Danger, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.vault_dlg_delete_forever), color = VColor.Danger, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = VColor.TextSecondary)
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface1
@@ -220,13 +228,14 @@ fun BatchPurgeConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete $count Items Forever?", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.vault_dlg_batch_purge_title_fmt, count), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("These files will be permanently deleted and cannot be recovered.", color = VColor.TextSecondary, fontSize = 13.sp)
+                Text(stringResource(R.string.vault_dlg_batch_purge_body), color = VColor.TextSecondary, fontSize = 13.sp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = Dimens.Touch)
                         .clickable { onSecureShredChange(!secureShred) }
                         .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -241,18 +250,18 @@ fun BatchPurgeConfirmDialog(
                         )
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Secure Shred (Zero-fill overwrite)", color = VColor.TextPrimary, fontSize = 12.sp)
+                    Text(stringResource(R.string.vault_dlg_secure_shred_zero), color = VColor.TextPrimary, fontSize = 12.sp)
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text("Delete Forever", color = VColor.Danger, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.vault_dlg_delete_forever), color = VColor.Danger, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = VColor.TextSecondary)
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface1

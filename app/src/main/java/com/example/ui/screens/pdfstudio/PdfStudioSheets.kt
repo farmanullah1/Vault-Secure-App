@@ -51,9 +51,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
@@ -101,12 +103,12 @@ internal fun PdfStudioMediaPickerDialog(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search vault files…") },
+                    placeholder = { Text(stringResource(R.string.pdf_studio_search_files)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
                             IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = "Clear search")
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.pdf_studio_clear_search_cd))
                             }
                         }
                     },
@@ -224,7 +226,7 @@ internal fun PdfStudioMediaPickerDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         }
     )
@@ -326,7 +328,7 @@ internal fun PdfStudioExportDialog(
                         FilterChip(
                             selected = !replaceOriginal,
                             onClick = { replaceOriginal = false },
-                            label = { Text("Save New Copy") },
+                            label = { Text(stringResource(R.string.pdf_studio_save_new_copy)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = VColor.AccentContainer,
                                 selectedLabelColor = VColor.AccentSolid
@@ -336,7 +338,7 @@ internal fun PdfStudioExportDialog(
                         FilterChip(
                             selected = replaceOriginal,
                             onClick = { replaceOriginal = true },
-                            label = { Text("Replace Original") },
+                            label = { Text(stringResource(R.string.pdf_studio_replace_original)) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = VColor.Danger.copy(alpha = 0.16f),
                                 selectedLabelColor = VColor.Danger
@@ -377,7 +379,7 @@ internal fun PdfStudioExportDialog(
                     OutlinedTextField(
                         value = watermarkText,
                         onValueChange = { watermarkText = it.take(40) },
-                        label = { Text("Watermark text") },
+                        label = { Text(stringResource(R.string.pdf_studio_watermark_label)) },
                         singleLine = true,
                         colors = VaultThemeDefaults.outlinedTextFieldColors(),
                         modifier = Modifier.fillMaxWidth()
@@ -404,12 +406,12 @@ internal fun PdfStudioExportDialog(
                     .heightIn(min = Dimens.Touch)
                     .testTag("pdf_studio_export_confirm")
             ) {
-                Text("Encrypt & Save")
+                Text(stringResource(R.string.pdf_studio_encrypt_save))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         }
     )
@@ -424,7 +426,7 @@ internal fun PdfStudioProgressDialog(
     AlertDialog(
         onDismissRequest = {},
         containerColor = VColor.Surface1,
-        title = { Text("Building Encrypted PDF…", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.pdf_studio_building), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(progress.label, color = VColor.TextSecondary, style = MaterialTheme.typography.bodyMedium)
@@ -453,7 +455,7 @@ internal fun PdfStudioProgressDialog(
                     .heightIn(min = Dimens.Touch)
                     .testTag("pdf_studio_cancel_export")
             ) {
-                Text("Cancel", color = VColor.Danger)
+                Text(stringResource(R.string.cancel), color = VColor.Danger)
             }
         }
     )

@@ -41,10 +41,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.VaultMediaItem
 import com.example.security.PinSecurityManager
 import com.example.ui.theme.Dimens
@@ -103,7 +105,7 @@ fun FirstRunChecklistCard(
         radius = Dimens.RadiusCard,
         modifier = modifier
             .fillMaxWidth()
-            .border(Dimens.Border, VColor.AccentA.copy(alpha = 0.4f), RoundedCornerShape(Dimens.RadiusCard))
+            .border(0.75.dp, VColor.Outline.copy(alpha = 0.65f), RoundedCornerShape(Dimens.RadiusCard))
             .testTag("first_run_checklist_card")
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -217,10 +219,10 @@ fun HomeGreetingBanner(
     onCustomizeClick: (() -> Unit)? = null
 ) {
     val timerLabel = when (autoLockSeconds) {
-        PinSecurityManager.AUTO_LOCK_IMMEDIATE -> "Lock: Now"
-        PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE -> "Lock: Exit"
-        in 1..59 -> "Lock: ${autoLockSeconds}s"
-        else -> "Lock: ${autoLockSeconds / 60}m"
+        PinSecurityManager.AUTO_LOCK_IMMEDIATE -> stringResource(R.string.home_lock_now)
+        PinSecurityManager.AUTO_LOCK_ON_APP_CLOSE -> stringResource(R.string.home_lock_exit)
+        in 1..59 -> stringResource(R.string.home_lock_sec_fmt, autoLockSeconds)
+        else -> stringResource(R.string.home_lock_min_fmt, autoLockSeconds / 60)
     }
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -233,7 +235,7 @@ fun HomeGreetingBanner(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = greeting.ifBlank { "Private Safe" },
+                    text = greeting.ifBlank { stringResource(R.string.pin_top_safe) },
                     style = MaterialTheme.typography.headlineMedium,
                     color = VColor.TextPrimary,
                     fontWeight = FontWeight.Bold,
@@ -254,12 +256,12 @@ fun HomeGreetingBanner(
                     modifier = Modifier
                         .size(Dimens.Touch)
                         .clip(CircleShape)
-                        .background(VColor.Surface2)
-                        .border(Dimens.Border, VColor.Outline, CircleShape)
+                        .background(VColor.Surface1)
+                        .border(0.75.dp, VColor.Outline.copy(alpha = 0.55f), CircleShape)
                         .pressable(onClick = { Haptics.tick(); onCustomizeClick() })
                         .testTag("home_customize_button")
                 ) {
-                    Icon(Icons.Default.Tune, contentDescription = "Customize Home", tint = VColor.TextPrimary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Tune, contentDescription = stringResource(R.string.home_customize_cd), tint = VColor.TextSecondary, modifier = Modifier.size(18.dp))
                 }
                 Spacer(modifier = Modifier.width(6.dp))
             }
@@ -268,8 +270,8 @@ fun HomeGreetingBanner(
                 modifier = Modifier
                     .heightIn(min = Dimens.Touch)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(VColor.Surface2)
-                    .border(Dimens.Border, VColor.Outline, RoundedCornerShape(999.dp))
+                    .background(VColor.Surface1)
+                    .border(0.75.dp, VColor.Outline.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
                     .pressable(onClick = { Haptics.tick(); onCycleAutoLock() })
                     .padding(horizontal = 14.dp, vertical = 8.dp)
                     .testTag("home_lock_timer_pill")
@@ -302,7 +304,7 @@ fun HomeGreetingBanner(
                 Icon(Icons.Default.Search, contentDescription = null, tint = VColor.TextSecondary, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Search files, notes, tags & Secret Wallet...",
+                    text = stringResource(R.string.home_search_placeholder),
                     style = MaterialTheme.typography.bodyMedium,
                     color = VColor.TextTertiary,
                     maxLines = 1,
@@ -417,7 +419,7 @@ fun FeatureCoachCard(
         radius = Dimens.RadiusCard,
         modifier = Modifier
             .fillMaxWidth()
-            .border(Dimens.Border, VColor.AccentB.copy(alpha = 0.45f), RoundedCornerShape(Dimens.RadiusCard))
+            .border(0.75.dp, VColor.Outline.copy(alpha = 0.65f), RoundedCornerShape(Dimens.RadiusCard))
             .testTag("feature_coach_card")
     ) {
         Row(
@@ -436,7 +438,7 @@ fun FeatureCoachCard(
                 Text(description, style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
             }
             TextButton(onClick = onDismiss, modifier = Modifier.testTag("coach_tip_dismiss")) {
-                Text("Got it", color = VColor.AccentB)
+                Text(stringResource(R.string.home_tip_got_it), color = VColor.AccentB)
             }
         }
     }

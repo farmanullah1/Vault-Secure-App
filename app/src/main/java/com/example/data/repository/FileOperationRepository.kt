@@ -306,7 +306,7 @@ class FileOperationRepository(
                     continue
                 }
 
-                val shaHex = digest.digest().joinToString("") { "%02x".format(it) }
+                val shaHex = digest.toHexString()
                 val newItem = item.copy(
                     id = 0L,
                     uriString = VaultBlobUri.toUriString(destBlob.name),
@@ -384,7 +384,7 @@ class FileOperationRepository(
         item.contentSha256?.takeIf { it.length == 64 }?.let { return@withContext it }
         if (item.uriString.startsWith("note://", ignoreCase = true)) {
             val bytes = item.unsealedNoteText().toByteArray(Charsets.UTF_8)
-            val hex = sha256Bytes(bytes)
+            val hex = sha256BytesHex(bytes)
             mediaDao.updateContentSha256(item.id, hex)
             return@withContext hex
         }
@@ -396,7 +396,7 @@ class FileOperationRepository(
                 if (read <= 0) break
                 digest.update(buf, 0, read)
             }
-            digest.digest().joinToString("") { "%02x".format(it) }
+            digest.toHexString()
         } ?: return@withContext null
 
         mediaDao.updateContentSha256(item.id, hex)
@@ -439,50 +439,4 @@ class FileOperationRepository(
         )
     }
 
-    private fun sha256Bytes(bytes: ByteArray): String {
-        val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-        return digest.joinToString("") { "%02x".format(it) }
-    }
-
-    private class VaultBlobSliceInputStream(
-        private val blobFile: File,
-        private val plaintextLength: Long
-    ) : InputStream() {
-        private var position = 0L
-        private val singleByte = ByteArray(1)
-
-        override fun read(): Int {
-            val n = read(singleByte, 0, 1)
-            return if (n <= 0) -1 else (singleByte[0].toInt() and 0xFF)
-        }
-
-        override fun read(b: ByteArray, off: Int, len: Int): Int {
-            if (position >= plaintextLength || len == 0) return -1
-            val read = MasterVaultCipher.readSlice(blobFile, position, b, off, len)
-            if (read <= 0) return -1
-            position += read
-            return read
-        }
-    }
-
-    private class DigestInputStreamWrapper(
-        private val delegate: InputStream,
-        private val digest: MessageDigest
-    ) : InputStream() {
-        override fun read(): Int {
-            val b = delegate.read()
-            if (b >= 0) digest.update(b.toByte())
-            return b
-        }
-
-        override fun read(b: ByteArray, off: Int, len: Int): Int {
-            val n = delegate.read(b, off, len)
-            if (n > 0) digest.update(b, off, n)
-            return n
-        }
-
-        override fun close() {
-            delegate.close()
-        }
-    }
 }
