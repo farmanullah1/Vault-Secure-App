@@ -113,7 +113,7 @@ fun PassphraseExportDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(stringResource(R.string.settings_backup_vbk3_label), style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
-                            Text("Bundles encrypted photos, videos, audio, docs & notes for transfer", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
+                            Text(stringResource(R.string.backup_dlg_vbk3_sub), style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
                         }
                         Switch(
                             checked = portableMediaPack,
@@ -170,7 +170,7 @@ fun PassphraseExportDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(stringResource(R.string.settings_backup_include_wallet), style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
-                            Text("Safely re-seals TOTP, logins & notes under this passphrase", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
+                            Text(stringResource(R.string.backup_dlg_wallet_sub), style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
                         }
                         Switch(
                             checked = includeWallet,
@@ -180,7 +180,7 @@ fun PassphraseExportDialog(
                     }
                 } else {
                     Text(
-                        "Unencrypted backup excludes Secret Wallet credentials for safety.",
+                        stringResource(R.string.backup_dlg_unencrypted_warning),
                         style = MaterialTheme.typography.bodySmall,
                         color = VColor.Warning
                     )
@@ -201,7 +201,7 @@ fun PassphraseExportDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Choose File")
+                Text(stringResource(R.string.backup_dlg_choose_file))
             }
         },
         dismissButton = {
@@ -224,7 +224,7 @@ fun PassphraseImportDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = VColor.Surface1,
-        title = { Text("Unlock Encrypted Backup", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.backup_dlg_unlock_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier
@@ -233,14 +233,14 @@ fun PassphraseImportDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "This backup is locked with a PBKDF2 + AES-256-GCM passphrase. Enter it below to decrypt and restore.",
+                    stringResource(R.string.backup_dlg_unlock_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = VColor.TextSecondary
                 )
                 OutlinedTextField(
                     value = passphrase,
                     onValueChange = { passphrase = it },
-                    label = { Text("Backup Passphrase") },
+                    label = { Text(stringResource(R.string.backup_dlg_passphrase_label)) },
                     singleLine = true,
                     visualTransformation = if (revealPassphrase) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
@@ -267,7 +267,7 @@ fun PassphraseImportDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Decrypt & Restore")
+                Text(stringResource(R.string.backup_dlg_decrypt_restore))
             }
         },
         dismissButton = {
@@ -290,7 +290,7 @@ fun DryRunPassphraseDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = VColor.Surface1,
-        title = { Text("Verify Encrypted Archive", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.backup_dlg_verify_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier
@@ -299,14 +299,14 @@ fun DryRunPassphraseDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "Enter the backup passphrase to authenticate headers, chunks, and manifest entries without altering live vault data.",
+                    stringResource(R.string.backup_dlg_verify_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = VColor.TextSecondary
                 )
                 OutlinedTextField(
                     value = passphrase,
                     onValueChange = { passphrase = it },
-                    label = { Text("Backup Passphrase") },
+                    label = { Text(stringResource(R.string.backup_dlg_passphrase_label)) },
                     singleLine = true,
                     visualTransformation = if (revealPassphrase) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
@@ -330,7 +330,7 @@ fun DryRunPassphraseDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Verify Integrity")
+                Text(stringResource(R.string.backup_dlg_verify_action))
             }
         },
         dismissButton = {
@@ -351,10 +351,10 @@ fun BackupDryRunResultDialog(
         containerColor = VColor.Surface1,
         title = {
             val titleText = when (state) {
-                is com.example.data.backup.DryRunVerificationState.Verifying -> "Verifying Archive..."
-                is com.example.data.backup.DryRunVerificationState.Verified -> "Archive Integrity Verified"
-                is com.example.data.backup.DryRunVerificationState.Failed -> "Verification Failed"
-                else -> "Dry-Run Report"
+                is com.example.data.backup.DryRunVerificationState.Verifying -> stringResource(R.string.backup_dryrun_verifying)
+                is com.example.data.backup.DryRunVerificationState.Verified -> stringResource(R.string.backup_dryrun_verified)
+                is com.example.data.backup.DryRunVerificationState.Failed -> stringResource(R.string.backup_dryrun_failed)
+                else -> stringResource(R.string.backup_dryrun_report)
             }
             Text(titleText, color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
         },
@@ -385,26 +385,38 @@ fun BackupDryRunResultDialog(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("Zero changes were written to your live vault.", style = MaterialTheme.typography.labelMedium, color = VColor.Success)
-                        Text("Format: $formatName", style = MaterialTheme.typography.bodySmall, color = VColor.TextPrimary)
-                        Text("Created: $dateLabel", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
-                        Text("Verified Frames: ${r.chunksVerified} • Plaintext: $mbLabel", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                        Text(stringResource(R.string.backup_dryrun_zero_changes), style = MaterialTheme.typography.labelMedium, color = VColor.Success)
+                        Text(stringResource(R.string.backup_dryrun_format_fmt, formatName), style = MaterialTheme.typography.bodySmall, color = VColor.TextPrimary)
+                        Text(stringResource(R.string.backup_dryrun_created_fmt, dateLabel), style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                        Text(stringResource(R.string.backup_dryrun_frames_fmt, r.chunksVerified, mbLabel), style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
                         Text(
-                            "Contents: ${r.mediaCount} media, ${r.noteCount} notes, ${r.walletCount} wallet, ${r.bookmarkCount} bookmarks, ${r.folderCount} folders",
+                            stringResource(
+                                R.string.backup_dryrun_contents_fmt,
+                                r.mediaCount,
+                                r.noteCount,
+                                r.walletCount,
+                                r.bookmarkCount,
+                                r.folderCount
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = VColor.TextPrimary
                         )
                         if (r.directoryCount > 0 || r.farGallerySyncCount > 0 || r.pdfAnnotationCount > 0) {
                             Text(
-                                "Extended: ${r.directoryCount} dirs, ${r.farGallerySyncCount} Far-Gallery records, ${r.pdfAnnotationCount} PDF marks",
+                                stringResource(
+                                    R.string.backup_dryrun_extended_fmt,
+                                    r.directoryCount,
+                                    r.farGallerySyncCount,
+                                    r.pdfAnnotationCount
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = VColor.TextSecondary
                             )
                         }
                         if (r.personalRecordCount > 0 || r.linkedPersonalMediaCount > 0) {
                             Text(
-                                androidx.compose.ui.res.stringResource(
-                                    com.example.R.string.backup_dryrun_personal_fmt,
+                                stringResource(
+                                    R.string.backup_dryrun_personal_fmt,
                                     r.personalRecordCount,
                                     r.linkedPersonalMediaCount
                                 ),
@@ -414,8 +426,8 @@ fun BackupDryRunResultDialog(
                         }
                         if (r.missingPersonalMediaCount > 0) {
                             Text(
-                                androidx.compose.ui.res.stringResource(
-                                    com.example.R.string.backup_dryrun_missing_scans_fmt,
+                                stringResource(
+                                    R.string.backup_dryrun_missing_scans_fmt,
                                     r.missingPersonalMediaCount
                                 ),
                                 style = MaterialTheme.typography.labelSmall,
@@ -423,7 +435,11 @@ fun BackupDryRunResultDialog(
                             )
                         }
                         if (r.archiveZipEntries > 0) {
-                            Text("ZIP Entries Audited: ${r.archiveZipEntries}", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                            Text(
+                                stringResource(R.string.backup_dryrun_zip_entries_fmt, r.archiveZipEntries),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = VColor.TextSecondary
+                            )
                         }
                         r.warnings.forEach { warn ->
                             Text("• $warn", style = MaterialTheme.typography.labelSmall, color = VColor.Warning)

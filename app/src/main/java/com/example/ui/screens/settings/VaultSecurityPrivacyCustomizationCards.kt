@@ -38,8 +38,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.security.DisguiseMode
 import com.example.security.PanicAction
 import com.example.security.VaultCustomizationRules
@@ -69,7 +71,7 @@ internal fun CoverBrandingAndTriggersCard() {
     ) {
         HorizontalDivider(color = VColor.Outline, thickness = 1.dp)
         Text(
-            text = "Cover Branding & Trigger Tuning",
+            text = stringResource(R.string.settings_cust_cover_branding_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = VColor.AccentSolid
@@ -78,14 +80,14 @@ internal fun CoverBrandingAndTriggersCard() {
             OutlinedTextField(
                 value = state.coverTitleOverrides[mode.name].orEmpty(),
                 onValueChange = { VaultCustomizationStore.setCoverTitleOverride(mode, it) },
-                label = { Text("$placeholder custom title") },
+                label = { Text(stringResource(R.string.settings_cust_cover_title_fmt, placeholder)) },
                 placeholder = { Text(placeholder) },
                 singleLine = true,
                 colors = VaultThemeDefaults.outlinedTextFieldColors(),
                 modifier = Modifier.fillMaxWidth()
             )
         }
-        Text("Secret Tap Count (${state.clockUnlockTapCount} taps)", style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
+        Text(stringResource(R.string.settings_cust_secret_tap_fmt, state.clockUnlockTapCount), style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             (3..6).forEach { taps ->
                 FilterChip(
@@ -94,12 +96,12 @@ internal fun CoverBrandingAndTriggersCard() {
                         Haptics.tick()
                         VaultCustomizationStore.update { it.copy(clockUnlockTapCount = taps) }
                     },
-                    label = { Text("$taps taps") },
+                    label = { Text(stringResource(R.string.settings_cust_taps_chip_fmt, taps)) },
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 )
             }
         }
-        Text("Long-Press Hold (${state.coverLongPressMs} ms)", style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
+        Text(stringResource(R.string.settings_cust_long_press_fmt, state.coverLongPressMs), style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
         Slider(
             value = state.coverLongPressMs.toFloat(),
             onValueChange = { ms ->
@@ -108,9 +110,12 @@ internal fun CoverBrandingAndTriggersCard() {
             valueRange = 600f..1800f,
             modifier = Modifier.fillMaxWidth()
         )
-        Text("Weather Default Unit", style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
+        Text(stringResource(R.string.settings_cust_weather_unit), style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("C" to "Celsius (°C)", "F" to "Fahrenheit (°F)").forEach { (u, label) ->
+            listOf(
+                "C" to stringResource(R.string.settings_cust_unit_c),
+                "F" to stringResource(R.string.settings_cust_unit_f)
+            ).forEach { (u, label) ->
                 FilterChip(
                     selected = state.weatherTempUnit == u,
                     onClick = {
@@ -138,7 +143,7 @@ internal fun WatermarkAndExportCustomizationCard() {
     ) {
         HorizontalDivider(color = VColor.Outline, thickness = 1.dp)
         Text(
-            text = "Watermark Designer & Export Defaults",
+            text = stringResource(R.string.settings_cust_watermark_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = VColor.AccentSolid
@@ -167,7 +172,7 @@ internal fun WatermarkAndExportCustomizationCard() {
         OutlinedTextField(
             value = state.watermarkCustomText,
             onValueChange = { txt -> VaultCustomizationStore.update { it.copy(watermarkCustomText = txt) } },
-            label = { Text("Watermark text") },
+            label = { Text(stringResource(R.string.settings_cust_watermark_text)) },
             singleLine = true,
             colors = VaultThemeDefaults.outlinedTextFieldColors(),
             modifier = Modifier.fillMaxWidth()
@@ -177,14 +182,14 @@ internal fun WatermarkAndExportCustomizationCard() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Include Timestamp", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
+            Text(stringResource(R.string.settings_cust_include_timestamp), style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
             Switch(
                 checked = state.watermarkShowTimestamp,
                 onCheckedChange = { checked -> VaultCustomizationStore.update { it.copy(watermarkShowTimestamp = checked) } }
             )
         }
         Text(
-            text = String.format(Locale.US, "Opacity: %d%%", (state.watermarkOpacity * 100f).roundToInt()),
+            text = stringResource(R.string.settings_cust_opacity_fmt, (state.watermarkOpacity * 100f).roundToInt()),
             style = MaterialTheme.typography.labelLarge,
             color = VColor.TextPrimary
         )
@@ -194,7 +199,7 @@ internal fun WatermarkAndExportCustomizationCard() {
             valueRange = 0.04f..0.35f
         )
         Text(
-            text = String.format(Locale.US, "Angle: %d°", state.watermarkAngleDeg.roundToInt()),
+            text = stringResource(R.string.settings_cust_angle_fmt, state.watermarkAngleDeg.roundToInt()),
             style = MaterialTheme.typography.labelLarge,
             color = VColor.TextPrimary
         )
@@ -206,7 +211,7 @@ internal fun WatermarkAndExportCustomizationCard() {
         OutlinedTextField(
             value = state.exportDefaultFolder,
             onValueChange = { f -> VaultCustomizationStore.update { it.copy(exportDefaultFolder = f) } },
-            label = { Text("Default export folder") },
+            label = { Text(stringResource(R.string.settings_cust_export_folder)) },
             singleLine = true,
             colors = VaultThemeDefaults.outlinedTextFieldColors(),
             modifier = Modifier.fillMaxWidth()
@@ -214,8 +219,8 @@ internal fun WatermarkAndExportCustomizationCard() {
         OutlinedTextField(
             value = state.exportFilePrefix,
             onValueChange = { p -> VaultCustomizationStore.update { it.copy(exportFilePrefix = p) } },
-            label = { Text("Export filename prefix") },
-            supportingText = { Text("Example: $previewName") },
+            label = { Text(stringResource(R.string.settings_cust_export_prefix)) },
+            supportingText = { Text(stringResource(R.string.settings_cust_example_fmt, previewName)) },
             singleLine = true,
             colors = VaultThemeDefaults.outlinedTextFieldColors(),
             modifier = Modifier.fillMaxWidth()
@@ -235,19 +240,19 @@ internal fun PanicAndHapticsCustomizationCard(hasDecoyPin: Boolean) {
     ) {
         HorizontalDivider(color = VColor.Outline, thickness = 1.dp)
         Text(
-            text = "Panic Gesture Actions & Haptics",
+            text = stringResource(R.string.settings_cust_panic_title),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = VColor.AccentSolid
         )
         if (!hasDecoyPin) {
             Text(
-                text = "Note: Decoy action safely falls back to Lock to Cover until a Decoy PIN is set.",
+                text = stringResource(R.string.settings_cust_decoy_fallback_note),
                 style = MaterialTheme.typography.labelSmall,
                 color = VColor.Warning
             )
         }
-        Text("Shake Gesture Action", style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
+        Text(stringResource(R.string.settings_cust_shake_action), style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PanicAction.entries.forEach { action ->
                 FilterChip(
@@ -261,7 +266,7 @@ internal fun PanicAndHapticsCustomizationCard(hasDecoyPin: Boolean) {
                 )
             }
         }
-        Text("Face-Down Flip Action", style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
+        Text(stringResource(R.string.settings_cust_flip_action), style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PanicAction.entries.forEach { action ->
                 FilterChip(
@@ -275,7 +280,7 @@ internal fun PanicAndHapticsCustomizationCard(hasDecoyPin: Boolean) {
                 )
             }
         }
-        Text("Haptic Feedback Intensity", style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
+        Text(stringResource(R.string.settings_cust_haptic_intensity), style = MaterialTheme.typography.labelLarge, color = VColor.TextPrimary)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -305,7 +310,7 @@ internal fun PanicAndHapticsCustomizationCard(hasDecoyPin: Boolean) {
         ) {
             Icon(Icons.Default.Vibration, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Test Vibration Feel", color = VColor.TextPrimary)
+            Text(stringResource(R.string.settings_cust_test_vibration), color = VColor.TextPrimary)
         }
     }
 }

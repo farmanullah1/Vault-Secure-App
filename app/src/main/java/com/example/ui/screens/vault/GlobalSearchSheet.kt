@@ -51,6 +51,7 @@ import com.example.data.model.PersonalRecordEntity
 import com.example.data.model.SmartTagEngine
 import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaItem
+import com.example.security.VaultCustomizationStore
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultModalBottomSheet
@@ -246,6 +247,53 @@ fun GlobalSearchModalSheet(
                 )
             }
 
+            val customization = com.example.security.LocalVaultCustomization.current
+            if (!isDecoyActive && q.isEmpty() && customization.recentSearchQueries.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.search_recent_title),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = VColor.TextTertiary
+                    )
+                    androidx.compose.material3.TextButton(
+                        onClick = {
+                            Haptics.tick()
+                            com.example.security.VaultCustomizationStore.clearRecentSearches()
+                        },
+                        modifier = Modifier.heightIn(min = Dimens.Touch).testTag("global_search_clear_recents")
+                    ) {
+                        Text(
+                            text = stringResource(R.string.search_recent_clear),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = VColor.AccentSolid
+                        )
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    customization.recentSearchQueries.forEach { recent ->
+                        FilterChip(
+                            selected = false,
+                            onClick = {
+                                Haptics.tick()
+                                onQueryChange(recent)
+                            },
+                            label = { Text(recent, fontSize = 11.sp) },
+                            modifier = Modifier.heightIn(min = Dimens.Touch)
+                        )
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(10.dp))
 
             LazyColumn(
@@ -300,7 +348,10 @@ fun GlobalSearchModalSheet(
                         GlobalSearchAlbumRow(
                             folder = folder,
                             meta = albumMetadata[folder],
-                            onClick = { onOpenAlbum(folder) }
+                            onClick = {
+                                VaultCustomizationStore.recordRecentSearch(q, isDecoyActive)
+                                onOpenAlbum(folder)
+                            }
                         )
                     }
                 }
@@ -313,7 +364,10 @@ fun GlobalSearchModalSheet(
                         GlobalSearchPersonalRow(
                             record = rec,
                             snippet = snippet,
-                            onClick = { onOpenPersonalRecord(rec) }
+                            onClick = {
+                                VaultCustomizationStore.recordRecentSearch(q, isDecoyActive)
+                                onOpenPersonalRecord(rec)
+                            }
                         )
                     }
                 }
@@ -324,8 +378,14 @@ fun GlobalSearchModalSheet(
                         GlobalSearchWalletRow(
                             entry = entry,
                             payload = payload,
-                            onOpenWallet = onOpenWallet,
-                            onCopyWalletSecret = { onCopyWalletSecret(entry, payload) }
+                            onOpenWallet = {
+                                VaultCustomizationStore.recordRecentSearch(q, isDecoyActive)
+                                onOpenWallet()
+                            },
+                            onCopyWalletSecret = {
+                                VaultCustomizationStore.recordRecentSearch(q, isDecoyActive)
+                                onCopyWalletSecret(entry, payload)
+                            }
                         )
                     }
                 }
@@ -335,7 +395,10 @@ fun GlobalSearchModalSheet(
                     items(matches.bookmarks, key = { "bm_${it.id}" }) { bookmark ->
                         GlobalSearchBookmarkRow(
                             bookmark = bookmark,
-                            onClick = { onOpenBookmark(bookmark) }
+                            onClick = {
+                                VaultCustomizationStore.recordRecentSearch(q, isDecoyActive)
+                                onOpenBookmark(bookmark)
+                            }
                         )
                     }
                 }
@@ -346,7 +409,10 @@ fun GlobalSearchModalSheet(
                         GlobalSearchNoteRow(
                             noteItem = noteItem,
                             snippet = snippet,
-                            onClick = { onOpenMedia(noteItem) }
+                            onClick = {
+                                VaultCustomizationStore.recordRecentSearch(q, isDecoyActive)
+                                onOpenMedia(noteItem)
+                            }
                         )
                     }
                 }
@@ -356,7 +422,10 @@ fun GlobalSearchModalSheet(
                     items(matches.media, key = { "media_${it.id}" }) { item ->
                         GlobalSearchMediaRow(
                             item = item,
-                            onClick = { onOpenMedia(item) }
+                            onClick = {
+                                VaultCustomizationStore.recordRecentSearch(q, isDecoyActive)
+                                onOpenMedia(item)
+                            }
                         )
                     }
                 }
@@ -377,12 +446,26 @@ fun GlobalSearchModalSheet(
                             GlobalSearchScope.WALLET -> stringResource(R.string.global_search_scope_wallet)
                             GlobalSearchScope.BOOKMARKS -> stringResource(R.string.global_search_scope_bookmarks)
                         }
-                        Text(
-                            text = stringResource(R.string.global_search_empty_fmt, q, scopeDisplay),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = VColor.TextSecondary,
-                            modifier = Modifier.padding(vertical = 12.dp)
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            com.example.ui.components.MinimalArtworkFrame(
+                                resId = R.drawable.img_empty_search_minimal_1798557785282,
+                                contentDescription = stringResource(R.string.cd_search_empty_art),
+                                modifier = Modifier.size(width = 144.dp, height = 108.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.global_search_empty_fmt, q, scopeDisplay),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = VColor.TextSecondary,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
                     }
                 }
             }

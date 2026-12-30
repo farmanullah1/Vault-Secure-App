@@ -188,8 +188,8 @@ fun DuplicatesCleanStatePane(
         verticalArrangement = Arrangement.Center
     ) {
         com.example.ui.components.VaultArtworkImage(
-            resId = R.drawable.img_storage_radar_minimal_1798368356675,
-            contentDescription = "Clean storage prism illustration",
+            resId = R.drawable.img_empty_duplicates_minimal_1798557785328,
+            contentDescription = stringResource(R.string.cd_duplicates_clean_art),
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(width = 152.dp, height = 114.dp)

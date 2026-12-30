@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -48,6 +49,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.screens.ParsedNoteLine
 import com.example.ui.screens.buildStyledInlineMarkdown
 import com.example.ui.screens.parseMarkdownLines
@@ -77,7 +79,7 @@ fun NoteFindBarRow(
         OutlinedTextField(
             value = findQuery,
             onValueChange = onQueryChange,
-            placeholder = { Text("Find inside note...", color = VColor.TextTertiary) },
+            placeholder = { Text(stringResource(R.string.note_find_placeholder), color = VColor.TextTertiary) },
             singleLine = true,
             colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
             trailingIcon = {
@@ -98,13 +100,13 @@ fun NoteFindBarRow(
                 .testTag("note_find_input")
         )
         IconButton(onClick = onPrevMatch, enabled = matchCount > 0, modifier = Modifier.size(Dimens.Touch)) {
-            Icon(Icons.Default.KeyboardArrowUp, contentDescription = "Previous match", tint = VColor.TextPrimary)
+            Icon(Icons.Default.KeyboardArrowUp, contentDescription = stringResource(R.string.note_prev_match_cd), tint = VColor.TextPrimary)
         }
         IconButton(onClick = onNextMatch, enabled = matchCount > 0, modifier = Modifier.size(Dimens.Touch)) {
-            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Next match", tint = VColor.TextPrimary)
+            Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.note_next_match_cd), tint = VColor.TextPrimary)
         }
         IconButton(onClick = onClose, modifier = Modifier.size(Dimens.Touch)) {
-            Icon(Icons.Default.Close, contentDescription = "Close find bar", tint = VColor.TextSecondary)
+            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.note_close_find_cd), tint = VColor.TextSecondary)
         }
     }
 }
@@ -145,7 +147,7 @@ fun NoteEditorPane(
         onValueChange = onValueChange,
         placeholder = {
             Text(
-                "Write notes with # Headers, **bold**, ==highlight==, or - [ ] checklists...",
+                stringResource(R.string.note_editor_placeholder),
                 color = VColor.TextTertiary
             )
         },
@@ -182,7 +184,7 @@ fun NoteMarkdownPreviewPane(
     ) {
         if (lines.isEmpty()) {
             Text(
-                "Nothing written yet. Switch to Edit or start typing.",
+                stringResource(R.string.note_preview_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = VColor.TextTertiary
             )
@@ -281,11 +283,14 @@ internal fun NoteOutlineBookmarksSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Outline & Bookmarks", style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
+                Text(stringResource(R.string.note_outline_bookmarks_title), style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary)
                 TextButton(onClick = onToggleCurrentLineBookmark, modifier = Modifier.heightIn(min = Dimens.Touch)) {
                     Text(
-                        if (currentLineIdx in bookmarkedLines) "Unbookmark Line ${currentLineIdx + 1}"
-                        else "+ Bookmark Line ${currentLineIdx + 1}",
+                        stringResource(
+                            if (currentLineIdx in bookmarkedLines) R.string.note_unbookmark_line_fmt
+                            else R.string.note_add_bookmark_line_fmt,
+                            currentLineIdx + 1
+                        ),
                         color = VColor.AccentSolid
                     )
                 }
@@ -297,7 +302,7 @@ internal fun NoteOutlineBookmarksSheet(
                 contentPadding = PaddingValues(bottom = 16.dp)
             ) {
                 if (headings.isNotEmpty()) {
-                    item { Text("HEADINGS OUTLINE", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary) }
+                    item { Text(stringResource(R.string.note_headings_outline_label), style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary) }
                     items(headings, key = { "h_${it.lineIndex}" }) { heading ->
                         Surface(
                             shape = RoundedCornerShape(12.dp),
@@ -321,16 +326,16 @@ internal fun NoteOutlineBookmarksSheet(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
-                                Text("Ln ${heading.lineIndex + 1}", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+                                Text(stringResource(R.string.note_ln_fmt, heading.lineIndex + 1), style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
                             }
                         }
                     }
                 }
 
                 if (bookmarkedLines.isNotEmpty()) {
-                    item { Text("BOOKMARKED LINES", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary) }
+                    item { Text(stringResource(R.string.note_bookmarked_lines_label), style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary) }
                     items(bookmarkedLines.sorted(), key = { "b_$it" }) { lineIdx ->
-                        val preview = rawLines.getOrNull(lineIdx).orEmpty().ifBlank { "(Empty line)" }
+                        val preview = rawLines.getOrNull(lineIdx).orEmpty().ifBlank { stringResource(R.string.note_empty_line) }
                         Surface(
                             shape = RoundedCornerShape(12.dp),
                             color = VColor.Surface2,
@@ -347,11 +352,11 @@ internal fun NoteOutlineBookmarksSheet(
                                 Icon(Icons.Default.Bookmark, contentDescription = null, tint = VColor.Warning, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text("Line ${lineIdx + 1}", style = MaterialTheme.typography.labelSmall, color = VColor.AccentSolid)
+                                    Text(stringResource(R.string.note_line_fmt, lineIdx + 1), style = MaterialTheme.typography.labelSmall, color = VColor.AccentSolid)
                                     Text(preview, maxLines = 1, overflow = TextOverflow.Ellipsis, color = VColor.TextPrimary)
                                 }
                                 IconButton(onClick = { onRemoveBookmark(lineIdx) }, modifier = Modifier.size(Dimens.Touch)) {
-                                    Icon(Icons.Default.Close, contentDescription = "Remove bookmark", tint = VColor.TextSecondary)
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.note_remove_bookmark_cd), tint = VColor.TextSecondary)
                                 }
                             }
                         }
@@ -361,7 +366,7 @@ internal fun NoteOutlineBookmarksSheet(
                 if (headings.isEmpty() && bookmarkedLines.isEmpty()) {
                     item {
                         Text(
-                            text = "Add '# Heading' lines in your note or tap Bookmark Line to navigate quickly here.",
+                            text = stringResource(R.string.note_outline_empty_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             color = VColor.TextSecondary,
                             modifier = Modifier.padding(vertical = 16.dp)

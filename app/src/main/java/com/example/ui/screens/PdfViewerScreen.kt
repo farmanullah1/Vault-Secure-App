@@ -64,6 +64,8 @@ fun PdfViewerScreen(
     onSaveRedactedPdf: ((originalItem: VaultMediaItem, pdfBytes: ByteArray, replaceOriginal: Boolean, onFailed: () -> Unit, onSaved: (Long) -> Unit) -> Unit)? = null,
     onSavedRedactedCopy: ((savedId: Long) -> Unit)? = null,
     onOpenPdfStudio: ((mediaId: Long) -> Unit)? = null,
+    onRenameItem: ((VaultMediaItem, String) -> Unit)? = null,
+    onUpdateTags: ((Long, List<String>) -> Unit)? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -372,7 +374,7 @@ fun PdfViewerScreen(
         showJumpDialog = showJumpDialog,
         showPageNoteDialog = showPageNoteDialog,
         showShareWarning = showShareWarning,
-        showPropertiesDialog = showPropertiesDialog,
+        showPropertiesDialog = false,
         showSaveRedactionDialog = showSaveRedactionDialog && pdfController != null && onSaveRedactedPdf != null,
         showSignatureDialog = showSignatureDialog,
         showTextStampDialog = showTextStampDialog,
@@ -450,4 +452,14 @@ fun PdfViewerScreen(
         onDismissTextStamp = { showTextStampDialog = false },
         onDismissEditingStamp = { editingStampTarget = null }
     )
+
+    if (showPropertiesDialog && item != null) {
+        com.example.ui.components.VaultMediaDetailsWithQuickActionsHost(
+            item = item,
+            pageCount = pageCount.takeIf { it > 0 },
+            onRenameItem = onRenameItem,
+            onUpdateTags = onUpdateTags,
+            onDismiss = { showPropertiesDialog = false }
+        )
+    }
 }

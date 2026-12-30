@@ -45,10 +45,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.ResumeMode
 import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
@@ -83,6 +85,7 @@ internal fun VideoPlayerTopBar(
     onToggleBoost: () -> Unit,
     onCycleResumeMode: () -> Unit,
     onCaptureFrame: () -> Unit,
+    onOpenDetails: (() -> Unit)? = null,
     onPokeControls: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -110,7 +113,7 @@ internal fun VideoPlayerTopBar(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.cd_back),
                 tint = Color.White
             )
         }
@@ -178,7 +181,7 @@ internal fun VideoPlayerTopBar(
         ) {
             Icon(
                 imageVector = Icons.Default.Lock,
-                contentDescription = "Lock Screen",
+                contentDescription = stringResource(R.string.video_lock_screen_cd),
                 tint = Color.White
             )
         }
@@ -192,7 +195,7 @@ internal fun VideoPlayerTopBar(
             ) {
                 Icon(
                     imageVector = Icons.Default.PictureInPictureAlt,
-                    contentDescription = "Picture in Picture",
+                    contentDescription = stringResource(R.string.video_pip_cd),
                     tint = Color.White
                 )
             }
@@ -208,7 +211,7 @@ internal fun VideoPlayerTopBar(
             ) {
                 Icon(
                     imageVector = Icons.Default.MoreVert,
-                    contentDescription = "More Options",
+                    contentDescription = stringResource(R.string.cd_more_options),
                     tint = Color.White
                 )
             }
@@ -218,26 +221,36 @@ internal fun VideoPlayerTopBar(
                 modifier = Modifier.background(VColor.Surface1)
             ) {
                 DropdownMenuItem(
-                    text = { Text("Decoder: ${decoderMode.label}", color = VColor.TextPrimary) },
+                    text = { Text(stringResource(R.string.video_decoder_fmt, decoderMode.label), color = VColor.TextPrimary) },
                     onClick = { showMoreMenu = false; onCycleDecoder() }
                 )
                 DropdownMenuItem(
                     text = {
                         Text(
-                            "Volume Boost: ${if (isBoosted) "ON (+12dB)" else "OFF"}",
+                            stringResource(
+                                R.string.video_volume_boost_fmt,
+                                stringResource(if (isBoosted) R.string.video_boost_on else R.string.video_boost_off)
+                            ),
                             color = VColor.TextPrimary
                         )
                     },
                     onClick = { showMoreMenu = false; onToggleBoost() }
                 )
                 DropdownMenuItem(
-                    text = { Text("Resume Mode: ${resumeMode.name}", color = VColor.TextPrimary) },
+                    text = { Text(stringResource(R.string.video_resume_mode_fmt, resumeMode.name), color = VColor.TextPrimary) },
                     onClick = { showMoreMenu = false; onCycleResumeMode() }
                 )
                 DropdownMenuItem(
-                    text = { Text("Capture Frame", color = VColor.TextPrimary) },
+                    text = { Text(stringResource(R.string.video_capture_frame), color = VColor.TextPrimary) },
                     onClick = { showMoreMenu = false; onCaptureFrame() }
                 )
+                if (onOpenDetails != null) {
+                    DropdownMenuItem(
+                        text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.media_details_title), color = VColor.TextPrimary) },
+                        onClick = { showMoreMenu = false; onOpenDetails() },
+                        modifier = Modifier.testTag("video_menu_details_button")
+                    )
+                }
             }
         }
     }
@@ -268,7 +281,7 @@ internal fun VideoCenterTransportCluster(
     ) {
         TransportCircleButton(
             icon = Icons.Default.SkipPrevious,
-            contentDescription = "Previous Video",
+            contentDescription = stringResource(R.string.video_prev_cd),
             enabled = canPrevious,
             buttonSize = secondarySize,
             iconSize = 24.dp,
@@ -276,7 +289,7 @@ internal fun VideoCenterTransportCluster(
         )
         TransportCircleButton(
             icon = Icons.Default.FastRewind,
-            contentDescription = "Rewind 10s",
+            contentDescription = stringResource(R.string.video_rewind_10s_cd),
             enabled = true,
             buttonSize = secondarySize,
             iconSize = 26.dp,
@@ -297,14 +310,14 @@ internal fun VideoCenterTransportCluster(
         ) {
             Icon(
                 imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                contentDescription = if (isPlaying) "Pause" else "Play",
+                contentDescription = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play),
                 tint = Color.White,
                 modifier = Modifier.size(if (compact) 30.dp else 36.dp)
             )
         }
         TransportCircleButton(
             icon = Icons.Default.FastForward,
-            contentDescription = "Forward 10s",
+            contentDescription = stringResource(R.string.video_forward_10s_cd),
             enabled = true,
             buttonSize = secondarySize,
             iconSize = 26.dp,
@@ -312,7 +325,7 @@ internal fun VideoCenterTransportCluster(
         )
         TransportCircleButton(
             icon = Icons.Default.SkipNext,
-            contentDescription = "Next Video",
+            contentDescription = stringResource(R.string.video_next_cd),
             enabled = canNext,
             buttonSize = secondarySize,
             iconSize = 24.dp,

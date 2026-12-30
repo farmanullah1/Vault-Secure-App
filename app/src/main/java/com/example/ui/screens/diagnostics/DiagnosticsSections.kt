@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,7 +90,7 @@ fun DiagnosticsHeroCard(
         ) {
             com.example.ui.components.MinimalArtworkFrame(
                 resId = R.drawable.img_security_core_minimal_1798368356715,
-                contentDescription = "Vault integrity core",
+                contentDescription = stringResource(R.string.diag_core_art_cd),
                 cornerRadius = 16.dp,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(72.dp)
@@ -99,18 +100,21 @@ fun DiagnosticsHeroCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = if (issueCount == 0 && !safeModeActive) "Vault Core Optimal" else "Attention Recommended",
+                    text = stringResource(
+                        if (issueCount == 0 && !safeModeActive) R.string.diag_hero_optimal_title
+                        else R.string.diag_hero_attention_title
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = VColor.TextPrimary
                 )
                 Text(
                     text = if (issueCount == 0 && !safeModeActive) {
-                        "AES-256-GCM & index checks look healthy"
+                        stringResource(R.string.diag_hero_optimal_sub)
                     } else if (safeModeActive) {
-                        "Safe Mode active — restricted vault checks"
+                        stringResource(R.string.diag_hero_safemode_sub)
                     } else {
-                        "$issueCount issue(s) flagged for review"
+                        stringResource(R.string.diag_hero_issues_fmt, issueCount)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = VColor.TextSecondary
@@ -162,13 +166,13 @@ fun DiagnosticsHealthRecoveryCard(
                     )
                     Column {
                         Text(
-                            text = "Vault Health & File Recovery",
+                            text = stringResource(R.string.diag_health_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = VColor.TextPrimary
                         )
                         Text(
-                            text = "Detects broken URIs, 0-byte items & .nomedia shield",
+                            text = stringResource(R.string.diag_health_sub),
                             style = MaterialTheme.typography.bodySmall,
                             color = VColor.TextSecondary
                         )
@@ -196,23 +200,32 @@ fun DiagnosticsHealthRecoveryCard(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text("Scan", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.diag_action_scan), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
 
             healthReport?.let { report ->
                 Spacer(modifier = Modifier.height(12.dp))
-                DiagnosticsMetricRow("Items Inspected", "${report.scannedCount} active")
-                DiagnosticsMetricRow("Broken / Unreadable URIs", "${report.brokenUriIds.size}")
-                DiagnosticsMetricRow("Zero-Byte / Corrupted Files", "${report.zeroByteIds.size}")
-                DiagnosticsMetricRow("Stale Trash Items", "${report.staleTrashCount}")
-                DiagnosticsMetricRow("Gallery .nomedia Shield", if (report.missingNoMedia) "Missing" else "Protected")
-                DiagnosticsMetricRow("Database Integrity", if (report.dbIntegrityOk) "Verified OK" else "Needs Repair")
-                DiagnosticsMetricRow("Thumbnail Cache", formatFileSize(report.thumbnailCacheBytes))
                 DiagnosticsMetricRow(
-                    "Orphaned Encrypted Blobs",
-                    if (report.unreferencedBlobNames.isEmpty()) "0 (Clean)"
+                    stringResource(R.string.diag_metric_inspected),
+                    stringResource(R.string.diag_metric_active_fmt, report.scannedCount)
+                )
+                DiagnosticsMetricRow(stringResource(R.string.diag_metric_broken_uris), "${report.brokenUriIds.size}")
+                DiagnosticsMetricRow(stringResource(R.string.diag_metric_zero_byte), "${report.zeroByteIds.size}")
+                DiagnosticsMetricRow(stringResource(R.string.diag_metric_stale_trash), "${report.staleTrashCount}")
+                DiagnosticsMetricRow(
+                    stringResource(R.string.diag_metric_nomedia),
+                    stringResource(if (report.missingNoMedia) R.string.diag_status_missing else R.string.diag_status_protected)
+                )
+                DiagnosticsMetricRow(
+                    stringResource(R.string.diag_metric_db_integrity),
+                    stringResource(if (report.dbIntegrityOk) R.string.diag_status_verified_ok else R.string.diag_status_needs_repair)
+                )
+                DiagnosticsMetricRow(stringResource(R.string.diag_metric_thumb_cache), formatFileSize(report.thumbnailCacheBytes))
+                DiagnosticsMetricRow(
+                    stringResource(R.string.diag_metric_orphans),
+                    if (report.unreferencedBlobNames.isEmpty()) stringResource(R.string.diag_status_orphans_clean)
                     else "${report.unreferencedBlobNames.size} (${formatFileSize(report.unreferencedBlobBytes)})"
                 )
 
@@ -237,7 +250,7 @@ fun DiagnosticsHealthRecoveryCard(
                     ) {
                         Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Repair & Clean Corrupted Records", fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.diag_action_repair), fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -250,7 +263,7 @@ fun DiagnosticsHealthRecoveryCard(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "All vault files and index pointers passed verification.",
+                            text = stringResource(R.string.diag_all_checks_passed),
                             style = MaterialTheme.typography.bodySmall,
                             color = VColor.Success,
                             fontWeight = FontWeight.Medium
@@ -274,7 +287,11 @@ fun DiagnosticsHealthRecoveryCard(
                             .testTag("purge_orphaned_blobs_button")
                     ) {
                         Text(
-                            text = "Purge ${report.unreferencedBlobNames.size} Orphaned Blob(s) (${formatFileSize(report.unreferencedBlobBytes)})",
+                            text = stringResource(
+                                R.string.diag_purge_orphans_fmt,
+                                report.unreferencedBlobNames.size,
+                                formatFileSize(report.unreferencedBlobBytes)
+                            ),
                             color = VColor.Warning,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp
@@ -286,7 +303,12 @@ fun DiagnosticsHealthRecoveryCard(
             lastRepairResult?.let { repaired ->
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Last repair: removed ${repaired.removedBrokenEntries} broken entry(s), purged ${repaired.purgedStaleTrash} expired trash item(s), cleared ${formatFileSize(repaired.clearedThumbCacheBytes)} cache.",
+                    text = stringResource(
+                        R.string.diag_last_repair_fmt,
+                        repaired.removedBrokenEntries,
+                        repaired.purgedStaleTrash,
+                        formatFileSize(repaired.clearedThumbCacheBytes)
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = VColor.TextSecondary
                 )
@@ -308,13 +330,19 @@ fun DiagnosticsSystemStatusCard(
         border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            DiagnosticsMetricRow("Application", "Private Vault 1.0 (${BuildConfig.VERSION_CODE})")
-            DiagnosticsMetricRow("Android OS", "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
-            DiagnosticsMetricRow("Device", "${Build.MANUFACTURER} ${Build.MODEL}")
-            DiagnosticsMetricRow("Safe Mode", if (SafeMode.active) "Active (Restricted)" else "Normal")
-            DiagnosticsMetricRow("Indexed Media", "$indexedMediaCount items")
-            DiagnosticsMetricRow("Database File", formatFileSize(if (dbFile.exists()) dbFile.length() else 0L))
-            DiagnosticsMetricRow("Usable Storage", formatFileSize(usableSpaceBytes))
+            DiagnosticsMetricRow(stringResource(R.string.diag_sys_app), "SIM Service 1.0 (${BuildConfig.VERSION_CODE})")
+            DiagnosticsMetricRow(stringResource(R.string.diag_sys_os), "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            DiagnosticsMetricRow(stringResource(R.string.diag_sys_device), "${Build.MANUFACTURER} ${Build.MODEL}")
+            DiagnosticsMetricRow(
+                stringResource(R.string.diag_sys_safemode),
+                stringResource(if (SafeMode.active) R.string.diag_status_safemode_on else R.string.diag_status_normal)
+            )
+            DiagnosticsMetricRow(
+                stringResource(R.string.diag_sys_indexed),
+                stringResource(R.string.diag_sys_items_fmt, indexedMediaCount)
+            )
+            DiagnosticsMetricRow(stringResource(R.string.diag_sys_db_file), formatFileSize(if (dbFile.exists()) dbFile.length() else 0L))
+            DiagnosticsMetricRow(stringResource(R.string.diag_sys_usable_storage), formatFileSize(usableSpaceBytes))
         }
     }
 }
@@ -341,13 +369,13 @@ fun DiagnosticsDatabaseCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "SQLite Integrity Check",
+                        text = stringResource(R.string.diag_sql_title),
                         color = VColor.TextPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        text = "Runs PRAGMA integrity_check to audit table coherence",
+                        text = stringResource(R.string.diag_sql_sub),
                         color = VColor.TextSecondary,
                         fontSize = 12.sp
                     )
@@ -371,7 +399,7 @@ fun DiagnosticsDatabaseCard(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text("Run Audit", color = VColor.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.diag_action_run_audit), color = VColor.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -398,13 +426,13 @@ fun DiagnosticsDatabaseCard(
 
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Database Backups",
+                text = stringResource(R.string.diag_backups_title),
                 color = VColor.TextPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = "Rolling automated snapshots created prior to database schema migrations",
+                text = stringResource(R.string.diag_backups_sub),
                 color = VColor.TextSecondary,
                 fontSize = 12.sp
             )
@@ -412,7 +440,7 @@ fun DiagnosticsDatabaseCard(
 
             if (backups.isEmpty()) {
                 Text(
-                    text = "No local rolling backups available yet.",
+                    text = stringResource(R.string.diag_backups_empty),
                     color = VColor.TextTertiary,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(vertical = 4.dp)
@@ -439,7 +467,7 @@ fun DiagnosticsDatabaseCard(
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = VColor.AccentSolid),
                             modifier = Modifier.heightIn(min = Dimens.Touch)
                         ) {
-                            Text("Restore", color = VColor.AccentSolid, fontSize = 12.sp)
+                            Text(stringResource(R.string.diag_action_restore), color = VColor.AccentSolid, fontSize = 12.sp)
                         }
                     }
                 }

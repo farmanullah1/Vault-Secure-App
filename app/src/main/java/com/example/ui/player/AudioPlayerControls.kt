@@ -68,9 +68,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.MediaBookmarkEntity
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.GlassPanel
@@ -91,7 +93,8 @@ fun AudioPlayerTopBar(
     onOpenSleepTimer: () -> Unit,
     onOpenEqualizer: () -> Unit,
     onToggleVolumeBoost: () -> Unit,
-    onToggleAbLoop: () -> Unit
+    onToggleAbLoop: () -> Unit,
+    onOpenDetails: (() -> Unit)? = null
 ) {
     Row(
         Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -101,7 +104,7 @@ fun AudioPlayerTopBar(
             onClick = { Haptics.tick(); onBack() },
             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("audio_back_button")
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = VColor.TextPrimary)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = VColor.TextPrimary)
         }
         Spacer(Modifier.weight(1f))
         if (sleepTimerActive) {
@@ -121,7 +124,7 @@ fun AudioPlayerTopBar(
         ) {
             Icon(
                 if (hasBookmarks) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                contentDescription = "Bookmarks",
+                contentDescription = stringResource(R.string.audio_bookmarks_cd),
                 tint = if (hasBookmarks) VColor.Warning else VColor.TextSecondary
             )
         }
@@ -129,13 +132,13 @@ fun AudioPlayerTopBar(
             onClick = { Haptics.tick(); onOpenQueue() },
             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("audio_queue_button")
         ) {
-            Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = "Up Next Queue", tint = VColor.TextSecondary)
+            Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = stringResource(R.string.audio_queue_cd), tint = VColor.TextSecondary)
         }
         IconButton(
             onClick = { Haptics.tick(); onOpenSleepTimer() },
             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
         ) {
-            Icon(Icons.Default.Bedtime, contentDescription = "Sleep Timer", tint = if (sleepTimerActive) VColor.AccentB else VColor.TextSecondary)
+            Icon(Icons.Default.Bedtime, contentDescription = stringResource(R.string.audio_sleep_timer_cd), tint = if (sleepTimerActive) VColor.AccentB else VColor.TextSecondary)
         }
         IconButton(
             onClick = { Haptics.tick(); onOpenEqualizer() },
@@ -143,30 +146,48 @@ fun AudioPlayerTopBar(
         ) {
             Icon(
                 Icons.Default.GraphicEq,
-                contentDescription = "Equalizer & Sound Profiles",
+                contentDescription = stringResource(R.string.audio_eq_cd),
                 tint = if (eqUiState.preset != EqPreset.FLAT || eqUiState.loudnessBoostEnabled) VColor.AccentB else VColor.TextSecondary
             )
         }
         var showMenu by remember { mutableStateOf(false) }
         Box {
             IconButton(onClick = { Haptics.tick(); showMenu = true }, modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)) {
-                Icon(Icons.Default.MoreVert, contentDescription = "More", tint = VColor.TextSecondary)
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.cd_more_options), tint = VColor.TextSecondary)
             }
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }, modifier = Modifier.background(VColor.Surface1)) {
                 DropdownMenuItem(
-                    text = { Text("Volume Boost: ${if (eqUiState.loudnessBoostEnabled) "ON (+12dB)" else "OFF"}", color = VColor.TextPrimary) },
+                    text = {
+                        Text(
+                            stringResource(
+                                R.string.video_volume_boost_fmt,
+                                stringResource(if (eqUiState.loudnessBoostEnabled) R.string.video_boost_on else R.string.video_boost_off)
+                            ),
+                            color = VColor.TextPrimary
+                        )
+                    },
                     onClick = {
                         showMenu = false
                         onToggleVolumeBoost()
                     }
                 )
                 DropdownMenuItem(
-                    text = { Text(if (abLoopEnabled) "Exit A-B Section Loop" else "A-B Section Loop", color = VColor.TextPrimary) },
+                    text = { Text(stringResource(if (abLoopEnabled) R.string.audio_ab_loop_exit else R.string.audio_ab_loop_enter), color = VColor.TextPrimary) },
                     onClick = {
                         showMenu = false
                         onToggleAbLoop()
                     }
                 )
+                if (onOpenDetails != null) {
+                    DropdownMenuItem(
+                        text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.media_details_title), color = VColor.TextPrimary) },
+                        onClick = {
+                            showMenu = false
+                            onOpenDetails()
+                        },
+                        modifier = Modifier.testTag("audio_menu_details_button")
+                    )
+                }
             }
         }
     }
@@ -190,7 +211,7 @@ fun AudioPlaybackErrorCard(
         ) {
             Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = VColor.Danger)
             Column(modifier = Modifier.weight(1f)) {
-                Text("Playback error", color = VColor.TextPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.audio_playback_error), color = VColor.TextPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 Text(errorMessage, color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Button(
@@ -200,7 +221,7 @@ fun AudioPlaybackErrorCard(
             ) {
                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Retry")
+                Text(stringResource(R.string.action_retry))
             }
         }
     }
@@ -242,19 +263,19 @@ fun AudioQuickControlsBar(
         )
         AudioQuickPill(
             icon = Icons.Default.Bookmark,
-            label = if (bookmarkCount == 0) "Bookmark" else "Marks ($bookmarkCount)",
+            label = if (bookmarkCount == 0) stringResource(R.string.audio_pill_bookmark) else stringResource(R.string.audio_pill_marks_fmt, bookmarkCount),
             active = bookmarkCount > 0,
             onClick = { Haptics.tick(); onOpenBookmarks() }
         )
         AudioQuickPill(
             icon = Icons.Default.Repeat,
-            label = if (abLoopEnabled) "A-B On" else "A-B",
+            label = stringResource(if (abLoopEnabled) R.string.audio_pill_ab_on else R.string.audio_pill_ab),
             active = abLoopEnabled,
             onClick = { Haptics.tick(); onToggleAbLoop() }
         )
         AudioQuickPill(
             icon = Icons.Default.Bedtime,
-            label = if (sleepTimerActive) sleepTimerFormatted else "Sleep",
+            label = if (sleepTimerActive) sleepTimerFormatted else stringResource(R.string.audio_pill_sleep),
             active = sleepTimerActive,
             onClick = { Haptics.tick(); onOpenSleepTimer() }
         )
@@ -283,14 +304,14 @@ fun AudioTransportRow(
             onClick = { Haptics.tick(); onToggleShuffle() },
             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
         ) {
-            Icon(Icons.Default.Shuffle, contentDescription = "Shuffle", tint = if (isShuffle) VColor.AccentB else VColor.TextSecondary)
+            Icon(Icons.Default.Shuffle, contentDescription = stringResource(R.string.audio_shuffle_cd), tint = if (isShuffle) VColor.AccentB else VColor.TextSecondary)
         }
         IconButton(
             onClick = { Haptics.tick(); onPrevious() },
             enabled = canPrevious,
             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
         ) {
-            Icon(Icons.Default.SkipPrevious, contentDescription = "Previous", tint = if (canPrevious) VColor.TextPrimary else VColor.TextTertiary.copy(alpha = 0.4f), modifier = Modifier.size(32.dp))
+            Icon(Icons.Default.SkipPrevious, contentDescription = stringResource(R.string.audio_prev_cd), tint = if (canPrevious) VColor.TextPrimary else VColor.TextTertiary.copy(alpha = 0.4f), modifier = Modifier.size(32.dp))
         }
         Box(
             Modifier
@@ -300,20 +321,20 @@ fun AudioTransportRow(
                 .clickable { Haptics.tick(); onTogglePlayPause() },
             contentAlignment = Alignment.Center
         ) {
-            Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = if (isPlaying) "Pause" else "Play", tint = Color.White, modifier = Modifier.size(36.dp))
+            Icon(if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = stringResource(if (isPlaying) R.string.cd_pause else R.string.cd_play), tint = Color.White, modifier = Modifier.size(36.dp))
         }
         IconButton(
             onClick = { Haptics.tick(); onNext() },
             enabled = canNext,
             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
         ) {
-            Icon(Icons.Default.SkipNext, contentDescription = "Next", tint = if (canNext) VColor.TextPrimary else VColor.TextTertiary.copy(alpha = 0.4f), modifier = Modifier.size(32.dp))
+            Icon(Icons.Default.SkipNext, contentDescription = stringResource(R.string.audio_next_cd), tint = if (canNext) VColor.TextPrimary else VColor.TextTertiary.copy(alpha = 0.4f), modifier = Modifier.size(32.dp))
         }
         IconButton(
             onClick = { Haptics.tick(); onCycleRepeat() },
             modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
         ) {
-            Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, contentDescription = "Repeat Mode", tint = if (repeatMode != Player.REPEAT_MODE_OFF) VColor.AccentB else VColor.TextSecondary)
+            Icon(if (repeatMode == Player.REPEAT_MODE_ONE) Icons.Default.RepeatOne else Icons.Default.Repeat, contentDescription = stringResource(R.string.audio_repeat_cd), tint = if (repeatMode != Player.REPEAT_MODE_OFF) VColor.AccentB else VColor.TextSecondary)
         }
     }
 }

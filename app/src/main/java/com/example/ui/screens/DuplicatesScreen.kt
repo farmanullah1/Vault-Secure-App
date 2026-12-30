@@ -67,6 +67,7 @@ fun DuplicatesScreen(
 
     var pendingTrashIds by remember { mutableStateOf<List<Long>?>(null) }
     var showAutoResolveConfirm by remember { mutableStateOf(false) }
+    var comparePair by remember { mutableStateOf<Pair<com.example.data.model.VaultMediaItem, com.example.data.model.VaultMediaItem>?>(null) }
 
     // Map of group index to chosen item ID to KEEP
     val selectedKeepIds = remember { mutableStateMapOf<Int, Long>() }
@@ -271,7 +272,8 @@ fun DuplicatesScreen(
                                     if (duplicatesToTrash.isNotEmpty()) {
                                         pendingTrashIds = duplicatesToTrash
                                     }
-                                }
+                                },
+                                onComparePhotos = { left, right -> comparePair = left to right }
                             )
                         }
                     }
@@ -297,4 +299,15 @@ fun DuplicatesScreen(
         },
         onDismissAutoResolve = { showAutoResolveConfirm = false }
     )
+
+    comparePair?.let { (left, right) ->
+        com.example.ui.components.PhotoCompareSheet(
+            leftItem = left,
+            rightItem = right,
+            onTrashItem = { target ->
+                viewModel.moveDuplicatesToTrash(listOf(target.id))
+            },
+            onDismiss = { comparePair = null }
+        )
+    }
 }

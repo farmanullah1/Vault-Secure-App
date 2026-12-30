@@ -330,18 +330,21 @@ class MainActivity : FragmentActivity() {
                             !isCoverScreen &&
                             !isInPip &&
                             (!hasWindowFocus || isLifecyclePaused)
-                        androidx.compose.foundation.layout.Box(
-                            modifier = Modifier.fillMaxSize()
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            com.example.ui.components.LocalDecoySessionActive provides isDecoyActive
                         ) {
-                            AppNavigation(
-                                viewModel = viewModel,
-                                isInPip = isInPip,
-                                onVideoPlayingChanged = { isVideoPlaying = it },
-                                onRequestPip = { tryEnterPipMode() }
-                            )
-                            com.example.ui.components.ClipboardGuardPill(
-                                visible = isUnlocked && !isDecoyActive
-                            )
+                            androidx.compose.foundation.layout.Box(
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                AppNavigation(
+                                    viewModel = viewModel,
+                                    isInPip = isInPip,
+                                    onVideoPlayingChanged = { isVideoPlaying = it },
+                                    onRequestPip = { tryEnterPipMode() }
+                                )
+                                com.example.ui.components.ClipboardGuardPill(
+                                    visible = isUnlocked && !isDecoyActive
+                                )
                             com.example.ui.components.TransientHost(messenger = viewModel.messenger)
                             if (oledExtraDimPercent > 0.01f) {
                                 androidx.compose.foundation.layout.Box(
@@ -350,9 +353,10 @@ class MainActivity : FragmentActivity() {
                                         .background(Color.Black.copy(alpha = oledExtraDimPercent.coerceIn(0f, 0.65f)))
                                 )
                             }
-                            com.example.ui.components.PrivacyCurtainOverlay(
-                                visible = showPrivacyCurtain
-                            )
+                                com.example.ui.components.PrivacyCurtainOverlay(
+                                    visible = showPrivacyCurtain
+                                )
+                            }
                         }
                     }
                 }

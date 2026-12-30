@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.EnhancedEncryption
 import androidx.compose.material.icons.filled.Favorite
@@ -54,8 +53,6 @@ import com.example.ui.theme.LocalMonoFontFamily
 import com.example.ui.theme.VColor
 import com.example.ui.thumbs.ThumbnailGenerator
 import com.example.ui.thumbs.ThumbnailImage
-import com.example.ui.util.formatFileSize
-import com.example.ui.util.formatRelativeTime
 import java.util.Locale
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -247,7 +244,7 @@ fun VideoGridItem(
                     ) {
                         Icon(
                             imageVector = Icons.Default.PlayArrow,
-                            contentDescription = "Play Video",
+                            contentDescription = stringResource(R.string.cd_play_video),
                             tint = Color.White,
                             modifier = Modifier.size(22.dp)
                         )
@@ -307,14 +304,14 @@ fun VideoGridItem(
                     )
                     if (isFinished) {
                         Text(
-                            text = "✓ Watched",
+                            text = stringResource(R.string.vault_video_watched),
                             fontSize = 10.sp,
                             color = VColor.Success,
                             fontWeight = FontWeight.SemiBold
                         )
                     } else if (frac in 0.02f..0.95f) {
                         Text(
-                            text = "Resume ${formatDuration(resumePos)}",
+                            text = stringResource(R.string.vault_video_resume_fmt, formatDuration(resumePos)),
                             fontSize = 10.sp,
                             color = VColor.AccentB,
                             fontWeight = FontWeight.SemiBold
@@ -333,31 +330,6 @@ fun VideoGridItem(
     }
 }
 
-@Composable
-fun LengthGroupHeader(title: String, count: Int, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            color = VColor.TextPrimary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleSmall
-        )
-        Text(
-            text = "$count videos",
-            color = VColor.TextTertiary,
-            fontSize = 11.sp,
-            style = MaterialTheme.typography.labelSmall
-        )
-    }
-}
-
 internal fun formatDuration(ms: Long): String {
     val totalSec = ms / 1000
     val s = totalSec % 60
@@ -367,92 +339,5 @@ internal fun formatDuration(ms: Long): String {
         String.format(Locale.US, "%d:%02d:%02d", h, m, s)
     } else {
         String.format(Locale.US, "%d:%02d", m, s)
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun AudioListItem(
-    item: VaultMediaItem,
-    isSelected: Boolean,
-    isSelectionMode: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = if (isSelected) VColor.AccentSolid else VColor.Outline,
-                shape = RoundedCornerShape(16.dp)
-            )
-            .testTag("audio_item_${item.id}"),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
-        border = CardDefaults.outlinedCardBorder().copy(brush = SolidColor(VColor.Outline))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (isSelectionMode) {
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(if (isSelected) VColor.AccentSolid else VColor.Surface3.copy(alpha = 0.8f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isSelected) {
-                        Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
-                    }
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(VColor.AccentSolid.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Audiotrack,
-                        contentDescription = null,
-                        tint = VColor.AccentSolid,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(14.dp))
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.fileName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontSize = 14.sp,
-                    color = VColor.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = "${formatFileSize(item.fileSizeBytes)} • ${formatRelativeTime(item.dateAdded)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = VColor.TextSecondary
-                )
-            }
-
-            Icon(
-                imageVector = Icons.Default.PlayArrow,
-                contentDescription = "Play",
-                tint = VColor.AccentSolid,
-                modifier = Modifier.size(24.dp)
-            )
-        }
     }
 }

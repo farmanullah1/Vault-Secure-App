@@ -58,10 +58,13 @@ import com.example.data.health.ErrorCategory
 import com.example.ui.components.StorageAnalyzerCard
 import com.example.ui.components.VaultScreenScaffold
 import com.example.ui.screens.diagnostics.DiagnosticsDatabaseCard
+import com.example.ui.screens.diagnostics.DiagnosticsErrorLogShortcutCard
 import com.example.ui.screens.diagnostics.DiagnosticsHealthRecoveryCard
 import com.example.ui.screens.diagnostics.DiagnosticsHeroCard
 import com.example.ui.screens.diagnostics.DiagnosticsLogSection
 import com.example.ui.screens.diagnostics.DiagnosticsRestoreDialog
+import com.example.ui.screens.diagnostics.DiagnosticsSafeModeCard
+import com.example.ui.screens.diagnostics.DiagnosticsSummaryExporter
 import com.example.ui.screens.diagnostics.DiagnosticsSystemStatusCard
 import com.example.ui.screens.settings.SecurityTimelineSheet
 import com.example.ui.screens.settings.VerifiedSourceCleanupSheet
@@ -125,6 +128,48 @@ fun DiagnosticsScreen(
         }
     }
 
+    val backupTs by viewModel.lastBackupTimestampMs.collectAsState()
+    val backupDays by viewModel.backupReminderIntervalDays.collectAsState()
+    val autoLock by viewModel.autoLockSecondsFlow.collectAsState()
+    val isBackupOverdue = !isDecoyActive && com.example.security.BackupReminderPolicy.isBackupOverdue(backupTs, backupDays)
+
+    val summaryExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val reportText = DiagnosticsSummaryExporter.buildSummaryReport(
+                    appVersion = com.example.BuildConfig.VERSION_NAME,
+                    pinLength = viewModel.securityManager.pinLength,
+                    autoLockSeconds = autoLock,
+                    isBackupOverdue = isBackupOverdue,
+                    safeModeActive = SafeMode.active,
+                    healthIssueCount = healthReport?.totalIssues ?: 0,
+                    openErrorCount = errorSummary.openCount,
+                    indexedItemCount = allMedia.size,
+                    breakdown = storageBreakdown,
+                    isDecoy = isDecoyActive
+                )
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { stream ->
+                            stream.write(reportText.toByteArray(Charsets.UTF_8))
+                        } ?: error("Output stream unavailable")
+                    }
+                }
+                if (result.isSuccess) {
+                    viewModel.messenger.show(context.getString(com.example.R.string.diagnostics_summary_exported))
+                } else {
+                    viewModel.reportError(
+                        title = context.getString(com.example.R.string.diagnostics_export_failed_title),
+                        message = result.exceptionOrNull()?.message ?: context.getString(com.example.R.string.diagnostics_export_failed_msg),
+                        category = ErrorCategory.BACKUP
+                    )
+                }
+            }
+        }
+    }
+
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
@@ -140,12 +185,12 @@ fun DiagnosticsScreen(
                 }
                 isExporting = false
                 if (result.isSuccess) {
-                    viewModel.messenger.show("Diagnostic log exported")
+                    viewModel.messenger.show(context.getString(com.example.R.string.diagnostics_log_exported))
                 } else {
                     DiagLog.e("Diag", "Export failed", result.exceptionOrNull())
                     viewModel.reportError(
-                        title = "Log export failed",
-                        message = result.exceptionOrNull()?.message ?: "Couldn't write diagnostic file.",
+                        title = context.getString(com.example.R.string.diagnostics_export_failed_title),
+                        message = result.exceptionOrNull()?.message ?: context.getString(com.example.R.string.diagnostics_export_failed_msg),
                         category = ErrorCategory.BACKUP
                     )
                 }
@@ -197,13 +242,10 @@ fun DiagnosticsScreen(
                 )
             }
             item {
-                val backupTs by viewModel.lastBackupTimestampMs.collectAsState()
-                val backupDays by viewModel.backupReminderIntervalDays.collectAsState()
-                val autoLock by viewModel.autoLockSecondsFlow.collectAsState()
                 com.example.ui.screens.diagnostics.DiagnosticsPostureCard(
                     pinLength = viewModel.securityManager.pinLength,
                     autoLockSeconds = autoLock,
-                    isBackupOverdue = !isDecoyActive && com.example.security.BackupReminderPolicy.isBackupOverdue(backupTs, backupDays),
+                    isBackupOverdue = isBackupOverdue,
                     safeModeActive = SafeMode.active,
                     healthIssueCount = healthReport?.totalIssues ?: 0,
                     openErrorCount = errorSummary.openCount,
@@ -212,52 +254,9 @@ fun DiagnosticsScreen(
                     onOpenErrorLog = { viewModel.navigateTo(com.example.viewmodel.Screen.ErrorLog) }
                 )
             }
-
-            // Safe Mode Warning / Banner (if active)
             if (SafeMode.active) {
                 item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(Dimens.RadiusCard),
-                        colors = CardDefaults.cardColors(containerColor = VColor.Warning.copy(alpha = 0.15f)),
-                        border = BorderStroke(1.dp, VColor.Warning)
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Warning, contentDescription = null, tint = VColor.Warning)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_safe_mode_title),
-                                    color = VColor.TextPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 16.sp
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(6.dp))
-                            Text(
-                                text = androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_safe_mode_desc),
-                                color = VColor.TextSecondary,
-                                fontSize = 13.sp
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Button(
-                                onClick = { viewModel.exitSafeMode() },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = VColor.Warning,
-                                    contentColor = contrastingOnColor(VColor.Warning)
-                                ),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                            ) {
-                                Text(
-                                    androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_exit_safe_mode),
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
+                    DiagnosticsSafeModeCard(onExitSafeMode = { viewModel.exitSafeMode() })
                 }
             }
 
@@ -310,7 +309,7 @@ fun DiagnosticsScreen(
                         Icon(Icons.Default.CleaningServices, contentDescription = null, tint = VColor.AccentB, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            "Clean Sources",
+                            androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_clean_sources),
                             color = VColor.TextPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -318,6 +317,28 @@ fun DiagnosticsScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        Haptics.tick()
+                        summaryExportLauncher.launch("vault-summary-${System.currentTimeMillis()}.txt")
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, VColor.OutlineStrong),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Dimens.Touch)
+                        .testTag("diag_export_summary_button")
+                ) {
+                    Icon(Icons.Default.FileDownload, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_export_summary_btn),
+                        color = VColor.TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
 
@@ -333,17 +354,15 @@ fun DiagnosticsScreen(
                 )
             }
 
-            // System & App Metrics
             item {
                 Text(
-                    text = "SYSTEM & VAULT STATUS",
+                    text = androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_section_system),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = VColor.TextTertiary,
                     letterSpacing = 1.sp
                 )
             }
-
             item {
                 DiagnosticsSystemStatusCard(
                     indexedMediaCount = allMedia.size,
@@ -351,18 +370,15 @@ fun DiagnosticsScreen(
                     usableSpaceBytes = usableSpaceBytes
                 )
             }
-
-            // Database Integrity & Maintenance
             item {
                 Text(
-                    text = "DATABASE INTEGRITY & BACKUPS",
+                    text = androidx.compose.ui.res.stringResource(com.example.R.string.diagnostics_section_db),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = VColor.TextTertiary,
                     letterSpacing = 1.sp
                 )
             }
-
             item {
                 DiagnosticsDatabaseCard(
                     isCheckingIntegrity = isCheckingIntegrity,
@@ -373,76 +389,25 @@ fun DiagnosticsScreen(
                             isCheckingIntegrity = true
                             val ok = withContext(Dispatchers.IO) { viewModel.checkDbIntegrity() }
                             isCheckingIntegrity = false
-                            integrityResult = if (ok) "Database is OK" else "Database needs repair"
+                            integrityResult = context.getString(
+                                if (ok) com.example.R.string.diagnostics_db_ok
+                                else com.example.R.string.diagnostics_db_repair
+                            )
                         }
                     },
                     onSelectRestoreBackup = { backupToRestore = it }
                 )
             }
 
-            // Persistent Offline Error Log Hub Shortcut (hidden in Decoy mode)
             if (!isDecoyActive) {
                 item {
-                    Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("diagnostics_error_log_card"),
-                    shape = RoundedCornerShape(Dimens.RadiusCard),
-                    colors = CardDefaults.cardColors(containerColor = VColor.Surface1),
-                    border = BorderStroke(Dimens.Border, VColor.Outline)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(Dimens.cardPadding),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.BugReport,
-                                contentDescription = null,
-                                tint = if (errorSummary.fatalOrErrorCount > 0) VColor.Danger else VColor.AccentSolid,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Column {
-                                Text(
-                                    text = "Error Log & Crash History",
-                                    color = VColor.TextPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp
-                                )
-                                Text(
-                                    text = "${errorSummary.openCount} open • ${errorSummary.fatalOrErrorCount} fatal/error • ${errorSummary.totalCount} total",
-                                    color = VColor.TextSecondary,
-                                    fontSize = 12.sp
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                Haptics.tick()
-                                viewModel.navigateTo(com.example.viewmodel.Screen.ErrorLog)
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = VColor.AccentSolid,
-                                contentColor = onAccentSolid()
-                            ),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier
-                                .heightIn(min = Dimens.Touch)
-                                .testTag("diagnostics_open_error_log_button")
-                        ) {
-                            Text("Open Log", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        }
-                    }
+                    DiagnosticsErrorLogShortcutCard(
+                        openCount = errorSummary.openCount,
+                        fatalOrErrorCount = errorSummary.fatalOrErrorCount,
+                        totalCount = errorSummary.totalCount,
+                        onOpenErrorLog = { viewModel.navigateTo(com.example.viewmodel.Screen.ErrorLog) }
+                    )
                 }
-            }
             }
 
             // In-Memory Ring Buffer Log
@@ -469,8 +434,8 @@ fun DiagnosticsScreen(
                         }
                     } else {
                         viewModel.reportError(
-                            title = "Backup restore failed",
-                            message = "Selected backup file could not be verified or restored.",
+                            title = context.getString(com.example.R.string.diagnostics_restore_failed_title),
+                            message = context.getString(com.example.R.string.diagnostics_restore_failed_msg),
                             category = ErrorCategory.BACKUP
                         )
                     }

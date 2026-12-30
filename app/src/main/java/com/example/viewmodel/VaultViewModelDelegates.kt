@@ -87,6 +87,7 @@ internal class VaultViewModelDelegates(
             if (!isDecoy) {
                 notesAndMiniApps.refreshUnlockedNoteIndex()
                 farGallery.onVaultUnlockedAutoSync()
+                privacyAndStudio.runExpiredSweep(isDecoy = false)
             } else {
                 notesAndMiniApps.clearUnlockedNoteIndex()
             }
@@ -104,6 +105,7 @@ internal class VaultViewModelDelegates(
             audioController.stopAndClear()
             fileManager.resetOnLock()
             personalRecords.resetOnLock()
+            privacyAndStudio.resetOnLock()
             errorLog.selectEntry(null)
             selectedItemIds.value = emptySet()
         },
@@ -127,6 +129,20 @@ internal class VaultViewModelDelegates(
             database = database,
             messenger = messenger,
             isDecoyActive = session.isDecoyActive
+        )
+    }
+
+    val privacyAndStudio: VaultPrivacyAndStudioDelegate by lazy {
+        VaultPrivacyAndStudioDelegate(
+            application = application,
+            scope = scope,
+            repository = repository,
+            messenger = messenger,
+            isDecoyActive = session.isDecoyActive,
+            onMigrateUnencrypted = { securityAndBackup.migrateUnencryptedToEncryptedVault() },
+            reportError = { title, msg, cat, retry ->
+                session.reportError(title = title, message = msg, category = cat, retryAction = retry)
+            }
         )
     }
 

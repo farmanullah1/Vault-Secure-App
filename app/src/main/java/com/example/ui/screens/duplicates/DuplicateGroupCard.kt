@@ -60,6 +60,7 @@ fun DuplicateGroupCard(
     onKeepOldest: () -> Unit,
     onKeepNewest: () -> Unit,
     onTrashDuplicates: () -> Unit,
+    onComparePhotos: ((com.example.data.model.VaultMediaItem, com.example.data.model.VaultMediaItem) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val dateFormat = remember { SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.US) }
@@ -79,13 +80,13 @@ fun DuplicateGroupCard(
             ) {
                 Column {
                     Text(
-                        text = "Identical files · ${group.items.size} copies",
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_group_title_fmt, group.items.size),
                         color = VColor.TextPrimary,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${formatFileSize(group.sizeBytes)} each · Reclaim ${formatFileSize(group.potentialReclaimBytes)}",
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_group_sub_fmt, formatFileSize(group.sizeBytes), formatFileSize(group.potentialReclaimBytes)),
                         color = VColor.TextSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -99,7 +100,7 @@ fun DuplicateGroupCard(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier.heightIn(min = Dimens.Touch)
                     ) {
-                        Text("Oldest", color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_keep_oldest), color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     OutlinedButton(
@@ -109,7 +110,7 @@ fun DuplicateGroupCard(
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier.heightIn(min = Dimens.Touch)
                     ) {
-                        Text("Newest", color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_keep_newest), color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -178,7 +179,10 @@ fun DuplicateGroupCard(
                                         .padding(horizontal = 6.dp, vertical = 2.dp)
                                 ) {
                                     Text(
-                                        text = if (isOldest) "KEEP (OLDEST)" else "KEEP",
+                                        text = androidx.compose.ui.res.stringResource(
+                                            if (isOldest) com.example.R.string.duplicates_badge_keep_oldest
+                                            else com.example.R.string.duplicates_badge_keep
+                                        ),
                                         color = VColor.AccentSolid,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
@@ -260,6 +264,26 @@ fun DuplicateGroupCard(
                 }
             }
 
+            if (onComparePhotos != null && group.items.count { it.mediaType == com.example.data.model.MediaType.PHOTO.name } >= 2) {
+                val photoPair = group.items.filter { it.mediaType == com.example.data.model.MediaType.PHOTO.name }.take(2)
+                OutlinedButton(
+                    onClick = { onComparePhotos(photoPair[0], photoPair[1]) },
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.dp, VColor.OutlineStrong),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .heightIn(min = Dimens.Touch)
+                ) {
+                    Text(
+                        text = androidx.compose.ui.res.stringResource(com.example.R.string.compare_open_btn),
+                        color = VColor.AccentSolid,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+
             Spacer(modifier = Modifier.height(10.dp))
 
             Button(
@@ -282,7 +306,7 @@ fun DuplicateGroupCard(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Move $duplicatesCount duplicate${if (duplicatesCount > 1) "s" else ""} to Trash",
+                    text = androidx.compose.ui.res.stringResource(com.example.R.string.duplicates_move_trash_fmt, duplicatesCount),
                     color = VColor.Danger,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold

@@ -47,9 +47,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.files.FileFormatHelper
 import com.example.data.files.FileKind
 import com.example.data.model.VaultDirectoryEntity
@@ -204,19 +206,19 @@ fun FileManagerScreen(
     val topActionsBlock: @Composable () -> Unit = {
         if (!isHomeMode) {
             IconButton(onClick = { showSearchField = !showSearchField }, modifier = Modifier.size(Dimens.Touch).testTag("fm_search_button")) {
-                Icon(Icons.Default.Search, contentDescription = "Search Directory", tint = VColor.TextPrimary)
+                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.fm_search_dir_cd), tint = VColor.TextPrimary)
             }
             IconButton(onClick = { fm.toggleGridView() }, modifier = Modifier.size(Dimens.Touch).testTag("fm_layout_toggle")) {
-                Icon(if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView, contentDescription = "Toggle List or Grid", tint = VColor.TextPrimary)
+                Icon(if (isGridView) Icons.AutoMirrored.Filled.ViewList else Icons.Default.GridView, contentDescription = stringResource(R.string.fm_toggle_layout_cd), tint = VColor.TextPrimary)
             }
         } else if (!embeddedInTab) {
             IconButton(onClick = { viewModel.setShowGlobalSearch(true) }, modifier = Modifier.size(Dimens.Touch).testTag("fm_global_search_btn")) {
-                Icon(Icons.Default.Search, contentDescription = "Global Search", tint = VColor.TextPrimary)
+                Icon(Icons.Default.Search, contentDescription = stringResource(R.string.cd_global_search), tint = VColor.TextPrimary)
             }
         }
         Box {
             IconButton(onClick = { showMoreMenu = true }, modifier = Modifier.size(Dimens.Touch).testTag("fm_more_menu")) {
-                Icon(Icons.Default.MoreVert, contentDescription = "File Manager Tools", tint = VColor.TextPrimary)
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.fm_tools_cd), tint = VColor.TextPrimary)
             }
             DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }, modifier = Modifier.background(VColor.Surface2)) {
                 if (!isHomeMode) {
@@ -246,15 +248,15 @@ fun FileManagerScreen(
                 DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_empty_folders)) }, onClick = { showMoreMenu = false; showEmptyFolders = true })
                 DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_duplicate_finder)) }, onClick = { showMoreMenu = false; viewModel.navigateTo(Screen.Duplicates) })
                 DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_transfer_history)) }, onClick = { showMoreMenu = false; showTransferHistory = true })
-                DropdownMenuItem(text = { Text(if (showHiddenDirs) "Hide Hidden Folders" else "Show Hidden Folders") }, onClick = { showMoreMenu = false; fm.toggleShowHiddenDirectories() })
-                DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_menu_refresh)) }, leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) }, onClick = { showMoreMenu = false; viewModel.syncFolder(); fm.refreshExternalSourcePermissions(allSources) })
+                DropdownMenuItem(text = { Text(stringResource(if (showHiddenDirs) R.string.fm_hide_hidden_folders else R.string.fm_show_hidden_folders)) }, onClick = { showMoreMenu = false; fm.toggleShowHiddenDirectories() })
+                DropdownMenuItem(text = { Text(stringResource(R.string.fm_menu_refresh)) }, leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) }, onClick = { showMoreMenu = false; viewModel.syncFolder(); fm.refreshExternalSourcePermissions(allSources) })
             }
             DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }, modifier = Modifier.background(VColor.Surface2)) {
                 listOf(
-                    SortOption.DATE_DESC to "Newest First",
-                    SortOption.DATE_ASC to "Oldest First",
-                    SortOption.NAME_ASC to "Name (A-Z)",
-                    SortOption.SIZE_DESC to "Largest First"
+                    SortOption.DATE_DESC to stringResource(R.string.sort_newest),
+                    SortOption.DATE_ASC to stringResource(R.string.sort_oldest),
+                    SortOption.NAME_ASC to stringResource(R.string.sort_name_az),
+                    SortOption.SIZE_DESC to stringResource(R.string.sort_largest)
                 ).forEach { (opt, label) ->
                     DropdownMenuItem(text = { Text(label) }, onClick = { fm.setSortOption(opt); showSortMenu = false })
                 }
@@ -303,13 +305,13 @@ fun FileManagerScreen(
                             },
                             modifier = Modifier.size(Dimens.Touch).testTag("fm_embedded_up_button")
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Up Folder", tint = VColor.TextPrimary)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.fm_up_folder_cd), tint = VColor.TextPrimary)
                         }
                     }
                     Column(modifier = Modifier.weight(1f).padding(start = if (isHomeMode) 8.dp else 2.dp)) {
                         Text(titleText, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VColor.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            text = if (isHomeMode) "Encrypted directories & archives" else currentDir?.fullPath ?: "${visibleItems.size} file(s)",
+                            text = if (isHomeMode) stringResource(R.string.fm_subtitle_embedded) else currentDir?.fullPath ?: stringResource(R.string.fm_files_count_fmt, visibleItems.size),
                             style = MaterialTheme.typography.labelSmall,
                             color = VColor.TextSecondary,
                             maxLines = 1,
@@ -335,11 +337,11 @@ fun FileManagerScreen(
             ) {
                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Far-Gallery Sync", fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
-                        Text("Manage SAF folder sync, rules, & share fallback", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
+                        Text(stringResource(R.string.fm_far_gallery_sync_title), fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+                        Text(stringResource(R.string.fm_far_gallery_sync_desc), style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
                     }
                     OutlinedButton(onClick = { viewModel.navigateTo(Screen.FarGallery) }, modifier = Modifier.heightIn(min = Dimens.Touch).testTag("fm_open_far_gallery_settings")) {
-                        Text("Sync Settings")
+                        Text(stringResource(R.string.fm_sync_settings_btn))
                     }
                 }
             }
@@ -349,11 +351,11 @@ fun FileManagerScreen(
             OutlinedTextField(
                 value = dirSearchQuery,
                 onValueChange = fm::setDirectorySearchQuery,
-                placeholder = { Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_search_placeholder)) },
+                placeholder = { Text(stringResource(R.string.fm_search_placeholder)) },
                 singleLine = true,
                 trailingIcon = {
                     IconButton(onClick = { fm.setDirectorySearchQuery(""); showSearchField = false }) {
-                        Icon(Icons.Default.Close, contentDescription = "Clear Search")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_clear_search))
                     }
                 },
                 colors = VaultThemeDefaults.outlinedTextFieldColors(),
@@ -417,7 +419,7 @@ fun FileManagerScreen(
     } else {
         VaultScreenScaffold(
             title = titleText,
-            subtitle = if (isHomeMode) "Encrypted vault storage & tools" else currentDir?.fullPath ?: "${visibleItems.size} file(s)",
+            subtitle = if (isHomeMode) stringResource(R.string.fm_subtitle_standalone) else currentDir?.fullPath ?: stringResource(R.string.fm_files_count_fmt, visibleItems.size),
             onBack = {
                 when {
                     selectedIds.isNotEmpty() -> selectedIds = emptySet()

@@ -80,9 +80,13 @@ internal fun SettingsBrowserHubSection(
     val bookmarks by viewModel.browserBookmarks.collectAsState()
     var savedTabCount by remember { mutableStateOf(store.getSavedBrowserTabs().size) }
 
+    val httpsLabel = stringResource(if (httpsOnly) R.string.settings_brw_https_only else R.string.settings_brw_http_allowed)
+    val adBlockLabel = stringResource(if (adBlock) R.string.settings_brw_adblock_on else R.string.settings_brw_adblock_off)
+    val tabsClearedMsg = stringResource(R.string.settings_brw_clear_tabs_toast)
+
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_browser),
-        summary = "${if (httpsOnly) "HTTPS-Only" else "HTTP Allowed"} • ${if (adBlock) "AdBlock On" else "AdBlock Off"} • ${bookmarks.size} bookmarks",
+        summary = stringResource(R.string.settings_brw_summary_fmt, httpsLabel, adBlockLabel, bookmarks.size),
         icon = Icons.Default.Public,
         accentColor = VColor.AccentB,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
@@ -91,8 +95,8 @@ internal fun SettingsBrowserHubSection(
         isHighlighted = isHighlighted
     ) {
         SettingsSwitchRow(
-            title = "Block Ads & Trackers",
-            subtitle = "Filter known tracker and ad domains inside Private Browser",
+            title = stringResource(R.string.settings_brw_adblock_title),
+            subtitle = stringResource(R.string.settings_brw_adblock_sub),
             checked = adBlock,
             onCheckedChange = {
                 adBlock = it
@@ -102,8 +106,8 @@ internal fun SettingsBrowserHubSection(
             testTag = "browser_adblock_switch"
         )
         SettingsSwitchRow(
-            title = "Strict HTTPS-Only Upgrades",
-            subtitle = "Automatically upgrade insecure HTTP requests to HTTPS",
+            title = stringResource(R.string.settings_brw_https_title),
+            subtitle = stringResource(R.string.settings_brw_https_sub),
             checked = httpsOnly,
             onCheckedChange = {
                 httpsOnly = it
@@ -113,8 +117,8 @@ internal fun SettingsBrowserHubSection(
             testTag = "browser_https_only_switch"
         )
         SettingsSwitchRow(
-            title = "Preserve Private Tabs Across Sessions",
-            subtitle = "Reopen last private tabs when unlocking again (or wipe on lock when off)",
+            title = stringResource(R.string.settings_brw_save_tabs_title),
+            subtitle = stringResource(R.string.settings_brw_save_tabs_sub),
             checked = saveTabs,
             onCheckedChange = {
                 saveTabs = it
@@ -127,14 +131,18 @@ internal fun SettingsBrowserHubSection(
             icon = Icons.Default.Tab
         )
         SettingsActionRow(
-            title = "Clear Saved Private Tabs",
-            subtitle = if (savedTabCount > 0) "$savedTabCount tab(s) currently stored in memory index" else "No saved browser tabs",
+            title = stringResource(R.string.settings_brw_clear_tabs_title),
+            subtitle = if (savedTabCount > 0) {
+                stringResource(R.string.settings_brw_clear_tabs_count_fmt, savedTabCount)
+            } else {
+                stringResource(R.string.settings_brw_clear_tabs_empty)
+            },
             icon = Icons.Default.DeleteSweep,
-            buttonLabel = "Wipe",
+            buttonLabel = stringResource(R.string.settings_brw_clear_tabs_cta),
             onClick = {
                 store.clearSavedBrowserTabs()
                 savedTabCount = 0
-                viewModel.messenger.show("Saved private browser tabs cleared")
+                viewModel.messenger.show(tabsClearedMsg)
             }
         )
         SettingsNavigationButton(
@@ -183,9 +191,14 @@ internal fun SettingsPrivacyHubSection(
     val securityAuditEvents by viewModel.securityAuditEvents.collectAsState()
     var showSecurityTimelineSheet by remember { mutableStateOf(false) }
 
+    val flagLabel = stringResource(if (flagSecureEnabled) R.string.settings_priv_flag_secure_on else R.string.settings_priv_flag_secure_off)
+    val curtainLabel = stringResource(if (privacyCurtainEnabled) R.string.settings_priv_curtain_on else R.string.settings_priv_curtain_off)
+    val wmOnMsg = stringResource(R.string.settings_priv_wm_on_toast)
+    val wmOffMsg = stringResource(R.string.settings_priv_wm_off_toast)
+
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_privacy),
-        summary = "${if (flagSecureEnabled) "FLAG_SECURE" else "Capture Allowed"} • ${if (privacyCurtainEnabled) "Curtain On" else "Curtain Off"}",
+        summary = stringResource(R.string.settings_priv_summary_fmt, flagLabel, curtainLabel),
         icon = Icons.Default.Shield,
         accentColor = if (unseenIntruderCount > 0 && !isDecoyActive) VColor.Danger else VColor.AccentSolid,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
@@ -195,16 +208,16 @@ internal fun SettingsPrivacyHubSection(
     ) {
         if (filters.matchFlagSecure) {
             SettingsSwitchRow(
-                title = "App-Switcher Privacy Curtain",
-                subtitle = "Masks unlocked screens immediately whenever you leave or switch apps",
+                title = stringResource(R.string.settings_priv_curtain_title),
+                subtitle = stringResource(R.string.settings_priv_curtain_sub),
                 checked = privacyCurtainEnabled,
                 onCheckedChange = onPrivacyCurtainChange,
                 icon = Icons.Default.VisibilityOff,
                 testTag = "privacy_curtain_switch"
             )
             SettingsSwitchRow(
-                title = "Screen Privacy Protection (FLAG_SECURE)",
-                subtitle = "Blocks screenshots and blurs recent app previews",
+                title = stringResource(R.string.settings_priv_flag_title),
+                subtitle = stringResource(R.string.settings_priv_flag_sub),
                 checked = flagSecureEnabled,
                 onCheckedChange = {
                     onFlagSecureChange(it)
@@ -215,13 +228,13 @@ internal fun SettingsPrivacyHubSection(
         }
         if (filters.matchWatermark) {
             SettingsSwitchRow(
-                title = "Anti-Leak Watermark",
-                subtitle = "Subtle overlay stamp when viewing protected photos and videos",
+                title = stringResource(R.string.settings_priv_wm_title),
+                subtitle = stringResource(R.string.settings_priv_wm_sub),
                 checked = watermarkEnabled,
                 onCheckedChange = {
                     onWatermarkChange(it)
                     securityManager.isWatermarkEnabled = it
-                    viewModel.messenger.show(if (it) "Watermark overlay enabled" else "Watermark overlay disabled")
+                    viewModel.messenger.show(if (it) wmOnMsg else wmOffMsg)
                 },
                 icon = Icons.AutoMirrored.Filled.BrandingWatermark
             )
@@ -229,15 +242,15 @@ internal fun SettingsPrivacyHubSection(
         }
         if (filters.matchReduceEffects) {
             SettingsSwitchRow(
-                title = "Reduce Motion",
-                subtitle = "Minimize spring transitions and visual animations",
+                title = stringResource(R.string.settings_priv_reduce_motion_title),
+                subtitle = stringResource(R.string.settings_priv_reduce_motion_sub),
                 checked = reduceMotion,
                 onCheckedChange = viewModel::setReduceMotionEnabled,
                 icon = Icons.Default.Animation
             )
             SettingsSwitchRow(
-                title = "Reduce Glass Blur (Battery Saver)",
-                subtitle = "Replace translucent glass surfaces with crisp opaque panels",
+                title = stringResource(R.string.settings_priv_reduce_blur_title),
+                subtitle = stringResource(R.string.settings_priv_reduce_blur_sub),
                 checked = reduceBlur,
                 onCheckedChange = viewModel::setReduceBlurEnabled,
                 icon = Icons.Default.BlurOff
@@ -245,16 +258,16 @@ internal fun SettingsPrivacyHubSection(
         }
         if (filters.matchClipboard) {
             SettingsActionRow(
-                title = "Clipboard Auto-Clear",
-                subtitle = "Wipes copied wallet passwords, 2FA codes & notes from clipboard",
+                title = stringResource(R.string.settings_priv_clipboard_title),
+                subtitle = stringResource(R.string.settings_priv_clipboard_sub),
                 icon = Icons.Default.Timer,
                 trailingText = when (clipboardClearSeconds) {
-                    0 -> "Off"
-                    15 -> "15 sec"
-                    30 -> "30 sec"
-                    60 -> "1 min"
-                    120 -> "2 min"
-                    else -> "${clipboardClearSeconds}s"
+                    0 -> stringResource(R.string.settings_priv_clip_off)
+                    15 -> stringResource(R.string.settings_priv_clip_15s)
+                    30 -> stringResource(R.string.settings_priv_clip_30s)
+                    60 -> stringResource(R.string.settings_priv_clip_60s)
+                    120 -> stringResource(R.string.settings_priv_clip_120s)
+                    else -> stringResource(R.string.settings_priv_clip_custom_fmt, clipboardClearSeconds)
                 },
                 onClick = onShowClipboardClearDialog
             )
@@ -280,10 +293,10 @@ internal fun SettingsPrivacyHubSection(
         }
         if (filters.matchAuditTimeline && !isDecoyActive) {
             SettingsActionRow(
-                title = "Offline Security Timeline",
-                subtitle = "${securityAuditEvents.size} recorded unlock, backup & hygiene event(s)",
+                title = stringResource(R.string.settings_priv_timeline_title),
+                subtitle = stringResource(R.string.settings_priv_timeline_sub_fmt, securityAuditEvents.size),
                 icon = Icons.Default.History,
-                buttonLabel = "View",
+                buttonLabel = stringResource(R.string.settings_priv_timeline_cta),
                 onClick = { showSecurityTimelineSheet = true }
             )
         }
@@ -390,7 +403,7 @@ internal fun SettingsAboutHubSection(
 ) {
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_about),
-        summary = "${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME} • AES-256-GCM Offline Vault",
+        summary = stringResource(R.string.settings_about_summary_fmt, stringResource(R.string.app_name), BuildConfig.VERSION_NAME),
         icon = Icons.Default.Info,
         accentColor = VColor.TextSecondary,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
@@ -400,10 +413,10 @@ internal fun SettingsAboutHubSection(
     ) {
         if (filters.matchPrivacyDisclosure) {
             SettingsActionRow(
-                title = "Privacy & Storage Disclosure",
-                subtitle = "Version ${BuildConfig.VERSION_NAME} • Zero-network default, AES-256-GCM blobs & .nomedia protection",
+                title = stringResource(R.string.settings_about_disclosure_title),
+                subtitle = stringResource(R.string.settings_about_disclosure_sub_fmt, BuildConfig.VERSION_NAME),
                 icon = Icons.Default.Info,
-                buttonLabel = "Read",
+                buttonLabel = stringResource(R.string.settings_about_disclosure_cta),
                 onClick = onShowPrivacyDisclosure
             )
         }

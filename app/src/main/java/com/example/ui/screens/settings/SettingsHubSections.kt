@@ -83,19 +83,20 @@ internal fun SettingsAppearanceHubSection(
         )
         AppearanceCustomizationSection(onMessage = { viewModel.messenger.show(it) })
         NavigationQuickActionsCustomizationCard()
+        val tipsRestored = stringResource(R.string.settings_hub_tips_restored)
         SettingsActionRow(
-            title = "Dashboard Greeting Title",
-            subtitle = "Shown on your Home header: \"$dashboardGreeting\"",
+            title = stringResource(R.string.settings_hub_greeting_title),
+            subtitle = stringResource(R.string.settings_hub_greeting_sub_fmt, dashboardGreeting),
             icon = Icons.Default.EditNote,
-            buttonLabel = "Rename",
+            buttonLabel = stringResource(R.string.settings_hub_rename),
             onClick = onShowGreetingDialog
         )
         SettingsActionRow(
-            title = "Reset Helpful Coach Tips",
-            subtitle = "Bring back dismissed contextual feature cards",
+            title = stringResource(R.string.settings_hub_reset_tips_title),
+            subtitle = stringResource(R.string.settings_hub_reset_tips_sub),
             icon = Icons.Default.Close,
-            buttonLabel = "Show",
-            onClick = { viewModel.resetCoachTips(); viewModel.messenger.show("Contextual tips restored") }
+            buttonLabel = stringResource(R.string.settings_hub_show),
+            onClick = { viewModel.resetCoachTips(); viewModel.messenger.show(tipsRestored) }
         )
     }
 }
@@ -143,17 +144,19 @@ internal fun SettingsSecurityHubSection(
     onOpenSecurityAudit: (() -> Unit)? = null,
     isHighlighted: Boolean = false
 ) {
-    val decoyStatus = if (!isDecoyActive && securityManager.isDecoyPinSetup) " • Decoy Safe Armed" else ""
-    val disguiseLabel = when (currentDisguise) {
-        DisguiseMode.CALCULATOR -> "Calculator"
-        DisguiseMode.NOTES -> "My Notes"
-        DisguiseMode.WEATHER -> "Weather"
-        DisguiseMode.CLOCK -> "Desk Clock"
-        else -> "SIM Service"
-    }
+    val decoyStatus = if (!isDecoyActive && securityManager.isDecoyPinSetup) stringResource(R.string.settings_hub_decoy_armed_suffix) else ""
+    val disguiseLabel = stringResource(
+        when (currentDisguise) {
+            DisguiseMode.CALCULATOR -> R.string.settings_dlg_disguise_calc_title
+            DisguiseMode.NOTES -> R.string.settings_dlg_disguise_notes_title
+            DisguiseMode.WEATHER -> R.string.settings_dlg_disguise_weather_title
+            DisguiseMode.CLOCK -> R.string.settings_dlg_disguise_clock_name
+            else -> R.string.settings_dlg_disguise_sim_name
+        }
+    )
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_security),
-        summary = "$currentAutoLockLabel • $disguiseLabel Cover$decoyStatus",
+        summary = stringResource(R.string.settings_hub_sec_sum_fmt, currentAutoLockLabel, disguiseLabel, decoyStatus),
         icon = Icons.Default.Lock,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
         onToggleExpand = onToggleExpand,
@@ -274,10 +277,17 @@ internal fun SettingsPlaybackHubSection(
     onShowLoopDialog: () -> Unit,
     isHighlighted: Boolean = false
 ) {
-    val loopName = when (defaultLoopMode) { 1 -> "Loop One"; 2 -> "Loop All"; else -> "Repeat Off" }
+    val loopName = stringResource(
+        when (defaultLoopMode) {
+            1 -> R.string.settings_hub_loop_one
+            2 -> R.string.settings_hub_loop_all
+            else -> R.string.settings_hub_loop_off
+        }
+    )
+    val hpLabel = stringResource(if (stopOnHeadphoneDisconnect) R.string.settings_hub_hp_on else R.string.settings_hub_hp_off)
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_playback),
-        summary = "$loopName • ${if (stopOnHeadphoneDisconnect) "Headphone Guard On" else "Headphone Guard Off"}",
+        summary = stringResource(R.string.settings_hub_play_sum_fmt, loopName, hpLabel),
         icon = Icons.Default.PlayCircle,
         accentColor = VColor.Videos,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
@@ -318,11 +328,11 @@ internal fun SettingsStorageHubSection(
     onRequestNotificationPermission: () -> Unit,
     isHighlighted: Boolean = false
 ) {
-    val summaryText = "${if (preferEncryptedInternalVault) "AES-256 Vault Active" else "SAF Folder Mode"} • " +
-        if (hasNoMedia) ".nomedia Guard Active" else ".nomedia Missing"
+    val vaultLabel = stringResource(if (preferEncryptedInternalVault) R.string.settings_hub_aes_active else R.string.settings_hub_saf_mode)
+    val noMediaLabel = stringResource(if (hasNoMedia) R.string.settings_hub_nomedia_ok else R.string.settings_hub_nomedia_missing)
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_storage),
-        summary = summaryText,
+        summary = stringResource(R.string.settings_hub_stor_sum_fmt, vaultLabel, noMediaLabel),
         icon = Icons.Default.Storage,
         accentColor = if (hasNoMedia) VColor.Files else VColor.Warning,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),

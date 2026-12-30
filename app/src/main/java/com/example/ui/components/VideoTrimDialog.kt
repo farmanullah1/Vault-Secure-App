@@ -36,10 +36,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
@@ -91,7 +93,7 @@ fun VideoTrimDialog(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Trim & Extract Clip",
+                    text = stringResource(R.string.trim_dialog_title),
                     color = VColor.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
@@ -131,15 +133,15 @@ fun VideoTrimDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Start: ${formatDuration(startMs)}", color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                            Text("End: ${formatDuration(endMs)}", color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.trim_start_fmt, formatDuration(startMs)), color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.trim_end_fmt, formatDuration(endMs)), color = VColor.AccentSolid, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text("Duration: ${formatDuration(trimmedDurationMs)}", color = VColor.TextPrimary, fontSize = 12.sp)
-                            Text("Est. Size: ${formatFileSize(estimatedBytes)}", color = VColor.TextSecondary, fontSize = 12.sp)
+                            Text(stringResource(R.string.trim_duration_fmt, formatDuration(trimmedDurationMs)), color = VColor.TextPrimary, fontSize = 12.sp)
+                            Text(stringResource(R.string.trim_est_size_fmt, formatFileSize(estimatedBytes)), color = VColor.TextSecondary, fontSize = 12.sp)
                         }
                     }
                 }
@@ -147,7 +149,7 @@ fun VideoTrimDialog(
                 // Range slider handles
                 Column {
                     Text(
-                        text = "Drag handles to select clip interval:",
+                        text = stringResource(R.string.trim_drag_hint),
                         color = VColor.TextSecondary,
                         fontSize = 12.sp
                     )
@@ -175,7 +177,7 @@ fun VideoTrimDialog(
                 OutlinedTextField(
                     value = clipName,
                     onValueChange = { clipName = it },
-                    label = { Text("New Clip Filename") },
+                    label = { Text(stringResource(R.string.trim_clip_filename_label)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     modifier = Modifier
@@ -203,7 +205,7 @@ fun VideoTrimDialog(
                 ) {
                     Icon(imageVector = Icons.Default.Save, contentDescription = null, tint = accentContent, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save Clip", color = accentContent, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.trim_save_clip), color = accentContent, fontWeight = FontWeight.Bold)
                 }
         },
         dismissButton = {
@@ -213,7 +215,7 @@ fun VideoTrimDialog(
                     .heightIn(min = Dimens.Touch)
                     .testTag("video_trim_cancel_button")
             ) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface1,

@@ -207,16 +207,22 @@ class UiAndSecurityRegressionTest {
     fun obsidianAuroraEmptyStateArtworkAndSecondaryScreensRenderCleanly() {
         val ctx = ApplicationProvider.getApplicationContext<VaultApplication>()
         val drawables = listOf(
-            R.drawable.img_empty_audio_1797418353172,
-            R.drawable.img_empty_trash_1797418352144,
-            R.drawable.img_empty_shield_1797418353801,
-            R.drawable.img_empty_notes_1797418353713,
+            R.drawable.img_empty_audio_minimal_1798368355935,
+            R.drawable.img_empty_trash_minimal_1798557784731,
+            R.drawable.img_empty_albums_minimal_1798368355363,
+            R.drawable.img_empty_notes_minimal_1798368356351,
             R.drawable.img_vault_hero_minimal_1798279075930,
             R.drawable.img_empty_vault_minimal_1798279077223,
-            R.drawable.img_audio_vinyl_center_1797419518867,
+            R.drawable.img_security_core_minimal_1798368356715,
             R.drawable.img_onboarding_shield_minimal_1798279076694,
-            R.drawable.img_empty_notes_cover_1797419496921,
-            R.drawable.img_duplicates_radar_1797419496724
+            R.drawable.img_storage_radar_minimal_1798368356675,
+            R.drawable.img_empty_duplicates_minimal_1798557785328,
+            R.drawable.img_empty_videos_minimal_1798557785532,
+            R.drawable.img_empty_search_minimal_1798557785282,
+            R.drawable.img_empty_wallet_minimal_1798633858200,
+            R.drawable.img_empty_pdf_studio_minimal_1798633857770,
+            R.drawable.img_empty_scanner_minimal_1798633857746,
+            R.drawable.img_far_gallery_bridge_minimal_1798633858016
         )
         drawables.forEach { resId ->
             assertTrue("Missing drawable resource $resId", ctx.resources.getDrawable(resId, ctx.theme) != null)

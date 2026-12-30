@@ -56,9 +56,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.files.FileFormatHelper
 import com.example.data.files.FileKind
 import com.example.data.model.VaultMediaItem
@@ -106,8 +108,8 @@ fun StorageAnalyzerScreen(
     } else 0f
 
     VaultScreenScaffold(
-        title = "Storage Analyzer",
-        subtitle = "Device space, encrypted vault usage & cleanup tools",
+        title = stringResource(R.string.analyzer_title),
+        subtitle = stringResource(R.string.analyzer_subtitle),
         onBack = onBack,
         topActions = {
             IconButton(
@@ -144,13 +146,13 @@ fun StorageAnalyzerScreen(
                                 Text(androidx.compose.ui.res.stringResource(com.example.R.string.fm_storage_device), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
                             }
                             Text(
-                                text = "${formatFileSize(storageBreakdown.deviceFreeBytes)} free",
+                                text = stringResource(R.string.analyzer_free_fmt, formatFileSize(storageBreakdown.deviceFreeBytes)),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = VColor.AccentA
                             )
                             Text(
-                                text = "of ${formatFileSize(storageBreakdown.deviceTotalBytes)} total",
+                                text = stringResource(R.string.analyzer_total_fmt, formatFileSize(storageBreakdown.deviceTotalBytes)),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = VColor.TextSecondary
                             )
@@ -179,7 +181,7 @@ fun StorageAnalyzerScreen(
                                 color = VColor.Success
                             )
                             Text(
-                                text = "${allMedia.size} active • ${trashMedia.size} trash",
+                                text = stringResource(R.string.analyzer_active_trash_fmt, allMedia.size, trashMedia.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = VColor.TextSecondary
                             )
@@ -199,7 +201,7 @@ fun StorageAnalyzerScreen(
             // Section 2: Category Usage Breakdown
             item {
                 Text(
-                    text = "USAGE BY TYPE",
+                    text = stringResource(R.string.analyzer_usage_by_type),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = VColor.TextTertiary
@@ -208,14 +210,14 @@ fun StorageAnalyzerScreen(
 
             item {
                 val categoryRows = listOf(
-                    AnalyzerStatRow("Photos", storageBreakdown.photosBytes, Icons.Default.Photo, VColor.Photos),
-                    AnalyzerStatRow("Videos", storageBreakdown.videosBytes, Icons.Default.Videocam, VColor.Videos),
-                    AnalyzerStatRow("Audio & Voice", storageBreakdown.audioBytes, Icons.Default.Audiotrack, VColor.Audio),
-                    AnalyzerStatRow("Documents & Notes", analysis.documentsBytes, Icons.Default.Description, VColor.Files),
-                    AnalyzerStatRow("Archives (ZIP/RAR)", analysis.archivesBytes, Icons.Default.Archive, VColor.Warning),
-                    AnalyzerStatRow("APK Installers", analysis.apkBytes, Icons.Default.Android, VColor.Success),
-                    AnalyzerStatRow("Far-Gallery Sync (${analysis.farGalleryItemCount})", analysis.farGalleryBytes, Icons.Default.Collections, VColor.AccentB),
-                    AnalyzerStatRow("Recoverable Trash (${trashMedia.size})", storageBreakdown.trashBytes, Icons.Default.DeleteOutline, VColor.Danger)
+                    AnalyzerStatRow(stringResource(R.string.analyzer_cat_photos), storageBreakdown.photosBytes, Icons.Default.Photo, VColor.Photos),
+                    AnalyzerStatRow(stringResource(R.string.analyzer_cat_videos), storageBreakdown.videosBytes, Icons.Default.Videocam, VColor.Videos),
+                    AnalyzerStatRow(stringResource(R.string.analyzer_cat_audio), storageBreakdown.audioBytes, Icons.Default.Audiotrack, VColor.Audio),
+                    AnalyzerStatRow(stringResource(R.string.analyzer_cat_docs), analysis.documentsBytes, Icons.Default.Description, VColor.Files),
+                    AnalyzerStatRow(stringResource(R.string.analyzer_cat_archives), analysis.archivesBytes, Icons.Default.Archive, VColor.Warning),
+                    AnalyzerStatRow(stringResource(R.string.analyzer_cat_apks), analysis.apkBytes, Icons.Default.Android, VColor.Success),
+                    AnalyzerStatRow(stringResource(R.string.analyzer_cat_fg_fmt, analysis.farGalleryItemCount), analysis.farGalleryBytes, Icons.Default.Collections, VColor.AccentB),
+                    AnalyzerStatRow(stringResource(R.string.analyzer_cat_trash_fmt, trashMedia.size), storageBreakdown.trashBytes, Icons.Default.DeleteOutline, VColor.Danger)
                 )
                 Surface(
                     shape = RoundedCornerShape(Dimens.RadiusCard),
@@ -252,7 +254,7 @@ fun StorageAnalyzerScreen(
             // Section 3: Advisory Cleanup & Integrity Suggestions (Never auto-deletes)
             item {
                 Text(
-                    text = "ADVISORY CLEANUP & INTEGRITY",
+                    text = stringResource(R.string.analyzer_advisory_header),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = VColor.TextTertiary
@@ -264,11 +266,11 @@ fun StorageAnalyzerScreen(
                     AdvisoryActionCard(
                         icon = Icons.Default.FindInPage,
                         tint = VColor.AccentB,
-                        title = "Duplicate Files Scanner",
+                        title = stringResource(R.string.analyzer_dupes_title),
                         subtitle = duplicateGroups?.let { groups ->
                             val extra = groups.sumOf { (it.items.size - 1).coerceAtLeast(0) }
-                            "$extra duplicate file(s) across ${groups.size} group(s)"
-                        } ?: "Tap to scan exact SHA-256 & perceptual duplicates",
+                            stringResource(R.string.analyzer_dupes_found_fmt, extra, groups.size)
+                        } ?: stringResource(R.string.analyzer_dupes_idle),
                         testTag = "analyzer_duplicates_card",
                         onClick = { viewModel.navigateTo(Screen.Duplicates) }
                     )
@@ -276,8 +278,8 @@ fun StorageAnalyzerScreen(
                     AdvisoryActionCard(
                         icon = Icons.Default.FolderOff,
                         tint = VColor.Warning,
-                        title = "Empty Custom Folders (${emptyDirs.size})",
-                        subtitle = if (emptyDirs.isEmpty()) "No empty custom folders detected" else "Review and delete empty folders manually",
+                        title = stringResource(R.string.analyzer_empty_dirs_fmt, emptyDirs.size),
+                        subtitle = stringResource(if (emptyDirs.isEmpty()) R.string.analyzer_empty_dirs_none else R.string.analyzer_empty_dirs_review),
                         testTag = "analyzer_empty_folders_card",
                         onClick = { showEmptyFoldersDialog = true }
                     )
@@ -285,10 +287,15 @@ fun StorageAnalyzerScreen(
                     AdvisoryActionCard(
                         icon = Icons.Default.HealthAndSafety,
                         tint = VColor.Success,
-                        title = "Orphaned Blobs & Missing Records",
+                        title = stringResource(R.string.analyzer_health_title),
                         subtitle = healthReport?.let { rep ->
-                            "${rep.unreferencedBlobNames.size} orphaned blob(s) (${formatFileSize(rep.unreferencedBlobBytes)}) • ${rep.brokenUriIds.size} missing record(s)"
-                        } ?: "Running storage integrity scan...",
+                            stringResource(
+                                R.string.analyzer_health_summary_fmt,
+                                rep.unreferencedBlobNames.size,
+                                formatFileSize(rep.unreferencedBlobBytes),
+                                rep.brokenUriIds.size
+                            )
+                        } ?: stringResource(R.string.analyzer_health_scanning),
                         testTag = "analyzer_health_card",
                         onClick = { viewModel.navigateTo(Screen.Diagnostics) }
                     )
@@ -297,8 +304,8 @@ fun StorageAnalyzerScreen(
                         AdvisoryActionCard(
                             icon = Icons.Default.DeleteOutline,
                             tint = VColor.Danger,
-                            title = "Recoverable Recycle Bin (${trashMedia.size})",
-                            subtitle = "${formatFileSize(storageBreakdown.trashBytes)} waiting in Recycle Bin",
+                            title = stringResource(R.string.analyzer_bin_title_fmt, trashMedia.size),
+                            subtitle = stringResource(R.string.analyzer_bin_sub_fmt, formatFileSize(storageBreakdown.trashBytes)),
                             testTag = "analyzer_trash_card",
                             onClick = {
                                 viewModel.selectTab(VaultTab.TRASH)
@@ -313,7 +320,7 @@ fun StorageAnalyzerScreen(
             if (analysis.largestDirectories.isNotEmpty()) {
                 item {
                     Text(
-                        text = "LARGEST VIRTUAL FOLDERS",
+                        text = stringResource(R.string.analyzer_largest_folders),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = VColor.TextTertiary
@@ -340,7 +347,7 @@ fun StorageAnalyzerScreen(
                             Icon(Icons.Default.Folder, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(22.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(dir.name, fontWeight = FontWeight.SemiBold, color = VColor.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${dir.fullPath} • ${stats.recursiveItemCount} items", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
+                                Text(stringResource(R.string.analyzer_folder_items_fmt, dir.fullPath, stats.recursiveItemCount), style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
                             }
                             Text(formatFileSize(stats.recursiveBytes), fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = VColor.TextTertiary)
@@ -353,7 +360,7 @@ fun StorageAnalyzerScreen(
             if (analysis.largestFiles.isNotEmpty()) {
                 item {
                     Text(
-                        text = "LARGEST VAULT FILES (${analysis.largeFileCount} ≥ 10 MB)",
+                        text = stringResource(R.string.analyzer_largest_files_fmt, analysis.largeFileCount),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = VColor.TextTertiary

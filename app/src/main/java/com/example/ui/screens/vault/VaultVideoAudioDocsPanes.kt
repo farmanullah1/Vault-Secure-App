@@ -72,25 +72,31 @@ fun VideosTabPane(
     onToggleFavorite: (VaultMediaItem) -> Unit,
     hasMore: Boolean = false,
     totalCount: Int = filteredMedia.size,
-    onLoadMore: () -> Unit = {}
+    onLoadMore: () -> Unit = {},
+    onRenameItem: ((VaultMediaItem, String) -> Unit)? = null,
+    onUpdateTags: ((Long, List<String>) -> Unit)? = null
 ) {
     val lastOpenedVideoId = remember { scrollStore.get("videos").lastOpenedId }
 
     if (filteredMedia.isEmpty()) {
         if (selectedDurationBucket != DurationBucket.ALL) {
-            EmptyVaultState(
-                title = "No Videos in This Range",
-                subtitle = "There are no videos matching the \"${selectedDurationBucket.label}\" length filter.",
-                icon = Icons.Default.VideoLibrary,
-                actionText = "Clear Length Filter",
+            EmptyArtworkVaultState(
+                title = androidx.compose.ui.res.stringResource(R.string.videos_empty_range_title),
+                subtitle = androidx.compose.ui.res.stringResource(R.string.videos_empty_range_subtitle_fmt, selectedDurationBucket.label),
+                artworkResId = R.drawable.img_empty_videos_minimal_1798557785532,
+                actionText = androidx.compose.ui.res.stringResource(R.string.videos_clear_length_filter),
                 onAction = onClearDurationBucket
             )
         } else {
-            EmptyVaultState(
-                title = if (showFavoritesOnly) "No Favorite Videos" else "No Secured Videos",
-                subtitle = if (showFavoritesOnly) "Star videos to access them instantly." else "Import and hide private video files behind .nomedia protection.",
-                icon = Icons.Default.VideoLibrary,
-                actionText = if (showFavoritesOnly) null else "Import Videos",
+            EmptyArtworkVaultState(
+                title = androidx.compose.ui.res.stringResource(
+                    if (showFavoritesOnly) R.string.videos_empty_fav_title else R.string.videos_empty_title
+                ),
+                subtitle = androidx.compose.ui.res.stringResource(
+                    if (showFavoritesOnly) R.string.videos_empty_fav_subtitle else R.string.videos_empty_subtitle
+                ),
+                artworkResId = R.drawable.img_empty_videos_minimal_1798557785532,
+                actionText = if (showFavoritesOnly) null else androidx.compose.ui.res.stringResource(R.string.videos_empty_action),
                 onAction = if (showFavoritesOnly) null else onImportVideos
             )
         }
@@ -98,6 +104,7 @@ fun VideosTabPane(
     }
 
     var inspectedItemId by remember { mutableStateOf<Long?>(null) }
+    var detailsTarget by remember { mutableStateOf<VaultMediaItem?>(null) }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val showInspectorPane = maxWidth >= 600.dp && (inspectedItemId != null || selectedItemIds.size == 1)
@@ -148,7 +155,8 @@ fun VideosTabPane(
                                         onLongClick = {
                                             inspectedItemId = item.id
                                             onToggleSelection(item.id)
-                                        }
+                                        },
+                                        onOpenDetails = { detailsTarget = item }
                                     )
                                 }
                             }
@@ -226,6 +234,14 @@ fun VideosTabPane(
                 )
             }
         }
+        detailsTarget?.let { target ->
+            com.example.ui.components.VaultMediaDetailsWithQuickActionsHost(
+                item = target,
+                onRenameItem = onRenameItem,
+                onUpdateTags = onUpdateTags,
+                onDismiss = { detailsTarget = null }
+            )
+        }
     }
 }
 
@@ -241,14 +257,21 @@ fun AudioTabPane(
     onOpenAudio: (VaultMediaItem) -> Unit,
     hasMore: Boolean = false,
     totalCount: Int = filteredMedia.size,
-    onLoadMore: () -> Unit = {}
+    onLoadMore: () -> Unit = {},
+    onRenameItem: ((VaultMediaItem, String) -> Unit)? = null,
+    onUpdateTags: ((Long, List<String>) -> Unit)? = null,
+    onToggleFavorite: ((VaultMediaItem) -> Unit)? = null,
+    onMoveToTrash: ((VaultMediaItem) -> Unit)? = null
 ) {
+    var detailsTarget by remember { mutableStateOf<VaultMediaItem?>(null) }
     if (filteredMedia.isEmpty()) {
         EmptyArtworkVaultState(
-            title = if (showFavoritesOnly) "No Favorite Audio" else "No Secured Audio",
-            subtitle = "Record confidential voice notes or import audio files into your private safe.",
+            title = androidx.compose.ui.res.stringResource(
+                if (showFavoritesOnly) R.string.audio_empty_fav_title else R.string.audio_empty_title
+            ),
+            subtitle = androidx.compose.ui.res.stringResource(R.string.audio_empty_subtitle),
             artworkResId = R.drawable.img_empty_audio_minimal_1798368355935,
-            actionText = if (showFavoritesOnly) null else "Record Voice Note",
+            actionText = if (showFavoritesOnly) null else androidx.compose.ui.res.stringResource(R.string.audio_empty_action),
             onAction = if (showFavoritesOnly) null else onOpenVoiceRecorder
         )
         return
@@ -287,13 +310,13 @@ fun AudioTabPane(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Record Confidential Voice Note",
+                        text = androidx.compose.ui.res.stringResource(R.string.audio_record_banner_title),
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 13.sp,
                         color = VColor.TextPrimary
                     )
                     Text(
-                        text = "Waveform visualizer • Direct vault storage",
+                        text = androidx.compose.ui.res.stringResource(R.string.audio_record_banner_sub),
                         fontSize = 11.sp,
                         color = VColor.TextSecondary
                     )
@@ -315,19 +338,27 @@ fun AudioTabPane(
         ) {
             items(filteredMedia, key = { it.id }) { item ->
                 val isSelected = selectedItemIds.contains(item.id)
-                AudioListItem(
-                    item = item,
-                    isSelected = isSelected,
-                    isSelectionMode = isSelectionMode,
-                    onClick = {
-                        if (isSelectionMode) {
-                            onToggleSelection(item.id)
-                        } else {
-                            onOpenAudio(item)
-                        }
-                    },
-                    onLongClick = { onToggleSelection(item.id) }
-                )
+                com.example.ui.components.SwipeableVaultRow(
+                    enabled = !isSelectionMode && (onToggleFavorite != null || onMoveToTrash != null),
+                    isFavorite = item.isFavorite,
+                    onToggleFavorite = { onToggleFavorite?.invoke(item) },
+                    onMoveToTrash = { onMoveToTrash?.invoke(item) }
+                ) {
+                    AudioListItem(
+                        item = item,
+                        isSelected = isSelected,
+                        isSelectionMode = isSelectionMode,
+                        onClick = {
+                            if (isSelectionMode) {
+                                onToggleSelection(item.id)
+                            } else {
+                                onOpenAudio(item)
+                            }
+                        },
+                        onLongClick = { onToggleSelection(item.id) },
+                        onOpenDetails = { detailsTarget = item }
+                    )
+                }
             }
             if (hasMore) {
                 item(key = "audio_load_more") {
@@ -338,6 +369,14 @@ fun AudioTabPane(
                     )
                 }
             }
+        }
+        detailsTarget?.let { target ->
+            com.example.ui.components.VaultMediaDetailsWithQuickActionsHost(
+                item = target,
+                onRenameItem = onRenameItem,
+                onUpdateTags = onUpdateTags,
+                onDismiss = { detailsTarget = null }
+            )
         }
     }
 }
@@ -354,14 +393,19 @@ fun DocsNotesTabPane(
     onOpenDocOrNote: (VaultMediaItem) -> Unit,
     hasMore: Boolean = false,
     totalCount: Int = filteredMedia.size,
-    onLoadMore: () -> Unit = {}
+    onLoadMore: () -> Unit = {},
+    onRenameItem: ((VaultMediaItem, String) -> Unit)? = null,
+    onUpdateTags: ((Long, List<String>) -> Unit)? = null
 ) {
+    var detailsTarget by remember { mutableStateOf<VaultMediaItem?>(null) }
     if (filteredMedia.isEmpty()) {
         EmptyArtworkVaultState(
-            title = if (showFavoritesOnly) "No Favorite Notes" else "No Documents or Notes",
-            subtitle = "Write a Markdown note or scan confidential documents into PDF.",
+            title = androidx.compose.ui.res.stringResource(
+                if (showFavoritesOnly) R.string.docs_empty_fav_title else R.string.docs_empty_title
+            ),
+            subtitle = androidx.compose.ui.res.stringResource(R.string.docs_empty_subtitle),
             artworkResId = R.drawable.img_empty_notes_minimal_1798368356351,
-            actionText = "New Private Note",
+            actionText = androidx.compose.ui.res.stringResource(R.string.docs_empty_action),
             onAction = onCreateNote
         )
         return
@@ -386,7 +430,8 @@ fun DocsNotesTabPane(
                         onOpenDocOrNote(item)
                     }
                 },
-                onLongClick = { onToggleSelection(item.id) }
+                onLongClick = { onToggleSelection(item.id) },
+                onOpenDetails = { detailsTarget = item }
             )
         }
         if (hasMore) {
@@ -398,5 +443,13 @@ fun DocsNotesTabPane(
                 )
             }
         }
+    }
+    detailsTarget?.let { target ->
+        com.example.ui.components.VaultMediaDetailsWithQuickActionsHost(
+            item = target,
+            onRenameItem = onRenameItem,
+            onUpdateTags = onUpdateTags,
+            onDismiss = { detailsTarget = null }
+        )
     }
 }

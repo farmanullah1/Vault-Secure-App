@@ -54,6 +54,8 @@ private fun quickActionLabel(key: String): String = when (key) {
     "qa_camera" -> "Camera"
     "qa_scanner" -> "Scan"
     "qa_pdf_studio" -> "PDF Studio"
+    "qa_calendar" -> "Calendar"
+    "qa_privacy_audit" -> "Audit"
     "qa_gallery" -> "Gallery"
     "qa_files" -> "Files"
     "qa_wallet" -> "Wallet"

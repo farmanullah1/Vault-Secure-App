@@ -124,6 +124,8 @@ fun HomeScreenContent(
 
     var showCustomizeSheet by remember { mutableStateOf(false) }
     var showMoreSections by remember { mutableStateOf(false) }
+    var showCalendarSheet by remember { mutableStateOf(false) }
+    var showPrivacyAuditSheet by remember { mutableStateOf(false) }
 
     val isBackupOverdue = remember(lastBackupTs, backupIntervalDays, isDecoy) {
         !isDecoy && BackupReminderPolicy.isBackupOverdue(lastBackupTs, backupIntervalDays)
@@ -269,7 +271,9 @@ fun HomeScreenContent(
                         onFiles = { onNavigateTab(VaultTab.FILES) },
                         onWallet = { viewModel.navigateTo(Screen.SecretWallet) },
                         onBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) },
-                        onPdfStudio = { viewModel.navigateTo(Screen.PdfStudio()) }
+                        onPdfStudio = { viewModel.navigateTo(Screen.PdfStudio()) },
+                        onCalendar = { showCalendarSheet = true },
+                        onPrivacyAudit = { showPrivacyAuditSheet = true }
                     )
                 }
             }
@@ -455,4 +459,15 @@ fun HomeScreenContent(
             onDismiss = { showCustomizeSheet = false }
         )
     }
+
+    com.example.ui.screens.vault.HomeFeatureSheetsHost(
+        viewModel = viewModel,
+        allMedia = allMedia,
+        isDecoy = isDecoy,
+        showCalendar = showCalendarSheet,
+        onDismissCalendar = { showCalendarSheet = false },
+        showPrivacyAudit = showPrivacyAuditSheet,
+        onDismissPrivacyAudit = { showPrivacyAuditSheet = false },
+        onOpenMedia = onOpenMedia
+    )
 }

@@ -141,7 +141,7 @@ internal fun CameraPermissionPromptScaffold(
                         modifier = Modifier.widthIn(max = 420.dp)
                     ) {
                         com.example.ui.components.VaultArtworkImage(
-                            resId = R.drawable.img_empty_scanner,
+                            resId = R.drawable.img_empty_scanner_minimal_1798633857746,
                             contentDescription = stringResource(R.string.camera_private_cd),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier

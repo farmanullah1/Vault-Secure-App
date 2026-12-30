@@ -63,9 +63,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
@@ -86,15 +88,15 @@ fun albumIconVector(iconKey: String): ImageVector = when (iconKey.lowercase()) {
     else -> Icons.Default.Folder
 }
 
-private val ALBUM_ICON_OPTIONS: List<Pair<String, String>> = listOf(
-    "folder" to "Folder",
-    "lock" to "Secret",
-    "favorite" to "Favs",
-    "work" to "Work",
-    "travel" to "Travel",
-    "scan" to "Scans",
-    "receipt" to "Docs",
-    "wallet" to "IDs"
+private val ALBUM_ICON_OPTIONS: List<Pair<String, Int>> = listOf(
+    "folder" to R.string.album_icon_folder,
+    "lock" to R.string.album_icon_secret,
+    "favorite" to R.string.album_icon_favs,
+    "work" to R.string.album_icon_work,
+    "travel" to R.string.album_icon_travel,
+    "scan" to R.string.album_icon_scans,
+    "receipt" to R.string.album_icon_docs,
+    "wallet" to R.string.album_icon_ids
 )
 
 private val ALBUM_ACCENT_OPTIONS: List<Long> = listOf(
@@ -139,7 +141,7 @@ fun AlbumCustomizeDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Customize \"${folderName.substringAfterLast('/')}\"", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.album_customize_title_fmt, folderName.substringAfterLast('/')), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -148,7 +150,7 @@ fun AlbumCustomizeDialog(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { if (it.length <= 140) description = it },
-                    label = { Text("Album Description (optional)") },
+                    label = { Text(stringResource(R.string.album_description_label)) },
                     maxLines = 2,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
                     modifier = Modifier.fillMaxWidth().testTag("album_description_input")
@@ -161,7 +163,7 @@ fun AlbumCustomizeDialog(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Default.PushPin, contentDescription = null, tint = Color(accentHex), modifier = Modifier.size(18.dp))
-                        Text("Pin Album to Top", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.album_pin_to_top), color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
                     }
                     Switch(
                         checked = isPinned,
@@ -189,8 +191,8 @@ fun AlbumCustomizeDialog(
                     ) {
                         Icon(Icons.Default.VisibilityOff, contentDescription = null, tint = VColor.Warning, modifier = Modifier.size(18.dp))
                         Column {
-                            Text("Hide from Main Gallery", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text("Only visible in Hidden filter or Albums", color = VColor.TextSecondary, fontSize = 11.sp)
+                            Text(stringResource(R.string.album_hide_main_gallery), color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(stringResource(R.string.album_hide_main_gallery_sub), color = VColor.TextSecondary, fontSize = 11.sp)
                         }
                     }
                     Switch(
@@ -209,7 +211,7 @@ fun AlbumCustomizeDialog(
                 }
 
                 if (albumPhotos.isNotEmpty()) {
-                    Text("Custom Cover Photo", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+                    Text(stringResource(R.string.album_custom_cover_photo), style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         item(key = "cover_auto") {
                             val selected = coverMediaUri.isNullOrBlank()
@@ -228,8 +230,8 @@ fun AlbumCustomizeDialog(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.AutoAwesome, contentDescription = "Auto Collage", tint = Color(accentHex), modifier = Modifier.size(16.dp))
-                                    Text("Auto", fontSize = 10.sp, color = VColor.TextSecondary)
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = stringResource(R.string.album_cover_auto_cd), tint = Color(accentHex), modifier = Modifier.size(16.dp))
+                                    Text(stringResource(R.string.album_cover_auto), fontSize = 10.sp, color = VColor.TextSecondary)
                                 }
                             }
                         }
@@ -278,8 +280,8 @@ fun AlbumCustomizeDialog(
                             ) {
                                 Icon(Icons.Default.Lock, contentDescription = null, tint = if (isLocked) VColor.Danger else Color(accentHex), modifier = Modifier.size(18.dp))
                                 Column {
-                                    Text(if (isLocked) "Album PIN Lock Active" else "Add Per-Album PIN Lock", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                    Text(if (isLocked) "Tap to change or remove PIN" else "Require 4–8 digit PIN to open", color = VColor.TextSecondary, fontSize = 11.sp)
+                                    Text(stringResource(if (isLocked) R.string.album_pin_lock_active else R.string.album_pin_lock_add), color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text(stringResource(if (isLocked) R.string.album_pin_lock_active_sub else R.string.album_pin_lock_add_sub), color = VColor.TextSecondary, fontSize = 11.sp)
                                 }
                             }
                             Icon(Icons.Default.Edit, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(16.dp))
@@ -287,7 +289,7 @@ fun AlbumCustomizeDialog(
                     }
                 }
 
-                Text("Accent Tint", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+                Text(stringResource(R.string.album_accent_tint), style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     ALBUM_ACCENT_OPTIONS.forEach { hex ->
                         val selected = accentHex == hex
@@ -306,21 +308,21 @@ fun AlbumCustomizeDialog(
                                     .border(if (selected) 2.5.dp else 0.dp, if (selected) VColor.TextPrimary else Color.Transparent, CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (selected) Icon(Icons.Default.Check, contentDescription = "Selected tint", tint = Color.White, modifier = Modifier.size(16.dp))
+                                if (selected) Icon(Icons.Default.Check, contentDescription = stringResource(R.string.album_selected_tint_cd), tint = Color.White, modifier = Modifier.size(16.dp))
                             }
                         }
                     }
                 }
 
-                Text("Album Icon", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+                Text(stringResource(R.string.album_icon_label), style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ALBUM_ICON_OPTIONS.forEach { (key, label) ->
+                    ALBUM_ICON_OPTIONS.forEach { (key, labelRes) ->
                         val selected = iconKey == key
                         FilterChip(
                             selected = selected,
                             onClick = { Haptics.tick(); iconKey = key },
                             leadingIcon = { Icon(albumIconVector(key), contentDescription = null, modifier = Modifier.size(16.dp)) },
-                            label = { Text(label, fontSize = 11.sp) },
+                            label = { Text(stringResource(labelRes), fontSize = 11.sp) },
                             colors = VaultThemeDefaults.filterChipColors(
                                 containerColor = VColor.Surface1,
                                 selectedContainerColor = Color(accentHex)
@@ -336,7 +338,7 @@ fun AlbumCustomizeDialog(
                             OutlinedTextField(
                                 value = renameDraft,
                                 onValueChange = { renameDraft = it },
-                                label = { Text("New Folder Name") },
+                                label = { Text(stringResource(R.string.album_new_folder_name)) },
                                 singleLine = true,
                                 colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
                                 modifier = Modifier.weight(1f)
@@ -346,7 +348,7 @@ fun AlbumCustomizeDialog(
                                     val clean = renameDraft.trim()
                                     if (clean.isNotEmpty()) onRename(clean)
                                 }
-                            ) { Text("Apply", color = VColor.AccentSolid, fontWeight = FontWeight.Bold) }
+                            ) { Text(stringResource(R.string.action_apply), color = VColor.AccentSolid, fontWeight = FontWeight.Bold) }
                         }
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -358,7 +360,7 @@ fun AlbumCustomizeDialog(
                             ) {
                                 Icon(Icons.Default.DriveFileRenameOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Rename", fontSize = 12.sp)
+                                Text(stringResource(R.string.action_rename), fontSize = 12.sp)
                             }
                         }
                         if (onDeleteAlbum != null) {
@@ -369,18 +371,18 @@ fun AlbumCustomizeDialog(
                             ) {
                                 Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = VColor.Danger, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Delete", fontSize = 12.sp, color = VColor.Danger)
+                                Text(stringResource(R.string.action_delete), fontSize = 12.sp, color = VColor.Danger)
                             }
                         }
                     }
                     if (showDeleteConfirm && onDeleteAlbum != null) {
                         Text(
-                            text = "Files inside will move safely to Default.",
+                            text = stringResource(R.string.album_delete_warning),
                             color = VColor.TextSecondary,
                             fontSize = 11.sp
                         )
                         TextButton(onClick = onDeleteAlbum) {
-                            Text("Confirm Delete Album", color = VColor.Danger, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.album_confirm_delete), color = VColor.Danger, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -391,11 +393,11 @@ fun AlbumCustomizeDialog(
                 Haptics.tick()
                 onSave(iconKey, accentHex, isPinned, description.trim(), isHiddenInMainGallery, coverMediaUri)
             }) {
-                Text("Save Album", color = Color(accentHex), fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.album_save_button), color = Color(accentHex), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = VColor.TextSecondary) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), color = VColor.TextSecondary) }
         },
         containerColor = VColor.Surface2
     )

@@ -59,18 +59,25 @@ internal fun SettingsGalleryHubSection(
     val isGroupByLength by viewModel.isGroupByLength.collectAsState()
     val sortOption by viewModel.sortOption.collectAsState()
 
-    val sortLabel = when (sortOption) {
-        SortOption.DATE_DESC -> "Newest First"
-        SortOption.DATE_ASC -> "Oldest First"
-        SortOption.NAME_ASC -> "Name (A–Z)"
-        SortOption.SIZE_DESC -> "Largest First"
-        SortOption.DURATION_DESC -> "Longest First"
-        SortOption.DURATION_ASC -> "Shortest First"
-    }
+    val sortLabel = stringResource(
+        when (sortOption) {
+            SortOption.DATE_DESC -> R.string.sort_newest
+            SortOption.DATE_ASC -> R.string.sort_oldest
+            SortOption.NAME_ASC -> R.string.sort_name_az
+            SortOption.SIZE_DESC -> R.string.sort_largest
+            SortOption.DURATION_DESC -> R.string.sort_longest
+            SortOption.DURATION_ASC -> R.string.sort_shortest
+        }
+    )
 
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_gallery),
-        summary = "${gridColumns} cols • ${if (isMasonryGrid) "Masonry" else "Uniform"} • ${timelineGroupingMode.name}",
+        summary = stringResource(
+            R.string.settings_extra_gallery_sum_fmt,
+            gridColumns,
+            stringResource(if (isMasonryGrid) R.string.settings_extra_masonry else R.string.settings_extra_uniform),
+            timelineGroupingMode.name
+        ),
         icon = Icons.Default.PhotoLibrary,
         accentColor = VColor.Photos,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
@@ -81,7 +88,7 @@ internal fun SettingsGalleryHubSection(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.GridView, contentDescription = null, tint = VColor.AccentSolid)
-                Text("Grid Columns ($gridColumns)", style = MaterialTheme.typography.bodyLarge, color = VColor.TextPrimary)
+                Text(stringResource(R.string.settings_extra_grid_cols_fmt, gridColumns), style = MaterialTheme.typography.bodyLarge, color = VColor.TextPrimary)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(2, 3, 4, 5).forEach { cols ->
@@ -98,7 +105,7 @@ internal fun SettingsGalleryHubSection(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.CalendarViewMonth, contentDescription = null, tint = VColor.AccentSolid)
-                Text("Timeline Date Grouping", style = MaterialTheme.typography.bodyLarge, color = VColor.TextPrimary)
+                Text(stringResource(R.string.settings_extra_timeline_group), style = MaterialTheme.typography.bodyLarge, color = VColor.TextPrimary)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TimelineGroupingMode.entries.forEach { mode ->
@@ -113,29 +120,29 @@ internal fun SettingsGalleryHubSection(
         }
 
         SettingsSwitchRow(
-            title = "Masonry Asymmetric Layout",
-            subtitle = "Preserve natural photo & video aspect ratios inside Gallery grids",
+            title = stringResource(R.string.settings_extra_masonry_title),
+            subtitle = stringResource(R.string.settings_extra_masonry_sub),
             checked = isMasonryGrid,
             onCheckedChange = { viewModel.toggleMasonryGrid() },
             icon = Icons.AutoMirrored.Filled.ViewQuilt
         )
         SettingsSwitchRow(
-            title = "Show Filenames on Thumbnails",
-            subtitle = "Display concise filename labels beneath Gallery tiles",
+            title = stringResource(R.string.settings_extra_filenames_title),
+            subtitle = stringResource(R.string.settings_extra_filenames_sub),
             checked = showGridFilenames,
             onCheckedChange = { viewModel.toggleGridFilenames() },
             icon = Icons.Default.Title
         )
         SettingsSwitchRow(
-            title = "Group Videos by Duration",
-            subtitle = "Organize video lists into Short, Medium, and Long sections",
+            title = stringResource(R.string.settings_extra_group_videos_title),
+            subtitle = stringResource(R.string.settings_extra_group_videos_sub),
             checked = isGroupByLength,
             onCheckedChange = { viewModel.toggleGroupByLength() },
             icon = Icons.Default.Timer
         )
         SettingsActionRow(
-            title = "Default Gallery Sort",
-            subtitle = "Tap to cycle active Gallery sort order",
+            title = stringResource(R.string.settings_extra_default_sort_title),
+            subtitle = stringResource(R.string.settings_extra_default_sort_sub),
             icon = Icons.AutoMirrored.Filled.Sort,
             trailingText = sortLabel,
             onClick = {
@@ -169,18 +176,25 @@ internal fun SettingsFileManagerHubSection(
     val sortOption by fm.sortOption.collectAsState()
     val dirs by viewModel.vaultDirectories.collectAsState()
 
-    val sortLabel = when (sortOption) {
-        SortOption.DATE_DESC -> "Newest First"
-        SortOption.DATE_ASC -> "Oldest First"
-        SortOption.NAME_ASC -> "Name (A–Z)"
-        SortOption.SIZE_DESC -> "Largest First"
-        SortOption.DURATION_DESC -> "Longest First"
-        SortOption.DURATION_ASC -> "Shortest First"
-    }
+    val sortLabel = stringResource(
+        when (sortOption) {
+            SortOption.DATE_DESC -> R.string.sort_newest
+            SortOption.DATE_ASC -> R.string.sort_oldest
+            SortOption.NAME_ASC -> R.string.sort_name_az
+            SortOption.SIZE_DESC -> R.string.sort_largest
+            SortOption.DURATION_DESC -> R.string.sort_longest
+            SortOption.DURATION_ASC -> R.string.sort_shortest
+        }
+    )
 
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_file_manager),
-        summary = "${if (isGridView) "Grid" else "List"} View • ${dirs.size} folders • ${if (showHiddenDirs) "Hidden Shown" else "Hidden Masked"}",
+        summary = stringResource(
+            R.string.settings_extra_fm_sum_fmt,
+            stringResource(if (isGridView) R.string.settings_extra_grid else R.string.settings_extra_list),
+            dirs.size,
+            stringResource(if (showHiddenDirs) R.string.settings_extra_hidden_shown else R.string.settings_extra_hidden_masked)
+        ),
         icon = Icons.Default.FolderCopy,
         accentColor = VColor.Files,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
@@ -189,22 +203,22 @@ internal fun SettingsFileManagerHubSection(
         isHighlighted = isHighlighted
     ) {
         SettingsSwitchRow(
-            title = "Default File Manager Grid View",
-            subtitle = "Switch between compact visual cards and dense detail rows",
+            title = stringResource(R.string.settings_extra_fm_grid_title),
+            subtitle = stringResource(R.string.settings_extra_fm_grid_sub),
             checked = isGridView,
             onCheckedChange = { fm.toggleGridView() },
             icon = Icons.Default.GridView
         )
         SettingsSwitchRow(
-            title = "Show Hidden Vault Directories",
-            subtitle = "Reveal dot-prefixed and hidden virtual folders inside Files",
+            title = stringResource(R.string.settings_extra_fm_hidden_title),
+            subtitle = stringResource(R.string.settings_extra_fm_hidden_sub),
             checked = showHiddenDirs,
             onCheckedChange = { fm.toggleShowHiddenDirectories() },
             icon = Icons.Default.VisibilityOff
         )
         SettingsActionRow(
-            title = "Default File Sort Order",
-            subtitle = "Tap to cycle sorting in Private File Manager",
+            title = stringResource(R.string.settings_extra_fm_sort_title),
+            subtitle = stringResource(R.string.settings_extra_fm_sort_sub),
             icon = Icons.AutoMirrored.Filled.Sort,
             trailingText = sortLabel,
             onClick = {
@@ -234,18 +248,20 @@ internal fun SettingsFarGalleryHubSection(
     val syncItems by viewModel.farGallery.syncItems.collectAsState()
     val isSyncing by viewModel.farGallery.isSyncing.collectAsState()
 
-    val statusLabel = when (connection?.status) {
-        FarGalleryConnectionEntity.STATUS_CONNECTED ->
-            if (connection?.connectionMethod == FarGalleryConnectionEntity.METHOD_ANDROID_SHARE) "Share Import Ready" else "SAF Connected"
-        FarGalleryConnectionEntity.STATUS_PAUSED -> "Paused"
-        FarGalleryConnectionEntity.STATUS_PERMISSION_LOST -> "Permission Lost"
-        FarGalleryConnectionEntity.STATUS_SYNCING -> "Syncing..."
-        else -> "Not Configured"
-    }
+    val statusLabel = stringResource(
+        when (connection?.status) {
+            FarGalleryConnectionEntity.STATUS_CONNECTED ->
+                if (connection?.connectionMethod == FarGalleryConnectionEntity.METHOD_ANDROID_SHARE) R.string.settings_extra_fg_share_ready else R.string.settings_extra_fg_saf_conn
+            FarGalleryConnectionEntity.STATUS_PAUSED -> R.string.settings_extra_fg_paused
+            FarGalleryConnectionEntity.STATUS_PERMISSION_LOST -> R.string.settings_extra_fg_perm_lost
+            FarGalleryConnectionEntity.STATUS_SYNCING -> R.string.settings_extra_fg_syncing
+            else -> R.string.settings_extra_fg_unconfigured
+        }
+    )
 
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_far_gallery),
-        summary = "$statusLabel • ${syncItems.size} tracked import(s)",
+        summary = stringResource(R.string.settings_extra_fg_sum_fmt, statusLabel, syncItems.size),
         icon = Icons.Default.CloudSync,
         accentColor = VColor.AccentB,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),
@@ -256,41 +272,41 @@ internal fun SettingsFarGalleryHubSection(
         val conn = connection
         if (conn != null) {
             SettingsActionRow(
-                title = "Target Vault Folder & Album",
-                subtitle = "${conn.targetDirectoryPath} • Album: ${conn.targetAlbumName}",
+                title = stringResource(R.string.settings_extra_fg_target_title),
+                subtitle = "${conn.targetDirectoryPath} • ${conn.targetAlbumName}",
                 icon = Icons.Default.FolderOpen,
                 trailingText = statusLabel,
                 valueColor = if (conn.status == FarGalleryConnectionEntity.STATUS_PERMISSION_LOST) VColor.Warning else VColor.Success,
                 onClick = { viewModel.navigateTo(Screen.FarGallery) }
             )
             SettingsSwitchRow(
-                title = "Auto-Import Photos",
-                subtitle = "Copy & encrypt photos into internal AES-256 blobs",
+                title = stringResource(R.string.fg_toggle_photos_title),
+                subtitle = stringResource(R.string.settings_extra_fg_photos_sub),
                 checked = conn.autoImportPhotos,
                 onCheckedChange = { viewModel.farGallery.updatePreferences(conn.copy(autoImportPhotos = it, updatedAt = System.currentTimeMillis())) }
             )
             SettingsSwitchRow(
-                title = "Auto-Import Videos",
-                subtitle = "Copy & encrypt video clips with SHA-256 deduplication",
+                title = stringResource(R.string.fg_toggle_videos_title),
+                subtitle = stringResource(R.string.settings_extra_fg_videos_sub),
                 checked = conn.autoImportVideos,
                 onCheckedChange = { viewModel.farGallery.updatePreferences(conn.copy(autoImportVideos = it, updatedAt = System.currentTimeMillis())) }
             )
             SettingsSwitchRow(
-                title = "Skip Exact SHA-256 Duplicates",
-                subtitle = "Prevent duplicate vault blobs across SAF and Share imports",
+                title = stringResource(R.string.fg_toggle_dupes_title),
+                subtitle = stringResource(R.string.settings_extra_fg_dupes_sub),
                 checked = conn.skipDuplicates,
                 onCheckedChange = { viewModel.farGallery.updatePreferences(conn.copy(skipDuplicates = it, updatedAt = System.currentTimeMillis())) }
             )
             SettingsActionRow(
-                title = if (isSyncing) "Syncing Far-Gallery..." else "Run Far-Gallery Sync Now",
-                subtitle = "Scan linked SAF folder for new files without modifying originals",
+                title = stringResource(if (isSyncing) R.string.settings_extra_fg_syncing_title else R.string.settings_extra_fg_sync_now_title),
+                subtitle = stringResource(R.string.settings_extra_fg_sync_now_sub),
                 icon = Icons.Default.Sync,
-                buttonLabel = if (isSyncing) "Syncing" else "Sync",
+                buttonLabel = stringResource(if (isSyncing) R.string.settings_extra_fg_syncing else R.string.settings_extra_fg_sync_btn),
                 onClick = { viewModel.farGallery.syncNow() }
             )
         } else {
             Text(
-                text = "Link a Far-Gallery folder via Storage Access Framework (SAF) or use Android Share Import for encrypted, SHA-256 deduplicated sync.",
+                text = stringResource(R.string.settings_extra_fg_setup_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = VColor.TextSecondary
             )
@@ -327,7 +343,7 @@ internal fun SettingsBackupHubSection(
 
     SettingsCategoryHub(
         title = stringResource(R.string.settings_cat_backup),
-        summary = "VBK2 / .vaultpack PBKDF2 + AES-256-GCM archives & dry-run verification",
+        summary = stringResource(R.string.settings_extra_backup_sum),
         icon = Icons.Default.Restore,
         accentColor = VColor.AccentSolid,
         expanded = expanded || filters.queryNormalized.isNotEmpty(),

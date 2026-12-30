@@ -124,7 +124,9 @@ internal fun VaultMainTabContent(
                 onToggleFavorite = viewModel::toggleFavorite,
                 hasMore = hasMoreInTab,
                 totalCount = filteredMedia.size,
-                onLoadMore = { viewModel.loadNextMediaPage() }
+                onLoadMore = { viewModel.loadNextMediaPage() },
+                onRenameItem = { item, name -> viewModel.fileManager.renameFile(item, name) },
+                onUpdateTags = viewModel::updateItemTags
             )
 
             VaultTab.FILES -> FileManagerScreen(
@@ -147,7 +149,11 @@ internal fun VaultMainTabContent(
                 },
                 hasMore = hasMoreInTab,
                 totalCount = filteredMedia.size,
-                onLoadMore = { viewModel.loadNextMediaPage() }
+                onLoadMore = { viewModel.loadNextMediaPage() },
+                onRenameItem = { item, name -> viewModel.fileManager.renameFile(item, name) },
+                onUpdateTags = viewModel::updateItemTags,
+                onToggleFavorite = viewModel::toggleFavorite,
+                onMoveToTrash = viewModel::deleteItem
             )
 
             VaultTab.DOCS_NOTES -> DocsNotesTabPane(
@@ -161,7 +167,9 @@ internal fun VaultMainTabContent(
                 onOpenDocOrNote = onOpenMedia,
                 hasMore = hasMoreInTab,
                 totalCount = filteredMedia.size,
-                onLoadMore = { viewModel.loadNextMediaPage() }
+                onLoadMore = { viewModel.loadNextMediaPage() },
+                onRenameItem = { item, name -> viewModel.fileManager.renameFile(item, name) },
+                onUpdateTags = viewModel::updateItemTags
             )
 
             VaultTab.ALBUMS -> VaultAlbumsPane(

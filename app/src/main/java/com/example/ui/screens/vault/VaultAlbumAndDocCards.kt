@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -50,7 +51,8 @@ fun DocNoteListItem(
     isSelected: Boolean,
     isSelectionMode: Boolean,
     onClick: () -> Unit,
-    onLongClick: () -> Unit
+    onLongClick: () -> Unit,
+    onOpenDetails: (() -> Unit)? = null
 ) {
     val kind = remember(item.id, item.fileName, item.mimeType, item.mediaType) {
         com.example.data.files.FileFormatHelper.classify(item)
@@ -224,13 +226,38 @@ fun DocNoteListItem(
                         )
                     }
                 }
+                val docTags = remember(item.tagsCsv) { item.parsedUserTags().take(2) }
+                if (docTags.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = docTags.joinToString(" · ") { "#$it" },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = VColor.AccentSolid,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (onOpenDetails != null && !isSelectionMode) {
+                androidx.compose.material3.IconButton(
+                    onClick = onOpenDetails,
+                    modifier = Modifier.testTag("doc_details_${item.id}")
+                ) {
+                    Icon(
+                        imageVector = androidx.compose.material.icons.Icons.Default.Info,
+                        contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.media_details_title),
+                        tint = VColor.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
 
             if (item.isFavorite) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 Icon(
                     imageVector = Icons.Default.Favorite,
-                    contentDescription = "Favorite",
+                    contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.filter_favorites),
                     tint = VColor.Danger,
                     modifier = Modifier.size(16.dp)
                 )

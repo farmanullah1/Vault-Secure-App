@@ -56,12 +56,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.VaultMediaItem
 import com.example.ui.components.TransientMessenger
 import com.example.ui.theme.Dimens
@@ -107,7 +110,7 @@ internal fun PhotoViewerTopBar(
                     onClick = { Haptics.tick(); onBack() },
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("photo_back_button")
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = Color.White)
                 }
                 Row(
                     modifier = Modifier.weight(1f),
@@ -140,7 +143,7 @@ internal fun PhotoViewerTopBar(
                 ) {
                     Icon(
                         Icons.Default.AspectRatio,
-                        contentDescription = if (isFillScale) "Fit screen" else "Fill screen",
+                        contentDescription = stringResource(if (isFillScale) R.string.photo_fit_screen_cd else R.string.photo_fill_screen_cd),
                         tint = if (isFillScale) VColor.AccentB else Color.White
                     )
                 }
@@ -148,13 +151,13 @@ internal fun PhotoViewerTopBar(
                     onClick = { Haptics.tick(); currentItem?.let { onMarkupPhoto?.invoke(it) } },
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("photo_markup_button")
                 ) {
-                    Icon(Icons.Default.Edit, contentDescription = "Edit & Redact", tint = Color.White)
+                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.photo_edit_redact_cd), tint = Color.White)
                 }
                 IconButton(
                     onClick = { Haptics.tick(); onShowInfo() },
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("photo_info_button")
                 ) {
-                    Icon(Icons.Default.Info, contentDescription = "Info", tint = Color.White)
+                    Icon(Icons.Default.Info, contentDescription = stringResource(R.string.photo_info_cd), tint = Color.White)
                 }
             }
         }
@@ -178,6 +181,7 @@ internal fun PhotoViewerBottomBar(
     messenger: TransientMessenger,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(),
@@ -203,20 +207,20 @@ internal fun PhotoViewerBottomBar(
                     onClick = { Haptics.tick(); onRotate() },
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = "Rotate preview", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = stringResource(R.string.photo_rotate_cd), tint = Color.White)
                 }
                 IconButton(
                     onClick = { Haptics.tick(); onSlideshowClick() },
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
-                    Icon(Icons.Default.Slideshow, contentDescription = "Slideshow", tint = if (isSlideshow) VColor.AccentB else Color.White)
+                    Icon(Icons.Default.Slideshow, contentDescription = stringResource(R.string.photo_slideshow_cd), tint = if (isSlideshow) VColor.AccentB else Color.White)
                 }
                 if (hasAlbumActions) {
                     IconButton(
                         onClick = { Haptics.tick(); if (currentItem != null) onOpenAlbumPicker() },
                         modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("photo_album_button")
                     ) {
-                        Icon(Icons.Default.CreateNewFolder, contentDescription = "Move or Link to Album", tint = Color.White)
+                        Icon(Icons.Default.CreateNewFolder, contentDescription = stringResource(R.string.photo_move_or_link_album), tint = Color.White)
                     }
                 }
                 IconButton(
@@ -224,14 +228,14 @@ internal fun PhotoViewerBottomBar(
                         Haptics.tick()
                         currentItem?.let { item ->
                             onToggleFavorite(item)
-                            messenger.show(if (item.isFavorite) "Removed from favorites" else "Added to favorites")
+                            messenger.show(context.getString(if (item.isFavorite) R.string.photo_fav_removed else R.string.photo_fav_added))
                         }
                     },
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
                     Icon(
                         imageVector = if (currentItem?.isFavorite == true) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "Favorite",
+                        contentDescription = stringResource(R.string.photo_favorite_cd),
                         tint = if (currentItem?.isFavorite == true) Color(0xFFFF5252) else Color.White
                     )
                 }
@@ -239,18 +243,18 @@ internal fun PhotoViewerBottomBar(
                     onClick = { Haptics.tick(); if (currentItem != null) onRequestShare() },
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 ) {
-                    Icon(Icons.Default.Share, contentDescription = "Share", tint = Color.White)
+                    Icon(Icons.Default.Share, contentDescription = stringResource(R.string.action_share), tint = Color.White)
                 }
                 if (currentItem?.isTrash == true && onRestoreFromTrash != null) {
                     IconButton(
                         onClick = {
                             Haptics.tick()
                             onRestoreFromTrash(currentItem)
-                            messenger.show("Restored from Recycle Bin")
+                            messenger.show(context.getString(R.string.photo_restored_bin))
                         },
                         modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("photo_restore_trash_button")
                     ) {
-                        Icon(Icons.Default.RestoreFromTrash, contentDescription = "Restore from Recycle Bin", tint = VColor.AccentB)
+                        Icon(Icons.Default.RestoreFromTrash, contentDescription = stringResource(R.string.photo_restore_bin_cd), tint = VColor.AccentB)
                     }
                 } else {
                     IconButton(
@@ -258,12 +262,12 @@ internal fun PhotoViewerBottomBar(
                             Haptics.heavy()
                             currentItem?.let { item ->
                                 onDelete(item)
-                                messenger.show("Moved to trash", "Undo") { onRestore?.invoke(item, Uri.parse(item.uriString)) }
+                                messenger.show(context.getString(R.string.photo_moved_trash), context.getString(R.string.action_undo)) { onRestore?.invoke(item, Uri.parse(item.uriString)) }
                             }
                         },
                         modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     ) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.White)
+                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.action_delete), tint = Color.White)
                     }
                 }
             }
@@ -285,7 +289,7 @@ internal fun PhotoAlbumAssignDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = VColor.Surface1,
-        title = { Text("Move or Link to Album", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.photo_move_or_link_album), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier
@@ -294,7 +298,7 @@ internal fun PhotoAlbumAssignDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "Move changes the primary folder; Link adds an album cross-reference without duplicating the encrypted blob.",
+                    stringResource(R.string.photo_album_move_link_desc),
                     color = VColor.TextSecondary,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -311,7 +315,7 @@ internal fun PhotoAlbumAssignDialog(
                 OutlinedTextField(
                     value = folderInput,
                     onValueChange = { folderInput = it },
-                    label = { Text("Album Name") },
+                    label = { Text(stringResource(R.string.photo_album_name_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -321,7 +325,7 @@ internal fun PhotoAlbumAssignDialog(
                         enabled = folderInput.isNotBlank(),
                         modifier = Modifier.weight(1f).heightIn(min = Dimens.Touch).testTag("photo_link_album_confirm")
                     ) {
-                        Text("Link", color = VColor.AccentB, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.photo_action_link), color = VColor.AccentB, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Button(
                         onClick = { if (folderInput.isNotBlank()) onMove(folderInput.trim()) },
@@ -329,7 +333,7 @@ internal fun PhotoAlbumAssignDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                         modifier = Modifier.weight(1f).heightIn(min = Dimens.Touch).testTag("photo_move_album_confirm")
                     ) {
-                        Text("Move", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.photo_action_move), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -337,7 +341,7 @@ internal fun PhotoAlbumAssignDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.action_cancel), color = VColor.TextSecondary)
             }
         }
     )

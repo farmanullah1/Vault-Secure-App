@@ -40,9 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.components.VaultScreenScaffold
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
@@ -59,8 +61,8 @@ fun GalleryChecklistScreen(
     val errorBanner by viewModel.errorBanner.collectAsState()
 
     VaultScreenScaffold(
-        title = "Gallery Visibility Checklist",
-        subtitle = "Hide vault folders from system pickers",
+        title = stringResource(R.string.checklist_title),
+        subtitle = stringResource(R.string.checklist_subtitle),
         onBack = onBack,
         errorBanner = errorBanner,
         onRetryError = viewModel::retryLastError,
@@ -96,13 +98,13 @@ fun GalleryChecklistScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "How Media Hiding Works",
+                                text = stringResource(R.string.checklist_how_title),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = VColor.TextPrimary
                             )
                             Text(
-                                text = "A .nomedia file tells Android's MediaStore indexer (used by Google Photos, WhatsApp, and Instagram pickers) to ignore the folder. It hides files from gallery feeds, but does not encrypt files on disk.",
+                                text = stringResource(R.string.checklist_how_body),
                                 fontSize = 13.sp,
                                 color = VColor.TextSecondary,
                                 modifier = Modifier.padding(top = 4.dp)
@@ -115,14 +117,10 @@ fun GalleryChecklistScreen(
             item {
                 ChecklistCard(
                     stepNumber = "1",
-                    title = "Verify .nomedia Presence",
-                    description = if (hasNoMedia) {
-                        "Verified: The .nomedia file is present and active inside your designated vault directory."
-                    } else {
-                        "Warning: No .nomedia file was detected. Standard gallery apps may still scan this folder."
-                    },
+                    title = stringResource(R.string.checklist_step1_title),
+                    description = stringResource(if (hasNoMedia) R.string.checklist_step1_ok_desc else R.string.checklist_step1_warn_desc),
                     icon = if (hasNoMedia) Icons.Default.Check else Icons.Default.Warning,
-                    statusText = if (hasNoMedia) ".nomedia Active" else "Missing .nomedia",
+                    statusText = stringResource(if (hasNoMedia) R.string.checklist_step1_ok_status else R.string.checklist_step1_warn_status),
                     isSuccess = hasNoMedia,
                     actionButton = if (!hasNoMedia) {
                         {
@@ -137,7 +135,7 @@ fun GalleryChecklistScreen(
                                     .padding(top = 10.dp)
                                     .heightIn(min = 48.dp)
                             ) {
-                                Text("Create .nomedia Now", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.checklist_step1_cta), fontWeight = FontWeight.Bold)
                             }
                         }
                     } else null
@@ -147,10 +145,10 @@ fun GalleryChecklistScreen(
             item {
                 ChecklistCard(
                     stepNumber = "2",
-                    title = "Device Restart (Rescan MediaStore)",
-                    description = "Files already indexed before moving into the vault may temporarily linger in gallery caches. Restarting your phone automatically prompts the system media provider to refresh and drop the hidden folder.",
+                    title = stringResource(R.string.checklist_step2_title),
+                    description = stringResource(R.string.checklist_step2_desc),
                     icon = Icons.Default.RestartAlt,
-                    statusText = "Recommended",
+                    statusText = stringResource(R.string.checklist_step2_status),
                     isSuccess = true
                 )
             }
@@ -158,10 +156,10 @@ fun GalleryChecklistScreen(
             item {
                 ChecklistCard(
                     stepNumber = "3",
-                    title = "Clear Media Storage Cache",
-                    description = "If thumbnails still appear in Google Photos or WhatsApp pickers after restart: Navigate to Device Settings → Apps → Show System Apps → Media Storage → Storage → Clear Cache.",
+                    title = stringResource(R.string.checklist_step3_title),
+                    description = stringResource(R.string.checklist_step3_desc),
                     icon = Icons.Default.Cached,
-                    statusText = "Optional Troubleshooting",
+                    statusText = stringResource(R.string.checklist_step3_status),
                     isSuccess = true
                 )
             }
@@ -169,10 +167,10 @@ fun GalleryChecklistScreen(
             item {
                 ChecklistCard(
                     stepNumber = "4",
-                    title = "Confirm Cloud Backup Is Off",
-                    description = "Check Google Photos or OneDrive settings. Ensure cloud backup is disabled for this specific device folder; any media uploaded before being secured in the vault will remain in your cloud account until manually deleted.",
+                    title = stringResource(R.string.checklist_step4_title),
+                    description = stringResource(R.string.checklist_step4_desc),
                     icon = Icons.Default.CloudDone,
-                    statusText = "Privacy Verification",
+                    statusText = stringResource(R.string.checklist_step4_status),
                     isSuccess = true
                 )
             }
@@ -180,10 +178,10 @@ fun GalleryChecklistScreen(
             item {
                 ChecklistCard(
                     stepNumber = "5",
-                    title = "Verify in Social App Pickers",
-                    description = "Open the media picker in WhatsApp or Instagram to confirm the vault folder is omitted from recent photos and device album listings.",
+                    title = stringResource(R.string.checklist_step5_title),
+                    description = stringResource(R.string.checklist_step5_desc),
                     icon = Icons.Default.FolderSpecial,
-                    statusText = "Final Check",
+                    statusText = stringResource(R.string.checklist_step5_status),
                     isSuccess = true
                 )
             }

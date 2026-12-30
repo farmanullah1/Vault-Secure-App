@@ -108,7 +108,11 @@ internal fun AlbumPreviewSidePane(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = if (previewLocked) "PIN locked album" else "${previewItems.size} file(s) inside",
+                    text = if (previewLocked) {
+                        androidx.compose.ui.res.stringResource(R.string.album_preview_locked_label)
+                    } else {
+                        androidx.compose.ui.res.stringResource(R.string.album_preview_files_fmt, previewItems.size)
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = if (previewLocked) VColor.Danger else VColor.TextSecondary
                 )
@@ -169,7 +173,7 @@ internal fun AlbumPreviewSidePane(
                     border = BorderStroke(1.dp, VColor.Outline),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Subfolders", fontSize = 12.sp)
+                    Text(androidx.compose.ui.res.stringResource(R.string.album_preview_subfolders), fontSize = 12.sp)
                 }
             }
             TextButton(
@@ -180,7 +184,7 @@ internal fun AlbumPreviewSidePane(
                 },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Open Grid", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                Text(androidx.compose.ui.res.stringResource(R.string.album_preview_open_grid), color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -200,24 +204,24 @@ internal fun AlbumPreviewSidePane(
                 ) {
                     Icon(Icons.Default.Lock, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(32.dp))
                     Text(
-                        text = "Album Contents Locked",
+                        text = androidx.compose.ui.res.stringResource(R.string.album_preview_locked_title),
                         color = VColor.TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Unlock with album PIN to inspect files and subfolders.",
+                        text = androidx.compose.ui.res.stringResource(R.string.album_preview_locked_desc),
                         color = VColor.TextSecondary,
                         fontSize = 12.sp
                     )
                     OutlinedButton(onClick = { onRequestUnlockAlbum(previewMeta) {} }) {
-                        Text("Unlock Album")
+                        Text(androidx.compose.ui.res.stringResource(R.string.album_preview_unlock_btn))
                     }
                 }
             }
         } else if (previewItems.isEmpty()) {
             EmptyArtworkVaultState(
-                title = "Album Empty",
-                subtitle = "Move files here, add subfolders, or customize this album's tint.",
+                title = androidx.compose.ui.res.stringResource(R.string.album_empty_title),
+                subtitle = androidx.compose.ui.res.stringResource(R.string.album_empty_subtitle),
                 artworkResId = R.drawable.img_empty_albums_minimal_1798368355363
             )
         } else {

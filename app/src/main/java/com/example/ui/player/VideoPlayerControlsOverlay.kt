@@ -101,6 +101,7 @@ fun VideoPlayerControlsOverlay(
     onToggleOrientation: () -> Unit,
     onLockScreen: () -> Unit,
     onOpenTrim: () -> Unit,
+    onOpenDetails: (() -> Unit)? = null,
     onPokeControls: () -> Unit,
     onBottomControlsClearanceChanged: (Dp) -> Unit = {}
 ) {
@@ -183,6 +184,7 @@ fun VideoPlayerControlsOverlay(
                     onToggleBoost = onToggleBoost,
                     onCycleResumeMode = onCycleResumeMode,
                     onCaptureFrame = onCaptureFrame,
+                    onOpenDetails = onOpenDetails,
                     onPokeControls = onPokeControls,
                     modifier = Modifier
                         .align(Alignment.TopCenter)

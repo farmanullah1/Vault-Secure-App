@@ -174,7 +174,9 @@ internal fun CompactFilterBar(
     onStartSlideshow: () -> Unit,
     onClearFolder: () -> Unit,
     onApplySavedView: (SavedFilterViewEntity) -> Unit,
-    onDeleteSavedView: (Long) -> Unit
+    onDeleteSavedView: (Long) -> Unit,
+    currentSort: com.example.viewmodel.SortOption = com.example.viewmodel.SortOption.DATE_DESC,
+    onSelectSort: ((com.example.viewmodel.SortOption) -> Unit)? = null
 ) {
     LazyRow(
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("compact_filter_bar"),
@@ -255,6 +257,33 @@ internal fun CompactFilterBar(
             )
         }
 
+        if (onSelectSort != null) {
+            val quickSorts = listOf(
+                com.example.viewmodel.SortOption.DATE_DESC to R.string.sort_chip_recent,
+                com.example.viewmodel.SortOption.SIZE_DESC to R.string.sort_chip_largest,
+                com.example.viewmodel.SortOption.NAME_ASC to R.string.sort_chip_name
+            )
+            items(quickSorts, key = { "qsort_${it.first.name}" }) { (opt, labelRes) ->
+                val isSelected = currentSort == opt
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { Haptics.tick(); onSelectSort(opt) },
+                    label = { Text(stringResource(labelRes), fontSize = 12.sp, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal) },
+                    colors = VaultThemeDefaults.filterChipColors(
+                        containerColor = VColor.Surface1,
+                        selectedContainerColor = VColor.AccentSolid
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = isSelected,
+                        borderColor = VColor.Outline,
+                        selectedBorderColor = VColor.AccentSolid
+                    ),
+                    modifier = Modifier.testTag("quick_sort_${opt.name.lowercase()}")
+                )
+            }
+        }
+
         if (selectedTab == VaultTab.VIDEOS && selectedDurationBucket != DurationBucket.ALL) {
             item {
                 FilterChip(
@@ -301,9 +330,9 @@ internal fun CompactFilterBar(
                 trailingIcon = {
                     Box(
                         contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(28.dp).minimumInteractiveComponentSize().clickable { onDeleteSavedView(preset.id) }
+                        modifier = Modifier.minimumInteractiveComponentSize().size(28.dp).clickable { onDeleteSavedView(preset.id) }
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Delete preset ${preset.name}", tint = VColor.TextTertiary, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.cd_delete_preset_fmt, preset.name), tint = VColor.TextTertiary, modifier = Modifier.size(14.dp))
                     }
                 },
                 label = { Text(preset.name, fontSize = 12.sp) },

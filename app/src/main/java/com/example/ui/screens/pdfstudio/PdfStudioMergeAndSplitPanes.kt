@@ -279,7 +279,7 @@ internal fun PdfStudioEmptyPane(
                         modifier = Modifier.size(156.dp)
                     )
                     com.example.ui.components.VaultArtworkImage(
-                        resId = R.drawable.img_empty_pdf_studio_1797931660044,
+                        resId = R.drawable.img_empty_pdf_studio_minimal_1798633857770,
                         contentDescription = title,
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = Modifier

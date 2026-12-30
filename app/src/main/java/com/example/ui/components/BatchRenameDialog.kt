@@ -34,10 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
@@ -75,7 +77,7 @@ fun BatchRenameDialog(
                     modifier = Modifier.size(24.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Batch Rename (${selectedItems.size})", color = VColor.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(stringResource(R.string.rename_batch_title_fmt, selectedItems.size), color = VColor.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
         },
         text = {
@@ -86,7 +88,7 @@ fun BatchRenameDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    "Assign a clean, structured name format to all selected items:",
+                    stringResource(R.string.rename_batch_desc),
                     color = VColor.TextSecondary,
                     fontSize = 13.sp
                 )
@@ -94,7 +96,7 @@ fun BatchRenameDialog(
                 OutlinedTextField(
                     value = prefix,
                     onValueChange = { prefix = it },
-                    label = { Text("Base Name / Prefix") },
+                    label = { Text(stringResource(R.string.rename_batch_prefix_label)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     modifier = Modifier.fillMaxWidth().testTag("batch_rename_prefix_input")
@@ -103,14 +105,14 @@ fun BatchRenameDialog(
                 OutlinedTextField(
                     value = startNumber,
                     onValueChange = { startNumber = it },
-                    label = { Text("Starting Number") },
+                    label = { Text(stringResource(R.string.rename_batch_start_label)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     modifier = Modifier.fillMaxWidth().testTag("batch_rename_start_num_input")
                 )
 
                 Text(
-                    "PREVIEW",
+                    stringResource(R.string.rename_batch_preview),
                     color = VColor.TextTertiary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -155,7 +157,7 @@ fun BatchRenameDialog(
                         }
                         if (previewList.size > 3) {
                             Text(
-                                "+ ${previewList.size - 3} more items...",
+                                stringResource(R.string.rename_batch_more_fmt, previewList.size - 3),
                                 color = VColor.TextTertiary,
                                 fontSize = 10.sp
                             )
@@ -179,7 +181,7 @@ fun BatchRenameDialog(
                     .heightIn(min = Dimens.Touch)
                     .testTag("batch_rename_confirm_button")
             ) {
-                Text("Rename All", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.rename_batch_confirm), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -187,7 +189,7 @@ fun BatchRenameDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface1,

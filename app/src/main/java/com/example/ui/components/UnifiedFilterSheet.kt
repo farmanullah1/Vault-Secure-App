@@ -41,8 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.DurationBucket
 import com.example.data.model.SmartTagEngine
 import com.example.data.model.SourceEntity
@@ -108,7 +110,7 @@ fun UnifiedFilterSheet(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.FilterList, contentDescription = null, tint = VColor.AccentSolid)
                     Text(
-                        text = "Filters, Sort & Layout",
+                        text = stringResource(R.string.filter_sheet_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = VColor.TextPrimary
@@ -120,26 +122,26 @@ fun UnifiedFilterSheet(
                 ) {
                     Icon(Icons.Default.RestartAlt, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Reset", color = VColor.AccentSolid)
+                    Text(stringResource(R.string.filter_reset), color = VColor.AccentSolid)
                 }
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
             // Sort Options
-            Text("Sort Order", style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
+            Text(stringResource(R.string.filter_sort_order), style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
             Spacer(modifier = Modifier.height(6.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 val sorts = listOf(
-                    SortOption.DATE_DESC to "Newest",
-                    SortOption.DATE_ASC to "Oldest",
-                    SortOption.NAME_ASC to "Name A-Z",
-                    SortOption.SIZE_DESC to "Largest",
-                    SortOption.DURATION_DESC to "Longest",
-                    SortOption.DURATION_ASC to "Shortest"
+                    SortOption.DATE_DESC to stringResource(R.string.sort_newest),
+                    SortOption.DATE_ASC to stringResource(R.string.sort_oldest),
+                    SortOption.NAME_ASC to stringResource(R.string.sort_name_az),
+                    SortOption.SIZE_DESC to stringResource(R.string.sort_largest),
+                    SortOption.DURATION_DESC to stringResource(R.string.sort_longest),
+                    SortOption.DURATION_ASC to stringResource(R.string.sort_shortest)
                 )
                 sorts.forEach { (option, label) ->
                     val selected = sortOption == option
@@ -156,7 +158,7 @@ fun UnifiedFilterSheet(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Quick Flags & Sources
-            Text("Quick Filters & Sources", style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
+            Text(stringResource(R.string.filter_quick_sources), style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
             Spacer(modifier = Modifier.height(6.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -165,7 +167,7 @@ fun UnifiedFilterSheet(
                 FilterChip(
                     selected = favoritesOnly,
                     onClick = onToggleFavorites,
-                    label = { Text("Favorites Only") },
+                    label = { Text(stringResource(R.string.filter_favorites_only)) },
                     leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null, modifier = Modifier.size(16.dp)) },
                     colors = unifiedFilterChipColors(),
                     modifier = Modifier.testTag("filter_favorites_toggle")
@@ -173,7 +175,7 @@ fun UnifiedFilterSheet(
                 FilterChip(
                     selected = activeFilterChip == "LARGE",
                     onClick = { onSelectFilterChip(if (activeFilterChip == "LARGE") "ALL" else "LARGE") },
-                    label = { Text("Large >50 MB") },
+                    label = { Text(stringResource(R.string.filter_large_50mb)) },
                     colors = unifiedFilterChipColors(),
                     modifier = Modifier.testTag("filter_large_toggle")
                 )
@@ -181,7 +183,7 @@ fun UnifiedFilterSheet(
                     FilterChip(
                         selected = selectedSourceId == null,
                         onClick = { onSelectSource(null) },
-                        label = { Text("All Sources") },
+                        label = { Text(stringResource(R.string.filter_all_sources)) },
                         colors = unifiedFilterChipColors()
                     )
                     sources.forEach { src ->
@@ -199,7 +201,7 @@ fun UnifiedFilterSheet(
             // Albums
             if (folders.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(14.dp))
-                Text("Album", style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
+                Text(stringResource(R.string.filter_album_heading), style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -210,7 +212,7 @@ fun UnifiedFilterSheet(
                     FilterChip(
                         selected = selectedFolder == null,
                         onClick = { onSelectFolder(null) },
-                        label = { Text("All Albums") },
+                        label = { Text(stringResource(R.string.filter_all_albums)) },
                         leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(16.dp)) },
                         colors = unifiedFilterChipColors()
                     )
@@ -228,7 +230,7 @@ fun UnifiedFilterSheet(
             // Smart & User Tags
             val smartTags = remember { SmartTagEngine.getAllAvailableFilters() }
             Spacer(modifier = Modifier.height(14.dp))
-            Text("Tags & Smart Categories", style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
+            Text(stringResource(R.string.filter_tags_smart_categories), style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
             Spacer(modifier = Modifier.height(6.dp))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -249,7 +251,7 @@ fun UnifiedFilterSheet(
             // Video Duration Buckets
             if (showVideoLengthControls) {
                 Spacer(modifier = Modifier.height(14.dp))
-                Text("Video Duration", style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
+                Text(stringResource(R.string.filter_video_duration), style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
                 Spacer(modifier = Modifier.height(6.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -270,7 +272,7 @@ fun UnifiedFilterSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Group videos by duration", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
+                    Text(stringResource(R.string.filter_group_videos_duration), style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
                     Switch(
                         checked = isGroupByLength,
                         onCheckedChange = { onToggleGroupByLength() },
@@ -282,14 +284,14 @@ fun UnifiedFilterSheet(
             // Grid Density & Layout Toggles
             if (showLayoutControls) {
                 Spacer(modifier = Modifier.height(14.dp))
-                Text("Grid Density & View", style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
+                Text(stringResource(R.string.filter_grid_density_view), style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(2, 3, 4, 5).forEach { cols ->
                         FilterChip(
                             selected = gridColumns == cols,
                             onClick = { onSetGridColumns(cols) },
-                            label = { Text("${cols}-Col") },
+                            label = { Text(stringResource(R.string.filter_col_count_fmt, cols)) },
                             colors = unifiedFilterChipColors(),
                             modifier = Modifier.testTag("filter_cols_$cols")
                         )
@@ -301,7 +303,7 @@ fun UnifiedFilterSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Masonry staggered grid", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
+                    Text(stringResource(R.string.filter_masonry_grid), style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
                     Switch(
                         checked = isMasonryGrid,
                         onCheckedChange = { onToggleMasonryGrid() },
@@ -313,7 +315,7 @@ fun UnifiedFilterSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Show filenames in grid", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
+                    Text(stringResource(R.string.filter_show_filenames), style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
                     Switch(
                         checked = showGridFilenames,
                         onCheckedChange = { onToggleGridFilenames() },
@@ -326,7 +328,7 @@ fun UnifiedFilterSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Timeline headers", style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
+                    Text(stringResource(R.string.filter_timeline_headers), style = MaterialTheme.typography.bodyMedium, color = VColor.TextPrimary)
                     Switch(
                         checked = showTimelineHeaders,
                         onCheckedChange = { onToggleTimelineHeaders() },
@@ -338,9 +340,9 @@ fun UnifiedFilterSheet(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TimelineGroupingMode.entries.forEach { mode ->
                             val label = when (mode) {
-                                TimelineGroupingMode.DAY -> "Day"
-                                TimelineGroupingMode.MONTH -> "Month"
-                                TimelineGroupingMode.YEAR -> "Year"
+                                TimelineGroupingMode.DAY -> stringResource(R.string.filter_timeline_day)
+                                TimelineGroupingMode.MONTH -> stringResource(R.string.filter_timeline_month)
+                                TimelineGroupingMode.YEAR -> stringResource(R.string.filter_timeline_year)
                             }
                             FilterChip(
                                 selected = timelineGroupingMode == mode,
@@ -359,7 +361,7 @@ fun UnifiedFilterSheet(
             Spacer(modifier = Modifier.height(14.dp))
 
             // Save Current Filter View
-            Text("Save Current Filter Preset", style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
+            Text(stringResource(R.string.filter_save_preset_title), style = MaterialTheme.typography.labelLarge, color = VColor.TextSecondary)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -369,7 +371,7 @@ fun UnifiedFilterSheet(
                 OutlinedTextField(
                     value = saveViewName,
                     onValueChange = { saveViewName = it },
-                    placeholder = { Text("e.g. Favorite Scans") },
+                    placeholder = { Text(stringResource(R.string.filter_save_preset_hint)) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
@@ -399,7 +401,7 @@ fun UnifiedFilterSheet(
                 ) {
                     Icon(Icons.Default.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save")
+                    Text(stringResource(R.string.action_save))
                 }
             }
         }

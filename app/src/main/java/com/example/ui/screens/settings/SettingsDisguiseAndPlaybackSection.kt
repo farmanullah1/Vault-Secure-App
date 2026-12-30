@@ -43,9 +43,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import com.example.R
 import com.example.security.DisguiseMode
 import com.example.security.PinSecurityManager
 import com.example.ui.theme.VColor
@@ -75,23 +77,23 @@ fun SettingsDisguiseSectionContent(
 ) {
     if (matchDisguisePicker) {
         SettingsActionRow(
-            title = "Cover Disguise Style",
+            title = stringResource(R.string.settings_disg_style_title),
             subtitle = when (currentDisguise) {
-                DisguiseMode.CALCULATOR -> "Working math calculator cover"
-                DisguiseMode.NOTES -> "Daily checklist and note pad cover"
-                DisguiseMode.WEATHER -> "Realistic local weather forecast cover"
-                DisguiseMode.CLOCK -> "Bedside digital clock and alarm cover"
-                else -> "Carrier service utility cover"
+                DisguiseMode.CALCULATOR -> stringResource(R.string.settings_disg_sub_calc)
+                DisguiseMode.NOTES -> stringResource(R.string.settings_disg_sub_notes)
+                DisguiseMode.WEATHER -> stringResource(R.string.settings_disg_sub_weather)
+                DisguiseMode.CLOCK -> stringResource(R.string.settings_disg_sub_clock)
+                else -> stringResource(R.string.settings_disg_sub_sim)
             },
             icon = Icons.Default.SimCard,
-            buttonLabel = "Switch",
+            buttonLabel = stringResource(R.string.settings_disg_switch),
             onClick = onShowDisguiseDialog
         )
     }
     if (matchDirectPin) {
         SettingsSwitchRow(
-            title = "Direct PIN Screen on Launch",
-            subtitle = "Skip cover disguise and open PIN keypad immediately",
+            title = stringResource(R.string.settings_disg_direct_pin_title),
+            subtitle = stringResource(R.string.settings_disg_direct_pin_sub),
             checked = directPinLaunch,
             onCheckedChange = {
                 onDirectPinLaunchChange(it)
@@ -102,8 +104,8 @@ fun SettingsDisguiseSectionContent(
     }
     if (matchGoStraight) {
         SettingsSwitchRow(
-            title = "Go Straight to Vault",
-            subtitle = "Open library directly after carrier unlock authentication",
+            title = stringResource(R.string.settings_disg_straight_title),
+            subtitle = stringResource(R.string.settings_disg_straight_sub),
             checked = goStraightToVault,
             onCheckedChange = {
                 onGoStraightToVaultChange(it)
@@ -114,35 +116,38 @@ fun SettingsDisguiseSectionContent(
     }
     if (matchHelplines) {
         SettingsActionRow(
-            title = "Carrier Disguise Helplines",
-            subtitle = "Jazz: ${securityManager.jazzHelpline} • Zong: ${securityManager.zongHelpline}",
+            title = stringResource(R.string.settings_disg_helplines_title),
+            subtitle = stringResource(R.string.settings_disg_helplines_fmt, securityManager.jazzHelpline, securityManager.zongHelpline),
             icon = Icons.Default.Phone,
-            buttonLabel = "Edit",
+            buttonLabel = stringResource(R.string.settings_disg_edit),
             onClick = onShowHelplineDialog
         )
     }
     if (matchShortcuts) {
+        val syncedMsg = stringResource(R.string.settings_disg_shortcuts_synced)
+        val clearedMsg = stringResource(R.string.settings_disg_shortcuts_cleared)
         SettingsSwitchRow(
-            title = "Cover Launcher Shortcuts",
-            subtitle = "Sync safe cover shortcuts matching your active disguise",
+            title = stringResource(R.string.settings_disg_shortcuts_title),
+            subtitle = stringResource(R.string.settings_disg_shortcuts_sub),
             checked = shortcutSyncEnabled,
             onCheckedChange = { enabled ->
                 onShortcutSyncChange(enabled)
                 securityManager.isDisguiseShortcutSyncEnabled = enabled
                 com.example.security.DisguiseShortcutSync.sync(context)
                 com.example.widget.DisguiseGlanceWidgetProvider.updateAll(context)
-                onShowMessage(if (enabled) "Cover shortcuts synced" else "Dynamic cover shortcuts cleared")
+                onShowMessage(if (enabled) syncedMsg else clearedMsg)
             },
             icon = Icons.Default.Widgets
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val awm = remember(context) { AppWidgetManager.getInstance(context) }
             if (awm.isRequestPinAppWidgetSupported) {
+                val pickerHint = stringResource(R.string.settings_disg_widget_hint)
                 SettingsActionRow(
-                    title = "Utility Home Widget",
-                    subtitle = "Pin cover widget matching your current disguise",
+                    title = stringResource(R.string.settings_disg_widget_title),
+                    subtitle = stringResource(R.string.settings_disg_widget_sub),
                     icon = Icons.Default.Widgets,
-                    buttonLabel = "Pin Widget",
+                    buttonLabel = stringResource(R.string.settings_disg_widget_pin),
                     onClick = {
                         val provider = ComponentName(
                             context,
@@ -150,7 +155,7 @@ fun SettingsDisguiseSectionContent(
                         )
                         val ok = awm.requestPinAppWidget(provider, null, null)
                         if (!ok) {
-                            onShowMessage("Add widget from your home screen picker")
+                            onShowMessage(pickerHint)
                         }
                     }
                 )
@@ -178,8 +183,8 @@ fun SettingsIntruderSectionContent(
     onShowRetentionDialog: () -> Unit
 ) {
     SettingsSwitchRow(
-        title = "Intruder Front-Camera Capture",
-        subtitle = "Take a front-camera photo on failed unlock attempts",
+        title = stringResource(R.string.settings_intruder_title),
+        subtitle = stringResource(R.string.settings_intruder_sub),
         checked = intruderPhotoEnabled,
         onCheckedChange = { enable ->
             if (enable) {
@@ -206,23 +211,23 @@ fun SettingsIntruderSectionContent(
             .padding(12.dp)
     ) {
         Text(
-            text = "Privacy Notice: Android displays the green camera dot whenever the camera is accessed. No sound or indicator is bypassed.",
+            text = stringResource(R.string.settings_intruder_notice),
             style = MaterialTheme.typography.bodySmall,
             color = VColor.TextSecondary
         )
     }
 
     SettingsActionRow(
-        title = "Capture Trigger Threshold",
-        subtitle = "Number of wrong attempts before taking a photo",
+        title = stringResource(R.string.settings_intruder_threshold_title),
+        subtitle = stringResource(R.string.settings_intruder_threshold_sub),
         icon = Icons.Default.Warning,
-        trailingText = "After $intruderThreshold attempt(s)",
+        trailingText = stringResource(R.string.settings_intruder_threshold_fmt, intruderThreshold),
         onClick = onShowThresholdDialog
     )
 
     SettingsSwitchRow(
-        title = "Capture on Biometric Mismatch",
-        subtitle = "Also take a photo when fingerprint scan fails repeatedly",
+        title = stringResource(R.string.settings_intruder_bio_title),
+        subtitle = stringResource(R.string.settings_intruder_bio_sub),
         checked = captureOnBiometricFailure,
         onCheckedChange = {
             onCaptureBiometricChange(it)
@@ -232,10 +237,10 @@ fun SettingsIntruderSectionContent(
     )
 
     SettingsActionRow(
-        title = "Photo Retention Limit",
-        subtitle = "Automatically prunes oldest captures beyond limit",
+        title = stringResource(R.string.settings_intruder_retention_title),
+        subtitle = stringResource(R.string.settings_intruder_retention_sub),
         icon = Icons.Default.DeleteSweep,
-        trailingText = if (intruderRetention == 0) "Unlimited" else "Latest $intruderRetention",
+        trailingText = if (intruderRetention == 0) stringResource(R.string.settings_intruder_unlimited) else stringResource(R.string.settings_intruder_latest_fmt, intruderRetention),
         onClick = onShowRetentionDialog
     )
 
@@ -243,6 +248,7 @@ fun SettingsIntruderSectionContent(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        val sampleOk = stringResource(R.string.settings_intruder_sample_ok)
         Button(
             onClick = {
                 Haptics.tick()
@@ -250,7 +256,7 @@ fun SettingsIntruderSectionContent(
                 viewModel.intruderCaptureManager.testCapture(lifecycleOwner) { success, msg ->
                     onTestingCaptureChange(false)
                     viewModel.messenger.show(
-                        if (success) "Sample photo captured" else "Capture failed: $msg",
+                        if (success) sampleOk else context.getString(R.string.settings_intruder_capture_fail_fmt, msg),
                         isError = !success
                     )
                 }
@@ -264,7 +270,11 @@ fun SettingsIntruderSectionContent(
         ) {
             Icon(Icons.Default.CameraAlt, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(16.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text(if (isTestingCapture) "Capturing..." else "Test Camera", color = VColor.TextPrimary, style = MaterialTheme.typography.labelMedium)
+            Text(
+                stringResource(if (isTestingCapture) R.string.settings_intruder_capturing else R.string.settings_intruder_test_btn),
+                color = VColor.TextPrimary,
+                style = MaterialTheme.typography.labelMedium
+            )
         }
 
         Button(
@@ -288,7 +298,7 @@ fun SettingsIntruderSectionContent(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = if (unseenIntruderCount > 0) "Logs ($unseenIntruderCount New)" else "View Logs",
+                text = if (unseenIntruderCount > 0) stringResource(R.string.settings_intruder_logs_new_fmt, unseenIntruderCount) else stringResource(R.string.settings_intruder_view_logs),
                 color = if (unseenIntruderCount > 0) Color.White else VColor.TextPrimary,
                 style = MaterialTheme.typography.labelMedium
             )
@@ -320,8 +330,8 @@ fun SettingsPlaybackSectionContent(
 ) {
     if (matchHeadphone) {
         SettingsSwitchRow(
-            title = "Pause on Headphone Disconnect",
-            subtitle = "Immediately pause playback if earphones are unplugged",
+            title = stringResource(R.string.settings_play_headphone_title),
+            subtitle = stringResource(R.string.settings_play_headphone_sub),
             checked = stopOnHeadphoneDisconnect,
             onCheckedChange = {
                 onStopHeadphoneChange(it)
@@ -332,8 +342,8 @@ fun SettingsPlaybackSectionContent(
     }
     if (matchVolume) {
         SettingsSwitchRow(
-            title = "Mute Media Volume on Unplug",
-            subtitle = "Silences device speaker output when headphones disconnect",
+            title = stringResource(R.string.settings_play_mute_title),
+            subtitle = stringResource(R.string.settings_play_mute_sub),
             checked = setVolumeZeroOnDisconnect,
             onCheckedChange = {
                 onSetVolumeZeroChange(it)
@@ -344,8 +354,8 @@ fun SettingsPlaybackSectionContent(
     }
     if (matchResumeBanner) {
         SettingsSwitchRow(
-            title = "Show Quick Resume Banner",
-            subtitle = "Displays an on-screen resume prompt after accidental unplug",
+            title = stringResource(R.string.settings_play_resume_banner_title),
+            subtitle = stringResource(R.string.settings_play_resume_banner_sub),
             checked = showResumeBanner,
             onCheckedChange = {
                 onShowResumeBannerChange(it)
@@ -356,8 +366,8 @@ fun SettingsPlaybackSectionContent(
     }
     if (matchPauseLock) {
         SettingsSwitchRow(
-            title = "Pause Music When Screen Locks",
-            subtitle = "Off by default so audio plays in pocket; enable for strict silence",
+            title = stringResource(R.string.settings_play_pause_lock_title),
+            subtitle = stringResource(R.string.settings_play_pause_lock_sub),
             checked = pauseAudioOnLock,
             onCheckedChange = {
                 onPauseAudioOnLockChange(it)
@@ -368,8 +378,8 @@ fun SettingsPlaybackSectionContent(
     }
     if (matchAutoResume) {
         SettingsSwitchRow(
-            title = "Auto-Resume After Unlock",
-            subtitle = "Continue paused playback immediately after unlocking the safe",
+            title = stringResource(R.string.settings_play_auto_resume_title),
+            subtitle = stringResource(R.string.settings_play_auto_resume_sub),
             checked = autoResumeAfterUnlock,
             onCheckedChange = {
                 onAutoResumeChange(it)
@@ -380,8 +390,8 @@ fun SettingsPlaybackSectionContent(
     }
     if (matchRepeat) {
         SettingsActionRow(
-            title = "Default Repeat Mode",
-            subtitle = "Initial loop behavior for video and audio players",
+            title = stringResource(R.string.settings_play_repeat_title),
+            subtitle = stringResource(R.string.settings_play_repeat_sub),
             icon = Icons.Default.Repeat,
             trailingText = loopName,
             onClick = onShowLoopDialog

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.RestorePage
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -115,6 +117,28 @@ internal fun SettingsExperienceModeCard(
                 },
                 icon = Icons.Default.RestorePage,
                 testTag = "ux_resume_last_tab_switch"
+            )
+
+            SettingsSwitchRow(
+                title = stringResource(R.string.ux_auto_bio_title),
+                subtitle = stringResource(R.string.ux_auto_bio_desc),
+                checked = state.autoPromptBiometric,
+                onCheckedChange = { enabled ->
+                    VaultCustomizationStore.update { it.copy(autoPromptBiometric = enabled) }
+                },
+                icon = Icons.Default.Fingerprint,
+                testTag = "ux_auto_biometric_switch"
+            )
+
+            SettingsSwitchRow(
+                title = stringResource(R.string.ux_confirm_trash_delete_title),
+                subtitle = stringResource(R.string.ux_confirm_trash_delete_desc),
+                checked = state.confirmTrashPermanentDelete,
+                onCheckedChange = { enabled ->
+                    VaultCustomizationStore.update { it.copy(confirmTrashPermanentDelete = enabled) }
+                },
+                icon = Icons.Default.DeleteForever,
+                testTag = "ux_confirm_trash_delete_switch"
             )
         }
     }

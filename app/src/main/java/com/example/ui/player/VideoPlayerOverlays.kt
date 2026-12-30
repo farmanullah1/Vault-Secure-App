@@ -50,12 +50,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import com.example.R
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.VColor
@@ -103,10 +105,10 @@ fun VideoLockOverlay(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Default.LockOpen, contentDescription = "Unlock", tint = VColor.AccentB, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Default.LockOpen, contentDescription = stringResource(R.string.video_unlock_cd), tint = VColor.AccentB, modifier = Modifier.size(32.dp))
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Long-press to unlock", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.video_long_press_unlock), color = Color.White, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -131,7 +133,7 @@ fun VideoEndCardOverlay(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Playback Finished", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.video_playback_finished), color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(16.dp))
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
@@ -140,17 +142,17 @@ fun VideoEndCardOverlay(
                     TextButton(onClick = onReplay, modifier = Modifier.heightIn(min = Dimens.Touch)) {
                         Icon(Icons.Default.Replay, contentDescription = null, tint = VColor.AccentB)
                         Spacer(Modifier.width(6.dp))
-                        Text("Replay", color = VColor.AccentB)
+                        Text(stringResource(R.string.video_replay), color = VColor.AccentB)
                     }
                     if (hasNext) {
                         TextButton(onClick = onNext, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                            Text("Next Video", color = Color.White)
+                            Text(stringResource(R.string.video_next_video), color = Color.White)
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.Default.SkipNext, contentDescription = null, tint = Color.White)
                         }
                     }
                     TextButton(onClick = onDone, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                        Text("Done", color = Color.White.copy(alpha = 0.7f))
+                        Text(stringResource(R.string.video_done), color = Color.White.copy(alpha = 0.7f))
                     }
                 }
             }
@@ -185,7 +187,7 @@ fun VideoErrorOverlay(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = VColor.Danger, modifier = Modifier.size(40.dp))
-                Text("Unable to Play Video", color = VColor.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.video_unable_to_play), color = VColor.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(errorMessage, color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
@@ -198,18 +200,18 @@ fun VideoErrorOverlay(
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Retry")
+                        Text(stringResource(R.string.action_retry))
                     }
                     if (canTrySwDecoder) {
                         OutlinedButton(
                             onClick = onTrySwDecoder,
                             modifier = Modifier.heightIn(min = 48.dp).testTag("video_try_sw_button")
                         ) {
-                            Text("Try SW Decoder", color = VColor.TextPrimary)
+                            Text(stringResource(R.string.video_try_sw_decoder), color = VColor.TextPrimary)
                         }
                     }
                     OutlinedButton(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Go Back", color = VColor.TextSecondary)
+                        Text(stringResource(R.string.video_go_back), color = VColor.TextSecondary)
                     }
                 }
             }
@@ -241,20 +243,20 @@ fun VideoTrackSelectorSheet(
                 .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Audio & Subtitles", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+            Text(stringResource(R.string.video_audio_subtitles), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.Audiotrack, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
-                Text("Audio Tracks", style = MaterialTheme.typography.titleSmall, color = VColor.TextPrimary)
+                Text(stringResource(R.string.video_audio_tracks), style = MaterialTheme.typography.titleSmall, color = VColor.TextPrimary)
             }
             if (audioGroups.isEmpty()) {
-                Text("Default audio stream", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                Text(stringResource(R.string.video_default_audio_stream), style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
             } else {
                 audioGroups.forEachIndexed { gIdx, group ->
                     for (tIdx in 0 until group.length) {
                         val fmt = group.getTrackFormat(tIdx)
                         val lang = fmt.language?.uppercase() ?: "UND"
-                        val label = fmt.label ?: "Audio ${gIdx + 1} ($lang)"
+                        val label = fmt.label ?: stringResource(R.string.video_audio_track_fmt, gIdx + 1, lang)
                         val isSelected = group.isTrackSelected(tIdx)
                         Surface(
                             shape = RoundedCornerShape(12.dp),
@@ -275,7 +277,7 @@ fun VideoTrackSelectorSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(label, color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
-                                if (isSelected) Icon(Icons.Default.Check, contentDescription = "Selected", tint = VColor.AccentSolid)
+                                if (isSelected) Icon(Icons.Default.Check, contentDescription = stringResource(R.string.cd_selected), tint = VColor.AccentSolid)
                             }
                         }
                     }
@@ -291,10 +293,10 @@ fun VideoTrackSelectorSheet(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Subtitles, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
-                    Text("Subtitles", style = MaterialTheme.typography.titleSmall, color = VColor.TextPrimary)
+                    Text(stringResource(R.string.video_subtitles), style = MaterialTheme.typography.titleSmall, color = VColor.TextPrimary)
                 }
                 TextButton(onClick = onLoadExternalSubtitle, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                    Text("Load .SRT / .VTT", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.video_load_srt_vtt), color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -311,14 +313,14 @@ fun VideoTrackSelectorSheet(
                         onDismiss()
                     }
             ) {
-                Text("Off / Disable Subtitles", color = VColor.TextSecondary, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
+                Text(stringResource(R.string.video_subtitles_off), color = VColor.TextSecondary, modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp))
             }
 
             textGroups.forEachIndexed { gIdx, group ->
                 for (tIdx in 0 until group.length) {
                     val fmt = group.getTrackFormat(tIdx)
                     val lang = fmt.language?.uppercase() ?: "CC"
-                    val label = fmt.label ?: "Track ${gIdx + 1} ($lang)"
+                    val label = fmt.label ?: stringResource(R.string.video_subtitle_track_fmt, gIdx + 1, lang)
                     val isSelected = group.isTrackSelected(tIdx)
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -339,7 +341,7 @@ fun VideoTrackSelectorSheet(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(label, color = VColor.TextPrimary, fontWeight = FontWeight.Medium)
-                            if (isSelected) Icon(Icons.Default.Check, contentDescription = "Selected", tint = VColor.AccentSolid)
+                            if (isSelected) Icon(Icons.Default.Check, contentDescription = stringResource(R.string.cd_selected), tint = VColor.AccentSolid)
                         }
                     }
                 }
@@ -357,8 +359,9 @@ fun VideoTrackSelectorSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val subFallback = externalSubLabel ?: stringResource(R.string.video_subtitle_default)
                         Text(
-                            text = "${externalSubLabel ?: "Subtitle"} (${if (subOffsetMs >= 0) "+" else ""}${subOffsetMs}ms)",
+                            text = "$subFallback (${if (subOffsetMs >= 0) "+" else ""}${subOffsetMs}ms)",
                             style = MaterialTheme.typography.labelMedium,
                             color = VColor.TextPrimary,
                             modifier = Modifier.weight(1f),

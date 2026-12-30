@@ -205,7 +205,12 @@ fun BrowserTopToolbar(
                 leadingIcon = { Icon(Icons.Filled.Shield, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 label = {
                     val httpsPrefix = if (httpsOnlyEnabled) "HTTPS · " else ""
-                    Text(if (adBlockEnabled) "${httpsPrefix}Shield ($blockedCount)" else "${httpsPrefix}Shield Off")
+                    val shieldText = if (adBlockEnabled) {
+                        stringResource(R.string.browser_shield_count_fmt, blockedCount)
+                    } else {
+                        stringResource(R.string.browser_shield_off)
+                    }
+                    Text("$httpsPrefix$shieldText")
                 },
                 colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2),
                 modifier = Modifier.heightIn(min = Dimens.Touch).testTag("browser_shield_toggle")
@@ -306,13 +311,13 @@ fun BrowserBottomNavBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBackClick, enabled = canGoBack, modifier = Modifier.size(Dimens.Touch)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = if (canGoBack) VColor.TextPrimary else VColor.TextTertiary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = if (canGoBack) VColor.TextPrimary else VColor.TextTertiary)
             }
             IconButton(onClick = onForwardClick, enabled = canGoForward, modifier = Modifier.size(Dimens.Touch)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Forward", tint = if (canGoForward) VColor.TextPrimary else VColor.TextTertiary)
+                Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(R.string.browser_forward_cd), tint = if (canGoForward) VColor.TextPrimary else VColor.TextTertiary)
             }
             IconButton(onClick = onReloadClick, modifier = Modifier.size(Dimens.Touch)) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Reload", tint = VColor.TextPrimary)
+                Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.browser_reload_cd), tint = VColor.TextPrimary)
             }
             if (!isDecoy) {
                 IconButton(
@@ -321,7 +326,7 @@ fun BrowserBottomNavBar(
                 ) {
                     Icon(
                         if (isBookmarked) Icons.Filled.Bookmark else Icons.Filled.BookmarkBorder,
-                        contentDescription = "Bookmark page",
+                        contentDescription = stringResource(R.string.browser_bookmark_cd),
                         tint = if (isBookmarked) VColor.Warning else VColor.TextPrimary
                     )
                 }
@@ -339,7 +344,7 @@ fun BrowserBottomNavBar(
                         }
                     }
                 ) {
-                    Icon(Icons.Filled.Download, contentDescription = "Downloads Queue", tint = VColor.TextPrimary)
+                    Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.browser_downloads_queue_cd), tint = VColor.TextPrimary)
                 }
             }
             TextButton(
@@ -348,7 +353,7 @@ fun BrowserBottomNavBar(
             ) {
                 Icon(Icons.Filled.DownloadForOffline, contentDescription = null, tint = VColor.AccentB)
                 Spacer(Modifier.width(4.dp))
-                Text("Save", color = VColor.AccentB)
+                Text(stringResource(R.string.action_save), color = VColor.AccentB)
             }
         }
     }
@@ -368,12 +373,16 @@ fun BrowserDownloadProgressBanner(
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Saving to vault: ${activeDl.fileName}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = VColor.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    val sizeLabel = if (activeDl.totalBytes > 0L) "${formatFileSize(activeDl.downloadedBytes)} / ${formatFileSize(activeDl.totalBytes)}" else "${formatFileSize(activeDl.downloadedBytes)} downloaded"
+                    Text(stringResource(R.string.browser_saving_to_vault_fmt, activeDl.fileName), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = VColor.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val sizeLabel = if (activeDl.totalBytes > 0L) {
+                        "${formatFileSize(activeDl.downloadedBytes)} / ${formatFileSize(activeDl.totalBytes)}"
+                    } else {
+                        stringResource(R.string.browser_downloaded_fmt, formatFileSize(activeDl.downloadedBytes))
+                    }
                     Text(sizeLabel, style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
                 }
                 IconButton(onClick = onCancel, modifier = Modifier.size(Dimens.Touch).testTag("browser_download_cancel_button")) {
-                    Icon(Icons.Filled.Close, contentDescription = "Cancel download", tint = VColor.Danger)
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.browser_cancel_download_cd), tint = VColor.Danger)
                 }
             }
             if (activeDl.totalBytes > 0L) {
@@ -398,12 +407,12 @@ fun BrowserAutofillPromptBanner(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Ready to fill: ${credential.title}", style = MaterialTheme.typography.labelMedium, color = VColor.TextPrimary, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.browser_ready_to_fill_fmt, credential.title), style = MaterialTheme.typography.labelMedium, color = VColor.TextPrimary, modifier = Modifier.weight(1f))
             TextButton(onClick = onFillNow, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Fill Now", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.browser_fill_now), color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
             }
             IconButton(onClick = onDismiss, modifier = Modifier.size(Dimens.Touch)) {
-                Icon(Icons.Filled.Close, contentDescription = "Dismiss fill prompt", tint = VColor.TextSecondary)
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.browser_dismiss_fill_cd), tint = VColor.TextSecondary)
             }
         }
     }

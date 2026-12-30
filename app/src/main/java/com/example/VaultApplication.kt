@@ -20,6 +20,7 @@ class VaultApplication : Application(), ImageLoaderFactory {
         runCatching { ThumbnailGenerator(this).purgeAllLegacyPlaintextThumbs() }
         runCatching { SecureTempFiles.purgeOrphanedScratchFiles(cacheDir) }
         com.example.security.VaultCustomizationStore.install(this)
+        com.example.security.VaultExpiryStore.install(this)
         VaultMaintenanceScheduler.schedule(this)
     }
 

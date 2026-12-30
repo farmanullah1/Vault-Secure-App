@@ -5,48 +5,33 @@ import android.app.Application
 import android.app.PendingIntent
 import android.graphics.Bitmap
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.backup.BackupExportFilter
 import com.example.data.backup.BackupFormat
 import com.example.data.backup.DryRunVerificationState
-import com.example.data.dao.TypeCountBytes
 import com.example.data.duplicate.DuplicateFinder
 import com.example.data.health.ErrorCategory
-import com.example.data.health.StorageBreakdown
-import com.example.data.health.VaultBannerError
 import com.example.data.health.VaultHealthReport
 import com.example.data.health.VaultRepairResult
 import com.example.data.model.AuditCategory
 import com.example.data.model.AuditSeverity
 import com.example.data.model.BrowserBookmarkEntity
 import com.example.data.model.DurationBucket
-import com.example.data.model.IntruderEventEntity
 import com.example.data.model.MediaType
-import com.example.data.model.PlaybackMemoryEntity
 import com.example.data.model.SavedFilterViewEntity
 import com.example.data.model.SecretWalletEntry
 import com.example.data.model.SecretWalletPayload
 import com.example.data.model.SecurityAuditEventEntity
-import com.example.data.model.SourceEntity
-import com.example.data.model.TransferHistoryEntity
 import com.example.data.model.VaultAlbumEntity
-import com.example.data.model.VaultDirectoryEntity
-import com.example.data.model.VaultMediaAlbumCrossRef
 import com.example.data.model.VaultMediaItem
 import com.example.data.model.WalletCategory
-import com.example.data.repository.ActiveTransferState
 import com.example.data.repository.BatchExifInspection
-import com.example.data.repository.DirectoryStats
 import com.example.data.repository.EncryptedMigrationProgress
-import com.example.data.repository.ImportProgress
 import com.example.integration.FarGalleryIntegrationContract
 import com.example.security.DisguiseMode
 import com.example.security.EphemeralShareBridge
 import com.example.security.SourceCleanupCandidate
 import com.example.security.TotpConfig
-import com.example.ui.player.AudioMiniPlayerState
-import com.example.ui.player.AudioPlaybackController
 import com.example.ui.theme.CoverThemePolicy
 import com.example.ui.theme.DarkSurfaceStyle
 import com.example.ui.theme.LightSurfaceStyle
@@ -61,7 +46,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
 
-class VaultViewModel(application: Application) : AndroidViewModel(application) {
+class VaultViewModel(application: Application) : VaultViewModelBase(application) {
 
     data class BrowserCredentialFill(
         val title: String,
@@ -70,93 +55,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         val url: String
     )
 
-    private val _hasNoMedia = MutableStateFlow(false)
-    val hasNoMedia: StateFlow<Boolean> = _hasNoMedia.asStateFlow()
-
-    private val _importProgress = MutableStateFlow<ImportProgress?>(null)
-    val importProgress: StateFlow<ImportProgress?> = _importProgress.asStateFlow()
-
-    private val _selectedItemIds = MutableStateFlow<Set<Long>>(emptySet())
-    val selectedItemIds: StateFlow<Set<Long>> = _selectedItemIds.asStateFlow()
-
-    private val wiring = VaultViewModelWiring(
-        application = application,
-        viewModelScope = viewModelScope,
-        selectedItemIds = _selectedItemIds,
-        hasNoMedia = _hasNoMedia,
-        importProgress = _importProgress
-    )
-
-    val securityManager get() = wiring.securityManager
-    val miniAppStateStore get() = wiring.miniAppStateStore
-    val messenger get() = wiring.messenger
-    val thumbnailGenerator get() = wiring.thumbnailGenerator
-    val scrollStore get() = wiring.scrollStore
-    val repository get() = wiring.repository
-    val intruderCaptureManager get() = wiring.intruderCaptureManager
-    val dbGuard get() = wiring.dbGuard
-    val crashGuard get() = wiring.crashGuard
-    val healthAuditor get() = wiring.healthAuditor
-    val storageWatcher get() = wiring.storageWatcher
-    val backupManager get() = wiring.backupManager
-    private val delegates get() = wiring.delegates
-
     private val _preferEncryptedInternalVault = MutableStateFlow(securityManager.preferEncryptedInternalVault)
     val preferEncryptedInternalVault: StateFlow<Boolean> = _preferEncryptedInternalVault.asStateFlow()
-
-    val audioController: AudioPlaybackController get() = delegates.audioController
-    val audioMiniState: StateFlow<AudioMiniPlayerState> get() = delegates.audioController.state
-    private val sessionDelegate: VaultSessionDelegate get() = delegates.session
-    private val settingsAndAuditDelegate: VaultSettingsAndAuditDelegate get() = delegates.settingsAndAudit
-    private val healthAndDbDelegate: VaultHealthAndDbDelegate get() = delegates.healthAndDb
-    private val mediaOpsDelegate: VaultMediaOpsDelegate get() = delegates.mediaOps
-    private val backupDelegate: VaultBackupDelegate get() = delegates.backup
-    private val securityAndBackupDelegate: VaultSecurityAndBackupDelegate get() = delegates.securityAndBackup
-    private val mediaLibraryDelegate: VaultMediaLibraryDelegate get() = delegates.mediaLibrary
-    private val notesAndMiniAppsDelegate: VaultNotesAndMiniAppsDelegate get() = delegates.notesAndMiniApps
-    private val filterDelegate: VaultFilterAndSearchDelegate get() = delegates.filter
-    val fileManager: VaultFileManagerDelegate get() = delegates.fileManager
-    val farGallery: VaultFarGalleryDelegate get() = delegates.farGallery
-    val errorLog: ErrorLogDelegate get() = delegates.errorLog
-    val personalRecords: PersonalRecordsDelegate get() = delegates.personalRecords
-
-    val isDecoyActive: StateFlow<Boolean> get() = sessionDelegate.isDecoyActive
-    val errorBanner: StateFlow<VaultBannerError?> get() = sessionDelegate.errorBanner
-    val autoLockSecondsFlow: StateFlow<Int> get() = sessionDelegate.autoLockSecondsFlow
-    val unseenIntruderCount: StateFlow<Int> get() = sessionDelegate.unseenIntruderCount
-    val allIntruderEvents: StateFlow<List<IntruderEventEntity>> get() = sessionDelegate.allIntruderEvents
-    val showSecurityAlertSheet: StateFlow<Boolean> get() = sessionDelegate.showSecurityAlertSheet
-    val unseenEventsForAlert: StateFlow<List<IntruderEventEntity>> get() = sessionDelegate.unseenEventsForAlert
-    val currentScreen: StateFlow<Screen> get() = sessionDelegate.currentScreen
-    val isUnlocked: StateFlow<Boolean> get() = sessionDelegate.isUnlocked
-    val showGlobalSearch: StateFlow<Boolean> get() = sessionDelegate.showGlobalSearch
-    val globalSearchQuery: StateFlow<String> get() = sessionDelegate.globalSearchQuery
-    val browserSessionEpoch: StateFlow<Long> get() = sessionDelegate.browserSessionEpoch
-    val pendingBrowserUrl: StateFlow<String?> get() = sessionDelegate.pendingBrowserUrl
-    val pendingBrowserCredential: StateFlow<BrowserCredentialFill?> get() = sessionDelegate.pendingBrowserCredential
-    val pendingCoverAction: StateFlow<String?> get() = sessionDelegate.pendingCoverAction
-
-    val allSources: StateFlow<List<SourceEntity>> get() = delegates.allSources
-    val enabledSources: StateFlow<List<SourceEntity>> get() = delegates.enabledSources
-    val allFolders: StateFlow<List<String>> get() = delegates.allFolders
-    val typeCountsAndBytes: StateFlow<List<TypeCountBytes>> get() = delegates.typeCountsAndBytes
-    val favoriteMediaWindow: StateFlow<List<VaultMediaItem>> get() = delegates.favoriteMediaWindow
-    val recentMediaWindow: StateFlow<List<VaultMediaItem>> get() = delegates.recentMediaWindow
-    val allMedia: StateFlow<List<VaultMediaItem>> get() = delegates.allMedia
-    val trashMedia: StateFlow<List<VaultMediaItem>> get() = delegates.trashMedia
-    val trashCount: StateFlow<Int> get() = delegates.trashCount
-    val savedFilterViews: StateFlow<List<SavedFilterViewEntity>> get() = delegates.savedFilterViews
-    val walletEntries: StateFlow<List<SecretWalletEntry>> get() = delegates.walletEntries
-    val albumMetadata: StateFlow<Map<String, VaultAlbumEntity>> get() = delegates.albumMetadata
-    val allUserTags: StateFlow<List<String>> get() = delegates.allUserTags
-    val browserBookmarks: StateFlow<List<BrowserBookmarkEntity>> get() = delegates.browserBookmarks
-    val playbackMemory: StateFlow<Map<Long, PlaybackMemoryEntity>> get() = delegates.playbackMemory
-    val storageBreakdown: StateFlow<StorageBreakdown> get() = delegates.storageBreakdown
-    val vaultDirectories: StateFlow<List<VaultDirectoryEntity>> get() = delegates.vaultDirectories
-    val directoryStats: StateFlow<Map<Long, DirectoryStats>> get() = delegates.directoryStats
-    val mediaAlbumRefs: StateFlow<List<VaultMediaAlbumCrossRef>> get() = delegates.mediaAlbumRefs
-    val transferHistory: StateFlow<List<TransferHistoryEntity>> get() = delegates.transferHistory
-    val activeTransfer: StateFlow<ActiveTransferState?> get() = delegates.activeTransfer
 
     init {
         wiring.delegateScope.launch(Dispatchers.IO) {
@@ -205,6 +105,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteIntruderPhotos() = sessionDelegate.deleteIntruderPhotos()
     fun lockVault() = sessionDelegate.lockVault()
     fun triggerPanicLock(activity: Activity? = null) = sessionDelegate.triggerPanicLock(activity)
+
+    // Timed self-destruct, Privacy Audit & Batch Studio
+    val expirySchedules: StateFlow<Map<Long, Long>> get() = privacyAndStudio.expirySchedules
+    fun setExpiryPreset(itemIds: Collection<Long>, preset: com.example.security.ExpiryPreset) =
+        privacyAndStudio.setExpiryPreset(itemIds, preset)
+    fun clearExpiry(itemIds: Collection<Long>) = privacyAndStudio.clearExpiry(itemIds)
+    fun runPrivacyAudit() = privacyAndStudio.runPrivacyAudit(allMedia.value)
+    fun stripAuditGps() = privacyAndStudio.stripAuditGps(allMedia.value)
 
     // Filter, search & layout
     val selectedTab: StateFlow<VaultTab> get() = filterDelegate.selectedTab
@@ -349,9 +257,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun restoreSelectedFromTrash() = mediaOpsDelegate.restoreSelectedFromTrash(trashMedia.value)
     fun restoreAllFromTrash() = mediaOpsDelegate.restoreAllFromTrash(trashMedia.value)
     fun permanentlyDeleteSelected(secureShred: Boolean = false) = mediaOpsDelegate.permanentlyDeleteSelected(trashMedia.value, secureShred)
-    fun batchMoveSelected(folderName: String) = mediaOpsDelegate.batchMoveSelected(folderName)
+    fun batchMoveSelected(folderName: String) = mediaOpsDelegate.batchMoveSelected(folderName, allMedia.value)
     fun linkSelectedToAlbum(folderName: String) = mediaOpsDelegate.linkSelectedToAlbum(folderName)
-    fun moveItemToAlbum(mediaId: Long, folderName: String) = mediaOpsDelegate.moveItemToAlbum(mediaId, folderName)
+    fun moveItemToAlbum(mediaId: Long, folderName: String) = mediaOpsDelegate.moveItemToAlbum(mediaId, folderName, allMedia.value)
     fun linkItemToAlbum(mediaId: Long, folderName: String) = mediaOpsDelegate.linkItemToAlbum(mediaId, folderName)
     fun unlinkItemFromAlbum(mediaId: Long, folderName: String) = mediaOpsDelegate.unlinkItemFromAlbum(mediaId, folderName)
     fun batchFavoriteSelected(isFav: Boolean) = mediaOpsDelegate.batchFavoriteSelected(isFav)
@@ -381,8 +289,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun updatePlaybackPosition(id: Long, positionMs: Long) = mediaOpsDelegate.updatePlaybackPosition(id, positionMs)
     fun markMediaViewed(id: Long) = mediaOpsDelegate.markMediaViewed(id)
     fun markMediaPlayed(id: Long) = mediaOpsDelegate.markMediaPlayed(id)
-    fun updateItemTags(itemId: Long, tags: List<String>) = mediaOpsDelegate.updateItemTags(itemId, tags)
-    fun updateTagsForSelected(tags: List<String>) = mediaOpsDelegate.updateTagsForSelected(tags)
+    fun updateItemTags(itemId: Long, tags: List<String>) = mediaOpsDelegate.updateItemTags(itemId, tags, allMedia.value)
+    fun updateTagsForSelected(tags: List<String>) = mediaOpsDelegate.updateTagsForSelected(tags, allMedia.value)
     fun setActiveAudio(item: VaultMediaItem?) {
         if (item == null) audioController.stopAndClear()
         else audioController.startSingleOrOpen(item, allMedia.value.filter { it.mediaType == MediaType.AUDIO.name })

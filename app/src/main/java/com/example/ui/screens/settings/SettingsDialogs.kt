@@ -117,22 +117,22 @@ fun PrivacyDisclosureDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "• Hidden Mode vs. Encryption:\nMedia is hidden from Android's gallery indexer using standard .nomedia markers. Files remain readable inside the vault directory via PC USB or a file explorer.",
+                    text = stringResource(R.string.settings_dlg_privacy_hidden_body),
                     color = VColor.TextPrimary,
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "• Cloud Backups:\nPhotos previously synced to cloud services remain in your cloud library until deleted there.",
+                    text = stringResource(R.string.settings_dlg_privacy_cloud_body),
                     color = VColor.TextSecondary,
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "• Carrier Disguise:\nThis app is a local utility and is not affiliated with or endorsed by any telecom carrier.",
+                    text = stringResource(R.string.settings_dlg_privacy_carrier_body),
                     color = VColor.TextSecondary,
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "• Network & Private Browser:\nVault media, PINs, Secret Wallet, and cover tools stay 100% offline on device. Network access is used strictly when you open pages inside the Private Browser, with built-in ad/tracker blocking.",
+                    text = stringResource(R.string.settings_dlg_privacy_network_body),
                     color = VColor.AccentSolid,
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)
                 )
@@ -160,7 +160,7 @@ fun SafeResetDialog(
         title = { Text(stringResource(R.string.settings_dlg_reset_title), color = VColor.TextPrimary, style = MaterialTheme.typography.titleLarge) },
         text = {
             Text(
-                "This clears your master PIN and local library index.\n\nYour original photos, videos, and audio files in storage remain completely untouched.",
+                stringResource(R.string.settings_dlg_reset_body),
                 color = VColor.TextSecondary,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -211,14 +211,14 @@ fun HelplineDialog(
                 OutlinedTextField(
                     value = jazzNum,
                     onValueChange = { jazzNum = it },
-                    label = { Text("Jazz Helpline") },
+                    label = { Text(stringResource(R.string.settings_dlg_helpline_jazz)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1)
                 )
                 OutlinedTextField(
                     value = zongNum,
                     onValueChange = { zongNum = it },
-                    label = { Text("Zong Helpline") },
+                    label = { Text(stringResource(R.string.settings_dlg_helpline_zong)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1)
                 )
@@ -267,20 +267,26 @@ fun DisguisePickerDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val simName = stringResource(R.string.settings_dlg_disguise_sim_name)
+                val calcName = stringResource(R.string.settings_dlg_disguise_calc_title)
+                val notesName = stringResource(R.string.settings_dlg_disguise_notes_title)
+                val weatherName = stringResource(R.string.settings_dlg_disguise_weather_title)
+                val clockName = stringResource(R.string.settings_dlg_disguise_clock_name)
+
                 Text(
-                    "Choose the cover screen displayed when the app opens or locks.",
+                    stringResource(R.string.settings_dlg_disguise_desc),
                     color = VColor.TextSecondary,
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(modifier = Modifier.height(4.dp))
 
                 DisguiseOptionRow(
-                    title = "SIM Service (Default Cover)",
-                    subtitle = "Carrier utility screen with Jazz & Zong rows",
+                    title = stringResource(R.string.settings_dlg_disguise_sim_title),
+                    subtitle = stringResource(R.string.settings_dlg_disguise_sim_sub),
                     selected = currentDisguise == DisguiseMode.SIM_SERVICE,
                     onClick = {
                         DisguiseLauncherManager.applyDisguise(context, DisguiseMode.SIM_SERVICE)
-                        onSelectDisguise(DisguiseMode.SIM_SERVICE, "SIM Service")
+                        onSelectDisguise(DisguiseMode.SIM_SERVICE, simName)
                     }
                 )
 
@@ -313,39 +319,39 @@ fun DisguisePickerDialog(
 
                 if (experimentalCoversEnabled) {
                     DisguiseOptionRow(
-                        title = "Calculator",
-                        subtitle = "Working calculator; enter PIN then '='",
+                        title = calcName,
+                        subtitle = stringResource(R.string.settings_dlg_disguise_calc_sub),
                         selected = currentDisguise == DisguiseMode.CALCULATOR,
                         onClick = {
                             DisguiseLauncherManager.applyDisguise(context, DisguiseMode.CALCULATOR)
-                            onSelectDisguise(DisguiseMode.CALCULATOR, "Calculator")
+                            onSelectDisguise(DisguiseMode.CALCULATOR, calcName)
                         }
                     )
                     DisguiseOptionRow(
-                        title = "My Notes",
-                        subtitle = "Everyday note pad; long-press title to unlock",
+                        title = notesName,
+                        subtitle = stringResource(R.string.settings_dlg_disguise_notes_sub),
                         selected = currentDisguise == DisguiseMode.NOTES,
                         onClick = {
                             DisguiseLauncherManager.applyDisguise(context, DisguiseMode.NOTES)
-                            onSelectDisguise(DisguiseMode.NOTES, "My Notes")
+                            onSelectDisguise(DisguiseMode.NOTES, notesName)
                         }
                     )
                     DisguiseOptionRow(
-                        title = "Weather Forecast",
-                        subtitle = "Local forecast; long-press temperature to unlock",
+                        title = weatherName,
+                        subtitle = stringResource(R.string.settings_dlg_disguise_weather_sub),
                         selected = currentDisguise == DisguiseMode.WEATHER,
                         onClick = {
                             DisguiseLauncherManager.applyDisguise(context, DisguiseMode.WEATHER)
-                            onSelectDisguise(DisguiseMode.WEATHER, "Weather Forecast")
+                            onSelectDisguise(DisguiseMode.WEATHER, weatherName)
                         }
                     )
                     DisguiseOptionRow(
-                        title = "Desk Clock & Alarms",
-                        subtitle = "Bedside clock; long-press header to unlock",
+                        title = stringResource(R.string.settings_dlg_disguise_clock_title),
+                        subtitle = stringResource(R.string.settings_dlg_disguise_clock_sub),
                         selected = currentDisguise == DisguiseMode.CLOCK,
                         onClick = {
                             DisguiseLauncherManager.applyDisguise(context, DisguiseMode.CLOCK)
-                            onSelectDisguise(DisguiseMode.CLOCK, "Desk Clock")
+                            onSelectDisguise(DisguiseMode.CLOCK, clockName)
                         }
                     )
                 }
@@ -356,7 +362,7 @@ fun DisguisePickerDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Done", color = VColor.AccentSolid)
+                Text(stringResource(R.string.settings_dlg_done), color = VColor.AccentSolid)
             }
         },
         containerColor = VColor.Surface2
@@ -459,7 +465,7 @@ fun RadioOptionDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Close", color = VColor.AccentSolid)
+                Text(stringResource(R.string.settings_dlg_close), color = VColor.AccentSolid)
             }
         },
         containerColor = VColor.Surface2

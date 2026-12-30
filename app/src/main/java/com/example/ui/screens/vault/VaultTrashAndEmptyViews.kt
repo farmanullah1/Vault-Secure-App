@@ -40,7 +40,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,10 +85,11 @@ fun TrashScreenContent(
         EmptyArtworkVaultState(
             title = androidx.compose.ui.res.stringResource(R.string.trash_empty_title),
             subtitle = androidx.compose.ui.res.stringResource(R.string.trash_empty_subtitle_fmt, retentionDays),
-            artworkResId = R.drawable.img_storage_radar_minimal_1798368356675
+            artworkResId = R.drawable.img_empty_trash_minimal_1798557784731
         )
     } else {
         val totalRecoverableBytes = remember(trashList) { trashList.sumOf { it.fileSizeBytes } }
+        var pendingPermanentDelete by remember { androidx.compose.runtime.mutableStateOf<VaultMediaItem?>(null) }
         Column(
             modifier = modifier
                 .fillMaxSize()
@@ -117,7 +120,7 @@ fun TrashScreenContent(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "${trashList.size} item(s) • ${formatFileSize(totalRecoverableBytes)}",
+                                text = androidx.compose.ui.res.stringResource(R.string.trash_header_summary_fmt, trashList.size, formatFileSize(totalRecoverableBytes)),
                                 color = VColor.TextPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
@@ -125,7 +128,7 @@ fun TrashScreenContent(
                         }
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Recoverable • Auto-purged after $retentionDays days",
+                            text = androidx.compose.ui.res.stringResource(R.string.trash_header_retention_fmt, retentionDays),
                             color = VColor.TextSecondary,
                             fontSize = 11.sp
                         )
@@ -145,7 +148,7 @@ fun TrashScreenContent(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Restore All", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(androidx.compose.ui.res.stringResource(R.string.trash_restore_all), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             TextButton(
@@ -159,7 +162,7 @@ fun TrashScreenContent(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Empty Bin", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(androidx.compose.ui.res.stringResource(R.string.trash_empty_bin), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -188,10 +191,52 @@ fun TrashScreenContent(
                             onToggleSelection(item.id)
                         },
                         onRestore = { onRestoreItem(item) },
-                        onDeleteForever = { onDeleteItem(item) }
+                        onDeleteForever = {
+                            if (com.example.security.VaultCustomizationStore.current.confirmTrashPermanentDelete) {
+                                pendingPermanentDelete = item
+                            } else {
+                                onDeleteItem(item)
+                            }
+                        }
                     )
                 }
             }
+        }
+        pendingPermanentDelete?.let { target ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { pendingPermanentDelete = null },
+                title = {
+                    Text(
+                        androidx.compose.ui.res.stringResource(R.string.trash_confirm_delete_title),
+                        color = VColor.TextPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                text = {
+                    Text(
+                        androidx.compose.ui.res.stringResource(R.string.trash_confirm_delete_body_fmt, target.fileName),
+                        color = VColor.TextSecondary
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            pendingPermanentDelete = null
+                            onDeleteItem(target)
+                        },
+                        colors = ButtonDefaults.textButtonColors(contentColor = VColor.Danger),
+                        modifier = Modifier.testTag("trash_confirm_delete_btn")
+                    ) {
+                        Text(androidx.compose.ui.res.stringResource(R.string.trash_delete_forever_btn), fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingPermanentDelete = null }) {
+                        Text(androidx.compose.ui.res.stringResource(R.string.cancel), color = VColor.TextSecondary)
+                    }
+                },
+                containerColor = VColor.Surface2
+            )
         }
     }
 }
@@ -342,7 +387,11 @@ fun TrashListItem(
                         color = VColor.TextSecondary
                     )
                     Text(
-                        text = if (daysRemaining <= 1) "Expires today" else "Expires in $daysRemaining d",
+                        text = if (daysRemaining <= 1) {
+                            androidx.compose.ui.res.stringResource(R.string.trash_expires_today)
+                        } else {
+                            androidx.compose.ui.res.stringResource(R.string.trash_expires_in_fmt, daysRemaining.toInt())
+                        },
                         fontSize = 11.sp,
                         color = if (daysRemaining <= 3) VColor.Danger else VColor.TextSecondary,
                         fontWeight = if (daysRemaining <= 3) FontWeight.Bold else FontWeight.Normal
@@ -367,7 +416,7 @@ fun TrashListItem(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Restore,
-                        contentDescription = "Restore Item",
+                        contentDescription = androidx.compose.ui.res.stringResource(R.string.trash_cd_restore),
                         tint = VColor.AccentSolid,
                         modifier = Modifier.size(20.dp)
                     )
@@ -379,7 +428,7 @@ fun TrashListItem(
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteForever,
-                        contentDescription = "Permanently Delete",
+                        contentDescription = androidx.compose.ui.res.stringResource(R.string.trash_cd_delete_forever),
                         tint = VColor.Danger,
                         modifier = Modifier.size(20.dp)
                     )

@@ -67,7 +67,9 @@ fun VideoPlayerScreen(
     onSaveTrimmedClip: ((VaultMediaItem, Long, Long, String) -> Unit)? = null,
     isInPip: Boolean = false,
     onPlayingChanged: ((Boolean) -> Unit)? = null,
-    onRequestPip: (() -> Unit)? = null
+    onRequestPip: (() -> Unit)? = null,
+    onRenameItem: ((VaultMediaItem, String) -> Unit)? = null,
+    onUpdateTags: ((Long, List<String>) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val activity = context.findActivity()
@@ -91,6 +93,7 @@ fun VideoPlayerScreen(
     val density = LocalDensity.current
     val dismissThresholdPx = remember(density) { with(density) { 130.dp.toPx() } }
     var bottomControlsClearance by remember { mutableStateOf(168.dp) }
+    var showDetailsSheet by remember { mutableStateOf(false) }
 
     val state = rememberVideoPlayerSessionState(
         context = context,
@@ -158,6 +161,7 @@ fun VideoPlayerScreen(
             state.showTrackSheet -> state.showTrackSheet = false
             state.showEqualizerSheet -> state.showEqualizerSheet = false
             state.showBookmarksSheet -> state.showBookmarksSheet = false
+            showDetailsSheet -> showDetailsSheet = false
             state.isLocked -> state.showHud(Hud.Text("Locked · Long-press the lock icon to unlock"))
             else -> {
                 state.exoPlayer?.let { state.persistPosition(currentItem.id, it.currentPosition, it.duration) }
@@ -242,6 +246,7 @@ fun VideoPlayerScreen(
             onToggleOrientation = { state.toggleOrientation() },
             onLockScreen = { state.isLocked = true; state.controlsVisible = false; messenger.show("Screen locked. Long-press padlock to unlock.") },
             onOpenTrim = { state.exoPlayer?.pause(); state.showTrimDialog = true },
+            onOpenDetails = { state.exoPlayer?.pause(); showDetailsSheet = true },
             onPokeControls = { state.pokeControls() },
             onBottomControlsClearanceChanged = { bottomControlsClearance = it }
         )
@@ -332,5 +337,14 @@ fun VideoPlayerScreen(
             onDeleteBookmark = { id -> onDeleteBookmark?.invoke(id) },
             onDismissBookmarksSheet = { state.showBookmarksSheet = false }
         )
+
+        if (showDetailsSheet) {
+            com.example.ui.components.VaultMediaDetailsWithQuickActionsHost(
+                item = currentItem,
+                onRenameItem = onRenameItem,
+                onUpdateTags = onUpdateTags,
+                onDismiss = { showDetailsSheet = false }
+            )
+        }
     }
 }

@@ -27,20 +27,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.example.core.SafeMode
-import com.example.core.SafeModeBanner
-import com.example.data.model.DurationBucket
 import com.example.data.model.MediaType
 import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaItem
-import com.example.data.storage.StorageState
 import com.example.ui.components.AudioMiniPlayerBar
-import com.example.ui.components.VaultErrorBanner
-import com.example.ui.screens.vault.CompactFilterBar
-import com.example.ui.screens.vault.GalleryModeToggleBar
-import com.example.ui.screens.vault.GallerySubViewStrip
-import com.example.ui.screens.vault.StorageOfflineBanner
 import com.example.ui.screens.vault.VaultFloatingBottomBar
+import com.example.ui.screens.vault.VaultMainHeaderStrip
 import com.example.ui.screens.vault.VaultMainModalHost
 import com.example.ui.screens.vault.VaultMainModalState
 import com.example.ui.screens.vault.VaultMainTabContent
@@ -86,7 +78,6 @@ fun VaultMainScreen(
     val albumMetadata by viewModel.albumMetadata.collectAsState()
     val unlockedAlbumFolders by viewModel.unlockedAlbumFolders.collectAsState()
     val isDecoyActive by viewModel.isDecoyActive.collectAsState()
-    val errorBanner by viewModel.errorBanner.collectAsState()
     val savedFilterViews by viewModel.savedFilterViews.collectAsState()
     val activeFilterCount by viewModel.activeFilterCount.collectAsState()
     val allFolders by viewModel.allFolders.collectAsState()
@@ -130,6 +121,8 @@ fun VaultMainScreen(
     var showBatchRenameDialog by remember { mutableStateOf(false) }
     var showVoiceRecorderDialog by remember { mutableStateOf(false) }
     var exifScrubTargets by remember { mutableStateOf<List<VaultMediaItem>?>(null) }
+    var showBatchStudio by remember { mutableStateOf(false) }
+    var showExpiryPicker by remember { mutableStateOf(false) }
 
     val isSelectionMode = selectedItemIds.isNotEmpty()
     val selectedPhotos = remember(allMedia, selectedItemIds) {
@@ -261,11 +254,15 @@ fun VaultMainScreen(
                     if (isSelectionMode && selectedTab != VaultTab.TRASH) {
                         VaultSelectionBottomBar(
                             hasSelectedPhotos = selectedPhotos.isNotEmpty(),
+                            selectedCount = selectedItemIds.size,
+                            selectedTotalBytes = remember(allMedia, selectedItemIds) { com.example.data.health.MediaRowBadgeFormatter.selectionTotalBytes(allMedia, selectedItemIds) },
                             onTag = { showBatchTagsDialog = true },
                             onMoveAlbum = { showMoveToFolderDialog = true },
                             onLinkAlbum = { showLinkToFolderDialog = true },
                             onFavorite = { viewModel.batchFavoriteSelected(true) },
                             onScrubExif = { exifScrubTargets = selectedPhotos },
+                            onBatchStudio = { showBatchStudio = true },
+                            onSetExpiry = { showExpiryPicker = true },
                             onExport = { batchExportFolderPicker.launch(null) },
                             onTrash = { showBatchDeleteConfirm = true }
                         )
@@ -303,72 +300,27 @@ fun VaultMainScreen(
                 modifier = Modifier.fillMaxSize().padding(innerPadding)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    VaultErrorBanner(
-                        error = errorBanner,
-                        onRetry = viewModel::retryLastError,
-                        onOpenHealth = { viewModel.navigateTo(Screen.Diagnostics) },
-                        onDismiss = viewModel::dismissError
+                    VaultMainHeaderStrip(
+                        viewModel = viewModel,
+                        selectedTab = selectedTab,
+                        filteredMedia = filteredMedia,
+                        activeFilterCount = activeFilterCount,
+                        showSearch = showSearch,
+                        showFavoritesOnly = showFavoritesOnly,
+                        selectedDurationBucket = selectedDurationBucket,
+                        selectedFolder = selectedFolder,
+                        savedFilterViews = savedFilterViews,
+                        photoCount = photoCount,
+                        videoCount = videoCount,
+                        gallerySubView = gallerySubView,
+                        isIncognito = isIncognito,
+                        storageState = storageState,
+                        onToggleSearch = {
+                            showSearch = !showSearch
+                            if (!showSearch) viewModel.setSearchQuery("")
+                        },
+                        onOpenFilterSheet = { showUnifiedFilterSheet = true }
                     )
-
-                    if (SafeMode.active) {
-                        SafeModeBanner(
-                            onDiagnostics = { viewModel.navigateTo(Screen.Diagnostics) },
-                            onExit = viewModel::exitSafeMode,
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.EdgeMargin, vertical = 4.dp)
-                        )
-                    }
-
-                    if (storageState == StorageState.OFFLINE) {
-                        StorageOfflineBanner(onRetry = { viewModel.storageWatcher.refresh() })
-                    }
-
-                    if (selectedTab == VaultTab.PHOTOS || selectedTab == VaultTab.VIDEOS ||
-                        selectedTab == VaultTab.AUDIO || selectedTab == VaultTab.DOCS_NOTES
-                    ) {
-                        CompactFilterBar(
-                            selectedTab = selectedTab,
-                            activeFilterCount = activeFilterCount,
-                            showSearch = showSearch,
-                            showFavoritesOnly = showFavoritesOnly,
-                            selectedDurationBucket = selectedDurationBucket,
-                            selectedFolder = selectedFolder,
-                            savedFilterViews = savedFilterViews,
-                            hasPhotos = filteredMedia.any { it.mediaType == MediaType.PHOTO.name },
-                            onOpenFilterSheet = { showUnifiedFilterSheet = true },
-                            onResetFilters = viewModel::resetAllFilters,
-                            onToggleSearch = {
-                                showSearch = !showSearch
-                                if (!showSearch) viewModel.setSearchQuery("")
-                            },
-                            onToggleFavorites = viewModel::toggleFavoritesOnly,
-                            onClearDurationBucket = { viewModel.selectDurationBucket(DurationBucket.ALL) },
-                            onStartSlideshow = {
-                                val firstPhoto = filteredMedia.firstOrNull { it.mediaType == MediaType.PHOTO.name }
-                                if (firstPhoto != null) {
-                                    viewModel.navigateTo(Screen.PhotoSlideshow(firstPhoto.id))
-                                } else {
-                                    viewModel.messenger.show("No photos to play slideshow")
-                                }
-                            },
-                            onClearFolder = { viewModel.selectFolder(null) },
-                            onApplySavedView = viewModel::applySavedFilterView,
-                            onDeleteSavedView = viewModel::deleteSavedFilterView
-                        )
-                    }
-
-                    if (selectedTab == VaultTab.PHOTOS || selectedTab == VaultTab.VIDEOS) {
-                        GalleryModeToggleBar(
-                            selectedTab = selectedTab,
-                            photoCount = photoCount,
-                            videoCount = videoCount,
-                            onSelectMode = viewModel::selectTab
-                        )
-                        GallerySubViewStrip(
-                            activeSubView = gallerySubView,
-                            isIncognito = isIncognito,
-                            onSelectSubView = viewModel::selectGallerySubView
-                        )
-                    }
 
                     VaultMainTabContent(
                         selectedTab = selectedTab,
@@ -485,5 +437,15 @@ fun VaultMainScreen(
             currentAlbumPath = currentAlbumPath
         ),
         onOpenMediaItem = ::openMediaItem
+    )
+
+    com.example.ui.screens.vault.VaultSelectionFeatureSheets(
+        viewModel = viewModel,
+        selectedItems = remember(allMedia, selectedItemIds) { allMedia.filter { selectedItemIds.contains(it.id) } },
+        selectedPhotos = selectedPhotos,
+        showBatchStudio = showBatchStudio,
+        onDismissBatchStudio = { showBatchStudio = false },
+        showExpiryPicker = showExpiryPicker,
+        onDismissExpiryPicker = { showExpiryPicker = false }
     )
 }

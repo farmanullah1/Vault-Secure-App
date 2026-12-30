@@ -47,11 +47,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.files.ApkPackageMetadata
 import com.example.data.files.FileFormatHelper
 import com.example.data.files.FileKind
@@ -85,6 +88,7 @@ fun FilePropertiesSheet(
     onDismiss: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val kind = remember(item.id, item.fileName, item.mimeType) { FileFormatHelper.classify(item) }
     var sha256 by remember(item.id, item.contentSha256) { mutableStateOf(item.contentSha256) }
     var isHashing by remember { mutableStateOf(false) }
@@ -128,7 +132,11 @@ fun FilePropertiesSheet(
                     )
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.size(Dimens.Touch)) {
-                    Icon(Icons.Default.Close, contentDescription = "Close Properties", tint = VColor.TextSecondary)
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = stringResource(R.string.fm_close_properties_cd),
+                        tint = VColor.TextSecondary
+                    )
                 }
             }
 
@@ -138,16 +146,31 @@ fun FilePropertiesSheet(
                 border = BorderStroke(Dimens.Border, VColor.Outline)
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PropLine("Virtual Path", directoryPath)
-                    PropLine("Extension", FileFormatHelper.extensionOf(item.fileName).ifBlank { "None" }.uppercase())
-                    PropLine("MIME Type", item.mimeType.ifBlank { "application/octet-stream" })
-                    PropLine("Size", "${formatFileSize(item.fileSizeBytes)} (${item.fileSizeBytes} bytes)")
-                    PropLine("Storage", if (item.isEncryptedInternal) "AES-256-GCM Encrypted Blob" else "Linked Source URI")
-                    PropLine("Added", DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.dateAdded)))
-                    if (item.lastViewedAt > 0L) PropLine("Last Viewed", formatRelativeTime(item.lastViewedAt))
-                    if (item.lastPlayedAt > 0L) PropLine("Last Played", formatRelativeTime(item.lastPlayedAt))
-                    if (item.width > 0 && item.height > 0) PropLine("Dimensions", "${item.width} × ${item.height}")
-                    if (item.originalDirectory.isNotBlank()) PropLine("Origin", item.originalDirectory)
+                    PropLine(stringResource(R.string.fm_prop_virtual_path), directoryPath)
+                    PropLine(
+                        stringResource(R.string.fm_prop_extension),
+                        FileFormatHelper.extensionOf(item.fileName).ifBlank { stringResource(R.string.fm_value_none) }.uppercase()
+                    )
+                    PropLine(stringResource(R.string.fm_prop_mime_type), item.mimeType.ifBlank { "application/octet-stream" })
+                    PropLine(
+                        stringResource(R.string.fm_prop_size),
+                        stringResource(R.string.fm_prop_size_bytes_fmt, formatFileSize(item.fileSizeBytes), item.fileSizeBytes)
+                    )
+                    PropLine(
+                        stringResource(R.string.fm_prop_storage),
+                        stringResource(
+                            if (item.isEncryptedInternal) R.string.fm_storage_encrypted_blob
+                            else R.string.fm_storage_linked_uri
+                        )
+                    )
+                    PropLine(
+                        stringResource(R.string.fm_prop_added),
+                        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.dateAdded))
+                    )
+                    if (item.lastViewedAt > 0L) PropLine(stringResource(R.string.fm_prop_last_viewed), formatRelativeTime(item.lastViewedAt))
+                    if (item.lastPlayedAt > 0L) PropLine(stringResource(R.string.fm_prop_last_played), formatRelativeTime(item.lastPlayedAt))
+                    if (item.width > 0 && item.height > 0) PropLine(stringResource(R.string.fm_prop_dimensions), "${item.width} × ${item.height}")
+                    if (item.originalDirectory.isNotBlank()) PropLine(stringResource(R.string.fm_prop_origin), item.originalDirectory)
                 }
             }
 
@@ -160,16 +183,24 @@ fun FilePropertiesSheet(
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Default.Android, contentDescription = null, tint = VColor.Success, modifier = Modifier.size(18.dp))
-                            Text("APK Package Metadata", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+                            Text(
+                                stringResource(R.string.fm_apk_metadata_title),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = VColor.TextPrimary
+                            )
                         }
-                        PropLine("App Name", meta.appLabel)
-                        PropLine("Package", meta.packageName)
-                        PropLine("Version", "${meta.versionName} (${meta.versionCode})")
-                        meta.minSdk?.let { PropLine("Min SDK", "API $it") }
-                        meta.targetSdk?.let { PropLine("Target SDK", "API $it") }
-                        PropLine("Permissions", "${meta.permissionsCount} declared")
+                        PropLine(stringResource(R.string.fm_apk_app_name), meta.appLabel)
+                        PropLine(stringResource(R.string.fm_apk_package), meta.packageName)
+                        PropLine(stringResource(R.string.fm_apk_version), "${meta.versionName} (${meta.versionCode})")
+                        meta.minSdk?.let { PropLine(stringResource(R.string.fm_apk_min_sdk), "API $it") }
+                        meta.targetSdk?.let { PropLine(stringResource(R.string.fm_apk_target_sdk), "API $it") }
+                        PropLine(
+                            stringResource(R.string.fm_apk_permissions),
+                            stringResource(R.string.fm_apk_permissions_count_fmt, meta.permissionsCount)
+                        )
                         Text(
-                            text = "APK installation uses Android's system handler via Open With after confirmation.",
+                            text = stringResource(R.string.fm_apk_install_note),
                             style = MaterialTheme.typography.bodySmall,
                             color = VColor.TextTertiary
                         )
@@ -186,11 +217,19 @@ fun FilePropertiesSheet(
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = VColor.Danger, modifier = Modifier.size(18.dp))
-                            Text("PDF Properties", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+                            Text(
+                                stringResource(R.string.fm_pdf_properties_title),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = VColor.TextPrimary
+                            )
                         }
-                        PropLine("Pages", "${props.pageCount}")
+                        PropLine(stringResource(R.string.fm_pdf_pages), "${props.pageCount}")
                         if (props.firstPageWidthPt > 0 && props.firstPageHeightPt > 0) {
-                            PropLine("Page Size", "${props.firstPageWidthPt} × ${props.firstPageHeightPt} pt")
+                            PropLine(
+                                stringResource(R.string.fm_pdf_page_size),
+                                "${props.firstPageWidthPt} × ${props.firstPageHeightPt} pt"
+                            )
                         }
                     }
                 }
@@ -203,7 +242,7 @@ fun FilePropertiesSheet(
                     border = BorderStroke(Dimens.Border, VColor.Outline)
                 ) {
                     Text(
-                        text = "Built-in preview is limited to file properties and SHA-256 verification for this format. Use Open With to view or edit in an installed app.",
+                        text = stringResource(R.string.fm_limited_preview_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = VColor.TextSecondary,
                         modifier = Modifier.padding(12.dp)
@@ -219,7 +258,12 @@ fun FilePropertiesSheet(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Default.Fingerprint, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
-                        Text("SHA-256 Checksum", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+                        Text(
+                            stringResource(R.string.fm_sha256_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = VColor.TextPrimary
+                        )
                     }
                     val currentSha256 = sha256
                     if (!currentSha256.isNullOrBlank()) {
@@ -230,12 +274,12 @@ fun FilePropertiesSheet(
                             color = VColor.TextSecondary
                         )
                         OutlinedButton(
-                            onClick = { onCopyText("SHA-256", currentSha256) },
+                            onClick = { onCopyText(context.getString(R.string.media_detail_sha256), currentSha256) },
                             modifier = Modifier.heightIn(min = Dimens.Touch).testTag("copy_sha256_button")
                         ) {
                             Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Copy SHA-256")
+                            Text(stringResource(R.string.fm_copy_sha256))
                         }
                     } else {
                         Button(
@@ -255,9 +299,9 @@ fun FilePropertiesSheet(
                             if (isHashing) {
                                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = onAccentSolid())
                                 Spacer(Modifier.width(8.dp))
-                                Text("Hashing...")
+                                Text(stringResource(R.string.fm_hashing))
                             } else {
-                                Text("Compute SHA-256")
+                                Text(stringResource(R.string.fm_compute_sha256))
                             }
                         }
                     }
@@ -266,7 +310,7 @@ fun FilePropertiesSheet(
 
             if (linkedAlbums.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Album Collections", style = MaterialTheme.typography.labelMedium, color = VColor.TextTertiary)
+                    Text(stringResource(R.string.fm_album_collections), style = MaterialTheme.typography.labelMedium, color = VColor.TextTertiary)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         linkedAlbums.distinct().forEach { albumName ->
                             AssistChip(onClick = {}, label = { Text(albumName, fontSize = 11.sp) })
@@ -280,13 +324,13 @@ fun FilePropertiesSheet(
                     onClick = { onDismiss(); onRename(item) },
                     modifier = Modifier.weight(1f).heightIn(min = Dimens.Touch).testTag("prop_rename_button")
                 ) {
-                    Text("Rename")
+                    Text(stringResource(R.string.media_action_rename))
                 }
                 OutlinedButton(
                     onClick = { onDismiss(); onExportCopy(item) },
                     modifier = Modifier.weight(1f).heightIn(min = Dimens.Touch).testTag("prop_export_button")
                 ) {
-                    Text("Export Copy")
+                    Text(stringResource(R.string.fm_export_copy))
                 }
             }
 
@@ -297,7 +341,7 @@ fun FilePropertiesSheet(
             ) {
                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("Open With External App")
+                Text(stringResource(R.string.fm_open_with_external))
             }
         }
     }
@@ -306,10 +350,10 @@ fun FilePropertiesSheet(
         AlertDialog(
             onDismissRequest = { showOpenWithWarning = false },
             containerColor = VColor.Surface1,
-            title = { Text("Open Outside Vault?", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.fm_open_outside_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "Decrypts a short-lived FileProvider copy of '${item.fileName}' so another app can open it. Cached copies are wiped when the vault locks.",
+                    stringResource(R.string.fm_open_outside_body_fmt, item.fileName),
                     color = VColor.TextSecondary
                 )
             },
@@ -322,11 +366,11 @@ fun FilePropertiesSheet(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                     modifier = Modifier.heightIn(min = Dimens.Touch)
-                ) { Text("Continue") }
+                ) { Text(stringResource(R.string.fm_action_continue)) }
             },
             dismissButton = {
                 TextButton(onClick = { showOpenWithWarning = false }, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                    Text("Cancel", color = VColor.TextSecondary)
+                    Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
                 }
             }
         )
@@ -367,14 +411,21 @@ fun TransferHistorySheet(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.History, contentDescription = null, tint = VColor.AccentSolid)
-                    Text("Transfer History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+                    Text(stringResource(R.string.fm_transfer_history_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
                 }
                 if (history.isNotEmpty()) {
-                    TextButton(onClick = onClearFinished) { Text("Clear Finished", color = VColor.AccentSolid) }
+                    TextButton(onClick = onClearFinished, modifier = Modifier.heightIn(min = Dimens.Touch)) {
+                        Text(stringResource(R.string.fm_transfer_clear_finished), color = VColor.AccentSolid)
+                    }
                 }
             }
             if (history.isEmpty()) {
-                Text("No file transfers recorded yet.", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary, modifier = Modifier.padding(vertical = 16.dp))
+                Text(
+                    stringResource(R.string.fm_transfer_history_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = VColor.TextSecondary,
+                    modifier = Modifier.padding(vertical = 16.dp)
+                )
             } else {
                 LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(history, key = { it.operationId }) { entry ->
@@ -398,7 +449,13 @@ fun TransferHistorySheet(
                                     )
                                 }
                                 Text(
-                                    text = "${entry.processedItems}/${entry.totalItems} items • ${formatFileSize(entry.processedBytes)} • ${formatRelativeTime(entry.startedAt)}",
+                                    text = stringResource(
+                                        R.string.fm_transfer_row_meta_fmt,
+                                        entry.processedItems,
+                                        entry.totalItems,
+                                        formatFileSize(entry.processedBytes),
+                                        formatRelativeTime(entry.startedAt)
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = VColor.TextSecondary
                                 )

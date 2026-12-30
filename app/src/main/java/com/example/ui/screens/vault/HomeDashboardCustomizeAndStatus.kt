@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.DocumentScanner
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -182,6 +184,8 @@ fun HomeQuickActionsRow(
     onWallet: () -> Unit,
     onBrowser: () -> Unit,
     onPdfStudio: (() -> Unit)? = null,
+    onCalendar: (() -> Unit)? = null,
+    onPrivacyAudit: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val customization = com.example.security.LocalVaultCustomization.current
@@ -191,6 +195,8 @@ fun HomeQuickActionsRow(
         HomeQuickActionSpec(stringResource(R.string.home_qa_camera), Icons.Default.CameraAlt, VColor.Photos, "qa_camera", onCamera),
         HomeQuickActionSpec(stringResource(R.string.home_qa_scanner), Icons.Default.DocumentScanner, VColor.Files, "qa_scanner", onScanner),
         if (onPdfStudio != null) HomeQuickActionSpec(stringResource(R.string.pdf_studio_short_label), Icons.Default.PictureAsPdf, VColor.AccentSolid, "qa_pdf_studio", onPdfStudio) else null,
+        if (onCalendar != null) HomeQuickActionSpec(stringResource(R.string.home_qa_calendar), Icons.Default.CalendarMonth, VColor.AccentB, "qa_calendar", onCalendar) else null,
+        if (onPrivacyAudit != null) HomeQuickActionSpec(stringResource(R.string.home_qa_audit), Icons.Default.Security, VColor.Warning, "qa_privacy_audit", onPrivacyAudit) else null,
         HomeQuickActionSpec(stringResource(R.string.home_qa_gallery), Icons.Default.PhotoLibrary, VColor.Videos, "qa_gallery", onGallery),
         HomeQuickActionSpec(stringResource(R.string.home_qa_files), Icons.Default.FolderOpen, VColor.AccentB, "qa_files", onFiles),
         if (!isDecoy) HomeQuickActionSpec(stringResource(R.string.home_qa_wallet), Icons.Default.Key, VColor.Warning, "qa_wallet", onWallet) else null,

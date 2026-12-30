@@ -255,7 +255,7 @@ internal fun SecretWalletEmptyState(
             modifier = Modifier.widthIn(max = 420.dp)
         ) {
             com.example.ui.components.VaultArtworkImage(
-                resId = R.drawable.img_empty_wallet,
+                resId = R.drawable.img_empty_wallet_minimal_1798633858200,
                 contentDescription = stringResource(R.string.wallet_empty_cd),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

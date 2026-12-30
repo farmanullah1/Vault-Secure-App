@@ -42,10 +42,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
@@ -91,30 +93,32 @@ fun PhotoMarkupTopBar(
                     .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                     .testTag("markup_back_button")
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = VColor.TextPrimary)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = VColor.TextPrimary)
             }
 
             val normalizedDeg = ((rotationDegrees % 360) + 360) % 360
-            val hasTransformEdits = normalizedDeg != 0 || cropCount > 0
             Column(modifier = Modifier.weight(1f).padding(start = 2.dp)) {
                 Text(
-                    if (isCropMode) "Crop Photo" else "Photo Studio",
+                    stringResource(if (isCropMode) R.string.markup_crop_photo else R.string.markup_photo_studio),
                     color = VColor.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val maskLabel = stringResource(R.string.markup_status_mask_fmt, redactionCount)
+                val inkLabel = stringResource(R.string.markup_status_ink_fmt, strokeCount)
+                val cropLabel = stringResource(R.string.markup_status_crop_fmt, cropCount)
                 val statusParts = buildList {
-                    if (redactionCount > 0) add("$redactionCount mask")
-                    if (strokeCount > 0) add("$strokeCount ink")
+                    if (redactionCount > 0) add(maskLabel)
+                    if (strokeCount > 0) add(inkLabel)
                     if (normalizedDeg != 0) add("${normalizedDeg}°")
-                    if (cropCount > 0) add("${cropCount} crop")
+                    if (cropCount > 0) add(cropLabel)
                 }
                 Text(
                     text = when {
-                        isCropMode -> "Drag frame or pick aspect ratio"
-                        statusParts.isEmpty() -> "Non-destructive edit & redact"
+                        isCropMode -> stringResource(R.string.markup_crop_hint)
+                        statusParts.isEmpty() -> stringResource(R.string.markup_default_subtitle)
                         else -> statusParts.joinToString(" • ")
                     },
                     color = VColor.TextSecondary,
@@ -143,7 +147,7 @@ fun PhotoMarkupTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Compare,
-                        contentDescription = "Hold to compare original",
+                        contentDescription = stringResource(R.string.markup_compare_cd),
                         tint = if (isComparingOriginal) onAccentSolid() else VColor.AccentB,
                         modifier = Modifier.padding(12.dp).size(20.dp)
                     )
@@ -159,7 +163,7 @@ fun PhotoMarkupTopBar(
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.Undo,
-                    contentDescription = "Undo",
+                    contentDescription = stringResource(R.string.action_undo),
                     tint = if (canUndo) VColor.TextPrimary else VColor.TextTertiary
                 )
             }
@@ -173,7 +177,7 @@ fun PhotoMarkupTopBar(
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.Redo,
-                    contentDescription = "Redo",
+                    contentDescription = stringResource(R.string.markup_redo_cd),
                     tint = if (canRedo) VColor.TextPrimary else VColor.TextTertiary
                 )
             }
@@ -187,7 +191,7 @@ fun PhotoMarkupTopBar(
             ) {
                 Icon(
                     Icons.Default.LayersClear,
-                    contentDescription = "Reset All Edits",
+                    contentDescription = stringResource(R.string.markup_reset_all_cd),
                     tint = if (hasEdits) VColor.Danger else VColor.TextTertiary
                 )
             }
@@ -214,7 +218,7 @@ fun PhotoMarkupTopBar(
                 } else {
                     Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Save", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
+                    Text(stringResource(R.string.action_save), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
                 }
             }
         }
@@ -269,7 +273,7 @@ fun PhotoMarkupBottomPanel(
         ) {
             if (isCropMode) {
                 Text(
-                    "CROP ASPECT RATIO",
+                    stringResource(R.string.markup_crop_aspect_ratio),
                     color = VColor.TextTertiary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -315,7 +319,7 @@ fun PhotoMarkupBottomPanel(
                     ) {
                         Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp), tint = VColor.TextSecondary)
                         Spacer(Modifier.width(6.dp))
-                        Text("Cancel", color = VColor.TextSecondary)
+                        Text(stringResource(R.string.action_cancel), color = VColor.TextSecondary)
                     }
                     Button(
                         onClick = onApplyCrop,
@@ -331,7 +335,7 @@ fun PhotoMarkupBottomPanel(
                     ) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Apply Crop", fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(stringResource(R.string.markup_apply_crop), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             } else {

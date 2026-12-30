@@ -212,24 +212,24 @@ internal fun VaultMainTopBar(
             when {
                 selectedTab == VaultTab.TRASH && isSelectionMode -> {
                     IconButton(onClick = onSelectAll, modifier = Modifier.size(Dimens.Touch)) {
-                        Icon(Icons.Default.SelectAll, contentDescription = "Select All", tint = VColor.TextPrimary)
+                        Icon(Icons.Default.SelectAll, contentDescription = stringResource(R.string.action_select_all), tint = VColor.TextPrimary)
                     }
                     IconButton(onClick = onRestoreSelected, modifier = Modifier.size(Dimens.Touch)) {
-                        Icon(Icons.Default.Restore, contentDescription = "Restore Selected", tint = VColor.AccentSolid)
+                        Icon(Icons.Default.Restore, contentDescription = stringResource(R.string.trash_restore_selected_cd), tint = VColor.AccentSolid)
                     }
                     IconButton(onClick = onOpenPurgeBatch, modifier = Modifier.size(Dimens.Touch)) {
-                        Icon(Icons.Default.DeleteForever, contentDescription = "Delete Forever", tint = VColor.Danger)
+                        Icon(Icons.Default.DeleteForever, contentDescription = stringResource(R.string.trash_delete_forever_cd), tint = VColor.Danger)
                     }
                     IconButton(onClick = onClearSelection, modifier = Modifier.size(Dimens.Touch)) {
-                        Icon(Icons.Default.Close, contentDescription = "Close Selection", tint = VColor.TextPrimary)
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.selection_close_cd), tint = VColor.TextPrimary)
                     }
                 }
                 selectedTab == VaultTab.TRASH -> {
                     IconButton(onClick = onEmptyTrash, modifier = Modifier.size(Dimens.Touch)) {
-                        Icon(Icons.Default.DeleteForever, contentDescription = "Empty Trash", tint = VColor.Danger)
+                        Icon(Icons.Default.DeleteForever, contentDescription = stringResource(R.string.trash_empty_cd), tint = VColor.Danger)
                     }
                     IconButton(onClick = { onSelectTab(VaultTab.PHOTOS) }, modifier = Modifier.size(Dimens.Touch)) {
-                        Icon(Icons.Default.Close, contentDescription = "Exit Trash", tint = VColor.TextPrimary)
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.trash_exit_cd), tint = VColor.TextPrimary)
                     }
                 }
                 isSelectionMode -> {
@@ -238,21 +238,21 @@ internal fun VaultMainTopBar(
                             onClick = onScrubSelectedExif,
                             modifier = Modifier.size(Dimens.Touch).testTag("batch_exif_scrub_button")
                         ) {
-                            Icon(Icons.Default.LocationOff, contentDescription = "Strip EXIF Metadata", tint = VColor.AccentSolid)
+                            Icon(Icons.Default.LocationOff, contentDescription = stringResource(R.string.selection_strip_exif_cd), tint = VColor.AccentSolid)
                         }
                     }
                     IconButton(
                         onClick = onOpenBatchTags,
                         modifier = Modifier.size(Dimens.Touch).testTag("batch_tags_button")
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Label, contentDescription = "Edit Tags", tint = VColor.AccentSolid)
+                        Icon(Icons.AutoMirrored.Filled.Label, contentDescription = stringResource(R.string.selection_edit_tags_cd), tint = VColor.AccentSolid)
                     }
                     IconButton(onClick = onOpenBatchDelete, modifier = Modifier.size(Dimens.Touch)) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete Selected", tint = VColor.Danger)
+                        Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.selection_delete_selected_cd), tint = VColor.Danger)
                     }
                     Box {
                         IconButton(onClick = { showSelectionMoreMenu = true }, modifier = Modifier.size(Dimens.Touch)) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "More Selection Actions", tint = VColor.TextPrimary)
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.selection_more_actions_cd), tint = VColor.TextPrimary)
                         }
                         DropdownMenu(
                             expanded = showSelectionMoreMenu,
@@ -260,36 +260,36 @@ internal fun VaultMainTopBar(
                             modifier = Modifier.background(VColor.Surface1)
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Select All", color = VColor.TextPrimary) },
+                                text = { Text(stringResource(R.string.action_select_all), color = VColor.TextPrimary) },
                                 leadingIcon = { Icon(Icons.Default.SelectAll, contentDescription = null, tint = VColor.TextPrimary) },
                                 onClick = { showSelectionMoreMenu = false; onSelectAll() }
                             )
                             if (hasSelectedPhotos) {
                                 DropdownMenuItem(
-                                    text = { Text("Strip EXIF Location", color = VColor.TextPrimary) },
+                                    text = { Text(stringResource(R.string.selection_strip_exif_location), color = VColor.TextPrimary) },
                                     leadingIcon = { Icon(Icons.Default.LocationOff, contentDescription = null, tint = VColor.AccentSolid) },
                                     onClick = { showSelectionMoreMenu = false; onScrubSelectedExif() }
                                 )
                             }
                             DropdownMenuItem(
-                                text = { Text("Batch Rename", color = VColor.TextPrimary) },
+                                text = { Text(stringResource(R.string.selection_batch_rename), color = VColor.TextPrimary) },
                                 leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, contentDescription = null, tint = VColor.AccentSolid) },
                                 onClick = { showSelectionMoreMenu = false; onOpenBatchRename() }
                             )
                             DropdownMenuItem(
-                                text = { Text("Move to Album", color = VColor.TextPrimary) },
+                                text = { Text(stringResource(R.string.selection_move_to_album), color = VColor.TextPrimary) },
                                 leadingIcon = { Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = null, tint = VColor.AccentSolid) },
                                 onClick = { showSelectionMoreMenu = false; onOpenMoveToFolder() }
                             )
                             DropdownMenuItem(
-                                text = { Text("Add to Favorites", color = VColor.TextPrimary) },
+                                text = { Text(stringResource(R.string.selection_add_to_favorites), color = VColor.TextPrimary) },
                                 leadingIcon = { Icon(Icons.Default.Favorite, contentDescription = null, tint = VColor.Danger) },
                                 onClick = { showSelectionMoreMenu = false; onBatchFavorite() }
                             )
                         }
                     }
                     IconButton(onClick = onClearSelection, modifier = Modifier.size(Dimens.Touch)) {
-                        Icon(Icons.Default.Close, contentDescription = "Close Selection", tint = VColor.TextPrimary)
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.selection_close_cd), tint = VColor.TextPrimary)
                     }
                 }
                 else -> {

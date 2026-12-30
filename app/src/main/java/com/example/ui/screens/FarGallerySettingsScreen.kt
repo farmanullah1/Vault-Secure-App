@@ -39,10 +39,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.fargallery.FarGallerySyncRepository
 import com.example.data.model.FarGallerySyncItemEntity
 import com.example.ui.components.VaultScreenScaffold
@@ -88,8 +90,8 @@ fun FarGallerySettingsScreen(
     val pendingCount = remember(syncItems) { syncItems.count { it.syncState == FarGallerySyncItemEntity.STATE_PENDING } }
 
     VaultScreenScaffold(
-        title = "Far-Gallery Integration",
-        subtitle = "Copy & encrypt media into private vault",
+        title = stringResource(R.string.fg_title),
+        subtitle = stringResource(R.string.fg_subtitle),
         onBack = onBack,
         errorBanner = errorBanner,
         onRetryError = viewModel::retryLastError,
@@ -110,8 +112,8 @@ fun FarGallerySettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     com.example.ui.components.VaultArtworkImage(
-                        resId = com.example.R.drawable.img_far_gallery_bridge_1797931662680,
-                        contentDescription = "Encrypted Far-Gallery transfer bridge",
+                        resId = com.example.R.drawable.img_far_gallery_bridge_minimal_1798633858016,
+                        contentDescription = stringResource(R.string.fg_bridge_art_cd),
                         contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -142,7 +144,7 @@ fun FarGallerySettingsScreen(
             if (activeConn != null) {
                 item {
                     Text(
-                        text = "Sync & Privacy Rules",
+                        text = stringResource(R.string.fg_sync_privacy_rules),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = VColor.TextPrimary,
@@ -162,92 +164,92 @@ fun FarGallerySettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             FarGalleryToggleRow(
-                                title = "Auto-import Photos",
-                                subtitle = "JPG, PNG, WEBP, HEIC images",
+                                title = stringResource(R.string.fg_toggle_photos_title),
+                                subtitle = stringResource(R.string.fg_toggle_photos_sub),
                                 checked = activeConn.autoImportPhotos,
                                 testTag = "fg_toggle_photos",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(autoImportPhotos = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Auto-import Videos",
-                                subtitle = "MP4, MKV, MOV, WEBM clips",
+                                title = stringResource(R.string.fg_toggle_videos_title),
+                                subtitle = stringResource(R.string.fg_toggle_videos_sub),
                                 checked = activeConn.autoImportVideos,
                                 testTag = "fg_toggle_videos",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(autoImportVideos = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Auto-import Audio",
-                                subtitle = "MP3, M4A, WAV recordings",
+                                title = stringResource(R.string.fg_toggle_audio_title),
+                                subtitle = stringResource(R.string.fg_toggle_audio_sub),
                                 checked = activeConn.autoImportAudio,
                                 testTag = "fg_toggle_audio",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(autoImportAudio = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Auto-import Documents & Archives",
-                                subtitle = "PDF, TXT, ZIP attachments in folder",
+                                title = stringResource(R.string.fg_toggle_docs_title),
+                                subtitle = stringResource(R.string.fg_toggle_docs_sub),
                                 checked = activeConn.autoImportDocuments,
                                 testTag = "fg_toggle_docs",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(autoImportDocuments = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Skip Duplicates (SHA-256)",
-                                subtitle = "Prevent importing identical files twice",
+                                title = stringResource(R.string.fg_toggle_dupes_title),
+                                subtitle = stringResource(R.string.fg_toggle_dupes_sub),
                                 checked = activeConn.skipDuplicates,
                                 testTag = "fg_toggle_skip_dupes",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(skipDuplicates = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Preserve Original Filenames",
-                                subtitle = "Keep sanitized source names in /Far-Gallery",
+                                title = stringResource(R.string.fg_toggle_filenames_title),
+                                subtitle = stringResource(R.string.fg_toggle_filenames_sub),
                                 checked = activeConn.preserveFilenames,
                                 testTag = "fg_toggle_filenames",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(preserveFilenames = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Preserve Timestamps & Metadata",
-                                subtitle = "Keep original date order inside gallery timeline",
+                                title = stringResource(R.string.fg_toggle_meta_title),
+                                subtitle = stringResource(R.string.fg_toggle_meta_sub),
                                 checked = activeConn.preserveMetadata,
                                 testTag = "fg_toggle_metadata",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(preserveMetadata = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Require Unlock Before Processing",
-                                subtitle = "Only decrypt & import while SIM Service is unlocked",
+                                title = stringResource(R.string.fg_toggle_auth_title),
+                                subtitle = stringResource(R.string.fg_toggle_auth_sub),
                                 checked = activeConn.requireAuthBeforeProcessing,
                                 testTag = "fg_toggle_require_auth",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(requireAuthBeforeProcessing = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Strip EXIF GPS on JPEG Import",
-                                subtitle = "Remove location tags before encrypting photos",
+                                title = stringResource(R.string.fg_toggle_exif_title),
+                                subtitle = stringResource(R.string.fg_toggle_exif_sub),
                                 checked = activeConn.stripExifOnImport,
                                 testTag = "fg_toggle_strip_exif",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(stripExifOnImport = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Notify on Sync Result",
-                                subtitle = "Show private summary notification after sync",
+                                title = stringResource(R.string.fg_toggle_notify_title),
+                                subtitle = stringResource(R.string.fg_toggle_notify_sub),
                                 checked = activeConn.notifyOnSyncResult,
                                 testTag = "fg_toggle_notify",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(notifyOnSyncResult = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Manual Sync Only",
-                                subtitle = "Disable automatic & background scheduled syncs",
+                                title = stringResource(R.string.fg_toggle_manual_title),
+                                subtitle = stringResource(R.string.fg_toggle_manual_sub),
                                 checked = activeConn.manualOnly,
                                 testTag = "fg_toggle_manual_only",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(manualOnly = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Scheduled Sync on Wi-Fi Only",
-                                subtitle = "Apply unmetered network rule to background jobs",
+                                title = stringResource(R.string.fg_toggle_wifi_title),
+                                subtitle = stringResource(R.string.fg_toggle_wifi_sub),
                                 checked = activeConn.syncOnWifiOnly,
                                 testTag = "fg_toggle_wifi_only",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(syncOnWifiOnly = it)) }
                             )
                             FarGalleryToggleRow(
-                                title = "Scheduled Sync While Charging",
-                                subtitle = "Run background jobs only when plugged in",
+                                title = stringResource(R.string.fg_toggle_charge_title),
+                                subtitle = stringResource(R.string.fg_toggle_charge_sub),
                                 checked = activeConn.syncWhileChargingOnly,
                                 testTag = "fg_toggle_charging_only",
                                 onCheckedChange = { fg.updatePreferences(activeConn.copy(syncWhileChargingOnly = it)) }
@@ -259,7 +261,7 @@ fun FarGallerySettingsScreen(
 
             item {
                 Text(
-                    text = "Sync History (${syncItems.size})",
+                    text = stringResource(R.string.fg_sync_history_fmt, syncItems.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = VColor.TextPrimary,
@@ -276,7 +278,7 @@ fun FarGallerySettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "No Far-Gallery items synced yet. Connect a folder or share media into SIM Service to copy & encrypt files here.",
+                            text = stringResource(R.string.fg_sync_history_empty),
                             style = MaterialTheme.typography.bodySmall,
                             color = VColor.TextSecondary,
                             modifier = Modifier.padding(14.dp)
@@ -330,9 +332,9 @@ fun FarGallerySettingsScreen(
                             ) {
                                 Text(
                                     text = when (row.syncState) {
-                                        FarGallerySyncItemEntity.STATE_IMPORTED -> "ENCRYPTED"
-                                        FarGallerySyncItemEntity.STATE_SKIPPED_DUPLICATE -> "DUPE SKIP"
-                                        FarGallerySyncItemEntity.STATE_FAILED -> "FAILED"
+                                        FarGallerySyncItemEntity.STATE_IMPORTED -> stringResource(R.string.fg_state_encrypted)
+                                        FarGallerySyncItemEntity.STATE_SKIPPED_DUPLICATE -> stringResource(R.string.fg_state_dupe_skip)
+                                        FarGallerySyncItemEntity.STATE_FAILED -> stringResource(R.string.fg_state_failed)
                                         else -> row.syncState
                                     },
                                     color = stateColor,
@@ -377,10 +379,10 @@ fun FarGallerySettingsScreen(
         AlertDialog(
             onDismissRequest = { showDisconnectDialog = false },
             containerColor = VColor.Surface1,
-            title = { Text("Disconnect Far-Gallery?", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.fg_disconnect_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "Disconnecting stops future syncs and revokes saved folder access. All already imported encrypted photos and videos stay safe inside /Far-Gallery and your Far-Gallery album.",
+                    stringResource(R.string.fg_disconnect_body),
                     color = VColor.TextSecondary
                 )
             },
@@ -393,7 +395,7 @@ fun FarGallerySettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = VColor.Danger, contentColor = Color.White),
                     modifier = Modifier.heightIn(min = Dimens.Touch).testTag("fg_confirm_disconnect_btn")
                 ) {
-                    Text("Disconnect")
+                    Text(stringResource(R.string.fg_disconnect_confirm))
                 }
             },
             dismissButton = {
@@ -401,7 +403,7 @@ fun FarGallerySettingsScreen(
                     onClick = { showDisconnectDialog = false },
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Keep Connected")
+                    Text(stringResource(R.string.fg_disconnect_keep))
                 }
             }
         )

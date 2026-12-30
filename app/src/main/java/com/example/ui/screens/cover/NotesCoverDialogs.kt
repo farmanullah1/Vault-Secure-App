@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -94,7 +95,7 @@ internal fun DecoyNoteCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = note.title.ifBlank { "Untitled" },
+                    text = note.title.ifBlank { stringResource(R.string.notes_cover_untitled) },
                     color = VColor.TextPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
@@ -108,7 +109,9 @@ internal fun DecoyNoteCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.PushPin,
-                        contentDescription = if (note.isPinned) "Unpin" else "Pin",
+                        contentDescription = stringResource(
+                            if (note.isPinned) R.string.notes_cover_unpin_cd else R.string.notes_cover_pin_cd
+                        ),
                         tint = if (note.isPinned) VColor.AccentSolid else VColor.TextTertiary,
                         modifier = Modifier.size(16.dp)
                     )
@@ -168,7 +171,7 @@ internal fun DecoyNoteCard(
                     }
                     if (note.isPinned) {
                         Text(
-                            text = "PINNED",
+                            text = stringResource(R.string.notes_cover_pinned_badge),
                             color = VColor.AccentSolid,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold
@@ -209,7 +212,7 @@ internal fun DecoyNoteEditorDialog(
                 OutlinedTextField(
                     value = noteTitle,
                     onValueChange = { noteTitle = it },
-                    placeholder = { Text("Note title", color = VColor.TextTertiary) },
+                    placeholder = { Text(stringResource(R.string.notes_cover_title_hint), color = VColor.TextTertiary) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = VColor.TextPrimary,
@@ -228,7 +231,7 @@ internal fun DecoyNoteEditorDialog(
                 ) {
                     Icon(
                         Icons.Default.PushPin,
-                        contentDescription = "Pin note",
+                        contentDescription = stringResource(R.string.notes_cover_pin_cd),
                         tint = if (notePinned) VColor.AccentSolid else VColor.TextTertiary
                     )
                 }
@@ -239,7 +242,7 @@ internal fun DecoyNoteEditorDialog(
                     ) {
                         Icon(
                             Icons.Default.DeleteOutline,
-                            contentDescription = "Delete note",
+                            contentDescription = stringResource(R.string.notes_cover_delete_cd),
                             tint = VColor.Danger
                         )
                     }
@@ -255,10 +258,15 @@ internal fun DecoyNoteEditorDialog(
             ) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(listOf("Personal", "Work", "Ideas"), key = { it }) { cat ->
+                        val catLabel = when (cat) {
+                            "Personal" -> stringResource(R.string.notes_cover_cat_personal)
+                            "Work" -> stringResource(R.string.notes_cover_cat_work)
+                            else -> stringResource(R.string.notes_cover_cat_ideas)
+                        }
                         FilterChip(
                             selected = noteCategory == cat,
                             onClick = { noteCategory = cat },
-                            label = { Text(cat, fontSize = 11.sp, maxLines = 1) },
+                            label = { Text(catLabel, fontSize = 11.sp, maxLines = 1) },
                             colors = VaultThemeDefaults.filterChipColors(),
                             modifier = Modifier.heightIn(min = Dimens.Touch)
                         )
@@ -272,7 +280,7 @@ internal fun DecoyNoteEditorDialog(
                             leadingIcon = {
                                 Icon(Icons.Default.AddTask, contentDescription = null, modifier = Modifier.size(14.dp), tint = VColor.AccentSolid)
                             },
-                            label = { Text("Checklist", fontSize = 11.sp, color = VColor.TextPrimary, maxLines = 1) },
+                            label = { Text(stringResource(R.string.notes_cover_checklist), fontSize = 11.sp, color = VColor.TextPrimary, maxLines = 1) },
                             colors = AssistChipDefaults.assistChipColors(containerColor = VColor.Surface2),
                             modifier = Modifier.heightIn(min = Dimens.Touch)
                         )
@@ -281,7 +289,7 @@ internal fun DecoyNoteEditorDialog(
                 OutlinedTextField(
                     value = noteBody,
                     onValueChange = { noteBody = it },
-                    placeholder = { Text("Write note...", color = VColor.TextTertiary) },
+                    placeholder = { Text(stringResource(R.string.notes_cover_body_hint), color = VColor.TextTertiary) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = VColor.TextPrimary,
                         unfocusedTextColor = VColor.TextPrimary,
@@ -303,7 +311,7 @@ internal fun DecoyNoteEditorDialog(
                 onClick = { onSave(noteTitle, noteBody, noteCategory, notePinned) },
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Save", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.save), color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -311,7 +319,7 @@ internal fun DecoyNoteEditorDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Close", color = VColor.TextSecondary)
+                Text(stringResource(R.string.close), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface1
@@ -354,7 +362,7 @@ internal fun NotesCoverEmptyState(
                 )
                 com.example.ui.components.VaultArtworkImage(
                     resId = R.drawable.img_empty_notes_minimal_1798368356351,
-                    contentDescription = "Notebook and stylus illustration",
+                    contentDescription = stringResource(R.string.notes_cover_empty_art_cd),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .size(width = 160.dp, height = 120.dp)
@@ -365,7 +373,9 @@ internal fun NotesCoverEmptyState(
         }
         Spacer(modifier = Modifier.height(14.dp))
         Text(
-            text = if (isFiltered) "No matching notes" else "No notes yet",
+            text = stringResource(
+                if (isFiltered) R.string.notes_cover_no_matches_title else R.string.notes_cover_empty_title
+            ),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = VColor.TextPrimary,
@@ -373,11 +383,9 @@ internal fun NotesCoverEmptyState(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = if (isFiltered) {
-                "Try a different search term or reset the category filter."
-            } else {
-                "Tap + below to capture a quick note, checklist, or reminder."
-            },
+            text = stringResource(
+                if (isFiltered) R.string.notes_cover_no_matches_sub else R.string.notes_cover_empty_sub
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = VColor.TextSecondary,
             textAlign = TextAlign.Center
@@ -388,7 +396,7 @@ internal fun NotesCoverEmptyState(
                 onClick = onClearFilters,
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Clear Filters")
+                Text(stringResource(R.string.notes_cover_clear_filters))
             }
         } else {
             Button(
@@ -399,7 +407,7 @@ internal fun NotesCoverEmptyState(
                 ),
                 modifier = Modifier.heightIn(min = Dimens.Touch)
             ) {
-                Text("Create Note")
+                Text(stringResource(R.string.notes_cover_create_note))
             }
         }
     }

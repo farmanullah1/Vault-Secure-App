@@ -103,6 +103,26 @@ object MediaDetailFormatter {
         return "${clean.take(6)}…${clean.takeLast(6)}"
     }
 
+    fun formatDurationMs(durationMs: Long): String? {
+        if (durationMs <= 0L) return null
+        val totalSeconds = durationMs / 1000L
+        val hours = totalSeconds / 3600L
+        val minutes = (totalSeconds % 3600L) / 60L
+        val seconds = totalSeconds % 60L
+        return if (hours > 0L) {
+            String.format(Locale.US, "%d:%02d:%02d", hours, minutes, seconds)
+        } else {
+            String.format(Locale.US, "%d:%02d", minutes, seconds)
+        }
+    }
+
+    fun estimateBitrateLabel(fileSizeBytes: Long, durationMs: Long): String? {
+        if (fileSizeBytes <= 0L || durationMs < 1000L) return null
+        val kbps = ((fileSizeBytes.toDouble() * 8.0) / (durationMs.toDouble() / 1000.0) / 1000.0).roundToInt()
+        if (kbps <= 0) return null
+        return if (kbps >= 1000) String.format(Locale.US, "%.1f Mbps", kbps / 1000.0) else "$kbps kbps"
+    }
+
     private fun gcd(a: Int, b: Int): Int {
         var x = kotlin.math.abs(a)
         var y = kotlin.math.abs(b)
@@ -112,6 +132,61 @@ object MediaDetailFormatter {
             x = t
         }
         return x
+    }
+}
+
+object RecentSearchRules {
+    const val MAX_RECENTS = 6
+
+    fun record(existing: List<String>, rawQuery: String, isDecoy: Boolean): List<String> {
+        if (isDecoy) return existing
+        val clean = rawQuery.trim().replace(Regex("\\s+"), " ").take(48)
+        if (clean.length < 2) return existing
+        return (listOf(clean) + existing.filterNot { it.equals(clean, ignoreCase = true) }).take(MAX_RECENTS)
+    }
+
+    fun sanitizeStored(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return raw.lineSequence()
+            .map { it.trim().take(48) }
+            .filter { it.length >= 2 }
+            .distinctBy { it.lowercase(Locale.ROOT) }
+            .take(MAX_RECENTS)
+            .toList()
+    }
+}
+
+object MediaRowBadgeFormatter {
+    fun formatBadges(
+        fileSizeBytes: Long,
+        durationMs: Long,
+        tags: List<String>,
+        includeDuration: Boolean = true,
+        maxTags: Int = 2
+    ): List<String> {
+        val out = mutableListOf<String>()
+        if (includeDuration) {
+            MediaDetailFormatter.formatDurationMs(durationMs)?.let(out::add)
+        }
+        MediaDetailFormatter.estimateBitrateLabel(fileSizeBytes, durationMs)?.let(out::add)
+        tags.asSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase(Locale.ROOT) }
+            .take(maxTags.coerceAtLeast(0))
+            .forEach { out.add("#$it") }
+        return out
+    }
+
+    fun selectionTotalBytes(items: List<VaultMediaItem>, selectedIds: Set<Long>): Long {
+        if (selectedIds.isEmpty()) return 0L
+        var sum = 0L
+        items.forEach { item ->
+            if (item.id in selectedIds) {
+                sum += item.fileSizeBytes.coerceAtLeast(0L)
+            }
+        }
+        return sum
     }
 }
 

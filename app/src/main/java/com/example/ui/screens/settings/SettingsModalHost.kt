@@ -32,9 +32,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.security.DisguiseLauncherManager
 import com.example.security.DisguiseMode
 import com.example.security.PinSecurityManager
@@ -62,10 +64,10 @@ fun EmptySearchCard(onClear: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(Icons.Default.Search, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(32.dp))
-            Text("No matching settings", style = MaterialTheme.typography.titleMedium, color = VColor.TextPrimary)
-            Text("Try searching for theme, font, PIN, backup, or AES.", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+            Text(stringResource(R.string.settings_modal_no_match_title), style = MaterialTheme.typography.titleMedium, color = VColor.TextPrimary)
+            Text(stringResource(R.string.settings_modal_no_match_desc), style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
             TextButton(onClick = onClear, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text("Clear Search", color = VColor.AccentSolid)
+                Text(stringResource(R.string.cd_clear_search), color = VColor.AccentSolid)
             }
         }
     }
@@ -153,7 +155,7 @@ fun SettingsModalHost(
                 containerColor = VColor.Surface1,
                 title = {
                     Text(
-                        if (prog.isExport) "Exporting Portable .vaultpack" else "Restoring Portable .vaultpack",
+                        stringResource(if (prog.isExport) R.string.settings_modal_exporting_pack else R.string.settings_modal_restoring_pack),
                         color = VColor.TextPrimary,
                         fontWeight = FontWeight.Bold
                     )
@@ -183,7 +185,7 @@ fun SettingsModalHost(
                             .heightIn(min = Dimens.Touch)
                             .testTag("cancel_backup_transfer_button")
                     ) {
-                        Text("Cancel", color = VColor.Danger, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.action_cancel), color = VColor.Danger, fontWeight = FontWeight.SemiBold)
                     }
                 }
             )
@@ -198,7 +200,7 @@ fun SettingsModalHost(
                 securityManager.autoLockSeconds = seconds
                 state.onUpdateAutoLock(seconds)
                 state.onDismissAutoLock()
-                viewModel.messenger.show("Auto-lock updated: ${state.getAutoLockLabel(seconds)}")
+                viewModel.messenger.show(context.getString(R.string.settings_modal_autolock_updated_fmt, state.getAutoLockLabel(seconds)))
             },
             onDismiss = state.onDismissAutoLock
         )
@@ -210,7 +212,7 @@ fun SettingsModalHost(
             isDecoyMode = false,
             onSuccess = {
                 state.onDismissPinChange()
-                viewModel.messenger.show("Master PIN updated successfully")
+                viewModel.messenger.show(context.getString(R.string.settings_modal_pin_updated))
             },
             onDismiss = state.onDismissPinChange
         )
@@ -222,7 +224,7 @@ fun SettingsModalHost(
             isDecoyMode = true,
             onSuccess = {
                 state.onDismissDecoyPin()
-                viewModel.messenger.show("Decoy PIN configured successfully")
+                viewModel.messenger.show(context.getString(R.string.settings_modal_decoy_updated))
             },
             onDismiss = state.onDismissDecoyPin
         )
@@ -237,7 +239,7 @@ fun SettingsModalHost(
             onConfirmReset = {
                 state.onDismissSafeReset()
                 viewModel.safeResetApp()
-                viewModel.messenger.show("App reset completed. Files intact on storage.")
+                viewModel.messenger.show(context.getString(R.string.settings_modal_reset_done))
             },
             onDismiss = state.onDismissSafeReset
         )
@@ -251,7 +253,7 @@ fun SettingsModalHost(
                 securityManager.jazzHelpline = jazz
                 securityManager.zongHelpline = zong
                 state.onDismissHelpline()
-                viewModel.messenger.show("Helplines updated")
+                viewModel.messenger.show(context.getString(R.string.settings_modal_helplines_updated))
             },
             onDismiss = state.onDismissHelpline
         )
@@ -277,7 +279,7 @@ fun SettingsModalHost(
                 securityManager.disguiseMode = mode
                 state.onUpdateDisguiseState(mode, state.experimentalCoversEnabled)
                 state.onDismissDisguise()
-                viewModel.messenger.show("Cover disguise set to $label")
+                viewModel.messenger.show(context.getString(R.string.settings_modal_disguise_set_fmt, label))
             },
             onDismiss = state.onDismissDisguise
         )
@@ -285,11 +287,11 @@ fun SettingsModalHost(
 
     if (state.showThresholdDialog) {
         RadioOptionDialog(
-            title = "Capture Trigger Threshold",
+            title = stringResource(R.string.settings_modal_threshold_title),
             options = listOf(
-                1 to "After 1 wrong attempt (Default)",
-                2 to "After 2 wrong attempts",
-                3 to "After 3 wrong attempts"
+                1 to stringResource(R.string.settings_modal_threshold_1),
+                2 to stringResource(R.string.settings_modal_threshold_2),
+                3 to stringResource(R.string.settings_modal_threshold_3)
             ),
             selectedValue = state.intruderThreshold,
             onSelect = { count ->
@@ -303,12 +305,12 @@ fun SettingsModalHost(
 
     if (state.showRetentionDialog) {
         RadioOptionDialog(
-            title = "Photo Retention Limit",
+            title = stringResource(R.string.settings_modal_retention_title),
             options = listOf(
-                25 to "Keep latest 25 captures",
-                50 to "Keep latest 50 captures (Default)",
-                100 to "Keep latest 100 captures",
-                0 to "Unlimited (no auto-purge)"
+                25 to stringResource(R.string.settings_modal_retention_25),
+                50 to stringResource(R.string.settings_modal_retention_50),
+                100 to stringResource(R.string.settings_modal_retention_100),
+                0 to stringResource(R.string.settings_modal_retention_0)
             ),
             selectedValue = state.intruderRetention,
             onSelect = { count ->
@@ -322,11 +324,11 @@ fun SettingsModalHost(
 
     if (state.showLoopDialog) {
         RadioOptionDialog(
-            title = "Default Repeat Mode",
+            title = stringResource(R.string.settings_modal_loop_title),
             options = listOf(
-                0 to "Repeat Off (Default)",
-                1 to "Loop One (Single Item Repeat)",
-                2 to "Loop All (Repeat Entire Queue)"
+                0 to stringResource(R.string.settings_modal_loop_0),
+                1 to stringResource(R.string.settings_modal_loop_1),
+                2 to stringResource(R.string.settings_modal_loop_2)
             ),
             selectedValue = state.defaultLoopMode,
             onSelect = { mode ->
@@ -340,20 +342,23 @@ fun SettingsModalHost(
 
     if (state.showAutoWipeDialog) {
         RadioOptionDialog(
-            title = "Inactivity Auto-Wipe Guard",
-            description = "Automatically clears master PIN and media index if the vault stays locked for an extended duration.",
+            title = stringResource(R.string.settings_modal_autowipe_title),
+            description = stringResource(R.string.settings_modal_autowipe_desc),
             options = listOf(
-                0 to "Disabled (Standard)",
-                30 to "30 Days of Inactivity",
-                60 to "60 Days of Inactivity",
-                90 to "90 Days of Inactivity"
+                0 to stringResource(R.string.settings_modal_autowipe_0),
+                30 to stringResource(R.string.settings_modal_autowipe_30),
+                60 to stringResource(R.string.settings_modal_autowipe_60),
+                90 to stringResource(R.string.settings_modal_autowipe_90)
             ),
             selectedValue = state.autoWipeDays,
             onSelect = { days ->
                 securityManager.autoWipeDays = days
                 state.onUpdateAutoWipe(days)
                 state.onDismissAutoWipe()
-                viewModel.messenger.show(if (days > 0) "Auto-wipe set to $days days" else "Auto-wipe disabled")
+                viewModel.messenger.show(
+                    if (days > 0) context.getString(R.string.settings_modal_autowipe_set_fmt, days)
+                    else context.getString(R.string.settings_modal_autowipe_off)
+                )
             },
             onDismiss = state.onDismissAutoWipe
         )
@@ -364,12 +369,12 @@ fun SettingsModalHost(
         AlertDialog(
             onDismissRequest = state.onDismissGreeting,
             containerColor = VColor.Surface1,
-            title = { Text("Dashboard Greeting", color = VColor.TextPrimary) },
+            title = { Text(stringResource(R.string.settings_modal_greeting_title), color = VColor.TextPrimary) },
             text = {
                 OutlinedTextField(
                     value = greetingDraft,
                     onValueChange = { greetingDraft = it },
-                    label = { Text("Header Title (e.g., My Private Safe)") },
+                    label = { Text(stringResource(R.string.settings_modal_greeting_label)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     modifier = Modifier
@@ -382,17 +387,17 @@ fun SettingsModalHost(
                     onClick = {
                         viewModel.setDashboardGreeting(greetingDraft)
                         state.onDismissGreeting()
-                        viewModel.messenger.show("Dashboard greeting updated")
+                        viewModel.messenger.show(context.getString(R.string.settings_modal_greeting_updated))
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()),
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Save", color = onAccentSolid(), fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.action_save), color = onAccentSolid(), fontWeight = FontWeight.SemiBold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = state.onDismissGreeting, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                    Text("Cancel", color = VColor.TextSecondary)
+                    Text(stringResource(R.string.action_cancel), color = VColor.TextSecondary)
                 }
             }
         )
@@ -400,18 +405,18 @@ fun SettingsModalHost(
 
     if (state.showTrashRetentionDialog) {
         RadioOptionDialog(
-            title = "Recycle Bin Retention Window",
-            description = "Choose how long trashed items stay recoverable before automatic permanent deletion.",
+            title = stringResource(R.string.settings_modal_trash_title),
+            description = stringResource(R.string.settings_modal_trash_desc),
             options = listOf(
-                7 to "7 Days (Quick Purge)",
-                14 to "14 Days",
-                30 to "30 Days (Recommended)"
+                7 to stringResource(R.string.settings_modal_trash_7),
+                14 to stringResource(R.string.settings_modal_trash_14),
+                30 to stringResource(R.string.settings_modal_trash_30)
             ),
             selectedValue = state.trashRetentionDays,
             onSelect = { days ->
                 viewModel.setTrashRetentionDays(days)
                 state.onDismissTrashRetention()
-                viewModel.messenger.show("Recycle bin retention set to $days days")
+                viewModel.messenger.show(context.getString(R.string.settings_modal_trash_set_fmt, days))
             },
             onDismiss = state.onDismissTrashRetention
         )
@@ -419,22 +424,25 @@ fun SettingsModalHost(
 
     if (state.showClipboardClearDialog) {
         RadioOptionDialog(
-            title = "Clipboard Auto-Clear Timer",
-            description = "Automatically wipes sensitive passwords, 2FA codes, and notes copied inside the vault.",
+            title = stringResource(R.string.settings_modal_clip_title),
+            description = stringResource(R.string.settings_modal_clip_desc),
             options = listOf(
-                5 to "5 Seconds (Instant Guard)",
-                15 to "15 Seconds (Strict)",
-                30 to "30 Seconds (Default)",
-                60 to "1 Minute",
-                120 to "2 Minutes",
-                0 to "Disabled (Never auto-clear)"
+                5 to stringResource(R.string.settings_modal_clip_5),
+                15 to stringResource(R.string.settings_modal_clip_15),
+                30 to stringResource(R.string.settings_modal_clip_30),
+                60 to stringResource(R.string.settings_modal_clip_60),
+                120 to stringResource(R.string.settings_modal_clip_120),
+                0 to stringResource(R.string.settings_modal_clip_0)
             ),
             selectedValue = state.clipboardClearSeconds,
             onSelect = { secs ->
                 securityManager.clipboardClearSeconds = secs
                 state.onUpdateClipboardClear(secs)
                 state.onDismissClipboardClear()
-                viewModel.messenger.show(if (secs > 0) "Clipboard clears after ${secs}s" else "Clipboard auto-clear disabled")
+                viewModel.messenger.show(
+                    if (secs > 0) context.getString(R.string.settings_modal_clip_set_fmt, secs)
+                    else context.getString(R.string.settings_modal_clip_off)
+                )
             },
             onDismiss = state.onDismissClipboardClear
         )
@@ -442,19 +450,19 @@ fun SettingsModalHost(
 
     if (state.showShakeSensitivityDialog) {
         RadioOptionDialog(
-            title = "Shake Panic Sensitivity",
-            description = "Adjust how strong a shake locks the vault and clears active secrets.",
+            title = stringResource(R.string.settings_modal_shake_title),
+            description = stringResource(R.string.settings_modal_shake_desc),
             options = listOf(
-                0 to "Gentle (9.5 m/s² — easiest trigger)",
-                1 to "Balanced (12.0 m/s² — Default)",
-                2 to "Firm (16.0 m/s² — avoids false triggers)"
+                0 to stringResource(R.string.settings_modal_shake_0),
+                1 to stringResource(R.string.settings_modal_shake_1),
+                2 to stringResource(R.string.settings_modal_shake_2)
             ),
             selectedValue = state.shakeSensitivityLevel,
             onSelect = { level ->
                 securityManager.shakeSensitivityLevel = level
                 state.onUpdateShakeSensitivity(level)
                 state.onDismissShakeSensitivity()
-                viewModel.messenger.show("Shake sensitivity updated")
+                viewModel.messenger.show(context.getString(R.string.settings_modal_shake_updated))
             },
             onDismiss = state.onDismissShakeSensitivity
         )

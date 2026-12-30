@@ -83,17 +83,17 @@ fun FirstRunChecklistCard(
     val isResumeConfigured = sec.isShowResumeBannerEnabled || sec.isAutoResumeAfterUnlockEnabled
 
     val steps = listOf(
-        ChecklistStep(1, "Set Access PIN", "Protect your safe with a master unlock code", isPinSet) {
+        ChecklistStep(1, stringResource(R.string.home_check_pin_title), stringResource(R.string.home_check_pin_desc), isPinSet) {
             viewModel.navigateTo(Screen.PinEntry)
         },
-        ChecklistStep(2, "Enable Fingerprint Unlock", "Unlock quickly with fingerprint or face scan", isBiometricEnabled) {
+        ChecklistStep(2, stringResource(R.string.home_check_bio_title), stringResource(R.string.home_check_bio_desc), isBiometricEnabled) {
             viewModel.selectTab(VaultTab.SETTINGS)
         },
-        ChecklistStep(3, "Pick Vault Folder", "Choose where your private media stays hidden", isFolderPicked, onImportClick),
-        ChecklistStep(4, "Import Your First Files", "Securely store photos, videos, audio, or notes", isFirstScanDone) {
+        ChecklistStep(3, stringResource(R.string.home_check_folder_title), stringResource(R.string.home_check_folder_desc), isFolderPicked, onImportClick),
+        ChecklistStep(4, stringResource(R.string.home_check_import_title), stringResource(R.string.home_check_import_desc), isFirstScanDone) {
             if (isFolderPicked) viewModel.syncFolder() else onImportClick()
         },
-        ChecklistStep(5, "Headphone & Resume Guard", "Auto-pause when unplugged and resume neatly", isResumeConfigured) {
+        ChecklistStep(5, stringResource(R.string.home_check_resume_title), stringResource(R.string.home_check_resume_desc), isResumeConfigured) {
             viewModel.selectTab(VaultTab.SETTINGS)
         }
     )
@@ -116,13 +116,13 @@ fun FirstRunChecklistCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Setup Checklist",
+                        text = stringResource(R.string.home_check_card_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = VColor.TextPrimary
                     )
                     Text(
-                        text = "$completedCount of 5 steps completed",
+                        text = stringResource(R.string.home_check_progress_fmt, completedCount),
                         style = MaterialTheme.typography.bodySmall,
                         color = VColor.TextSecondary
                     )
@@ -134,7 +134,7 @@ fun FirstRunChecklistCard(
                     },
                     modifier = Modifier.testTag("dismiss_checklist_button")
                 ) {
-                    Text("Dismiss", color = VColor.TextTertiary, fontSize = 12.sp)
+                    Text(stringResource(R.string.home_check_dismiss), color = VColor.TextTertiary, fontSize = 12.sp)
                 }
             }
 
@@ -165,7 +165,7 @@ fun FirstRunChecklistCard(
                     if (step.isCompleted) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Completed",
+                            contentDescription = stringResource(R.string.home_check_completed_cd),
                             tint = VColor.AccentA,
                             modifier = Modifier.size(20.dp)
                         )
@@ -325,7 +325,7 @@ fun QuickPrivacyToolsGrid(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Privacy Suite Tools",
+            text = stringResource(R.string.home_suite_title),
             color = VColor.TextPrimary,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
@@ -335,24 +335,24 @@ fun QuickPrivacyToolsGrid(
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             PrivacyToolMiniCard(
-                title = "Secret Wallet",
-                subtitle = if (isDecoy) "0 items" else "$walletCount sealed",
+                title = stringResource(R.string.home_suite_wallet),
+                subtitle = stringResource(R.string.home_suite_sealed_fmt, if (isDecoy) 0 else walletCount),
                 icon = Icons.Default.Key,
                 tint = VColor.AccentB,
                 onClick = { Haptics.tick(); onOpenWallet() },
                 modifier = Modifier.weight(1f).testTag("tool_secret_wallet")
             )
             PrivacyToolMiniCard(
-                title = "Camera & Scan",
-                subtitle = "Photo / PDF",
+                title = stringResource(R.string.home_suite_camera),
+                subtitle = stringResource(R.string.home_suite_camera_sub),
                 icon = Icons.Default.CameraAlt,
                 tint = VColor.Photos,
                 onClick = { Haptics.tick(); onOpenCamera() },
                 modifier = Modifier.weight(1f).testTag("tool_private_camera")
             )
             PrivacyToolMiniCard(
-                title = "Private Web",
-                subtitle = "Incognito",
+                title = stringResource(R.string.home_suite_web),
+                subtitle = stringResource(R.string.home_suite_web_sub),
                 icon = Icons.Default.Public,
                 tint = VColor.Audio,
                 onClick = { Haptics.tick(); onOpenBrowser() },

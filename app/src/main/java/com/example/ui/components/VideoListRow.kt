@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -68,6 +69,7 @@ fun VideoListRow(
     isSelectionMode: Boolean = false,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    onOpenDetails: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val durationMs = item.durationMs
@@ -182,11 +184,22 @@ fun VideoListRow(
             )
 
             val resolution = if (item.width > 0 && item.height > 0) "${item.height}p" else "Video"
-            val meta = "$resolution · ${formatFileSize(item.fileSizeBytes)}"
+            val rowBadges = androidx.compose.runtime.remember(item.fileSizeBytes, item.durationMs, item.tagsCsv) {
+                com.example.data.health.MediaRowBadgeFormatter.formatBadges(
+                    fileSizeBytes = item.fileSizeBytes,
+                    durationMs = item.durationMs,
+                    tags = item.parsedUserTags(),
+                    includeDuration = false,
+                    maxTags = 2
+                )
+            }
+            val meta = (listOf(resolution, formatFileSize(item.fileSizeBytes)) + rowBadges).joinToString(" · ")
             Text(
                 text = meta,
                 color = VColor.TextSecondary,
                 fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelSmall
             )
 
@@ -221,6 +234,19 @@ fun VideoListRow(
                         )
                     )
                 }
+            }
+        }
+        if (onOpenDetails != null && !isSelectionMode) {
+            androidx.compose.material3.IconButton(
+                onClick = onOpenDetails,
+                modifier = Modifier.testTag("video_details_${item.id}")
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Default.Info,
+                    contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.media_details_title),
+                    tint = VColor.TextSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
     }

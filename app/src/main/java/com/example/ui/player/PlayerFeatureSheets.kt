@@ -51,9 +51,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.model.MediaBookmarkEntity
 import com.example.ui.theme.Dimens
 import com.example.ui.theme.LocalMonoFontFamily
@@ -87,7 +89,7 @@ fun PlayerEqualizerSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(Icons.Default.GraphicEq, contentDescription = null, tint = VColor.AccentSolid)
-                Text("5-Band Equalizer & Boost", style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.player_eq_title), style = MaterialTheme.typography.titleLarge, color = VColor.TextPrimary, fontWeight = FontWeight.Bold)
             }
 
             Row(
@@ -119,8 +121,8 @@ fun PlayerEqualizerSheet(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
                         Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = VColor.AccentB)
                         Column {
-                            Text("Loudness Boost (+12dB)", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
-                            Text("Amplify quiet recordings safely", style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
+                            Text(stringResource(R.string.player_eq_boost_title), color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.player_eq_boost_sub), style = MaterialTheme.typography.labelSmall, color = VColor.TextSecondary)
                         }
                     }
                     Switch(
@@ -135,7 +137,7 @@ fun PlayerEqualizerSheet(
 
             if (!state.hardwareEqSupported) {
                 Text(
-                    "Device hardware equalizer bands unavailable; presets will apply Loudness Enhancer profile.",
+                    stringResource(R.string.player_eq_hw_fallback),
                     style = MaterialTheme.typography.labelSmall,
                     color = VColor.TextSecondary
                 )
@@ -201,8 +203,9 @@ fun PlayerBookmarksSheet(
                 .testTag("player_bookmarks_sheet"),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            val defaultMarkFmt = stringResource(R.string.player_bm_default_fmt, formatDuration(currentPositionMs))
             Text(
-                "Timestamp Bookmarks",
+                stringResource(R.string.player_bm_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = VColor.TextPrimary,
                 fontWeight = FontWeight.Bold
@@ -217,13 +220,13 @@ fun PlayerBookmarksSheet(
                     value = labelInput,
                     onValueChange = { labelInput = it },
                     singleLine = true,
-                    placeholder = { Text("Chapter label (optional)", color = VColor.TextTertiary) },
+                    placeholder = { Text(stringResource(R.string.player_bm_placeholder), color = VColor.TextTertiary) },
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface2),
                     modifier = Modifier.weight(1f).testTag("bookmark_label_input")
                 )
                 Button(
                     onClick = {
-                        val finalLabel = labelInput.trim().ifBlank { "Mark at ${formatDuration(currentPositionMs)}" }
+                        val finalLabel = labelInput.trim().ifBlank { defaultMarkFmt }
                         onAddBookmark(currentPositionMs, finalLabel)
                         labelInput = ""
                     },
@@ -249,8 +252,8 @@ fun PlayerBookmarksSheet(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(Icons.Default.BookmarkBorder, contentDescription = null, tint = VColor.TextTertiary, modifier = Modifier.size(32.dp))
-                        Text("No bookmarks yet", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
-                        Text("Pin favorite scenes or sections to jump straight back anytime.", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                        Text(stringResource(R.string.player_bm_empty_title), color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.player_bm_empty_sub), style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
                     }
                 }
             } else {
@@ -286,7 +289,7 @@ fun PlayerBookmarksSheet(
                                     onClick = { onDeleteBookmark(bm.id) },
                                     modifier = Modifier.size(Dimens.Touch)
                                 ) {
-                                    Icon(Icons.Default.DeleteOutline, contentDescription = "Delete bookmark", tint = VColor.Danger)
+                                    Icon(Icons.Default.DeleteOutline, contentDescription = stringResource(R.string.player_bm_delete_cd), tint = VColor.Danger)
                                 }
                             }
                         }
@@ -319,13 +322,13 @@ fun AbLoopControlPill(
         ) {
             Icon(Icons.Default.Repeat, contentDescription = null, tint = VColor.AccentB, modifier = Modifier.size(16.dp))
             TextButton(onClick = onSetA, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text(if (aMs >= 0L) "A ${formatDuration(aMs)}" else "Set A", color = VColor.AccentA, fontWeight = FontWeight.Bold)
+                Text(if (aMs >= 0L) "A ${formatDuration(aMs)}" else stringResource(R.string.player_ab_set_a), color = VColor.AccentA, fontWeight = FontWeight.Bold)
             }
             TextButton(onClick = onSetB, modifier = Modifier.heightIn(min = Dimens.Touch)) {
-                Text(if (bMs > aMs && bMs >= 0L) "B ${formatDuration(bMs)}" else "Set B", color = VColor.AccentB, fontWeight = FontWeight.Bold)
+                Text(if (bMs > aMs && bMs >= 0L) "B ${formatDuration(bMs)}" else stringResource(R.string.player_ab_set_b), color = VColor.AccentB, fontWeight = FontWeight.Bold)
             }
             IconButton(onClick = onClear, modifier = Modifier.size(Dimens.Touch)) {
-                Icon(Icons.Default.Close, contentDescription = "Exit A-B Loop", tint = VColor.TextSecondary)
+                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.player_ab_exit_cd), tint = VColor.TextSecondary)
             }
         }
     }

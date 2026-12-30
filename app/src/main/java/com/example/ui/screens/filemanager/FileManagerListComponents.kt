@@ -47,10 +47,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.files.FileFormatHelper
 import com.example.data.files.FileKind
 import com.example.data.model.SourceEntity
@@ -101,7 +103,7 @@ fun ActiveTransferBanner(
     archiveProgress: Triple<Int, Int, String>?,
     onCancel: () -> Unit
 ) {
-    val title = state?.title ?: archiveProgress?.let { "Archive operation (${it.first}/${it.second})" } ?: return
+    val title = state?.title ?: archiveProgress?.let { stringResource(R.string.fm_archive_op_fmt, it.first, it.second) } ?: return
     val currentFile = state?.currentFileName ?: archiveProgress?.third.orEmpty()
     val frac = when {
         state != null && state.totalItems > 0 -> (state.processedItems.toFloat() / state.totalItems).coerceIn(0f, 1f)
@@ -124,7 +126,7 @@ fun ActiveTransferBanner(
                     }
                 }
                 if (state != null) {
-                    TextButton(onClick = onCancel) { Text("Cancel", color = VColor.Danger) }
+                    TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel), color = VColor.Danger) }
                 }
             }
             LinearProgressIndicator(progress = { frac }, color = VColor.AccentSolid, trackColor = VColor.Surface3, modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)))
@@ -151,11 +153,11 @@ fun ExternalSourcePermissionBanner(
         ) {
             Icon(Icons.Default.WarningAmber, contentDescription = null, tint = VColor.Warning)
             Column(modifier = Modifier.weight(1f)) {
-                Text("External Folder Permission Lost", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
-                Text("${lostSources.joinToString { it.label }} needs reauthorization.", style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
+                Text(stringResource(R.string.fm_ext_perm_lost_title), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = VColor.TextPrimary)
+                Text(stringResource(R.string.fm_ext_perm_lost_desc_fmt, lostSources.joinToString { it.label }), style = MaterialTheme.typography.bodySmall, color = VColor.TextSecondary)
             }
-            OutlinedButton(onClick = onReauthorize, modifier = Modifier.heightIn(min = 40.dp)) {
-                Text("Grant")
+            OutlinedButton(onClick = onReauthorize, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.fm_action_grant))
             }
         }
     }
@@ -197,32 +199,32 @@ fun FileManagerDirectoryRow(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(directory.name, fontWeight = FontWeight.Bold, color = VColor.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (isPinned) Icon(Icons.Default.PushPin, contentDescription = "Pinned", tint = VColor.AccentSolid, modifier = Modifier.size(13.dp))
-                    if (isFavorite) Icon(Icons.Default.Star, contentDescription = "Favorite", tint = VColor.Warning, modifier = Modifier.size(13.dp))
-                    if (directory.isHidden) Icon(Icons.Default.VisibilityOff, contentDescription = "Hidden", tint = VColor.TextTertiary, modifier = Modifier.size(13.dp))
+                    if (isPinned) Icon(Icons.Default.PushPin, contentDescription = stringResource(R.string.fm_pinned_cd), tint = VColor.AccentSolid, modifier = Modifier.size(13.dp))
+                    if (isFavorite) Icon(Icons.Default.Star, contentDescription = stringResource(R.string.photo_favorite_cd), tint = VColor.Warning, modifier = Modifier.size(13.dp))
+                    if (directory.isHidden) Icon(Icons.Default.VisibilityOff, contentDescription = stringResource(R.string.fm_hidden_cd), tint = VColor.TextTertiary, modifier = Modifier.size(13.dp))
                 }
                 Text(
-                    text = "${stats?.recursiveItemCount ?: 0} items • ${formatFileSize(stats?.recursiveBytes ?: 0L)}",
+                    text = stringResource(R.string.fm_dir_stats_fmt, stats?.recursiveItemCount ?: 0, formatFileSize(stats?.recursiveBytes ?: 0L)),
                     style = MaterialTheme.typography.labelSmall,
                     color = VColor.TextSecondary
                 )
             }
             Box {
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(Dimens.Touch)) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "Folder Actions", tint = VColor.TextSecondary)
+                    Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.fm_folder_actions_cd), tint = VColor.TextSecondary)
                 }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }, modifier = Modifier.background(VColor.Surface2)) {
-                    DropdownMenuItem(text = { Text("Properties") }, onClick = { menuExpanded = false; onProperties() })
-                    DropdownMenuItem(text = { Text(if (isPinned) "Unpin Location" else "Pin Location") }, onClick = { menuExpanded = false; onTogglePin() })
-                    DropdownMenuItem(text = { Text(if (isFavorite) "Remove Favorite" else "Favorite Folder") }, onClick = { menuExpanded = false; onToggleFavorite() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.fm_action_properties)) }, onClick = { menuExpanded = false; onProperties() })
+                    DropdownMenuItem(text = { Text(stringResource(if (isPinned) R.string.fm_action_unpin else R.string.fm_action_pin)) }, onClick = { menuExpanded = false; onTogglePin() })
+                    DropdownMenuItem(text = { Text(stringResource(if (isFavorite) R.string.fm_action_unfavorite_folder else R.string.fm_action_favorite_folder)) }, onClick = { menuExpanded = false; onToggleFavorite() })
                     if (directory.fullPath != VaultDirectoryEntity.ROOT_PATH) {
-                        DropdownMenuItem(text = { Text(if (directory.isHidden) "Unhide Folder" else "Mark Hidden") }, onClick = { menuExpanded = false; onToggleHidden() })
+                        DropdownMenuItem(text = { Text(stringResource(if (directory.isHidden) R.string.fm_action_unhide_folder else R.string.fm_action_hide_folder)) }, onClick = { menuExpanded = false; onToggleHidden() })
                     }
-                    DropdownMenuItem(text = { Text("Copy Folder") }, onClick = { menuExpanded = false; onCopy() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.fm_action_copy_folder)) }, onClick = { menuExpanded = false; onCopy() })
                     if (!directory.isSystemVirtual) {
-                        DropdownMenuItem(text = { Text("Move Folder") }, onClick = { menuExpanded = false; onMove() })
-                        DropdownMenuItem(text = { Text("Rename Folder") }, onClick = { menuExpanded = false; onRename() })
-                        DropdownMenuItem(text = { Text("Delete Folder", color = VColor.Danger) }, onClick = { menuExpanded = false; onDelete() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.fm_action_move_folder)) }, onClick = { menuExpanded = false; onMove() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.fm_action_rename_folder)) }, onClick = { menuExpanded = false; onRename() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.fm_action_delete_folder), color = VColor.Danger) }, onClick = { menuExpanded = false; onDelete() })
                     }
                 }
             }
@@ -302,7 +304,7 @@ fun FileManagerMediaRow(
             }
 
             IconButton(onClick = onProperties, modifier = Modifier.size(Dimens.Touch)) {
-                Icon(Icons.Default.MoreVert, contentDescription = "File Properties", tint = VColor.TextSecondary)
+                Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.fm_file_properties_cd), tint = VColor.TextSecondary)
             }
         }
     }

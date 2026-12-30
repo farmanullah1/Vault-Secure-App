@@ -89,20 +89,32 @@ class VaultMediaOpsDelegate(
     fun permanentlyDeleteSelected(trashMedia: List<VaultMediaItem>, secureShred: Boolean) =
         trashSyncHelper.permanentlyDeleteSelected(trashMedia, secureShred)
 
-    fun batchMoveSelected(folderName: String) {
+    private fun showWithUndo(text: String, undoAction: suspend () -> Unit) {
+        messenger.show(text, actionLabel = "Undo") {
+            scope.launch { runCatching { undoAction() } }
+        }
+    }
+
+    fun batchMoveSelected(folderName: String, allMedia: List<VaultMediaItem> = emptyList()) {
         val ids = selectedItemIds.value.toList()
         if (ids.isEmpty()) return
+        val previousFolders = VaultUndoSnapshots.captureFolders(allMedia, ids)
         scope.launch {
             try {
                 repository.batchMoveToFolder(ids, folderName)
                 selectedItemIds.value = emptySet()
+                val msg = "Moved ${ids.size} item(s) to '$folderName'"
+                if (previousFolders.isNotEmpty()) {
+                    showWithUndo(msg) {
+                        VaultUndoSnapshots.groupByFolder(previousFolders).forEach { (oldFolder, groupIds) ->
+                            repository.batchMoveToFolder(groupIds, oldFolder)
+                        }
+                    }
+                } else messenger.show(msg)
             } catch (e: Exception) {
-                reportError(
-                    "Move to album failed",
-                    e.message ?: "Could not move items into '$folderName'.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { batchMoveSelected(folderName) }
+                reportError("Move to album failed", e.message ?: "Could not move items into '$folderName'.", ErrorCategory.STORAGE, false) {
+                    batchMoveSelected(folderName, allMedia)
+                }
             }
         }
     }
@@ -141,21 +153,21 @@ class VaultMediaOpsDelegate(
         }
     }
 
-    fun moveItemToAlbum(mediaId: Long, folderName: String) {
+    fun moveItemToAlbum(mediaId: Long, folderName: String, allMedia: List<VaultMediaItem> = emptyList()) {
         val clean = folderName.trim().ifBlank { return }
+        val previousFolder = VaultUndoSnapshots.captureFolders(allMedia, listOf(mediaId))[mediaId]
         scope.launch {
             try {
                 repository.batchMoveToFolder(listOf(mediaId), clean)
-                messenger.show("Moved to '$clean'")
+                if (previousFolder != null && previousFolder != clean) {
+                    showWithUndo("Moved to '$clean'") { repository.batchMoveToFolder(listOf(mediaId), previousFolder) }
+                } else messenger.show("Moved to '$clean'")
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
-                reportError(
-                    "Move to album failed",
-                    e.message ?: "Could not move item into '$clean'.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { moveItemToAlbum(mediaId, clean) }
+                reportError("Move to album failed", e.message ?: "Could not move item into '$clean'.", ErrorCategory.STORAGE, false) {
+                    moveItemToAlbum(mediaId, clean, allMedia)
+                }
             }
         }
     }
@@ -186,6 +198,8 @@ class VaultMediaOpsDelegate(
             try {
                 repository.batchSetFavorite(ids, isFav)
                 selectedItemIds.value = emptySet()
+                val msg = if (isFav) "Added ${ids.size} item(s) to Favorites" else "Removed ${ids.size} item(s) from Favorites"
+                showWithUndo(msg) { repository.batchSetFavorite(ids, !isFav) }
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
@@ -368,14 +382,8 @@ class VaultMediaOpsDelegate(
             try {
                 val nextFav = !item.isFavorite
                 repository.toggleFavorite(item)
-                messenger.show(
-                    text = if (nextFav) "Added to Favorites" else "Removed from Favorites",
-                    actionLabel = "Undo"
-                ) {
-                    scope.launch {
-                        runCatching { repository.toggleFavorite(item.copy(isFavorite = nextFav)) }
-                    }
-                }
+                val msg = if (nextFav) "Added to Favorites" else "Removed from Favorites"
+                showWithUndo(msg) { repository.toggleFavorite(item.copy(isFavorite = nextFav)) }
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
@@ -415,42 +423,46 @@ class VaultMediaOpsDelegate(
         }
     }
 
-    fun updateItemTags(itemId: Long, tags: List<String>) {
+    fun updateItemTags(itemId: Long, tags: List<String>, allMedia: List<VaultMediaItem> = emptyList()) {
         if (isDecoyActive.value) return
+        val previous = VaultUndoSnapshots.captureTags(allMedia, listOf(itemId))[itemId]
         scope.launch {
             try {
                 repository.updateTagsForItems(listOf(itemId), tags)
-                messenger.show("Updated tags")
+                if (previous != null) showWithUndo("Updated tags") { repository.updateTagsForItems(listOf(itemId), previous) }
+                else messenger.show("Updated tags")
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
-                reportError(
-                    "Update tags failed",
-                    e.message ?: "Could not update item tags.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { updateItemTags(itemId, tags) }
+                reportError("Update tags failed", e.message ?: "Could not update item tags.", ErrorCategory.STORAGE, false) {
+                    updateItemTags(itemId, tags, allMedia)
+                }
             }
         }
     }
 
-    fun updateTagsForSelected(tags: List<String>) {
+    fun updateTagsForSelected(tags: List<String>, allMedia: List<VaultMediaItem> = emptyList()) {
         val ids = selectedItemIds.value.toList()
         if (isDecoyActive.value || ids.isEmpty()) return
+        val previousTags = VaultUndoSnapshots.captureTags(allMedia, ids)
         scope.launch {
             try {
                 repository.updateTagsForItems(ids, tags)
                 selectedItemIds.value = emptySet()
-                messenger.show("Updated tags on ${ids.size} item(s)")
+                val msg = "Updated tags on ${ids.size} item(s)"
+                if (previousTags.isNotEmpty()) {
+                    showWithUndo(msg) {
+                        VaultUndoSnapshots.groupByTags(previousTags).forEach { (oldTags, groupIds) ->
+                            repository.updateTagsForItems(groupIds, oldTags)
+                        }
+                    }
+                } else messenger.show(msg)
             } catch (ce: CancellationException) {
                 throw ce
             } catch (e: Exception) {
-                reportError(
-                    "Batch tag update failed",
-                    e.message ?: "Could not update tags on selected items.",
-                    ErrorCategory.STORAGE,
-                    false
-                ) { updateTagsForSelected(tags) }
+                reportError("Batch tag update failed", e.message ?: "Could not update tags on selected items.", ErrorCategory.STORAGE, false) {
+                    updateTagsForSelected(tags, allMedia)
+                }
             }
         }
     }

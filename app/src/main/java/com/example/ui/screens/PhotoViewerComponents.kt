@@ -51,10 +51,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.core.DiagLog
 import com.example.data.model.VaultMediaItem
 import com.example.ui.theme.Motion
@@ -136,7 +138,7 @@ fun ZoomableImage(
         key(retryNonce) {
             AsyncImage(
                 model = model,
-                contentDescription = "Protected photo",
+                contentDescription = stringResource(R.string.photo_protected_cd),
                 contentScale = contentScale,
                 onLoading = { loadFailed = false },
                 onSuccess = { loadFailed = false },
@@ -168,8 +170,19 @@ fun ZoomableImage(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Icon(Icons.Default.BrokenImage, contentDescription = null, tint = VColor.Danger, modifier = Modifier.size(36.dp))
-                Text("Unable to display image", color = VColor.TextPrimary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                Text("The file may have been moved or is unavailable.", color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+                Text(
+                    stringResource(R.string.photo_load_error_title),
+                    color = VColor.TextPrimary,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    stringResource(R.string.photo_load_error_sub),
+                    color = VColor.TextSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
+                )
                 Button(
                     onClick = { loadFailed = false; retryNonce++ },
                     colors = ButtonDefaults.buttonColors(containerColor = VColor.AccentSolid, contentColor = com.example.ui.theme.onAccentSolid()),
@@ -177,7 +190,7 @@ fun ZoomableImage(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Retry")
+                    Text(stringResource(R.string.photo_action_retry))
                 }
             }
         }
@@ -319,20 +332,20 @@ internal fun PhotoDetailsBottomSheet(
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val summary = exifSummary
                     if (summary == null) {
-                        Text("Inspecting embedded EXIF tags...", color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.photo_exif_inspecting), color = VColor.TextSecondary, style = MaterialTheme.typography.bodySmall)
                     } else {
                         val gpsLabel = if (summary.hasGps && summary.latitude != null && summary.longitude != null) {
                             String.format(Locale.US, "GPS %.5f, %.5f", summary.latitude, summary.longitude)
                         } else {
-                            "No GPS coordinates embedded"
+                            stringResource(R.string.photo_exif_no_gps)
                         }
-                        PhotoDetailRow("GPS Privacy", gpsLabel)
-                        summary.cameraMakeModel?.let { PhotoDetailRow("Camera", it) }
-                        summary.dateTime?.let { PhotoDetailRow("Captured", it) }
-                        summary.software?.let { PhotoDetailRow("Software", it) }
+                        PhotoDetailRow(stringResource(R.string.photo_exif_gps_label), gpsLabel)
+                        summary.cameraMakeModel?.let { PhotoDetailRow(stringResource(R.string.photo_exif_camera_label), it) }
+                        summary.dateTime?.let { PhotoDetailRow(stringResource(R.string.photo_exif_captured_label), it) }
+                        summary.software?.let { PhotoDetailRow(stringResource(R.string.photo_exif_software_label), it) }
                         if (!item.mimeType.contains("jpeg", ignoreCase = true) && !item.mimeType.contains("jpg", ignoreCase = true)) {
                             Text(
-                                "Non-JPEG format: Stripping EXIF re-encodes pixels cleanly into a sealed JPEG copy.",
+                                stringResource(R.string.photo_exif_non_jpeg_note),
                                 color = VColor.TextTertiary,
                                 style = MaterialTheme.typography.labelSmall
                             )
@@ -352,7 +365,7 @@ internal fun PhotoDetailsBottomSheet(
             ) {
                 Icon(Icons.Default.LocationOff, contentDescription = null, tint = VColor.AccentB)
                 Spacer(Modifier.width(8.dp))
-                Text("Strip EXIF & Clean GPS Tags", color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.photo_strip_exif_action), color = VColor.TextPrimary, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(20.dp))
         }
@@ -366,14 +379,14 @@ internal fun PhotoShareWarningDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Share Outside Safe", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
-        text = { Text("This exports an unencrypted copy outside the safe so other apps can view it.", color = VColor.TextSecondary) },
+        title = { Text(stringResource(R.string.photo_share_warning_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        text = { Text(stringResource(R.string.photo_share_warning_body), color = VColor.TextSecondary) },
         confirmButton = {
             TextButton(
                 onClick = onConfirmShare,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("share_warning_confirm")
             ) {
-                Text("Continue", color = VColor.AccentA)
+                Text(stringResource(R.string.fm_action_continue), color = VColor.AccentA)
             }
         },
         dismissButton = {
@@ -381,7 +394,7 @@ internal fun PhotoShareWarningDialog(
                 onClick = onDismiss,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("share_warning_cancel")
             ) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface2,

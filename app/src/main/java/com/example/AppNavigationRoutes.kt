@@ -216,7 +216,9 @@ internal fun AppNavigationRouteContent(
                     },
                     isInPip = isInPip,
                     onPlayingChanged = onVideoPlayingChanged,
-                    onRequestPip = onRequestPip
+                    onRequestPip = onRequestPip,
+                    onRenameItem = { target, name -> viewModel.fileManager.renameFile(target, name) },
+                    onUpdateTags = viewModel::updateItemTags
                 )
             } else {
                 var emptyTimedOut by remember(screen.mediaId) { mutableStateOf(false) }
@@ -242,6 +244,8 @@ internal fun AppNavigationRouteContent(
                 observeBookmarks = { id -> viewModel.observeMediaBookmarks(id) },
                 onAddBookmark = { id, pos, label -> viewModel.addMediaBookmark(id, pos, label) },
                 onDeleteBookmark = { bmId -> viewModel.deleteMediaBookmark(bmId) },
+                onRenameItem = { target, name -> viewModel.fileManager.renameFile(target, name) },
+                onUpdateTags = viewModel::updateItemTags,
                 onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }
@@ -308,6 +312,8 @@ internal fun AppNavigationRouteContent(
                         Screen.PdfStudio(initialMode = "ORGANIZE", preselectedIds = listOf(mediaId))
                     )
                 },
+                onRenameItem = { target, name -> viewModel.fileManager.renameFile(target, name) },
+                onUpdateTags = viewModel::updateItemTags,
                 onBack = { viewModel.navigateBackOrDefault(Screen.VaultMain) }
             )
         }

@@ -40,10 +40,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 
@@ -62,7 +65,7 @@ fun VaultFabActionDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add to Private Safe", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.vault_fab_dialog_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -70,51 +73,51 @@ fun VaultFabActionDialog(
             ) {
                 FabActionOptionCard(
                     icon = Icons.Default.Image,
-                    title = "Import Photos & Videos",
-                    subtitle = "Select from device gallery or internal storage",
+                    title = stringResource(R.string.vault_fab_import_media_title),
+                    subtitle = stringResource(R.string.vault_fab_import_media_sub),
                     onClick = onImportPhotosVideos
                 )
                 FabActionOptionCard(
                     icon = Icons.Default.Description,
-                    title = "Import Files & Documents",
-                    subtitle = "PDFs, archives, confidential office docs",
+                    title = stringResource(R.string.vault_fab_import_docs_title),
+                    subtitle = stringResource(R.string.vault_fab_import_docs_sub),
                     onClick = onImportDocuments
                 )
                 FabActionOptionCard(
                     icon = Icons.AutoMirrored.Filled.NoteAdd,
-                    title = "Write Secret Note",
-                    subtitle = "Private passwords, text records, thoughts",
+                    title = stringResource(R.string.vault_fab_write_note_title),
+                    subtitle = stringResource(R.string.vault_fab_write_note_sub),
                     onClick = onWriteSecretNote
                 )
                 FabActionOptionCard(
                     icon = Icons.Default.CreateNewFolder,
-                    title = "Create New Album",
-                    subtitle = "Organize media into folders & nested subfolders",
+                    title = stringResource(R.string.vault_fab_create_album_title),
+                    subtitle = stringResource(R.string.vault_fab_create_album_sub),
                     onClick = onCreateAlbum
                 )
                 FabActionOptionCard(
                     icon = Icons.Default.Mic,
-                    title = "Record Voice Note",
-                    subtitle = "Confidential voice memo with live waveform",
+                    title = stringResource(R.string.vault_fab_record_voice_title),
+                    subtitle = stringResource(R.string.vault_fab_record_voice_sub),
                     onClick = onRecordVoiceNote
                 )
                 FabActionOptionCard(
                     icon = Icons.Default.DocumentScanner,
-                    title = "Private Camera & Scan PDF",
-                    subtitle = "Shoot photos & scan documents straight to vault",
+                    title = stringResource(R.string.vault_fab_camera_title),
+                    subtitle = stringResource(R.string.vault_fab_camera_sub),
                     onClick = onOpenCamera
                 )
                 FabActionOptionCard(
                     icon = Icons.Default.Language,
-                    title = "Private Browser",
-                    subtitle = "Incognito web browsing & direct downloads",
+                    title = stringResource(R.string.vault_fab_browser_title),
+                    subtitle = stringResource(R.string.vault_fab_browser_sub),
                     onClick = onOpenBrowser
                 )
                 if (!isDecoyActive) {
                     FabActionOptionCard(
                         icon = Icons.Default.Key,
-                        title = "Secret Wallet",
-                        subtitle = "Encrypted logins, cards & TOTP authenticator",
+                        title = stringResource(R.string.vault_fab_wallet_title),
+                        subtitle = stringResource(R.string.vault_fab_wallet_sub),
                         onClick = onOpenWallet
                     )
                 }
@@ -123,7 +126,7 @@ fun VaultFabActionDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = VColor.TextSecondary)
+                Text(stringResource(R.string.close), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface2
@@ -160,18 +163,19 @@ fun CreateSecretNoteDialog(
     onSave: (title: String, body: String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     var noteTitle by remember { mutableStateOf("") }
     var noteBody by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New Secret Note", color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.vault_create_note_title), color = VColor.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = noteTitle,
                     onValueChange = { noteTitle = it },
-                    label = { Text("Title") },
+                    label = { Text(stringResource(R.string.vault_create_note_label_title)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
                     modifier = Modifier.fillMaxWidth()
@@ -179,7 +183,7 @@ fun CreateSecretNoteDialog(
                 OutlinedTextField(
                     value = noteBody,
                     onValueChange = { noteBody = it },
-                    label = { Text("Note Content") },
+                    label = { Text(stringResource(R.string.vault_create_note_label_body)) },
                     minLines = 4,
                     maxLines = 8,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
@@ -188,13 +192,13 @@ fun CreateSecretNoteDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(noteTitle.ifBlank { "Untitled Note" }, noteBody) }) {
-                Text("Save to Vault", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+            TextButton(onClick = { onSave(noteTitle.ifBlank { context.getString(R.string.vault_untitled_note) }, noteBody) }) {
+                Text(stringResource(R.string.vault_save_to_vault), color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface2
@@ -217,7 +221,11 @@ fun CreateAlbumOrSubfolderDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (selectedParent != null) "Create Subfolder in $selectedParent" else "Create New Album",
+                text = if (selectedParent != null) {
+                    stringResource(R.string.vault_create_subfolder_title_fmt, selectedParent ?: "")
+                } else {
+                    stringResource(R.string.vault_fab_create_album_title)
+                },
                 color = VColor.TextPrimary,
                 fontWeight = FontWeight.Bold
             )
@@ -227,19 +235,19 @@ fun CreateAlbumOrSubfolderDialog(
                 OutlinedTextField(
                     value = albumName,
                     onValueChange = { albumName = it },
-                    label = { Text("Album Name") },
-                    placeholder = { Text("e.g. Travel, Receipts, 2026") },
+                    label = { Text(stringResource(R.string.vault_album_name_label)) },
+                    placeholder = { Text(stringResource(R.string.vault_album_name_hint)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
                     modifier = Modifier.fillMaxWidth().testTag("create_album_name_input")
                 )
 
-                Text("Parent Folder (Optional Nesting)", style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
+                Text(stringResource(R.string.vault_parent_folder_label), style = MaterialTheme.typography.labelSmall, color = VColor.TextTertiary)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(
                         selected = selectedParent == null,
                         onClick = { selectedParent = null },
-                        label = { Text("Root", fontSize = 11.sp) },
+                        label = { Text(stringResource(R.string.vault_folder_root), fontSize = 11.sp) },
                         colors = VaultThemeDefaults.filterChipColors(
                             containerColor = VColor.Surface1,
                             selectedContainerColor = VColor.AccentSolid,
@@ -271,12 +279,12 @@ fun CreateAlbumOrSubfolderDialog(
                 },
                 modifier = Modifier.testTag("confirm_create_album_button")
             ) {
-                Text("Create", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.vault_action_create), color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface2
@@ -298,7 +306,11 @@ fun MoveToAlbumDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (isLinkMode) "Link $selectedCount Item(s) to Album" else "Move $selectedCount Item(s) to Album",
+                text = if (isLinkMode) {
+                    stringResource(R.string.vault_link_items_title_fmt, selectedCount)
+                } else {
+                    stringResource(R.string.vault_move_items_title_fmt, selectedCount)
+                },
                 color = VColor.TextPrimary,
                 fontWeight = FontWeight.Bold
             )
@@ -309,7 +321,10 @@ fun MoveToAlbumDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = if (isLinkMode) "Items stay in their current album and also appear in:" else "Select destination album:",
+                    text = stringResource(
+                        if (isLinkMode) R.string.vault_link_items_sub
+                        else R.string.vault_move_items_sub
+                    ),
                     color = VColor.TextSecondary,
                     fontSize = 13.sp
                 )
@@ -331,7 +346,7 @@ fun MoveToAlbumDialog(
                 OutlinedTextField(
                     value = customFolder,
                     onValueChange = { customFolder = it },
-                    placeholder = { Text("Or type path e.g. Work/Taxes...") },
+                    placeholder = { Text(stringResource(R.string.vault_custom_folder_hint)) },
                     singleLine = true,
                     colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1),
                     modifier = Modifier.fillMaxWidth()
@@ -341,13 +356,19 @@ fun MoveToAlbumDialog(
         confirmButton = {
             if (customFolder.isNotBlank()) {
                 TextButton(onClick = { onMoveToFolder(customFolder.trim()) }) {
-                    Text(if (isLinkMode) "Link to New Album" else "Move to New Album", color = VColor.AccentSolid)
+                    Text(
+                        stringResource(
+                            if (isLinkMode) R.string.vault_link_to_new_album
+                            else R.string.vault_move_to_new_album
+                        ),
+                        color = VColor.AccentSolid
+                    )
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = VColor.TextSecondary)
+                Text(stringResource(R.string.cancel), color = VColor.TextSecondary)
             }
         },
         containerColor = VColor.Surface2

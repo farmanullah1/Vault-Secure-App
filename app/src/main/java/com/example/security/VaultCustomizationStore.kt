@@ -74,7 +74,10 @@ data class VaultCustomizationState(
     // Post-unlock ease-of-use preferences (strictly non-sensitive display keys)
     val isSimpleMode: Boolean = false,
     val resumeLastTabEnabled: Boolean = false,
-    val lastPrimaryTabKey: String = "ALL"
+    val lastPrimaryTabKey: String = "ALL",
+    val autoPromptBiometric: Boolean = true,
+    val confirmTrashPermanentDelete: Boolean = true,
+    val recentSearchQueries: List<String> = emptyList()
 )
 
 object VaultCustomizationDefaults {
@@ -82,7 +85,8 @@ object VaultCustomizationDefaults {
     val PROTECTED_BOTTOM_TABS = setOf("ALL", "SETTINGS")
     val DEFAULT_QUICK_ACTIONS = listOf(
         "qa_import", "qa_camera", "qa_scanner", "qa_pdf_studio",
-        "qa_gallery", "qa_files", "qa_wallet", "qa_browser"
+        "qa_calendar", "qa_privacy_audit", "qa_gallery", "qa_files",
+        "qa_wallet", "qa_browser"
     )
 }
 
@@ -209,6 +213,9 @@ object VaultCustomizationStore {
     private const val KEY_SIMPLE_MODE = "ux_simple_mode"
     private const val KEY_RESUME_LAST_TAB = "ux_resume_last_tab"
     private const val KEY_LAST_PRIMARY_TAB = "ux_last_primary_tab"
+    private const val KEY_AUTO_PROMPT_BIO = "ux_auto_prompt_biometric"
+    private const val KEY_CONFIRM_TRASH_DELETE = "ux_confirm_trash_delete"
+    private const val KEY_RECENT_SEARCHES = "ux_recent_searches"
 
     private var prefs: SharedPreferences? = null
     private val _state = MutableStateFlow(VaultCustomizationState())
@@ -287,6 +294,11 @@ object VaultCustomizationStore {
             lastPrimaryTabKey = VaultCustomizationRules.sanitizePrimaryTabKey(
                 sp.getString(KEY_LAST_PRIMARY_TAB, "ALL") ?: "ALL",
                 hiddenTabs
+            ),
+            autoPromptBiometric = sp.getBoolean(KEY_AUTO_PROMPT_BIO, true),
+            confirmTrashPermanentDelete = sp.getBoolean(KEY_CONFIRM_TRASH_DELETE, true),
+            recentSearchQueries = com.example.data.health.RecentSearchRules.sanitizeStored(
+                sp.getString(KEY_RECENT_SEARCHES, null)
             )
         )
     }
@@ -324,6 +336,22 @@ object VaultCustomizationStore {
         val next = current.copy(lastPrimaryTabKey = sanitized)
         _state.value = next
         prefs?.edit()?.putString(KEY_LAST_PRIMARY_TAB, sanitized)?.apply()
+    }
+
+    fun recordRecentSearch(rawQuery: String, isDecoy: Boolean) {
+        if (isDecoy) return
+        val current = _state.value
+        val updated = com.example.data.health.RecentSearchRules.record(current.recentSearchQueries, rawQuery, isDecoy = false)
+        if (updated == current.recentSearchQueries) return
+        _state.value = current.copy(recentSearchQueries = updated)
+        prefs?.edit()?.putString(KEY_RECENT_SEARCHES, updated.joinToString("\n"))?.apply()
+    }
+
+    fun clearRecentSearches() {
+        val current = _state.value
+        if (current.recentSearchQueries.isEmpty()) return
+        _state.value = current.copy(recentSearchQueries = emptyList())
+        prefs?.edit()?.remove(KEY_RECENT_SEARCHES)?.apply()
     }
 
     fun resetAll() {
@@ -382,6 +410,9 @@ object VaultCustomizationStore {
             putBoolean(KEY_SIMPLE_MODE, s.isSimpleMode)
             putBoolean(KEY_RESUME_LAST_TAB, s.resumeLastTabEnabled)
             putString(KEY_LAST_PRIMARY_TAB, s.lastPrimaryTabKey)
+            putBoolean(KEY_AUTO_PROMPT_BIO, s.autoPromptBiometric)
+            putBoolean(KEY_CONFIRM_TRASH_DELETE, s.confirmTrashPermanentDelete)
+            putString(KEY_RECENT_SEARCHES, s.recentSearchQueries.joinToString("\n"))
             apply()
         }
     }

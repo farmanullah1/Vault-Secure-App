@@ -42,8 +42,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.data.repository.EncryptedMigrationProgress
 import com.example.security.BiometricHardwareMode
 import com.example.security.BiometricHelper
@@ -81,11 +83,14 @@ fun SettingsStorageSectionContent(
     var lastMaintenanceAt by remember { mutableStateOf(viewModel.securityManager.lastMaintenanceTimestamp) }
     var isRunningMaintenance by remember { mutableStateOf(false) }
 
+    val syncedToast = stringResource(R.string.settings_stor_rescan_toast)
+    val cacheTrimmedToast = stringResource(R.string.settings_stor_maint_trimmed)
+
     if (matchFolder) {
         if (!isDecoyActive) {
             SettingsSwitchRow(
-                title = "AES-256-GCM Internal Vault",
-                subtitle = "Encrypt imported files into unreadable 64 KB blocks inside private storage",
+                title = stringResource(R.string.settings_stor_aes_title),
+                subtitle = stringResource(R.string.settings_stor_aes_sub),
                 checked = preferEncryptedInternalVault,
                 onCheckedChange = { viewModel.setPreferEncryptedInternalVault(it) },
                 icon = Icons.Default.EnhancedEncryption,
@@ -104,7 +109,7 @@ fun SettingsStorageSectionContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Encrypting Vault (${migrationProgress.current}/${migrationProgress.total})",
+                            text = stringResource(R.string.settings_stor_encrypting_fmt, migrationProgress.current, migrationProgress.total),
                             style = MaterialTheme.typography.titleSmall,
                             color = VColor.TextPrimary,
                             fontWeight = FontWeight.Bold
@@ -127,10 +132,10 @@ fun SettingsStorageSectionContent(
                 }
             } else if (unencryptedCount > 0) {
                 SettingsActionRow(
-                    title = "Encrypt Legacy Vault Items",
-                    subtitle = "$unencryptedCount item(s) still stored outside AES-256-GCM internal blobs",
+                    title = stringResource(R.string.settings_stor_legacy_title),
+                    subtitle = stringResource(R.string.settings_stor_legacy_sub_fmt, unencryptedCount),
                     icon = Icons.Default.EnhancedEncryption,
-                    buttonLabel = "Encrypt Now",
+                    buttonLabel = stringResource(R.string.settings_stor_legacy_cta),
                     onClick = { viewModel.migrateUnencryptedToEncryptedVault() }
                 )
             }
@@ -138,17 +143,17 @@ fun SettingsStorageSectionContent(
 
         val folderUri = viewModel.repository.getVaultFolderUri()
         SettingsActionRow(
-            title = "Vault Storage Folder",
-            subtitle = folderUri?.lastPathSegment ?: "Using internal app private storage",
+            title = stringResource(R.string.settings_stor_folder_title),
+            subtitle = folderUri?.lastPathSegment ?: stringResource(R.string.settings_stor_folder_internal),
             icon = Icons.Default.Folder,
-            buttonLabel = if (folderUri != null) "Change" else "Choose",
+            buttonLabel = stringResource(if (folderUri != null) R.string.settings_stor_folder_change else R.string.settings_stor_folder_choose),
             onClick = onLaunchFolderPicker
         )
         SettingsActionRow(
-            title = "Recycle Bin Retention Window",
-            subtitle = "Deleted items auto-purge permanently after $trashRetentionDays days",
+            title = stringResource(R.string.settings_stor_trash_title),
+            subtitle = stringResource(R.string.settings_stor_trash_sub_fmt, trashRetentionDays),
             icon = Icons.Default.DeleteSweep,
-            trailingText = "$trashRetentionDays days",
+            trailingText = stringResource(R.string.settings_stor_trash_days_fmt, trashRetentionDays),
             onClick = onShowTrashRetentionDialog
         )
 
@@ -166,7 +171,7 @@ fun SettingsStorageSectionContent(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (hasNoMedia) ".nomedia Marker Active (Hidden from Gallery)" else ".nomedia Marker Missing",
+                    text = stringResource(if (hasNoMedia) R.string.settings_stor_nomedia_ok else R.string.settings_stor_nomedia_missing),
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                     color = if (hasNoMedia) VColor.Success else VColor.Danger
                 )
@@ -176,7 +181,7 @@ fun SettingsStorageSectionContent(
                     onClick = { viewModel.ensureNoMedia() },
                     modifier = Modifier.heightIn(min = Dimens.Touch)
                 ) {
-                    Text("Fix Now", color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.settings_stor_nomedia_fix), color = VColor.AccentSolid, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -184,45 +189,46 @@ fun SettingsStorageSectionContent(
 
     if (matchTools) {
         SettingsNavigationButton(
-            label = "Storage Usage & Breakdown Analyzer",
+            label = stringResource(R.string.settings_stor_analyzer_label),
             icon = Icons.Default.Analytics,
             onClick = { viewModel.navigateTo(Screen.StorageAnalyzer) },
             modifier = Modifier.testTag("open_storage_analyzer_button")
         )
         SettingsNavigationButton(
-            label = "Gallery Visibility Checklist",
+            label = stringResource(R.string.settings_stor_checklist_label),
             icon = Icons.AutoMirrored.Filled.FactCheck,
             onClick = { viewModel.navigateTo(Screen.GalleryChecklist) },
             modifier = Modifier.testTag("open_checklist_button")
         )
         SettingsNavigationButton(
-            label = "Find & Remove Duplicates",
+            label = stringResource(R.string.settings_stor_duplicates_label),
             icon = Icons.Default.ContentCopy,
             onClick = { viewModel.navigateTo(Screen.Duplicates) },
             modifier = Modifier.testTag("open_duplicates_button")
         )
         SettingsNavigationButton(
-            label = "Rescan & Sync Vault Files",
+            label = stringResource(R.string.settings_stor_rescan_label),
             icon = Icons.Default.Sync,
             onClick = {
                 viewModel.syncFolder()
-                viewModel.messenger.show("Vault synced with storage")
+                viewModel.messenger.show(syncedToast)
             },
             modifier = Modifier.testTag("sync_folder_button")
         )
 
-        val maintSummary = remember(lastMaintenanceAt) {
-            if (lastMaintenanceAt <= 0L) "Automatic 24h cache & trash cleanup scheduled"
-            else {
-                val fmt = SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(lastMaintenanceAt))
-                "Last run: $fmt (100 MB thumbnail cap)"
+        val maintSummary = if (lastMaintenanceAt <= 0L) {
+            stringResource(R.string.settings_stor_maint_default)
+        } else {
+            val fmt = remember(lastMaintenanceAt) {
+                SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(lastMaintenanceAt))
             }
+            stringResource(R.string.settings_stor_maint_last_fmt, fmt)
         }
         SettingsActionRow(
-            title = "Storage & Cache Maintenance",
+            title = stringResource(R.string.settings_stor_maint_title),
             subtitle = maintSummary,
             icon = Icons.Default.CleaningServices,
-            buttonLabel = if (isRunningMaintenance) "Running..." else "Clean Now",
+            buttonLabel = stringResource(if (isRunningMaintenance) R.string.settings_stor_maint_running else R.string.settings_stor_maint_clean),
             onClick = {
                 if (!isRunningMaintenance) {
                     isRunningMaintenance = true
@@ -238,8 +244,8 @@ fun SettingsStorageSectionContent(
                         }
                         isRunningMaintenance = false
                         viewModel.messenger.show(
-                            if (purged > 0) "Purged $purged expired trash item(s) & trimmed cache"
-                            else "Thumbnail cache verified & trimmed"
+                            if (purged > 0) context.getString(R.string.settings_stor_maint_purged_fmt, purged)
+                            else cacheTrimmedToast
                         )
                     }
                 }
@@ -248,10 +254,10 @@ fun SettingsStorageSectionContent(
 
         if (!isDecoyActive) {
             SettingsActionRow(
-                title = "Verified Original Source Cleanup",
-                subtitle = "Safely remove leftover unencrypted originals after verifying AES-256 vault copies",
+                title = stringResource(R.string.settings_stor_cleanup_title),
+                subtitle = stringResource(R.string.settings_stor_cleanup_sub),
                 icon = Icons.Default.CleaningServices,
-                buttonLabel = "Scan",
+                buttonLabel = stringResource(R.string.settings_stor_cleanup_cta),
                 onClick = { showSourceCleanupSheet = true }
             )
         }
@@ -259,10 +265,10 @@ fun SettingsStorageSectionContent(
 
     if (matchPermissions) {
         SettingsActionRow(
-            title = "Notifications & Permissions",
-            subtitle = if (hasNotificationPermission) "Background audio & scan status enabled" else "Notification permission not granted",
+            title = stringResource(R.string.settings_stor_notif_title),
+            subtitle = stringResource(if (hasNotificationPermission) R.string.settings_stor_notif_on else R.string.settings_stor_notif_off),
             icon = Icons.Default.Info,
-            buttonLabel = if (hasNotificationPermission) "Wizard" else "Grant",
+            buttonLabel = stringResource(if (hasNotificationPermission) R.string.settings_stor_notif_wizard else R.string.settings_stor_notif_grant),
             onClick = {
                 if (!hasNotificationPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     onRequestNotificationPermission()
@@ -274,16 +280,32 @@ fun SettingsStorageSectionContent(
         val hwMode = remember(context) { BiometricHelper.getHardwareMode(context) }
         val (hwSubtitle, hwBadge, hwColor) = when (hwMode) {
             BiometricHardwareMode.STRONG_CRYPTO_READY ->
-                Triple("Class-3 Hardware Keystore CryptoObject active", "Strong Key", VColor.Success)
+                Triple(
+                    stringResource(R.string.settings_stor_bio_strong_sub),
+                    stringResource(R.string.settings_stor_bio_strong_badge),
+                    VColor.Success
+                )
             BiometricHardwareMode.STANDARD_PROMPT_READY ->
-                Triple("Standard biometric sensor enrolled and ready", "Ready", VColor.AccentB)
+                Triple(
+                    stringResource(R.string.settings_stor_bio_std_sub),
+                    stringResource(R.string.settings_stor_bio_std_badge),
+                    VColor.AccentB
+                )
             BiometricHardwareMode.INVALIDATED_NEEDS_PIN ->
-                Triple("New biometric added — unlock once with Master PIN to re-bind", "Re-bind", VColor.Warning)
+                Triple(
+                    stringResource(R.string.settings_stor_bio_rebind_sub),
+                    stringResource(R.string.settings_stor_bio_rebind_badge),
+                    VColor.Warning
+                )
             BiometricHardwareMode.UNAVAILABLE ->
-                Triple("Not enrolled in device security settings", "Off", VColor.TextTertiary)
+                Triple(
+                    stringResource(R.string.settings_stor_bio_off_sub),
+                    stringResource(R.string.settings_stor_bio_off_badge),
+                    VColor.TextTertiary
+                )
         }
         SettingsActionRow(
-            title = "Biometric Hardware Status",
+            title = stringResource(R.string.settings_stor_bio_title),
             subtitle = hwSubtitle,
             icon = Icons.Default.Fingerprint,
             trailingText = hwBadge,

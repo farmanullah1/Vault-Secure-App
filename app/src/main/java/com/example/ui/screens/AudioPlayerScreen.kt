@@ -69,6 +69,8 @@ fun AudioPlayerScreen(
     observeBookmarks: ((Long) -> Flow<List<MediaBookmarkEntity>>)? = null,
     onAddBookmark: ((Long, Long, String) -> Unit)? = null,
     onDeleteBookmark: ((Long) -> Unit)? = null,
+    onRenameItem: ((VaultMediaItem, String) -> Unit)? = null,
+    onUpdateTags: ((Long, List<String>) -> Unit)? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -99,9 +101,11 @@ fun AudioPlayerScreen(
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showEqualizerSheet by remember { mutableStateOf(false) }
     var showBookmarksSheet by remember { mutableStateOf(false) }
+    var showDetailsSheet by remember { mutableStateOf(false) }
 
     BackHandler {
         when {
+            showDetailsSheet -> showDetailsSheet = false
             showBookmarksSheet -> showBookmarksSheet = false
             showEqualizerSheet -> showEqualizerSheet = false
             showQueueSheet -> showQueueSheet = false
@@ -135,7 +139,8 @@ fun AudioPlayerScreen(
                 onOpenSleepTimer = { showSleepTimerDialog = true },
                 onOpenEqualizer = { showEqualizerSheet = true },
                 onToggleVolumeBoost = { controller.setLoudnessBoost(!state.eqUiState.loudnessBoostEnabled) },
-                onToggleAbLoop = { controller.toggleAbLoop() }
+                onToggleAbLoop = { controller.toggleAbLoop() },
+                onOpenDetails = if (currentItem != null) { { showDetailsSheet = true } } else null
             )
 
             Spacer(Modifier.height(16.dp))
@@ -285,4 +290,13 @@ fun AudioPlayerScreen(
         onDeleteBookmark = { id -> onDeleteBookmark?.invoke(id) },
         onDismissBookmarks = { showBookmarksSheet = false }
     )
+
+    if (showDetailsSheet) {
+        com.example.ui.components.VaultMediaDetailsWithQuickActionsHost(
+            item = currentItem,
+            onRenameItem = onRenameItem,
+            onUpdateTags = onUpdateTags,
+            onDismiss = { showDetailsSheet = false }
+        )
+    }
 }

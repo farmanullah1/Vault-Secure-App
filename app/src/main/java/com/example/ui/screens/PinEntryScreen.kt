@@ -123,7 +123,8 @@ fun PinEntryScreen(
     }
 
     LaunchedEffect(Unit) {
-        if (!isSetupMode && securityManager.isBiometricEnabled && lockoutMs <= 0) {
+        val autoPrompt = com.example.security.VaultCustomizationStore.current.autoPromptBiometric
+        if (!isSetupMode && securityManager.isBiometricEnabled && autoPrompt && lockoutMs <= 0) {
             val activity = context.findFragmentActivity()
             if (activity != null && BiometricHelper.isBiometricAvailable(context)) {
                 BiometricHelper.showBiometricPrompt(

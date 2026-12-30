@@ -41,9 +41,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.model.MediaType
 import com.example.data.model.VaultAlbumEntity
 import com.example.data.model.VaultMediaAlbumCrossRef
@@ -162,7 +164,7 @@ fun VaultAlbumsPane(
                                     FilterChip(
                                         selected = false,
                                         onClick = { onNavigateAlbumPath(null) },
-                                        label = { Text("All Albums", fontSize = 11.sp) },
+                                        label = { Text(stringResource(R.string.albums_all_chip), fontSize = 11.sp) },
                                         colors = VaultThemeDefaults.filterChipColors(containerColor = VColor.Surface2)
                                     )
                                     var cumulative = ""
@@ -200,7 +202,7 @@ fun VaultAlbumsPane(
                                     ) {
                                         Icon(Icons.Default.CreateNewFolder, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("New Subfolder", fontSize = 12.sp)
+                                        Text(stringResource(R.string.albums_new_subfolder), fontSize = 12.sp)
                                     }
                                     OutlinedButton(
                                         onClick = {
@@ -213,7 +215,7 @@ fun VaultAlbumsPane(
                                     ) {
                                         Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("View Files", fontSize = 12.sp)
+                                        Text(stringResource(R.string.albums_view_files), fontSize = 12.sp)
                                     }
                                 }
                             }
@@ -224,7 +226,7 @@ fun VaultAlbumsPane(
                 if (currentAlbumPath == null) {
                     item(span = { GridItemSpan(columnsCount) }) {
                         Text(
-                            text = "SMART CRITERIA ALBUMS",
+                            text = stringResource(R.string.albums_smart_section),
                             color = VColor.TextTertiary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -235,8 +237,8 @@ fun VaultAlbumsPane(
 
                     item {
                         SmartAlbumGridCard(
-                            title = "Favorites",
-                            subtitle = "Starred items",
+                            title = stringResource(R.string.albums_smart_favorites),
+                            subtitle = stringResource(R.string.albums_smart_favorites_sub),
                             count = favoritesCount,
                             icon = Icons.Default.Favorite,
                             iconTint = Color(0xFFFF5252),
@@ -249,8 +251,8 @@ fun VaultAlbumsPane(
 
                     item {
                         SmartAlbumGridCard(
-                            title = "Redacted",
-                            subtitle = "Privacy masked",
+                            title = stringResource(R.string.albums_smart_redacted),
+                            subtitle = stringResource(R.string.albums_smart_redacted_sub),
                             count = redactedCount,
                             icon = Icons.Default.VisibilityOff,
                             iconTint = VColor.AccentB,
@@ -263,8 +265,8 @@ fun VaultAlbumsPane(
 
                     item {
                         SmartAlbumGridCard(
-                            title = "Long Media",
-                            subtitle = "> 20 minutes",
+                            title = stringResource(R.string.albums_smart_long_media),
+                            subtitle = stringResource(R.string.albums_smart_long_media_sub),
                             count = longMediaCount,
                             icon = Icons.Default.Movie,
                             iconTint = Color(0xFFF59E0B),
@@ -277,8 +279,8 @@ fun VaultAlbumsPane(
 
                     item {
                         SmartAlbumGridCard(
-                            title = "Docs & PDFs",
-                            subtitle = "Notes & documents",
+                            title = stringResource(R.string.albums_smart_docs),
+                            subtitle = stringResource(R.string.albums_smart_docs_sub),
                             count = docsCount,
                             icon = Icons.Default.Description,
                             iconTint = Color(0xFF38BDF8),
@@ -294,7 +296,11 @@ fun VaultAlbumsPane(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (currentAlbumPath == null) "VAULT FOLDERS" else "SUBFOLDERS IN ${currentAlbumPath.substringAfterLast('/').uppercase()}",
+                            text = if (currentAlbumPath == null) {
+                                stringResource(R.string.albums_vault_folders)
+                            } else {
+                                stringResource(R.string.albums_subfolders_in_fmt, currentAlbumPath.substringAfterLast('/').uppercase())
+                            },
                             color = VColor.TextTertiary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -304,7 +310,7 @@ fun VaultAlbumsPane(
                             onClick = onCreateSubfolderClick,
                             modifier = Modifier.size(Dimens.Touch).testTag("add_album_button")
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = "Add Folder", tint = VColor.AccentSolid)
+                            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.albums_add_folder_cd), tint = VColor.AccentSolid)
                         }
                     }
                 }
@@ -324,13 +330,13 @@ fun VaultAlbumsPane(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    text = "No subfolders in ${currentAlbumPath.substringAfterLast('/')}",
+                                    text = stringResource(R.string.albums_no_subfolders_fmt, currentAlbumPath.substringAfterLast('/')),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = VColor.TextPrimary,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = "$directFilesCount item(s) stored directly in this album.",
+                                    text = stringResource(R.string.albums_direct_items_fmt, directFilesCount),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = VColor.TextSecondary
                                 )
