@@ -48,6 +48,7 @@ fun VaultTheme(
     textScalePreset: TextScalePreset = LocalTextScalePreset.current,
     scheduleStartMinutes: Int = 20 * 60,
     scheduleEndMinutes: Int = 7 * 60,
+    isDecoySession: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -83,42 +84,54 @@ fun VaultTheme(
     val context = LocalContext.current
     val palette = LocalVaultPalette.current
     val customization by VaultCustomizationStore.state.collectAsState()
-    val customHuePair = if (customization.customAccentHueEnabled) {
-        VaultCustomizationRules.customAccentColors(customization.customAccentHueDegrees, resolvedDark)
-    } else null
-    val sysDynScheme = if (customHuePair == null && palette.isWallpaperDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (resolvedDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        null
+    val decoyOverlay = isDecoySession && !isCoverScreen && customization.wave2.decoyTheme.separateThemeEnabled
+    val effectiveDark = if (decoyOverlay && customization.wave2.decoyTheme.decoyForceDark != null) {
+        customization.wave2.decoyTheme.decoyForceDark == true
+    } else resolvedDark
+    val customHuePair = when {
+        decoyOverlay -> VaultCustomizationRules.customAccentColors(
+            hueDegrees = customization.wave2.decoyTheme.decoyAccentHueDegrees,
+            isDark = effectiveDark,
+            saturation = 0.58f
+        )
+        customization.customAccentHueEnabled -> VaultCustomizationRules.customAccentColors(
+            hueDegrees = customization.customAccentHueDegrees,
+            isDark = effectiveDark,
+            saturation = customization.extras.accentSaturation
+        )
+        else -> null
     }
+    val sysDynScheme = if (customHuePair == null && palette.isWallpaperDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (effectiveDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else null
+    val activeOverrides = if (decoyOverlay) com.example.security.ColorOverridesConfig() else customization.wave2.colors
 
     val targetColors = remember(
-        resolvedDark,
-        palette,
-        highContrastDaylight,
-        darkSurfaceStyle,
-        lightSurfaceStyle,
-        sysDynScheme,
-        customHuePair
+        effectiveDark, palette, highContrastDaylight, darkSurfaceStyle, lightSurfaceStyle,
+        sysDynScheme, customHuePair, customization.extras.glassIntensity, customization.extras.cardBorderStyle, activeOverrides
     ) {
         buildVaultColorScheme(
-            isDark = resolvedDark,
+            isDark = effectiveDark,
             palette = palette,
             highContrastDaylight = highContrastDaylight,
             darkSurfaceStyle = darkSurfaceStyle,
             lightSurfaceStyle = lightSurfaceStyle,
             dynamicPrimaryAccent = customHuePair?.first ?: sysDynScheme?.primary,
             dynamicSecondaryAccent = customHuePair?.second ?: sysDynScheme?.tertiary,
-            dynamicSolidAccent = customHuePair?.first ?: sysDynScheme?.primary
+            dynamicSolidAccent = customHuePair?.first ?: sysDynScheme?.primary,
+            glassIntensity = customization.extras.glassIntensity,
+            cardBorderStyle = customization.extras.cardBorderStyle,
+            colorOverrides = activeOverrides
         )
     }
 
-    val animBg by animateColorAsState(targetColors.bg, tween(220), label = "theme_bg")
-    val animSurface1 by animateColorAsState(targetColors.surface1, tween(220), label = "theme_s1")
-    val animSurface2 by animateColorAsState(targetColors.surface2, tween(220), label = "theme_s2")
-    val animSurface3 by animateColorAsState(targetColors.surface3, tween(220), label = "theme_s3")
-    val animTextPrimary by animateColorAsState(targetColors.textPrimary, tween(220), label = "theme_tp")
-    val animTextSecondary by animateColorAsState(targetColors.textSecondary, tween(220), label = "theme_ts")
+    val animMs = if (customization.extras.reduceMotionEnabled) 0 else 220
+    val animBg by animateColorAsState(targetColors.bg, tween(animMs), label = "theme_bg")
+    val animSurface1 by animateColorAsState(targetColors.surface1, tween(animMs), label = "theme_s1")
+    val animSurface2 by animateColorAsState(targetColors.surface2, tween(animMs), label = "theme_s2")
+    val animSurface3 by animateColorAsState(targetColors.surface3, tween(animMs), label = "theme_s3")
+    val animTextPrimary by animateColorAsState(targetColors.textPrimary, tween(animMs), label = "theme_tp")
+    val animTextSecondary by animateColorAsState(targetColors.textSecondary, tween(animMs), label = "theme_ts")
 
     val resolvedColors = remember(
         targetColors, animBg, animSurface1, animSurface2, animSurface3, animTextPrimary, animTextSecondary
@@ -231,8 +244,8 @@ fun VaultTheme(
                     android.graphics.drawable.ColorDrawable(resolvedColors.bg.toArgb())
                 )
                 WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = !resolvedDark
-                    isAppearanceLightNavigationBars = !resolvedDark
+                    isAppearanceLightStatusBars = !effectiveDark
+                    isAppearanceLightNavigationBars = !effectiveDark
                 }
             }
         }

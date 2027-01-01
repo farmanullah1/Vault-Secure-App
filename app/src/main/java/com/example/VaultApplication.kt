@@ -21,6 +21,7 @@ class VaultApplication : Application(), ImageLoaderFactory {
         runCatching { SecureTempFiles.purgeOrphanedScratchFiles(cacheDir) }
         com.example.security.VaultCustomizationStore.install(this)
         com.example.security.VaultExpiryStore.install(this)
+        com.example.security.DecoyStarterVaultStore.install(this)
         VaultMaintenanceScheduler.schedule(this)
     }
 

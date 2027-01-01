@@ -75,8 +75,14 @@ class VideoPlayerSessionState(
     var currentPosition by mutableLongStateOf(0L)
     var totalDuration by mutableLongStateOf(0L)
     var bufferedPosition by mutableLongStateOf(0L)
-    var playbackSpeed by mutableFloatStateOf(1f)
-    var aspectMode by mutableStateOf(AspectMode.FIT)
+    var playbackSpeed by mutableFloatStateOf(com.example.security.VaultCustomizationStore.current.extras.defaultPlaybackSpeed)
+    var aspectMode by mutableStateOf(
+        when (com.example.security.VaultCustomizationStore.current.extras.defaultVideoAspect) {
+            com.example.security.VideoAspectMode.ZOOM -> AspectMode.FILL
+            com.example.security.VideoAspectMode.STRETCH -> AspectMode.STRETCH
+            com.example.security.VideoAspectMode.FIT -> AspectMode.FIT
+        }
+    )
     var loopModeState by mutableStateOf(LoopMode.OFF)
     var loopA by mutableLongStateOf(-1L)
     var loopB by mutableLongStateOf(-1L)
@@ -119,9 +125,12 @@ class VideoPlayerSessionState(
     fun pokeControls() {
         controlsVisible = true
         hideControlsJob?.cancel()
-        hideControlsJob = scope.launch {
-            delay(Motion.CONTROLS_HIDE_MS)
-            if (exoPlayer?.isPlaying == true) controlsVisible = false
+        val hideSec = com.example.security.VaultCustomizationStore.current.extras.playerControlsHideSec
+        if (hideSec > 0) {
+            hideControlsJob = scope.launch {
+                delay(hideSec * 1000L)
+                if (exoPlayer?.isPlaying == true) controlsVisible = false
+            }
         }
     }
 

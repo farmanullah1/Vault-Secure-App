@@ -95,16 +95,18 @@ fun buildVideoGestureCallbacks(
         if (isLocked()) return
         pokeControls()
         val player = getPlayer() ?: return
+        val skipSec = com.example.security.VaultCustomizationStore.current.extras.doubleTapSkipSec
+        val skipMs = skipSec * 1000L
         when (zone) {
             0 -> {
-                val target = (player.currentPosition - 10_000L).coerceAtLeast(0L)
+                val target = (player.currentPosition - skipMs).coerceAtLeast(0L)
                 player.seekTo(target)
-                showHud(Hud.Text("−10 s"))
+                showHud(Hud.Text("−$skipSec s"))
             }
             2 -> {
-                val target = (player.currentPosition + 10_000L).coerceAtMost(player.duration.coerceAtLeast(0L))
+                val target = (player.currentPosition + skipMs).coerceAtMost(player.duration.coerceAtLeast(0L))
                 player.seekTo(target)
-                showHud(Hud.Text("+10 s"))
+                showHud(Hud.Text("+$skipSec s"))
             }
             else -> {
                 val nextAspect = cycleAspectMode()
@@ -141,13 +143,13 @@ fun buildVideoGestureCallbacks(
     }
 
     override fun onBrightnessDrag(dyPx: Float, heightPx: Float) {
-        if (isLocked()) return
+        if (isLocked() || !com.example.security.VaultCustomizationStore.current.extras.swipeBrightnessVolumeEnabled) return
         val newB = getWindowControls()?.addBrightness(-dyPx / heightPx) ?: return
         showHud(Hud.Brightness(newB))
     }
 
     override fun onVolumeDrag(dyPx: Float, heightPx: Float) {
-        if (isLocked()) return
+        if (isLocked() || !com.example.security.VaultCustomizationStore.current.extras.swipeBrightnessVolumeEnabled) return
         val win = getWindowControls() ?: return
         val currentVolFrac = win.volumeFraction()
         val boosted = isLoudnessBoosted()

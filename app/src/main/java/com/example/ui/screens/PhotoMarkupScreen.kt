@@ -412,6 +412,19 @@ fun PhotoMarkupScreen(
                     resizePreset = it
                 }
             },
+            onAddQuickRedaction = { l, t, r, b ->
+                pushUndoSnapshot()
+                redactions.add(
+                    RedactionArea(
+                        normalizedLeft = l,
+                        normalizedTop = t,
+                        normalizedRight = r,
+                        normalizedBottom = b,
+                        tool = activeBoxTool(),
+                        strength = redactionStrength
+                    )
+                )
+            },
             modifier = Modifier.align(Alignment.BottomCenter)
         )
 

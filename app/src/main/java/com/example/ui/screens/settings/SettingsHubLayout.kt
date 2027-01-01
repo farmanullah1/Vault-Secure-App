@@ -2,6 +2,8 @@ package com.example.ui.screens.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,6 +20,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,13 +29,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.ui.theme.Dimens
+import com.example.ui.theme.GlassPanel
 import com.example.ui.theme.VColor
 import com.example.ui.theme.VaultThemeDefaults
 import kotlinx.coroutines.delay
@@ -51,7 +58,10 @@ internal fun SettingsHubLayout(
     val compactListState = rememberLazyListState()
     var highlightedCategory by remember { mutableStateOf<SettingsHubCategory?>(null) }
 
-    val isSimpleMode = com.example.security.LocalVaultCustomization.current.isSimpleMode
+    val customState = com.example.security.LocalVaultCustomization.current
+    val isSimpleMode = customState.isSimpleMode
+    val hubCfg = customState.wave2.settingsHub
+    val isDecoy = props.isDecoyActive
     val matchingCategories = remember(filters, isSimpleMode) {
         buildList {
             if (filters.showSecurityHub) add(SettingsHubCategory.SECURITY)
@@ -123,6 +133,15 @@ internal fun SettingsHubLayout(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     item(key = "tablet_ux_mode_card") { SettingsExperienceModeCard() }
+                    if (filters.queryNormalized.isEmpty() && hubCfg.pinnedCardIds.isNotEmpty()) {
+                        item(key = "tablet_pinned_cards") {
+                            PinnedSettingsCardsSection(
+                                pinnedCardIds = hubCfg.pinnedCardIds,
+                                isDecoy = isDecoy,
+                                onMessage = { props.viewModel.messenger.show(it) }
+                            )
+                        }
+                    }
                     if (filters.queryNormalized.isNotEmpty()) {
                         if (matchingCategories.isEmpty()) {
                             item { EmptySearchCard(onClear = { onSearchQueryChange("") }) }
@@ -160,6 +179,7 @@ internal fun SettingsHubLayout(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item(key = "compact_top_spacer") { Spacer(modifier = Modifier.height(4.dp)) }
+                if (hubCfg.showSettingsSearch || searchQuery.isNotEmpty()) {
                 item(key = "compact_search_field") {
                     OutlinedTextField(
                         value = searchQuery,
@@ -188,8 +208,18 @@ internal fun SettingsHubLayout(
                         colors = VaultThemeDefaults.outlinedTextFieldColors(containerColor = VColor.Surface1)
                     )
                 }
+                }
                 if (filters.queryNormalized.isEmpty()) {
                     item(key = "compact_ux_mode_card") { SettingsExperienceModeCard() }
+                    if (hubCfg.pinnedCardIds.isNotEmpty()) {
+                        item(key = "compact_pinned_cards") {
+                            PinnedSettingsCardsSection(
+                                pinnedCardIds = hubCfg.pinnedCardIds,
+                                isDecoy = isDecoy,
+                                onMessage = { props.viewModel.messenger.show(it) }
+                            )
+                        }
+                    }
                 }
                 if (matchingCategories.isEmpty()) {
                     item(key = "compact_empty") { EmptySearchCard(onClear = { onSearchQueryChange("") }) }
@@ -198,7 +228,7 @@ internal fun SettingsHubLayout(
                         item(key = "compact_${cat.name}") {
                             SettingsCategoryContent(
                                 cat = cat,
-                                forceExpanded = false,
+                                forceExpanded = hubCfg.flatListLayout,
                                 isHighlighted = highlightedCategory == cat,
                                 props = props
                             )
@@ -207,6 +237,69 @@ internal fun SettingsHubLayout(
                 }
                 item(key = "compact_bottom_spacer") { Spacer(modifier = Modifier.height(84.dp)) }
             }
+        }
+    }
+}
+
+@Composable
+internal fun SettingsGroupCard(
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    GlassPanel(radius = 20.dp, modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = VColor.AccentSolid,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = VColor.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+private fun PinnedSettingsCardsSection(
+    pinnedCardIds: Set<String>,
+    isDecoy: Boolean,
+    onMessage: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (com.example.security.SettingsHubConfig.PIN_PRESETS in pinnedCardIds) {
+            ThemePresetsAndAtmosphereCard(onMessage = onMessage)
+        }
+        if (com.example.security.SettingsHubConfig.PIN_COLOR_STUDIO in pinnedCardIds) {
+            ColorHexStudioCard(onMessage = onMessage)
+        }
+        if (com.example.security.SettingsHubConfig.PIN_TABS_ICONS in pinnedCardIds) {
+            TabsAndIconsCustomizationCard()
+        }
+        if (com.example.security.SettingsHubConfig.PIN_SCREEN_LAYOUTS in pinnedCardIds) {
+            ScreenLayoutsCustomizationCard()
+        }
+        if (com.example.security.SettingsHubConfig.PIN_DISGUISE_SKINS in pinnedCardIds) {
+            DisguiseSkinsAndGesturesCard(isDecoyActive = isDecoy)
         }
     }
 }

@@ -316,26 +316,46 @@ internal class VaultViewModelDelegates(
         .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
     val enabledSources: StateFlow<List<SourceEntity>> = repository.enabledSources
         .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val allFolders: StateFlow<List<String>> = combine(repository.allFolders, session.isDecoyActive) { folders, isDecoy ->
-        if (isDecoy) listOf("Default") else folders
+    val allFolders: StateFlow<List<String>> = combine(
+        repository.allFolders,
+        session.isDecoyActive,
+        com.example.security.DecoyStarterVaultStore.items
+    ) { folders, isDecoy, decoyItems ->
+        if (isDecoy) {
+            decoyItems.map { it.folderName }.distinct().sorted().ifEmpty { listOf("Default") }
+        } else folders
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
     val typeCountsAndBytes: StateFlow<List<com.example.data.dao.TypeCountBytes>> = combine(
         database.mediaDao().observeTypeCountsAndBytes(),
-        session.isDecoyActive
-    ) { stats, isDecoy -> if (isDecoy) emptyList() else stats }
-        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+        session.isDecoyActive,
+        com.example.security.DecoyStarterVaultStore.items
+    ) { stats, isDecoy, decoyItems ->
+        if (isDecoy) {
+            decoyItems.groupBy { it.mediaType }.map { (type, list) ->
+                com.example.data.dao.TypeCountBytes(type, list.size, list.sumOf { it.fileSizeBytes })
+            }
+        } else stats
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
     val favoriteMediaWindow: StateFlow<List<VaultMediaItem>> = combine(
         database.mediaDao().getFavoriteMediaWindow(16),
-        session.isDecoyActive
-    ) { items, isDecoy -> if (isDecoy) emptyList() else items }
-        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+        session.isDecoyActive,
+        com.example.security.DecoyStarterVaultStore.items
+    ) { items, isDecoy, decoyItems ->
+        if (isDecoy) decoyItems.filter { it.isFavorite }.take(16) else items
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
     val recentMediaWindow: StateFlow<List<VaultMediaItem>> = combine(
         database.mediaDao().getRecentMediaWindow(12),
-        session.isDecoyActive
-    ) { items, isDecoy -> if (isDecoy) emptyList() else items }
-        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val allMedia: StateFlow<List<VaultMediaItem>> = combine(repository.allMedia, session.isDecoyActive) { media, isDecoy ->
-        if (isDecoy) emptyList() else media
+        session.isDecoyActive,
+        com.example.security.DecoyStarterVaultStore.items
+    ) { items, isDecoy, decoyItems ->
+        if (isDecoy) decoyItems.sortedByDescending { it.dateAdded }.take(12) else items
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val allMedia: StateFlow<List<VaultMediaItem>> = combine(
+        repository.allMedia,
+        session.isDecoyActive,
+        com.example.security.DecoyStarterVaultStore.items
+    ) { media, isDecoy, decoyItems ->
+        if (isDecoy) decoyItems else media
     }.stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
     val trashMedia: StateFlow<List<VaultMediaItem>> = combine(repository.trashMedia, session.isDecoyActive) { media, isDecoy ->
         if (isDecoy) emptyList() else media

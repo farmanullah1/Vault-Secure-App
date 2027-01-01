@@ -216,7 +216,9 @@ fun HomeGreetingBanner(
     autoLockSeconds: Int,
     onCycleAutoLock: () -> Unit,
     onGlobalSearchClick: () -> Unit,
-    onCustomizeClick: (() -> Unit)? = null
+    onCustomizeClick: (() -> Unit)? = null,
+    isFocusMode: Boolean = false,
+    onToggleFocusMode: (() -> Unit)? = null
 ) {
     val timerLabel = when (autoLockSeconds) {
         PinSecurityManager.AUTO_LOCK_IMMEDIATE -> stringResource(R.string.home_lock_now)
@@ -250,6 +252,27 @@ fun HomeGreetingBanner(
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
+            if (onToggleFocusMode != null) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .heightIn(min = Dimens.Touch)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (isFocusMode) VColor.AccentSolid else VColor.Surface1)
+                        .border(0.75.dp, if (isFocusMode) VColor.AccentSolid else VColor.Outline.copy(alpha = 0.55f), RoundedCornerShape(999.dp))
+                        .pressable(onClick = { Haptics.tick(); onToggleFocusMode() })
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .testTag("home_focus_mode_pill")
+                ) {
+                    Text(
+                        text = stringResource(if (isFocusMode) R.string.w3_home_focus_calm else R.string.w3_home_focus_full),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isFocusMode) com.example.ui.theme.onAccentSolid() else VColor.TextSecondary
+                    )
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+            }
             if (onCustomizeClick != null) {
                 Box(
                     contentAlignment = Alignment.Center,

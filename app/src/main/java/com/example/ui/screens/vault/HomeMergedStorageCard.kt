@@ -64,6 +64,7 @@ fun HomeMergedStorageCard(
     breakdown: StorageBreakdown,
     onOpenHealthClick: () -> Unit,
     onOpenDuplicatesClick: (() -> Unit)? = null,
+    compact: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val isDarkBg = VColor.Bg.luminance() < 0.3f
@@ -75,6 +76,75 @@ fun HomeMergedStorageCard(
     val audioColor = VColor.Audio
     val filesColor = VColor.Files
     val dangerColor = VColor.Danger
+
+    if (compact) {
+        GlassPanel(
+            radius = Dimens.RadiusCard,
+            modifier = modifier
+                .fillMaxWidth()
+                .border(0.75.dp, VColor.Outline.copy(alpha = 0.55f), RoundedCornerShape(Dimens.RadiusCard))
+                .testTag("home_merged_storage_card_compact")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        Haptics.tick()
+                        onOpenHealthClick()
+                    }
+                    .heightIn(min = Dimens.Touch)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.HealthAndSafety,
+                        contentDescription = null,
+                        tint = VColor.AccentSolid,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            text = stringResource(R.string.home_storage_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = VColor.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = stringResource(R.string.home_storage_breakdown_fmt, photoCount, videoCount, audioCount, docCount),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = VColor.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = stringResource(R.string.home_storage_total_badge_fmt, totalCount),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = mono,
+                        fontWeight = FontWeight.Bold,
+                        color = VColor.AccentSolid
+                    )
+                    Text(
+                        text = formatFileSize(breakdown.totalVaultBytes),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = mono,
+                        color = VColor.TextSecondary
+                    )
+                }
+            }
+        }
+        return
+    }
 
     val segments = remember(breakdown, photosColor, videosColor, audioColor, filesColor, dangerColor) {
         listOf(

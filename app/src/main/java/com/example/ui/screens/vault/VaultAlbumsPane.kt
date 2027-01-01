@@ -132,9 +132,14 @@ fun VaultAlbumsPane(
         }
     }
 
+    val albumViewStyle = com.example.security.LocalVaultCustomization.current.extras.defaultAlbumView
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isTwoPane = maxWidth >= 600.dp
-        val columnsCount = if (maxWidth >= 900.dp) 3 else 2
+        val columnsCount = when {
+            albumViewStyle == com.example.security.AlbumViewStyle.LIST -> 1
+            maxWidth >= 900.dp -> 3
+            else -> 2
+        }
 
         Row(modifier = Modifier.fillMaxSize()) {
             LazyVerticalGrid(

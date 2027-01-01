@@ -172,8 +172,9 @@ fun BoxScope.VideoPlayerStageSurface(
     isWatermarkEnabled: Boolean,
     gestureCallbacks: GestureCallbacks
 ) {
+    val skipSec = com.example.security.LocalVaultCustomization.current.extras.doubleTapSkipSec
     GestureLayer(
-        cfg = GestureConfig(doubleTapSeekSec = 10, longPressSpeed = 2f, swipeDownDismiss = !isLocked && zoomScale <= 1.05f),
+        cfg = GestureConfig(doubleTapSeekSec = skipSec, longPressSpeed = 2f, swipeDownDismiss = !isLocked && zoomScale <= 1.05f),
         enabled = !isLocked,
         cb = gestureCallbacks,
         modifier = Modifier.fillMaxSize().graphicsLayer {

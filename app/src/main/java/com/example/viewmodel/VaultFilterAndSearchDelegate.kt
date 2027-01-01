@@ -56,7 +56,14 @@ class VaultFilterAndSearchDelegate(
     private val _ftsMatchedIds = MutableStateFlow<Set<Long>?>(null)
     private var ftsSearchJob: Job? = null
 
-    private val _sortOption = MutableStateFlow(SortOption.DATE_DESC)
+    private val _sortOption = MutableStateFlow(
+        when (com.example.security.VaultCustomizationStore.current.extras.defaultSortOrder) {
+            com.example.security.DefaultVaultSort.NEWEST -> SortOption.DATE_DESC
+            com.example.security.DefaultVaultSort.OLDEST -> SortOption.DATE_ASC
+            com.example.security.DefaultVaultSort.NAME_AZ -> SortOption.NAME_ASC
+            com.example.security.DefaultVaultSort.LARGEST -> SortOption.SIZE_DESC
+        }
+    )
     val sortOption: StateFlow<SortOption> = _sortOption.asStateFlow()
 
     private val _isIncognito = MutableStateFlow(false)

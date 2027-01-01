@@ -119,7 +119,9 @@ val DARK_SCHEDULE_PRESETS = listOf(
 enum class TypographyStyle(val id: String, val label: String, val subtitle: String) {
     MODERN_GEOMETRIC("modern_geometric", "Geometric", "Plus Jakarta Sans + Inter"),
     EDITORIAL_CLASSIC("editorial_classic", "Editorial", "Playfair Display + Inter"),
-    COMPACT_UTILITY("compact_utility", "Compact", "Space Grotesk + Crisp Scan");
+    COMPACT_UTILITY("compact_utility", "Compact", "Space Grotesk + Crisp Scan"),
+    MONO_TECH("mono_tech", "Mono Tech", "JetBrains Mono + Inter"),
+    CLASSIC_NASKH("classic_naskh", "Classic Naskh", "Noto Naskh + Inter");
 
     companion object {
         fun fromId(id: String?): TypographyStyle {

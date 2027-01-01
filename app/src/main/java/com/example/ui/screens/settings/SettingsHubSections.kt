@@ -82,7 +82,12 @@ internal fun SettingsAppearanceHubSection(
             showPalette = filters.matchAppearancePalette
         )
         AppearanceCustomizationSection(onMessage = { viewModel.messenger.show(it) })
+        ColorHexStudioCard(onMessage = { viewModel.messenger.show(it) })
+        ThemePresetsAndAtmosphereCard(onMessage = { viewModel.messenger.show(it) })
+        TabsAndIconsCustomizationCard()
         NavigationQuickActionsCustomizationCard()
+        ScreenLayoutsCustomizationCard()
+        HomeAndVaultLayoutCustomizationCard()
         val tipsRestored = stringResource(R.string.settings_hub_tips_restored)
         SettingsActionRow(
             title = stringResource(R.string.settings_hub_greeting_title),
@@ -253,6 +258,8 @@ internal fun SettingsSecurityHubSection(
             )
             CoverBrandingAndTriggersCard()
         }
+        DisguiseSkinsAndGesturesCard(isDecoyActive = isDecoyActive)
+        LockScreenAndDecoyCustomizationCard(isDecoyActive = isDecoyActive)
         PanicAndHapticsCustomizationCard(hasDecoyPin = !isDecoyActive && securityManager.isDecoyPinSetup)
     }
 }
@@ -307,6 +314,7 @@ internal fun SettingsPlaybackHubSection(
             matchAutoResume = filters.matchAutoResume, matchRepeat = filters.matchRepeat,
             onShowLoopDialog = onShowLoopDialog
         )
+        MediaViewerAndPlayerDefaultsCard()
     }
 }
 

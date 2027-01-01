@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -212,10 +213,16 @@ fun ClockCoverScreen(
         }
     }
 
+    val clockSkin = com.example.security.LocalVaultCustomization.current.wave2.disguise.clockCoverSkin
+    val clockBg = when (clockSkin) {
+        com.example.security.ClockCoverSkin.ANALOG -> VColor.Bg
+        com.example.security.ClockCoverSkin.DIGITAL_OLED -> Color(0xFF000000)
+        com.example.security.ClockCoverSkin.FLIP_DESK -> Color(0xFF14161B)
+    }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(VColor.Bg)
+            .background(clockBg)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()

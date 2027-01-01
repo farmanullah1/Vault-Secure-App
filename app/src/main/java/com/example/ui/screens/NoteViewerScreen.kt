@@ -95,8 +95,9 @@ fun NoteViewerScreen(
         val unsealed = item.unsealedNoteText()
         mutableStateOf(TextFieldValue(unsealed, selection = TextRange(unsealed.length)))
     }
+    val noteWave2 = com.example.security.LocalVaultCustomization.current.wave2.screens
     var isDirty by remember { mutableStateOf(false) }
-    var showPreview by remember { mutableStateOf(false) }
+    var showPreview by remember { mutableStateOf(noteWave2.noteAutoPreviewMarkdown) }
     var showFindBar by remember { mutableStateOf(false) }
     var findQuery by remember { mutableStateOf("") }
     var activeMatchIdx by remember { mutableIntStateOf(0) }

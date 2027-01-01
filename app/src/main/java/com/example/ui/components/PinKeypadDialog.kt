@@ -67,9 +67,45 @@ fun PinKeypadDialog(
     onTriggerBiometric: (() -> Unit)? = null
 ) {
     val view = LocalView.current
+    val customization = com.example.security.LocalVaultCustomization.current
+    val extras = customization.extras
     var pin by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var lockoutMs by remember { mutableLongStateOf(securityManager.getLockoutRemainingMs()) }
+    val shakeOffset = remember { androidx.compose.animation.core.Animatable(0f) }
+    var shakeTrigger by remember { mutableStateOf(0) }
+
+    LaunchedEffect(shakeTrigger) {
+        if (shakeTrigger > 0 && extras.wrongPinShakeLevel > 0 && !extras.reduceMotionEnabled) {
+            val amp = if (extras.wrongPinShakeLevel == 1) 6f else 14f
+            for (v in listOf(-amp, amp, -amp * 0.6f, amp * 0.6f, 0f)) {
+                shakeOffset.animateTo(v, androidx.compose.animation.core.tween(45))
+            }
+        }
+    }
+
+    fun submitPin(candidate: String) {
+        when (val result = securityManager.verifyPin(candidate)) {
+            is PinSecurityManager.VerificationResult.Success,
+            is PinSecurityManager.VerificationResult.DecoySuccess -> onSuccess()
+            is PinSecurityManager.VerificationResult.Failed -> {
+                errorMessage = "Incorrect PIN (${result.attemptsRemainingBeforeLockout} attempts remaining)"
+                pin = ""
+                shakeTrigger++
+            }
+            is PinSecurityManager.VerificationResult.LockedOut -> {
+                lockoutMs = result.remainingMs
+                pin = ""
+                shakeTrigger++
+            }
+            is PinSecurityManager.VerificationResult.NoPinConfigured -> onSuccess()
+            is PinSecurityManager.VerificationResult.Error -> {
+                errorMessage = result.message
+                pin = ""
+                shakeTrigger++
+            }
+        }
+    }
 
     fun performHaptic() {
         if (securityManager.isHapticEnabled) {
@@ -166,7 +202,7 @@ fun PinKeypadDialog(
                 )
 
                 Text(
-                    text = stringResource(R.string.enter_pin),
+                    text = extras.customLockSubtitle.ifBlank { stringResource(R.string.enter_pin) },
                     fontSize = 13.sp,
                     color = VColor.TextSecondary,
                     modifier = Modifier.padding(top = 4.dp)
@@ -175,19 +211,56 @@ fun PinKeypadDialog(
                 Spacer(modifier = Modifier.height(20.dp))
 
                 // PIN indicator dots
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                val maxDots = securityManager.pinLength
+                Box(
+                    modifier = Modifier.padding(start = if (shakeOffset.value > 0f) shakeOffset.value.dp else 0.dp, end = if (shakeOffset.value < 0f) (-shakeOffset.value).dp else 0.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    val maxDots = securityManager.pinLength
-                    for (i in 0 until maxDots) {
-                        val isFilled = i < pin.length
-                        Box(
-                            modifier = Modifier
-                                .size(14.dp)
-                                .clip(CircleShape)
-                                .background(if (isFilled) VColor.AccentSolid else VColor.OutlineStrong)
-                        )
+                    when (extras.pinDotMaskStyle) {
+                        com.example.security.PinDotMaskStyle.HIDDEN_COUNT -> {
+                            Text(
+                                text = if (pin.isEmpty()) stringResource(R.string.cust_pin_mask_hidden_empty) else "•".repeat(pin.length.coerceAtMost(1)),
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (pin.isEmpty()) VColor.TextTertiary else VColor.AccentSolid
+                            )
+                        }
+                        com.example.security.PinDotMaskStyle.RINGS -> {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                for (i in 0 until maxDots) {
+                                    val isFilled = i < pin.length
+                                    Box(
+                                        modifier = Modifier
+                                            .size(15.dp)
+                                            .clip(CircleShape)
+                                            .border(
+                                                width = if (isFilled) 3.dp else 1.5.dp,
+                                                color = if (isFilled) VColor.AccentSolid else VColor.OutlineStrong,
+                                                shape = CircleShape
+                                            )
+                                    )
+                                }
+                            }
+                        }
+                        com.example.security.PinDotMaskStyle.FILLED_DOTS -> {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                for (i in 0 until maxDots) {
+                                    val isFilled = i < pin.length
+                                    Box(
+                                        modifier = Modifier
+                                            .size(14.dp)
+                                            .clip(CircleShape)
+                                            .background(if (isFilled) VColor.AccentSolid else VColor.OutlineStrong)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -271,51 +344,64 @@ fun PinKeypadDialog(
                                         }
                                     }
                                     else -> {
+                                        val keyShape = when (extras.keypadStyle) {
+                                            com.example.security.KeypadVisualStyle.MINIMAL_CIRCLES -> CircleShape
+                                            com.example.security.KeypadVisualStyle.CLASSIC_GRID -> RoundedCornerShape(12.dp)
+                                            com.example.security.KeypadVisualStyle.GLASS_TILES -> RoundedCornerShape(18.dp)
+                                            com.example.security.KeypadVisualStyle.FLAT_BORDERS -> RoundedCornerShape(8.dp)
+                                        }
+                                        val keyBg = when (extras.keypadStyle) {
+                                            com.example.security.KeypadVisualStyle.GLASS_TILES -> VColor.GlassFill
+                                            com.example.security.KeypadVisualStyle.FLAT_BORDERS -> androidx.compose.ui.graphics.Color.Transparent
+                                            else -> VColor.Surface2
+                                        }
+                                        val keyBorder = when (extras.keypadStyle) {
+                                            com.example.security.KeypadVisualStyle.GLASS_TILES -> VColor.GlassBorder
+                                            com.example.security.KeypadVisualStyle.FLAT_BORDERS -> VColor.OutlineStrong
+                                            else -> VColor.Outline
+                                        }
+                                        val subLetters = if (extras.showKeypadHints) {
+                                            when (key) {
+                                                "2" -> "ABC"; "3" -> "DEF"; "4" -> "GHI"
+                                                "5" -> "JKL"; "6" -> "MNO"; "7" -> "PQRS"
+                                                "8" -> "TUV"; "9" -> "WXYZ"; else -> ""
+                                            }
+                                        } else ""
                                         Box(
                                             modifier = Modifier
                                                 .size(64.dp)
-                                                .clip(CircleShape)
-                                                .background(VColor.Surface2)
-                                                .border(1.dp, VColor.Outline, CircleShape)
+                                                .clip(keyShape)
+                                                .background(keyBg)
+                                                .border(1.dp, keyBorder, keyShape)
                                                 .clickable(enabled = !isLockedOut && pin.length < securityManager.pinLength) {
                                                     performHaptic()
                                                     val newPin = pin + key
                                                     pin = newPin
                                                     errorMessage = null
-                                                    if (newPin.length == securityManager.pinLength) {
-                                                        when (val result = securityManager.verifyPin(newPin)) {
-                                                            is PinSecurityManager.VerificationResult.Success,
-                                                            is PinSecurityManager.VerificationResult.DecoySuccess -> {
-                                                                onSuccess()
-                                                            }
-                                                            is PinSecurityManager.VerificationResult.Failed -> {
-                                                                errorMessage = "Incorrect PIN (${result.attemptsRemainingBeforeLockout} attempts remaining)"
-                                                                pin = ""
-                                                            }
-                                                            is PinSecurityManager.VerificationResult.LockedOut -> {
-                                                                lockoutMs = result.remainingMs
-                                                                pin = ""
-                                                            }
-                                                            is PinSecurityManager.VerificationResult.NoPinConfigured -> {
-                                                                onSuccess()
-                                                            }
-                                                            is PinSecurityManager.VerificationResult.Error -> {
-                                                                errorMessage = result.message
-                                                                pin = ""
-                                                            }
-                                                        }
+                                                    if (extras.pinAutoSubmit && newPin.length == securityManager.pinLength) {
+                                                        submitPin(newPin)
                                                     }
                                                 }
                                                 .testTag("pin_key_$key"),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text(
-                                                text = key,
-                                                fontSize = 24.sp,
-                                                fontFamily = LocalMonoFontFamily.current,
-                                                fontWeight = FontWeight.SemiBold,
-                                                color = if (isLockedOut) VColor.TextTertiary else VColor.TextPrimary
-                                            )
+                                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Text(
+                                                    text = key,
+                                                    fontSize = 23.sp,
+                                                    fontFamily = LocalMonoFontFamily.current,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = if (isLockedOut) VColor.TextTertiary else VColor.TextPrimary
+                                                )
+                                                if (subLetters.isNotEmpty()) {
+                                                    Text(
+                                                        text = subLetters,
+                                                        fontSize = 8.sp,
+                                                        letterSpacing = 0.8.sp,
+                                                        color = VColor.TextTertiary
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -328,8 +414,20 @@ fun PinKeypadDialog(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                    horizontalArrangement = if (!extras.pinAutoSubmit) Arrangement.SpaceBetween else Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (!extras.pinAutoSubmit) {
+                        androidx.compose.material3.Button(
+                            enabled = !isLockedOut && pin.length == securityManager.pinLength,
+                            onClick = { performHaptic(); submitPin(pin) },
+                            modifier = Modifier
+                                .heightIn(min = Dimens.Touch)
+                                .testTag("pin_submit_button")
+                        ) {
+                            Text(stringResource(R.string.cust_pin_unlock_btn))
+                        }
+                    }
                     TextButton(
                         onClick = onDismiss,
                         modifier = Modifier

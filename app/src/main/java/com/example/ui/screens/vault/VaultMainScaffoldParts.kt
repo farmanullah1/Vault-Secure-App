@@ -79,69 +79,109 @@ internal fun VaultFloatingBottomBar(
             key !in customization.hiddenBottomTabs
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp)
-            .testTag("vault_floating_bottom_bar")
-    ) {
-        GlassPanel(radius = 28.dp, modifier = Modifier.fillMaxWidth()) {
-            NavigationBar(
-                containerColor = Color.Transparent,
-                windowInsets = WindowInsets(0, 0, 0, 0),
-                modifier = Modifier.heightIn(min = 64.dp)
-            ) {
-                visibleTabKeys.forEach { key ->
-                    val (labelRes, icon, tag, isSelected, action) = when (key) {
-                        "PHOTOS" -> VaultNavTabSpec(
-                            R.string.nav_gallery, Icons.Default.PhotoLibrary, "tab_gallery",
-                            selectedTab == VaultTab.PHOTOS || selectedTab == VaultTab.VIDEOS, onOpenGallery
-                        )
-                        "FILES" -> VaultNavTabSpec(
-                            R.string.nav_files, Icons.Default.FolderOpen, "tab_files",
-                            selectedTab == VaultTab.FILES
-                        ) { onSelectTab(VaultTab.FILES) }
-                        "ALBUMS" -> VaultNavTabSpec(
-                            R.string.nav_albums, Icons.Default.Folder, "tab_albums",
-                            selectedTab == VaultTab.ALBUMS
-                        ) { onSelectTab(VaultTab.ALBUMS) }
-                        "SETTINGS" -> VaultNavTabSpec(
-                            R.string.nav_settings, Icons.Default.Settings, "tab_settings",
-                            selectedTab == VaultTab.SETTINGS
-                        ) { onSelectTab(VaultTab.SETTINGS) }
-                        else -> VaultNavTabSpec(
-                            R.string.nav_home, Icons.Default.Home, "tab_home",
-                            selectedTab == VaultTab.ALL
-                        ) { onSelectTab(VaultTab.ALL) }
-                    }
-                    NavigationBarItem(
-                        selected = isSelected,
-                        onClick = { Haptics.tick(); action() },
-                        icon = {
-                            if (key == "PHOTOS" && galleryCount > 0) {
-                                BadgedBox(badge = {
+    val extras = customization.extras
+    val showLabels = extras.showBottomBarLabels
+    val barContent: @Composable () -> Unit = {
+        NavigationBar(
+            containerColor = Color.Transparent,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            modifier = Modifier.heightIn(min = if (extras.navBarStyle == com.example.security.NavBarStyle.COMPACT_STRIP) 52.dp else 64.dp)
+        ) {
+            val tabAppearance = customization.wave2.tabs
+            visibleTabKeys.forEach { key ->
+                val (labelRes, icon, defaultTag, isSelected, action) = when (key) {
+                    "PHOTOS" -> VaultNavTabSpec(
+                        R.string.nav_gallery, com.example.ui.screens.settings.resolveCustomTabIcon(key, tabAppearance.customIcons[key]), "tab_gallery",
+                        selectedTab == VaultTab.PHOTOS || selectedTab == VaultTab.VIDEOS, onOpenGallery
+                    )
+                    "FILES" -> VaultNavTabSpec(
+                        R.string.nav_files, com.example.ui.screens.settings.resolveCustomTabIcon(key, tabAppearance.customIcons[key]), "tab_files",
+                        selectedTab == VaultTab.FILES
+                    ) { onSelectTab(VaultTab.FILES) }
+                    "ALBUMS" -> VaultNavTabSpec(
+                        R.string.nav_albums, com.example.ui.screens.settings.resolveCustomTabIcon(key, tabAppearance.customIcons[key]), "tab_albums",
+                        selectedTab == VaultTab.ALBUMS
+                    ) { onSelectTab(VaultTab.ALBUMS) }
+                    "SETTINGS" -> VaultNavTabSpec(
+                        R.string.nav_settings, com.example.ui.screens.settings.resolveCustomTabIcon(key, tabAppearance.customIcons[key]), "tab_settings",
+                        selectedTab == VaultTab.SETTINGS
+                    ) { onSelectTab(VaultTab.SETTINGS) }
+                    else -> VaultNavTabSpec(
+                        R.string.nav_home, com.example.ui.screens.settings.resolveCustomTabIcon(key, tabAppearance.customIcons[key]), "tab_home",
+                        selectedTab == VaultTab.ALL
+                    ) { onSelectTab(VaultTab.ALL) }
+                }
+                val displayLabel = tabAppearance.customLabels[key] ?: stringResource(labelRes)
+                NavigationBarItem(
+                    selected = isSelected,
+                    onClick = { Haptics.tick(); action() },
+                    alwaysShowLabel = showLabels,
+                    icon = {
+                        if (key == "PHOTOS" && galleryCount > 0 && tabAppearance.navBadgeStyle != com.example.security.NavBadgeStyle.NONE) {
+                            BadgedBox(badge = {
+                                if (tabAppearance.navBadgeStyle == com.example.security.NavBadgeStyle.DOT) {
+                                    Badge(containerColor = VColor.AccentSolid)
+                                } else {
                                     Badge(containerColor = VColor.AccentSolid, contentColor = onAccentSolid()) {
                                         Text("$galleryCount", fontFamily = LocalMonoFontFamily.current)
                                     }
-                                }) { Icon(icon, contentDescription = stringResource(labelRes)) }
-                            } else {
-                                Icon(icon, contentDescription = stringResource(labelRes))
-                            }
-                        },
-                        label = {
+                                }
+                            }) { Icon(icon, contentDescription = displayLabel) }
+                        } else {
+                            Icon(icon, contentDescription = displayLabel)
+                        }
+                    },
+                    label = if (showLabels) {
+                        {
                             Text(
-                                stringResource(labelRes),
+                                displayLabel,
                                 fontSize = 11.sp,
                                 maxLines = 1,
                                 softWrap = false,
                                 overflow = TextOverflow.Ellipsis
                             )
-                        },
-                        colors = navColors,
-                        modifier = Modifier.testTag(tag)
-                    )
-                }
+                        }
+                    } else null,
+                    colors = navColors,
+                    modifier = Modifier.testTag(defaultTag)
+                )
+            }
+        }
+    }
+
+    when (extras.navBarStyle) {
+        com.example.security.NavBarStyle.STANDARD_M3 -> {
+            androidx.compose.material3.Surface(
+                color = VColor.Surface1,
+                border = androidx.compose.foundation.BorderStroke(0.5.dp, VColor.Outline),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .testTag("vault_floating_bottom_bar")
+            ) {
+                barContent()
+            }
+        }
+        com.example.security.NavBarStyle.COMPACT_STRIP -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = Dimens.EdgeMargin, vertical = 4.dp)
+                    .testTag("vault_floating_bottom_bar")
+            ) {
+                GlassPanel(radius = 20.dp, modifier = Modifier.fillMaxWidth()) { barContent() }
+            }
+        }
+        com.example.security.NavBarStyle.FLOATING_PILL -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = Dimens.EdgeMargin, vertical = 8.dp)
+                    .testTag("vault_floating_bottom_bar")
+            ) {
+                GlassPanel(radius = 28.dp, modifier = Modifier.fillMaxWidth()) { barContent() }
             }
         }
     }

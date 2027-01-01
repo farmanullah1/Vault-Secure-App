@@ -305,6 +305,7 @@ class MainActivity : FragmentActivity() {
                 com.example.ui.util.LocalReduceMotion provides effectiveReduceMotion,
                 com.example.ui.components.LocalTransientMessenger provides viewModel.messenger
             ) {
+                val isDecoyActive by viewModel.isDecoyActive.collectAsState()
                 com.example.ui.theme.VaultTheme(
                     themeMode = themeMode,
                     coverThemePolicy = effectiveCoverPolicy,
@@ -315,7 +316,8 @@ class MainActivity : FragmentActivity() {
                     lightSurfaceStyle = lightSurfaceStyle,
                     textScalePreset = textScalePreset,
                     scheduleStartMinutes = scheduleStartMinutes,
-                    scheduleEndMinutes = scheduleEndMinutes
+                    scheduleEndMinutes = scheduleEndMinutes,
+                    isDecoySession = isDecoyActive
                 ) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
@@ -323,7 +325,6 @@ class MainActivity : FragmentActivity() {
                         contentColor = com.example.ui.theme.VColor.TextPrimary
                     ) {
                         val isUnlocked by viewModel.isUnlocked.collectAsState()
-                        val isDecoyActive by viewModel.isDecoyActive.collectAsState()
                         val privacyCurtainEnabled by viewModel.privacyCurtainEnabled.collectAsState()
                         val showPrivacyCurtain = privacyCurtainEnabled &&
                             isUnlocked &&

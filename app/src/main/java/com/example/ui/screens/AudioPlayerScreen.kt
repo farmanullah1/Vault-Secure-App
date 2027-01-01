@@ -117,7 +117,9 @@ fun AudioPlayerScreen(
         }
     }
 
-    VaultAmbientBackground(tintColor = VColor.Audio, modifier = Modifier.fillMaxSize().testTag("audio_player_screen")) {
+    val audioWave2 = com.example.security.LocalVaultCustomization.current.wave2.screens
+    val ambientTint = if (audioWave2.audioTintUsesCategory) VColor.Audio else VColor.AccentSolid
+    VaultAmbientBackground(tintColor = ambientTint, modifier = Modifier.fillMaxSize().testTag("audio_player_screen")) {
         Column(
             Modifier
                 .widthIn(max = 600.dp)
@@ -143,9 +145,36 @@ fun AudioPlayerScreen(
                 onOpenDetails = if (currentItem != null) { { showDetailsSheet = true } } else null
             )
 
-            Spacer(Modifier.height(16.dp))
-            AudioVinylArtwork(isPlaying = state.isPlaying, modifier = Modifier.align(Alignment.CenterHorizontally))
-            Spacer(Modifier.height(22.dp))
+            when (audioWave2.audioStageStyle) {
+                com.example.security.AudioStageStyle.VINYL_DISC -> {
+                    Spacer(Modifier.height(16.dp))
+                    AudioVinylArtwork(isPlaying = state.isPlaying, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    Spacer(Modifier.height(22.dp))
+                }
+                com.example.security.AudioStageStyle.CLEAN_CARD -> {
+                    Spacer(Modifier.height(16.dp))
+                    GlassPanel(radius = 20.dp, modifier = Modifier.fillMaxWidth().height(120.dp)) {
+                        androidx.compose.foundation.layout.Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            androidx.compose.material3.Text(
+                                text = currentItem?.fileName?.substringBeforeLast('.') ?: "♪",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = ambientTint,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 20.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                }
+                com.example.security.AudioStageStyle.MINIMAL_BAR -> {
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
 
             Text(
                 text = currentItem?.fileName ?: "No Audio Playing",
@@ -182,7 +211,7 @@ fun AudioPlayerScreen(
                     errorMessage = currentPlaybackError,
                     onRetry = { controller.retryCurrent() }
                 )
-            } else {
+            } else if (audioWave2.audioShowVisualizer) {
                 AudioWaveformCanvas(isPlaying = state.isPlaying, barCount = 38, height = 54.dp, modifier = Modifier.padding(horizontal = 4.dp))
             }
 

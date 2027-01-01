@@ -254,6 +254,7 @@ fun PhotoMarkupBottomPanel(
     onSelectPenColor: (Long) -> Unit,
     onRedactionStrengthChange: (Float) -> Unit,
     onSelectResizePreset: (ResizePreset) -> Unit,
+    onAddQuickRedaction: ((Float, Float, Float, Float) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -421,7 +422,8 @@ fun PhotoMarkupBottomPanel(
                             redactionStrength = redactionStrength,
                             onSelectDrawMode = onSelectDrawMode,
                             onSelectPenColor = onSelectPenColor,
-                            onRedactionStrengthChange = onRedactionStrengthChange
+                            onRedactionStrengthChange = onRedactionStrengthChange,
+                            onAddQuickRedaction = onAddQuickRedaction
                         )
                     }
 

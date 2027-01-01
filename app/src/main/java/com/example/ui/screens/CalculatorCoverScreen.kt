@@ -221,10 +221,17 @@ fun CalculatorCoverScreen(
     val mono = LocalMonoFontFamily.current
     val reduceMotion = LocalReduceMotion.current
 
+    val calcSkin = com.example.security.LocalVaultCustomization.current.wave2.disguise.calculatorSkin
+    val calcBg = when (calcSkin) {
+        com.example.security.CalculatorSkin.CLASSIC -> VColor.Bg
+        com.example.security.CalculatorSkin.MINIMAL_DARK -> Color(0xFF060709)
+        com.example.security.CalculatorSkin.PASTEL_SCI -> VColor.AccentContainer.copy(alpha = if (isDark) 0.25f else 0.35f)
+        com.example.security.CalculatorSkin.RETRO_LEDGER -> if (isDark) Color(0xFF1A1812) else Color(0xFFF6F1E3)
+    }
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(VColor.Bg)
+            .background(calcBg)
             .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()

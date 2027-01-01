@@ -78,8 +78,14 @@ internal fun HomeEmptyVaultContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
+            val custExtras = com.example.security.LocalVaultCustomization.current.extras
+            val resolvedGreeting = if (isDecoy && custExtras.decoyWelcomeGreeting.isNotBlank()) {
+                custExtras.decoyWelcomeGreeting
+            } else {
+                greeting
+            }
             HomeGreetingBanner(
-                greeting = greeting,
+                greeting = resolvedGreeting,
                 statusLabel = stringResource(R.string.home_status_summary_fmt, themeMode.label, 0),
                 autoLockSeconds = autoLockSeconds,
                 onCycleAutoLock = onCycleAutoLock,

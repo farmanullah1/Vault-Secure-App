@@ -96,9 +96,12 @@ fun PhotoViewerScreen(
             }
         }
     }
+    val viewerExtras = com.example.security.LocalVaultCustomization.current.extras
     var isZoomed by remember { mutableStateOf(false) }
     var zoomScale by remember { mutableFloatStateOf(1f) }
-    var isFillScale by remember { mutableStateOf(false) }
+    var isFillScale by remember(viewerExtras.defaultImageFit) {
+        mutableStateOf(viewerExtras.defaultImageFit == com.example.security.ImageFitMode.FILL_CROP)
+    }
     var chromeVisible by remember { mutableStateOf(true) }
     var rotationAngle by remember { mutableIntStateOf(0) }
     var isSlideshow by remember { mutableStateOf(false) }
@@ -114,14 +117,37 @@ fun PhotoViewerScreen(
         currentItem?.let { onViewedItem?.invoke(it) }
     }
 
-    LaunchedEffect(isSlideshow, pagerState.currentPage) {
+    LaunchedEffect(isSlideshow, pagerState.currentPage, viewerExtras.slideshowIntervalSec, viewerExtras.slideshowTransition) {
         if (isSlideshow) {
-            delay(3000L)
+            delay(viewerExtras.slideshowIntervalSec * 1000L)
             if (pagerState.currentPage < safeList.lastIndex) {
-                pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                if (viewerExtras.slideshowTransition == com.example.security.SlideshowTransition.INSTANT || viewerExtras.reduceMotionEnabled) {
+                    pagerState.scrollToPage(pagerState.currentPage + 1)
+                } else {
+                    pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                }
             } else {
                 isSlideshow = false
                 messenger.show("Slideshow ended")
+            }
+        }
+    }
+
+    LaunchedEffect(chromeVisible, isSlideshow, viewerExtras.viewerBarsAutoHideSec) {
+        if (chromeVisible && !isSlideshow && viewerExtras.viewerBarsAutoHideSec > 0) {
+            delay(viewerExtras.viewerBarsAutoHideSec * 1000L)
+            chromeVisible = false
+        }
+    }
+
+    DisposableEffect(viewerExtras.keepScreenAwakeViewer) {
+        val window = (context as? android.app.Activity)?.window
+        if (viewerExtras.keepScreenAwakeViewer) {
+            window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        onDispose {
+            if (viewerExtras.keepScreenAwakeViewer) {
+                window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
         }
     }

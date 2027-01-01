@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -160,12 +161,18 @@ fun NotesCoverScreen(
         }.sortedWith(compareByDescending<SavedDecoyNote> { it.isPinned }.thenByDescending { it.updatedAt })
     }
 
+    val notesSkin = com.example.security.LocalVaultCustomization.current.wave2.disguise.notesCoverSkin
+    val notesBg = when (notesSkin) {
+        com.example.security.NotesCoverSkin.PAPER -> VColor.Bg
+        com.example.security.NotesCoverSkin.DARK -> Color(0xFF090B10)
+        com.example.security.NotesCoverSkin.CHECKLIST -> VColor.Surface1
+    }
     Scaffold(
         modifier = modifier
             .fillMaxSize()
             .imePadding()
             .testTag("notes_cover_screen"),
-        containerColor = VColor.Bg,
+        containerColor = notesBg,
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             Column {

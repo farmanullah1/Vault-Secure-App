@@ -2,11 +2,13 @@ package com.example.ui.screens.vault
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -104,6 +106,16 @@ internal fun VaultMainTopBar(
     onLockVault: () -> Unit
 ) {
     var showSelectionMoreMenu by remember { mutableStateOf(false) }
+    var showInPlaceCustomize by remember { mutableStateOf(false) }
+    val wave2 = com.example.security.LocalVaultCustomization.current.wave2
+    val customTabLabel = when (selectedTab) {
+        VaultTab.PHOTOS, VaultTab.VIDEOS -> wave2.tabs.customLabels["PHOTOS"]
+        VaultTab.FILES -> wave2.tabs.customLabels["FILES"]
+        VaultTab.ALBUMS -> wave2.tabs.customLabels["ALBUMS"]
+        VaultTab.SETTINGS -> wave2.tabs.customLabels["SETTINGS"]
+        VaultTab.ALL -> wave2.tabs.customLabels["ALL"]
+        else -> null
+    }
 
     val reduceBlur = LocalReduceBlur.current
     Column(
@@ -184,12 +196,32 @@ internal fun VaultMainTopBar(
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
-                                text = headerTitle,
+                                text = customTabLabel ?: headerTitle,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 20.sp,
                                 color = VColor.TextPrimary,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .let { mod ->
+                                        val dt = wave2.disguise.doubleTapTopBarAction
+                                        if (dt == com.example.security.GestureAction.NONE) mod
+                                        else mod.pointerInput(dt) {
+                                            detectTapGestures(
+                                                onDoubleTap = {
+                                                    Haptics.tick()
+                                                    when (dt) {
+                                                        com.example.security.GestureAction.OPEN_SEARCH -> onOpenGlobalSearch()
+                                                        com.example.security.GestureAction.LOCK_COVER,
+                                                        com.example.security.GestureAction.PAUSE_AND_LOCK,
+                                                        com.example.security.GestureAction.OPEN_DECOY -> onLockVault()
+                                                        com.example.security.GestureAction.NONE -> Unit
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
                             )
                             if (isIncognito) {
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -316,11 +348,24 @@ internal fun VaultMainTopBar(
                             Icon(Icons.Default.Apps, contentDescription = stringResource(R.string.cd_privacy_tools), tint = VColor.TextPrimary)
                         }
                     }
-                    IconButton(
-                        onClick = { Haptics.tick(); onOpenQuickTheme() },
-                        modifier = Modifier.size(Dimens.Touch).testTag("quick_theme_toggle_button")
-                    ) {
-                        Icon(Icons.Default.Palette, contentDescription = stringResource(R.string.cd_quick_appearance), tint = VColor.TextSecondary)
+                    if (wave2.tabs.showTopCustomizeButton && selectedTab != VaultTab.SETTINGS) {
+                        IconButton(
+                            onClick = { Haptics.tick(); showInPlaceCustomize = true },
+                            modifier = Modifier.size(Dimens.Touch).testTag("top_customize_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Palette,
+                                contentDescription = stringResource(R.string.w2_inplace_title),
+                                tint = VColor.AccentSolid
+                            )
+                        }
+                    } else {
+                        IconButton(
+                            onClick = { Haptics.tick(); onOpenQuickTheme() },
+                            modifier = Modifier.size(Dimens.Touch).testTag("quick_theme_toggle_button")
+                        ) {
+                            Icon(Icons.Default.Palette, contentDescription = stringResource(R.string.cd_quick_appearance), tint = VColor.TextSecondary)
+                        }
                     }
                     IconButton(
                         onClick = onLockVault,
@@ -343,6 +388,13 @@ internal fun VaultMainTopBar(
                 .fillMaxWidth()
                 .height(0.5.dp)
                 .background(if (reduceBlur) VColor.Outline.copy(alpha = 0.45f) else VColor.GlassBorder.copy(alpha = 0.55f))
+        )
+    }
+    if (showInPlaceCustomize) {
+        com.example.ui.screens.settings.InPlaceCustomizeSheet(
+            activeTab = selectedTab,
+            onDismiss = { showInPlaceCustomize = false },
+            onOpenFullSettings = { onSelectTab(VaultTab.SETTINGS) }
         )
     }
 }

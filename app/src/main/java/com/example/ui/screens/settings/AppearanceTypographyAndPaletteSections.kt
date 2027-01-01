@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -27,9 +30,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.ui.theme.LocalVaultColors
 import com.example.ui.theme.TextScalePreset
 import com.example.ui.theme.TypographyStyle
@@ -40,6 +45,7 @@ import com.example.ui.theme.onAccentSolid
 import com.example.ui.theme.pressable
 import com.example.ui.util.Haptics
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AppearanceTypographySection(
     typographyStyle: TypographyStyle,
@@ -52,20 +58,21 @@ internal fun AppearanceTypographySection(
             Icon(Icons.Default.TextFields, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Font Pairing",
+                text = stringResource(R.string.cust_font_pairing),
                 style = MaterialTheme.typography.labelLarge,
                 color = VColor.TextPrimary
             )
         }
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             TypographyStyle.entries.forEach { style ->
                 val selected = typographyStyle == style
                 Column(
                     modifier = Modifier
-                        .weight(1f)
+                        .widthIn(min = 104.dp)
                         .heightIn(min = 56.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(if (selected) VColor.Surface3 else VColor.Surface2)
@@ -78,7 +85,7 @@ internal fun AppearanceTypographySection(
                             Haptics.tick()
                             onSelectTypographyStyle(style)
                         })
-                        .padding(horizontal = 8.dp, vertical = 10.dp)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
                         .testTag("font_style_${style.id}"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
@@ -101,7 +108,7 @@ internal fun AppearanceTypographySection(
         }
 
         Text(
-            text = "Reading Text Size",
+            text = stringResource(R.string.cust_reading_text_size),
             style = MaterialTheme.typography.labelLarge,
             color = VColor.TextPrimary,
             modifier = Modifier.padding(top = 4.dp)
@@ -160,7 +167,7 @@ internal fun AppearancePaletteSection(
             Icon(Icons.Default.Palette, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Accent Palette",
+                text = stringResource(R.string.cust_accent_palette),
                 style = MaterialTheme.typography.labelLarge,
                 color = VColor.TextPrimary
             )

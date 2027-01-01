@@ -41,8 +41,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.security.CornerProfile
 import com.example.security.DensityProfile
 import com.example.security.VaultCustomizationRules
@@ -63,7 +65,8 @@ internal fun AppearanceCustomizationSection(
     val isDark = LocalVaultColors.current.isDark
     val (previewPrimary, previewSecondary) = VaultCustomizationRules.customAccentColors(
         hueDegrees = state.customAccentHueDegrees,
-        isDark = isDark
+        isDark = isDark,
+        saturation = state.extras.accentSaturation
     )
     val onPreview = contrastingOnColor(previewPrimary)
     val hexLabel = String.format(Locale.US, "#%06X", 0xFFFFFF and previewPrimary.toArgb())
@@ -95,13 +98,17 @@ internal fun AppearanceCustomizationSection(
                 Spacer(Modifier.width(8.dp))
                 Column {
                     Text(
-                        text = "Custom Accent Hue",
+                        text = stringResource(R.string.cust_custom_hue_title),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = VColor.TextPrimary
                     )
                     Text(
-                        text = if (state.customAccentHueEnabled) "Overriding palette with ${state.customAccentHueDegrees.roundToInt()}°" else "Use preset palette colors",
+                        text = if (state.customAccentHueEnabled) {
+                            stringResource(R.string.cust_custom_hue_on_fmt, state.customAccentHueDegrees.roundToInt())
+                        } else {
+                            stringResource(R.string.cust_custom_hue_off)
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = VColor.TextSecondary
                     )
@@ -204,6 +211,37 @@ internal fun AppearanceCustomizationSection(
                                 .testTag("custom_accent_hue_slider")
                         )
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cust_accent_saturation),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = VColor.TextSecondary
+                        )
+                        Text(
+                            text = "${(state.extras.accentSaturation * 100).roundToInt()}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = VColor.TextPrimary
+                        )
+                    }
+                    Slider(
+                        value = state.extras.accentSaturation,
+                        onValueChange = { sat ->
+                            VaultCustomizationStore.updateExtras { it.copy(accentSaturation = sat) }
+                        },
+                        valueRange = 0.35f..1.0f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = previewPrimary,
+                            activeTrackColor = previewPrimary
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("custom_accent_saturation_slider")
+                    )
                 }
             }
         }
@@ -213,7 +251,7 @@ internal fun AppearanceCustomizationSection(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Default.FormatShapes, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
                 Text(
-                    text = "Corner Radius Style",
+                    text = stringResource(R.string.cust_corner_radius_title),
                     style = MaterialTheme.typography.labelLarge,
                     color = VColor.TextPrimary
                 )
@@ -250,7 +288,7 @@ internal fun AppearanceCustomizationSection(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Default.ViewCompact, contentDescription = null, tint = VColor.AccentSolid, modifier = Modifier.size(18.dp))
                 Text(
-                    text = "Card & Layout Density",
+                    text = stringResource(R.string.cust_density_title),
                     style = MaterialTheme.typography.labelLarge,
                     color = VColor.TextPrimary
                 )
@@ -281,11 +319,12 @@ internal fun AppearanceCustomizationSection(
             }
         }
 
+        val resetDoneMsg = stringResource(R.string.cust_reset_done)
         OutlinedButton(
             onClick = {
                 Haptics.tick()
                 VaultCustomizationStore.resetAll()
-                onMessage("Customizations restored to defaults")
+                onMessage(resetDoneMsg)
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -294,7 +333,7 @@ internal fun AppearanceCustomizationSection(
         ) {
             Icon(Icons.Default.RestartAlt, contentDescription = null, tint = VColor.TextSecondary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Reset Customization Defaults", color = VColor.TextPrimary)
+            Text(stringResource(R.string.cust_reset_all_btn), color = VColor.TextPrimary)
         }
     }
 }

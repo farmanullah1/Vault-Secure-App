@@ -142,6 +142,20 @@ fun NoteEditorPane(
     onValueChange: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val noteCfg = com.example.security.LocalVaultCustomization.current.wave2.screens
+    val editorFont = when (noteCfg.noteEditorFont) {
+        com.example.security.NoteEditorFont.INTER -> com.example.ui.theme.InterFontFamily
+        com.example.security.NoteEditorFont.SERIF -> com.example.ui.theme.PlayfairFontFamily
+        com.example.security.NoteEditorFont.MONO -> com.example.ui.theme.JetBrainsMonoFontFamily
+        com.example.security.NoteEditorFont.NASKH -> com.example.ui.theme.NotoNaskhArabicFontFamily
+    }
+    val paperBg = when (noteCfg.notePaperStyle) {
+        com.example.security.NotePaperStyle.PLAIN -> Color.Transparent
+        com.example.security.NotePaperStyle.LINED -> VColor.Surface1.copy(alpha = 0.45f)
+        com.example.security.NotePaperStyle.SEPIA -> Color(0x28D4A373)
+        com.example.security.NotePaperStyle.DARK_CARBON -> Color(0x4005070B)
+    }
+    val lineHeightSp = (16f * noteCfg.noteLineSpacing).sp
     OutlinedTextField(
         value = contentField,
         onValueChange = onValueChange,
@@ -151,12 +165,17 @@ fun NoteEditorPane(
                 color = VColor.TextTertiary
             )
         },
-        textStyle = TextStyle(color = VColor.TextPrimary, fontSize = 16.sp, lineHeight = 24.sp),
+        textStyle = TextStyle(
+            color = VColor.TextPrimary,
+            fontFamily = editorFont,
+            fontSize = 16.sp,
+            lineHeight = lineHeightSp
+        ),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = Color.Transparent,
             unfocusedBorderColor = Color.Transparent,
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
+            focusedContainerColor = paperBg,
+            unfocusedContainerColor = paperBg,
             focusedTextColor = VColor.TextPrimary,
             unfocusedTextColor = VColor.TextPrimary,
             cursorColor = VColor.AccentSolid,
@@ -240,7 +259,7 @@ fun NoteMarkdownPreviewPane(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("•", color = VColor.AccentB, style = MaterialTheme.typography.bodyLarge)
+                        Text("•", color = VColor.Notes, style = MaterialTheme.typography.bodyLarge)
                         Text(
                             text = buildStyledInlineMarkdown(parsed.text, highlightBg, findQuery, searchBg),
                             style = MaterialTheme.typography.bodyLarge,

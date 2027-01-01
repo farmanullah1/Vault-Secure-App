@@ -77,7 +77,11 @@ data class VaultCustomizationState(
     val lastPrimaryTabKey: String = "ALL",
     val autoPromptBiometric: Boolean = true,
     val confirmTrashPermanentDelete: Boolean = true,
-    val recentSearchQueries: List<String> = emptyList()
+    val recentSearchQueries: List<String> = emptyList(),
+    // Extended visual, layout, lock/decoy, and media viewer customization suite
+    val extras: VaultCustomizationExtras = VaultCustomizationExtras(),
+    // Wave 2: hex color overrides, tab icons/labels, per-screen layouts, disguise skins, settings hub & decoy theme
+    val wave2: VaultCustomizationWave2 = VaultCustomizationWave2()
 )
 
 object VaultCustomizationDefaults {
@@ -148,13 +152,15 @@ object VaultCustomizationRules {
         if (configured == PanicAction.OPEN_DECOY && !hasDecoyPin) PanicAction.LOCK_COVER
         else configured
 
-    fun customAccentColors(hueDegrees: Float, isDark: Boolean): Pair<Color, Color> {
+    fun customAccentColors(hueDegrees: Float, isDark: Boolean, saturation: Float = 0.78f): Pair<Color, Color> {
         val h = ((hueDegrees % 360f) + 360f) % 360f
         val secondaryHue = (h + 32f) % 360f
+        val sat = saturation.coerceIn(0.35f, 1.0f)
+        val secSat = (sat - 0.06f).coerceIn(0.30f, 1.0f)
         return if (isDark) {
-            Color.hsl(h, 0.78f, 0.62f) to Color.hsl(secondaryHue, 0.72f, 0.68f)
+            Color.hsl(h, sat, 0.62f) to Color.hsl(secondaryHue, secSat, 0.68f)
         } else {
-            Color.hsl(h, 0.76f, 0.42f) to Color.hsl(secondaryHue, 0.68f, 0.46f)
+            Color.hsl(h, sat, 0.42f) to Color.hsl(secondaryHue, secSat, 0.46f)
         }
     }
 
@@ -217,17 +223,27 @@ object VaultCustomizationStore {
     private const val KEY_CONFIRM_TRASH_DELETE = "ux_confirm_trash_delete"
     private const val KEY_RECENT_SEARCHES = "ux_recent_searches"
 
+    private const val PRESETS_PREFS_NAME = "vault_customization_presets"
+    private const val KEY_USER_PRESETS = "saved_user_presets_json"
+
     private var prefs: SharedPreferences? = null
+    private var presetsPrefs: SharedPreferences? = null
     private val _state = MutableStateFlow(VaultCustomizationState())
     val state: StateFlow<VaultCustomizationState> = _state.asStateFlow()
+    private val _savedPresets = MutableStateFlow<List<SavedVaultPreset>>(emptyList())
+    val savedPresets: StateFlow<List<SavedVaultPreset>> = _savedPresets.asStateFlow()
 
     val current: VaultCustomizationState get() = _state.value
 
     fun install(context: Context) {
-        val sp = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val app = context.applicationContext
+        val sp = app.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val pp = app.getSharedPreferences(PRESETS_PREFS_NAME, Context.MODE_PRIVATE)
         prefs = sp
+        presetsPrefs = pp
         val loaded = readFrom(sp)
         _state.value = loaded
+        _savedPresets.value = VaultCustomizationPresets.decodeUserPresets(pp.getString(KEY_USER_PRESETS, null))
         Haptics.level = loaded.hapticLevel
     }
 
@@ -299,7 +315,9 @@ object VaultCustomizationStore {
             confirmTrashPermanentDelete = sp.getBoolean(KEY_CONFIRM_TRASH_DELETE, true),
             recentSearchQueries = com.example.data.health.RecentSearchRules.sanitizeStored(
                 sp.getString(KEY_RECENT_SEARCHES, null)
-            )
+            ),
+            extras = VaultCustomizationExtrasPrefs.read(sp),
+            wave2 = VaultCustomizationWave2Prefs.read(sp)
         )
     }
 
@@ -321,12 +339,62 @@ object VaultCustomizationStore {
                 watermarkAngleDeg = s.watermarkAngleDeg.coerceIn(-45f, 45f),
                 exportDefaultFolder = s.exportDefaultFolder.ifBlank { "Default" },
                 exportFilePrefix = VaultCustomizationRules.sanitizeExportPrefix(s.exportFilePrefix),
-                lastPrimaryTabKey = VaultCustomizationRules.sanitizePrimaryTabKey(s.lastPrimaryTabKey, hiddenTabs)
+                lastPrimaryTabKey = VaultCustomizationRules.sanitizePrimaryTabKey(s.lastPrimaryTabKey, hiddenTabs),
+                extras = s.extras.sanitized(),
+                wave2 = s.wave2.sanitized()
             )
         }
         _state.value = next
         Haptics.level = next.hapticLevel
         persist(next)
+    }
+
+    fun updateExtras(transform: (VaultCustomizationExtras) -> VaultCustomizationExtras) {
+        update { s -> s.copy(extras = transform(s.extras).sanitized()) }
+    }
+
+    fun updateWave2(transform: (VaultCustomizationWave2) -> VaultCustomizationWave2) {
+        update { s -> s.copy(wave2 = transform(s.wave2).sanitized()) }
+    }
+
+    fun saveCurrentPreset(rawName: String): SavedVaultPreset? {
+        val clean = rawName.trim().take(32).ifEmpty { return null }
+        val preset = SavedVaultPreset(
+            id = "user_${java.util.UUID.randomUUID().toString().take(12)}",
+            name = clean, createdAtMs = System.currentTimeMillis(),
+            snapshot = VaultCustomizationPresets.snapshotFrom(_state.value), isBuiltIn = false
+        )
+        val next = (listOf(preset) + _savedPresets.value).take(VaultCustomizationPresets.MAX_USER_PRESETS)
+        _savedPresets.value = next; persistPresets(next)
+        return preset
+    }
+    fun deletePreset(id: String) {
+        val next = _savedPresets.value.filterNot { it.id == id }
+        if (next.size != _savedPresets.value.size) { _savedPresets.value = next; persistPresets(next) }
+    }
+    fun renamePreset(id: String, rawName: String): Boolean {
+        val clean = rawName.trim().take(32).ifEmpty { return false }
+        var changed = false
+        val next = _savedPresets.value.map { if (it.id == id && !it.isBuiltIn) { changed = true; it.copy(name = clean) } else it }
+        if (changed) { _savedPresets.value = next; persistPresets(next) }
+        return changed
+    }
+
+    fun applyPresetSnapshot(snapshot: VaultPresetSnapshot) {
+        update { current -> VaultCustomizationPresets.applyTo(current, snapshot) }
+    }
+
+    fun importPresetFromJson(rawJson: String, applyImmediately: Boolean = true): Result<SavedVaultPreset> {
+        return VaultCustomizationPresets.importPresetJson(rawJson).onSuccess { preset ->
+            val next = (listOf(preset) + _savedPresets.value).take(VaultCustomizationPresets.MAX_USER_PRESETS)
+            _savedPresets.value = next
+            persistPresets(next)
+            if (applyImmediately) applyPresetSnapshot(preset.snapshot)
+        }
+    }
+
+    private fun persistPresets(list: List<SavedVaultPreset>) {
+        presetsPrefs?.edit()?.putString(KEY_USER_PRESETS, VaultCustomizationPresets.encodeUserPresets(list))?.apply()
     }
 
     fun recordLastPrimaryTab(tabKey: String) {
@@ -413,26 +481,12 @@ object VaultCustomizationStore {
             putBoolean(KEY_AUTO_PROMPT_BIO, s.autoPromptBiometric)
             putBoolean(KEY_CONFIRM_TRASH_DELETE, s.confirmTrashPermanentDelete)
             putString(KEY_RECENT_SEARCHES, s.recentSearchQueries.joinToString("\n"))
+            VaultCustomizationExtrasPrefs.write(this, s.extras)
+            VaultCustomizationWave2Prefs.write(this, s.wave2)
             apply()
         }
     }
 
-    private fun encodeMap(map: Map<String, String>): String =
-        map.entries.joinToString("\n") { (k, v) ->
-            "${k.replace("=", " ").replace("\n", " ")}=${v.replace("\n", " ")}"
-        }
-
-    private fun decodeMap(raw: String?): Map<String, String> {
-        if (raw.isNullOrBlank()) return emptyMap()
-        val out = linkedMapOf<String, String>()
-        raw.lineSequence().forEach { line ->
-            val idx = line.indexOf('=')
-            if (idx > 0) {
-                val k = line.substring(0, idx).trim()
-                val v = line.substring(idx + 1).trim()
-                if (k.isNotEmpty() && v.isNotEmpty()) out[k] = v
-            }
-        }
-        return out
-    }
+    private fun encodeMap(map: Map<String, String>): String = encodePrefMap(map)
+    private fun decodeMap(raw: String?): Map<String, String> = decodePrefMap(raw)
 }

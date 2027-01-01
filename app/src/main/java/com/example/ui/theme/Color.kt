@@ -50,6 +50,7 @@ data class VaultColorScheme(
     val videos: Color,
     val audio: Color,
     val files: Color,
+    val notes: Color,
     val glassFill: Color,
     val glassBorder: Color,
     val coverBackground: Color,
@@ -78,13 +79,16 @@ fun buildVaultColorScheme(
     lightSurfaceStyle: LightSurfaceStyle = LightSurfaceStyle.DAYLIGHT,
     dynamicPrimaryAccent: Color? = null,
     dynamicSecondaryAccent: Color? = null,
-    dynamicSolidAccent: Color? = null
+    dynamicSolidAccent: Color? = null,
+    glassIntensity: Float = 0.65f,
+    cardBorderStyle: com.example.security.CardBorderStyle = com.example.security.CardBorderStyle.HAIRLINE,
+    colorOverrides: com.example.security.ColorOverridesConfig = com.example.security.ColorOverridesConfig()
 ): VaultColorScheme {
     val baseAccents = palette.resolveAccents(isDark, highContrastDaylight)
     val accentPrimary = dynamicPrimaryAccent ?: baseAccents.first
     val accentSecondary = dynamicSecondaryAccent ?: baseAccents.second
     val accentSolid = dynamicSolidAccent ?: baseAccents.third
-    return if (isDark) {
+    val baseScheme = if (isDark) {
         when (darkSurfaceStyle) {
             DarkSurfaceStyle.AMOLED -> VaultColorScheme(
                 isDark = true,
@@ -107,6 +111,7 @@ fun buildVaultColorScheme(
                 videos = Color(0xFF8B7BFF),
                 audio = Color(0xFF2DD4F0),
                 files = Color(0xFF34D399),
+                notes = Color(0xFFF472B6),
                 glassFill = Color(0xC711151E),
                 glassBorder = if (highContrastDaylight) Color(0xCC64748B) else Color(0x99242C3D),
                 coverBackground = Color(0xFF000000),
@@ -143,6 +148,7 @@ fun buildVaultColorScheme(
                 videos = Color(0xFF8B7BFF),
                 audio = Color(0xFF2DD4F0),
                 files = Color(0xFF34D399),
+                notes = Color(0xFFF472B6),
                 glassFill = Color(0xCC131A29),
                 glassBorder = if (highContrastDaylight) Color(0xCC64748B) else Color(0x992D3A54),
                 coverBackground = Color(0xFF0B101B),
@@ -182,6 +188,7 @@ fun buildVaultColorScheme(
                 videos = Color(0xFF4F46E5),
                 audio = Color(0xFF0284C7),
                 files = Color(0xFF059669),
+                notes = Color(0xFFDB2777),
                 glassFill = Color(0xE8FFFFFF),
                 glassBorder = if (highContrastDaylight) Color(0xFF94A3B8) else Color(0xCCD5DEE9),
                 coverBackground = Color(0xFFF8FAFC),
@@ -218,6 +225,7 @@ fun buildVaultColorScheme(
                 videos = Color(0xFF4338CA),
                 audio = Color(0xFF0369A1),
                 files = Color(0xFF047857),
+                notes = Color(0xFFBE185D),
                 glassFill = Color(0xEBFFFDF8),
                 glassBorder = if (highContrastDaylight) Color(0xFF9E8A6E) else Color(0xCCDDCDB2),
                 coverBackground = Color(0xFFFBF5E8),
@@ -235,6 +243,42 @@ fun buildVaultColorScheme(
             )
         }
     }
+    val clampedGlass = glassIntensity.coerceIn(0f, 1f)
+    val glassAlpha = if (isDark) (0.98f - clampedGlass * 0.42f) else (0.99f - clampedGlass * 0.24f)
+    val adjustedOutline = when (cardBorderStyle) {
+        com.example.security.CardBorderStyle.HAIRLINE -> baseScheme.outline
+        com.example.security.CardBorderStyle.SUBTLE_GLOW -> baseScheme.accentA.copy(alpha = if (isDark) 0.42f else 0.34f)
+        com.example.security.CardBorderStyle.BORDERLESS -> Color.Transparent
+    }
+    val adjustedGlassBorder = when (cardBorderStyle) {
+        com.example.security.CardBorderStyle.HAIRLINE -> baseScheme.glassBorder
+        com.example.security.CardBorderStyle.SUBTLE_GLOW -> baseScheme.accentB.copy(alpha = if (isDark) 0.50f else 0.40f)
+        com.example.security.CardBorderStyle.BORDERLESS -> Color.Transparent
+    }
+    val hex = com.example.security.ColorHexUtils
+    val ovPrimary = hex.parseHexColorOrNull(colorOverrides.primaryHex)
+    val ovSecondary = hex.parseHexColorOrNull(colorOverrides.secondaryHex)
+    val ovBg = hex.parseHexColorOrNull(colorOverrides.bgHex)
+        ?: if (isDark && colorOverrides.amoledPureBlackOverride) Color(0xFF000000) else null
+    val ovSurface = hex.parseHexColorOrNull(colorOverrides.surfaceHex)
+    val ovText = hex.parseHexColorOrNull(colorOverrides.textHex)
+    return baseScheme.copy(
+        bg = ovBg ?: baseScheme.bg,
+        surface1 = ovSurface ?: baseScheme.surface1,
+        textPrimary = ovText ?: baseScheme.textPrimary,
+        accentA = ovPrimary ?: baseScheme.accentA,
+        accentSolid = ovPrimary ?: baseScheme.accentSolid,
+        accentB = ovSecondary ?: baseScheme.accentB,
+        accentContainer = (ovPrimary ?: baseScheme.accentA).copy(alpha = if (isDark) 0.18f else 0.14f),
+        photos = hex.parseHexColorOrNull(colorOverrides.photosHex) ?: baseScheme.photos,
+        videos = hex.parseHexColorOrNull(colorOverrides.videosHex) ?: baseScheme.videos,
+        audio = hex.parseHexColorOrNull(colorOverrides.audioHex) ?: baseScheme.audio,
+        files = hex.parseHexColorOrNull(colorOverrides.filesHex) ?: baseScheme.files,
+        notes = hex.parseHexColorOrNull(colorOverrides.notesHex) ?: baseScheme.notes,
+        outline = adjustedOutline,
+        glassFill = baseScheme.glassFill.copy(alpha = glassAlpha.coerceIn(0.48f, 1.0f)),
+        glassBorder = adjustedGlassBorder
+    )
 }
 
 val LocalVaultColors = compositionLocalOf {
@@ -266,6 +310,7 @@ object VColor {
     val Videos: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.videos
     val Audio: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.audio
     val Files: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.files
+    val Notes: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.notes
     val GlassFill: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.glassFill
     val GlassBorder: Color @Composable @ReadOnlyComposable get() = LocalVaultColors.current.glassBorder
     val Accent: Brush @Composable @ReadOnlyComposable get() = LocalVaultColors.current.accent

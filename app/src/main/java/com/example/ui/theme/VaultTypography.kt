@@ -75,6 +75,8 @@ fun buildVaultTypography(
             TypographyStyle.MODERN_GEOMETRIC -> PlusJakartaFontFamily
             TypographyStyle.EDITORIAL_CLASSIC -> PlayfairFontFamily
             TypographyStyle.COMPACT_UTILITY -> SpaceGroteskFontFamily
+            TypographyStyle.MONO_TECH -> JetBrainsMonoFontFamily
+            TypographyStyle.CLASSIC_NASKH -> NotoNaskhArabicFontFamily
         }
     }
     val bodyFamily = if (isUrduLocale) NotoNaskhArabicFontFamily else InterFontFamily

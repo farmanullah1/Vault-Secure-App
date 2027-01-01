@@ -174,10 +174,11 @@ fun WeatherCoverScreen(
 
     val isDark = LocalVaultColors.current.isDark
     val sunColor = if (isDark) VColor.Warning else VColor.AccentSolid
-    val skyColors = if (isDark) {
-        listOf(VColor.Surface2, VColor.Surface1, VColor.Bg)
-    } else {
-        listOf(VColor.AccentContainer, VColor.Surface1, VColor.Bg)
+    val weatherSkin = customization.wave2.disguise.weatherCoverSkin
+    val skyColors = when {
+        weatherSkin == com.example.security.WeatherCoverSkin.MINIMALIST -> listOf(VColor.Bg, VColor.Bg, VColor.Bg)
+        isDark -> listOf(VColor.Surface2, VColor.Surface1, VColor.Bg)
+        else -> listOf(VColor.AccentContainer, VColor.Surface1, VColor.Bg)
     }
 
     Box(

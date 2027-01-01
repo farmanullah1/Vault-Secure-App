@@ -292,6 +292,7 @@ fun PhotosTabPane(
                                             isSelected = isSelected,
                                             isSelectionMode = isSelectionMode,
                                             thumbnailGenerator = thumbnailGenerator,
+                                            aspectRatio = com.example.security.LocalVaultCustomization.current.extras.thumbnailAspectRatio.ratio,
                                             showFilenames = effectiveShowFilenames,
                                             onClick = {
                                                 if (isSelectionMode) {
@@ -319,11 +320,13 @@ fun PhotosTabPane(
                                 }
                             }
                         }
-                        GalleryEdgeScrubBar(
-                            items = filteredMedia,
-                            gridState = timelineGridState,
-                            modifier = Modifier.align(Alignment.CenterEnd)
-                        )
+                        if (com.example.security.LocalVaultCustomization.current.wave2.screens.showEdgeScrubBar) {
+                            GalleryEdgeScrubBar(
+                                items = filteredMedia,
+                                gridState = timelineGridState,
+                                modifier = Modifier.align(Alignment.CenterEnd)
+                            )
+                        }
                     }
 
                     isMasonryGrid -> {
@@ -392,6 +395,7 @@ fun PhotosTabPane(
                                     isSelected = isSelected,
                                     isSelectionMode = isSelectionMode,
                                     thumbnailGenerator = thumbnailGenerator,
+                                    aspectRatio = com.example.security.LocalVaultCustomization.current.extras.thumbnailAspectRatio.ratio,
                                     showFilenames = effectiveShowFilenames,
                                     onClick = {
                                         if (isSelectionMode) {
@@ -417,11 +421,13 @@ fun PhotosTabPane(
                                 }
                             }
                         }
-                        GalleryEdgeScrubBar(
-                            items = filteredMedia,
-                            gridState = photosGridState,
-                            modifier = Modifier.align(Alignment.CenterEnd)
-                        )
+                        if (com.example.security.LocalVaultCustomization.current.wave2.screens.showEdgeScrubBar) {
+                            GalleryEdgeScrubBar(
+                                items = filteredMedia,
+                                gridState = photosGridState,
+                                modifier = Modifier.align(Alignment.CenterEnd)
+                            )
+                        }
                     }
                 }
             }

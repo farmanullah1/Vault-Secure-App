@@ -110,7 +110,10 @@ fun HomeScreenContent(
     val hiddenSections by viewModel.dashboardHiddenSections.collectAsState()
     val personalRecordsList by viewModel.personalRecords.allRecords.collectAsState()
     val personalExpirySummary by viewModel.personalRecords.expirySummary.collectAsState()
-    val isSimpleMode = LocalVaultCustomization.current.isSimpleMode
+    val customState = LocalVaultCustomization.current
+    val isSimpleMode = customState.isSimpleMode
+    val homeWave2 = customState.wave2.screens
+    val effectiveGreeting = if (!isDecoy && homeWave2.homeGreetingTemplate.isNotBlank()) homeWave2.homeGreetingTemplate else greeting
 
     val journalCount = remember(personalRecordsList) {
         personalRecordsList.count { it.recordType == PersonalRecordType.JOURNAL.id }
@@ -222,22 +225,30 @@ fun HomeScreenContent(
     val hasRecentMedia = isSectionVisible(DashboardSectionKeys.RECENT_MEDIA) && recentItems.isNotEmpty()
     val hasCoachTip = !isSimpleMode && "tip_home_tools" !in dismissedTips
     val hasChecklist = !viewModel.securityManager.isChecklistDismissed
-    val hasMoreContent = hasFarGallery || hasPinned || hasRecentActivity || hasRecentMedia || hasCoachTip || hasChecklist
+    val focusMode = homeWave2.homeFocusMode
+    val hasMoreContent = hasFarGallery || hasPinned || hasRecentActivity || hasRecentMedia || hasCoachTip || hasChecklist ||
+        (focusMode && (!isDecoy || continueResumeItems.isNotEmpty() || favoriteMediaWindow.isNotEmpty()))
 
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier.widthIn(max = 840.dp).fillMaxSize().testTag("home_screen_content"),
-            contentPadding = PaddingValues(start = Dimens.EdgeMargin, end = Dimens.EdgeMargin, top = 12.dp, bottom = 112.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(start = Dimens.EdgeMargin, end = Dimens.EdgeMargin, top = 10.dp, bottom = 108.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
                 HomeGreetingBanner(
-                    greeting = greeting,
+                    greeting = effectiveGreeting,
                     statusLabel = stringResource(R.string.home_status_summary_fmt, themeMode.label, totalMediaCount),
                     autoLockSeconds = autoLockSeconds,
                     onCycleAutoLock = cycleAutoLock,
                     onGlobalSearchClick = { viewModel.setShowGlobalSearch(true) },
-                    onCustomizeClick = { showCustomizeSheet = true }
+                    onCustomizeClick = { showCustomizeSheet = true },
+                    isFocusMode = focusMode,
+                    onToggleFocusMode = {
+                        com.example.security.VaultCustomizationStore.updateWave2 { w ->
+                            w.copy(screens = w.screens.copy(homeFocusMode = !w.screens.homeFocusMode))
+                        }
+                    }
                 )
             }
             if (isSectionVisible(DashboardSectionKeys.SECURITY_STATUS) && needsStatusAttention) {
@@ -260,64 +271,66 @@ fun HomeScreenContent(
                     )
                 }
             }
-            if (isSectionVisible(DashboardSectionKeys.QUICK_ACTIONS)) {
-                item {
-                    HomeQuickActionsRow(
-                        isDecoy = isDecoy,
-                        onImport = onImportClick,
-                        onCamera = { viewModel.navigateTo(Screen.PrivateCamera(CameraCaptureMode.PHOTO)) },
-                        onScanner = { viewModel.navigateTo(Screen.PrivateCamera(CameraCaptureMode.SCAN_PDF)) },
-                        onGallery = { viewModel.openGalleryTab() },
-                        onFiles = { onNavigateTab(VaultTab.FILES) },
-                        onWallet = { viewModel.navigateTo(Screen.SecretWallet) },
-                        onBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) },
-                        onPdfStudio = { viewModel.navigateTo(Screen.PdfStudio()) },
-                        onCalendar = { showCalendarSheet = true },
-                        onPrivacyAudit = { showPrivacyAuditSheet = true }
-                    )
+            val orderedCoreKeys = customState.extras.homeSectionOrder.filter { it !in customState.extras.hiddenHomeSections }
+            orderedCoreKeys.forEach { secKey ->
+                when (secKey) {
+                    com.example.security.HomeSectionKeys.QUICK_ACTIONS -> {
+                        if (isSectionVisible(DashboardSectionKeys.QUICK_ACTIONS)) {
+                            item(key = "home_sec_quick_actions") {
+                                HomeQuickActionsRow(
+                                    isDecoy = isDecoy,
+                                    onImport = onImportClick,
+                                    onCamera = { viewModel.navigateTo(Screen.PrivateCamera(CameraCaptureMode.PHOTO)) },
+                                    onScanner = { viewModel.navigateTo(Screen.PrivateCamera(CameraCaptureMode.SCAN_PDF)) },
+                                    onGallery = { viewModel.openGalleryTab() },
+                                    onFiles = { onNavigateTab(VaultTab.FILES) },
+                                    onWallet = { viewModel.navigateTo(Screen.SecretWallet) },
+                                    onBrowser = { viewModel.navigateTo(Screen.PrivateBrowser) },
+                                    onPdfStudio = { viewModel.navigateTo(Screen.PdfStudio()) },
+                                    onCalendar = { showCalendarSheet = true },
+                                    onPrivacyAudit = { showPrivacyAuditSheet = true }
+                                )
+                            }
+                        }
+                    }
+                    com.example.security.HomeSectionKeys.PRIVACY_SUITE -> {
+                        if (!isDecoy && !focusMode) {
+                            item(key = "home_sec_privacy_suite") {
+                                PersonalHubHomeCard(
+                                    journalCount = journalCount, idCardCount = idCardCount, contactCount = contactCount,
+                                    expirySummary = personalExpirySummary,
+                                    onClick = { viewModel.navigateTo(Screen.PersonalHub()) },
+                                    onQuickOpenSection = { section -> viewModel.navigateTo(Screen.PersonalHub(initialSection = section)) }
+                                )
+                            }
+                        }
+                    }
+                    com.example.security.HomeSectionKeys.SUMMARY -> {
+                        if (isSectionVisible(DashboardSectionKeys.STORAGE_HERO) && homeWave2.homeHeroStyle != com.example.security.HomeHeroStyle.MINIMAL_GREETING) {
+                            item(key = "home_sec_summary") {
+                                HomeMergedStorageCard(
+                                    totalCount = totalMediaCount,
+                                    photoCount = photoCount,
+                                    videoCount = videoCount,
+                                    audioCount = audioCount,
+                                    docCount = docCount,
+                                    breakdown = storageBreakdown,
+                                    onOpenHealthClick = { viewModel.navigateTo(Screen.StorageAnalyzer) },
+                                    onOpenDuplicatesClick = { viewModel.navigateTo(Screen.Duplicates) },
+                                    compact = homeWave2.homeHeroStyle == com.example.security.HomeHeroStyle.COMPACT_STRIP || customState.extras.compactHomeHero
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            if (!isDecoy) {
-                item {
-                    PersonalHubHomeCard(
-                        journalCount = journalCount,
-                        idCardCount = idCardCount,
-                        contactCount = contactCount,
-                        expirySummary = personalExpirySummary,
-                        onClick = { viewModel.navigateTo(Screen.PersonalHub()) },
-                        onQuickOpenSection = { section -> viewModel.navigateTo(Screen.PersonalHub(initialSection = section)) }
-                    )
-                }
+            if (!focusMode && isSectionVisible(DashboardSectionKeys.CONTINUE_WATCHING) && continueResumeItems.isNotEmpty()) {
+                item { ContinueWatchingCarousel(continueResumeItems, playbackMemory, viewModel.thumbnailGenerator, onOpenMedia) }
             }
-            if (isSectionVisible(DashboardSectionKeys.STORAGE_HERO)) {
-                item {
-                    HomeMergedStorageCard(
-                        totalCount = totalMediaCount,
-                        photoCount = photoCount,
-                        videoCount = videoCount,
-                        audioCount = audioCount,
-                        docCount = docCount,
-                        breakdown = storageBreakdown,
-                        onOpenHealthClick = { viewModel.navigateTo(Screen.StorageAnalyzer) },
-                        onOpenDuplicatesClick = { viewModel.navigateTo(Screen.Duplicates) }
-                    )
-                }
-            }
-            if (isSectionVisible(DashboardSectionKeys.CONTINUE_WATCHING) && continueResumeItems.isNotEmpty()) {
-                item {
-                    ContinueWatchingCarousel(
-                        continueVideos = continueResumeItems,
-                        playbackMemory = playbackMemory,
-                        thumbnailGenerator = viewModel.thumbnailGenerator,
-                        onOpenMedia = onOpenMedia
-                    )
-                }
-            }
-            if (isSectionVisible(DashboardSectionKeys.FAVORITES) && favoriteMediaWindow.isNotEmpty()) {
+            if (!focusMode && isSectionVisible(DashboardSectionKeys.FAVORITES) && favoriteMediaWindow.isNotEmpty()) {
                 item {
                     FavoritesQuickStrip(
-                        favoriteItems = favoriteMediaWindow,
-                        thumbnailGenerator = viewModel.thumbnailGenerator,
+                        favoriteItems = favoriteMediaWindow, thumbnailGenerator = viewModel.thumbnailGenerator,
                         onOpenMedia = onOpenMedia,
                         onSeeAllFavorites = {
                             viewModel.resetAllFilters()
@@ -393,10 +406,24 @@ fun HomeScreenContent(
                             enter = expandVertically() + fadeIn(),
                             exit = shrinkVertically() + fadeOut()
                         ) {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                if (hasChecklist) {
-                                    FirstRunChecklistCard(viewModel = viewModel, allMedia = allMedia, onImportClick = onImportClick)
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (focusMode && !isDecoy) {
+                                    PersonalHubHomeCard(
+                                        journalCount = journalCount, idCardCount = idCardCount, contactCount = contactCount,
+                                        expirySummary = personalExpirySummary,
+                                        onClick = { viewModel.navigateTo(Screen.PersonalHub()) },
+                                        onQuickOpenSection = { s -> viewModel.navigateTo(Screen.PersonalHub(initialSection = s)) }
+                                    )
                                 }
+                                if (focusMode && continueResumeItems.isNotEmpty()) {
+                                    ContinueWatchingCarousel(continueResumeItems, playbackMemory, viewModel.thumbnailGenerator, onOpenMedia)
+                                }
+                                if (focusMode && favoriteMediaWindow.isNotEmpty()) {
+                                    FavoritesQuickStrip(favoriteMediaWindow, viewModel.thumbnailGenerator, onOpenMedia, onSeeAllFavorites = {
+                                        viewModel.resetAllFilters(); if (!showFavoritesOnly) viewModel.toggleFavoritesOnly(); onNavigateTab(VaultTab.PHOTOS)
+                                    })
+                                }
+                                if (hasChecklist) { FirstRunChecklistCard(viewModel = viewModel, allMedia = allMedia, onImportClick = onImportClick) }
                                 if (hasPinned) {
                                     PinnedAlbumsStrip(
                                         pinnedAlbums = pinnedAlbums,
@@ -412,35 +439,17 @@ fun HomeScreenContent(
                                         }
                                     )
                                 }
-                                if (hasRecentMedia) {
-                                    RecentlyAddedCarousel(
-                                        recentItems = recentItems,
-                                        thumbnailGenerator = viewModel.thumbnailGenerator,
-                                        onOpenMedia = onOpenMedia
-                                    )
-                                }
+                                if (hasRecentMedia) { RecentlyAddedCarousel(recentItems, viewModel.thumbnailGenerator, onOpenMedia) }
                                 if (hasRecentActivity) {
-                                    HomeRecentActivityCard(
-                                        transfers = transferHistory,
-                                        audits = auditEvents,
-                                        onOpenFiles = { onNavigateTab(VaultTab.FILES) },
-                                        onOpenDiagnostics = { viewModel.navigateTo(Screen.Diagnostics) }
-                                    )
+                                    HomeRecentActivityCard(transferHistory, auditEvents, { onNavigateTab(VaultTab.FILES) }, { viewModel.navigateTo(Screen.Diagnostics) })
                                 }
                                 if (hasFarGallery) {
-                                    FarGalleryHomeCard(
-                                        connection = farGalleryConnection,
-                                        isSyncing = farGallerySyncing,
-                                        onOpenFarGallery = { viewModel.navigateTo(Screen.FarGallery) },
-                                        onSyncNow = { viewModel.farGallery.syncNow() }
-                                    )
+                                    FarGalleryHomeCard(farGalleryConnection, farGallerySyncing, { viewModel.navigateTo(Screen.FarGallery) }, { viewModel.farGallery.syncNow() })
                                 }
                                 if (hasCoachTip) {
-                                    FeatureCoachCard(
-                                        title = stringResource(R.string.home_tip_drawer_title),
-                                        description = stringResource(R.string.home_tip_drawer_desc),
-                                        onDismiss = { viewModel.dismissCoachTip("tip_home_tools") }
-                                    )
+                                    FeatureCoachCard(stringResource(R.string.home_tip_drawer_title), stringResource(R.string.home_tip_drawer_desc)) {
+                                        viewModel.dismissCoachTip("tip_home_tools")
+                                    }
                                 }
                             }
                         }

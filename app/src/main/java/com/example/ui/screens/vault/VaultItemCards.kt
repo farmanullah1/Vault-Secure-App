@@ -67,9 +67,10 @@ fun PhotoGridItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
+    val extras = com.example.security.LocalVaultCustomization.current.extras
     val selScale by animateFloatAsState(
         targetValue = if (isSelected) 0.94f else 1f,
-        animationSpec = tween(130),
+        animationSpec = tween(if (extras.reduceMotionEnabled) 0 else 130),
         label = "photo_selection_scale"
     )
     Card(
@@ -112,7 +113,7 @@ fun PhotoGridItem(
                         Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = com.example.ui.theme.onAccentSolid(), modifier = Modifier.size(15.dp))
                     }
                 }
-            } else if (item.isEncryptedInternal || VaultBlobUri.isVaultBlob(item.uriString)) {
+            } else if (extras.showMediaBadges && (item.isEncryptedInternal || VaultBlobUri.isVaultBlob(item.uriString))) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -131,7 +132,7 @@ fun PhotoGridItem(
                 }
             }
 
-            if (item.isFavorite && !isSelectionMode) {
+            if (extras.showMediaBadges && item.isFavorite && !isSelectionMode) {
                 Icon(
                     imageVector = Icons.Default.Favorite,
                     contentDescription = stringResource(R.string.vault_favorite_cd),
@@ -144,6 +145,7 @@ fun PhotoGridItem(
             }
 
             if (showFilenames) {
+                val displayName = if (extras.showFileExtensions) item.fileName else item.fileName.substringBeforeLast('.', item.fileName)
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -152,7 +154,7 @@ fun PhotoGridItem(
                         .padding(horizontal = 6.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = item.fileName,
+                        text = displayName,
                         color = Color.White,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Medium,
@@ -177,9 +179,10 @@ fun VideoGridItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
+    val extras = com.example.security.LocalVaultCustomization.current.extras
     val highlightColor by animateColorAsState(
         targetValue = if (highlighted) VColor.AccentB else Color.Transparent,
-        animationSpec = tween(600),
+        animationSpec = tween(if (extras.reduceMotionEnabled) 0 else 600),
         label = "grid_pulse"
     )
 
@@ -251,7 +254,7 @@ fun VideoGridItem(
                     }
                 }
 
-                if (durationMs > 0) {
+                if (extras.showMediaBadges && durationMs > 0) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
@@ -283,7 +286,7 @@ fun VideoGridItem(
 
             Column(modifier = Modifier.padding(8.dp)) {
                 Text(
-                    text = item.fileName,
+                    text = if (extras.showFileExtensions) item.fileName else item.fileName.substringBeforeLast('.', item.fileName),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,
                     color = VColor.TextPrimary,

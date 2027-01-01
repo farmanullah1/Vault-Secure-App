@@ -15,6 +15,8 @@ import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import com.example.R
 import com.example.security.PinSecurityManager
@@ -93,6 +95,9 @@ fun SettingsSecuritySectionContent(
         )
     }
     if (matchDecoyPin && !isDecoyActive) {
+        val decoyStarterEnabled by com.example.security.DecoyStarterVaultStore.enabled.collectAsState()
+        val msgEnabled = stringResource(R.string.w3_decoy_starter_enable_msg)
+        val msgCleared = stringResource(R.string.w3_decoy_starter_cleared)
         SettingsActionRow(
             title = stringResource(R.string.settings_security_decoy_pin),
             subtitle = stringResource(
@@ -106,6 +111,19 @@ fun SettingsSecuritySectionContent(
             ),
             onClick = onShowDecoyPinDialog
         )
+        if (securityManager.isDecoyPinSetup) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.w3_decoy_starter_title),
+                subtitle = stringResource(R.string.w3_decoy_starter_sub),
+                checked = decoyStarterEnabled,
+                onCheckedChange = { on ->
+                    com.example.security.DecoyStarterVaultStore.setEnabled(on)
+                    onShowMessage(if (on) msgEnabled else msgCleared)
+                },
+                icon = Icons.Default.VisibilityOff,
+                testTag = "decoy_starter_pack_switch"
+            )
+        }
     }
     if (matchBiometric) {
         SettingsSwitchRow(
