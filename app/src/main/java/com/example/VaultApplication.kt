@@ -22,6 +22,8 @@ class VaultApplication : Application(), ImageLoaderFactory {
         com.example.security.VaultCustomizationStore.install(this)
         com.example.security.VaultExpiryStore.install(this)
         com.example.security.DecoyStarterVaultStore.install(this)
+        com.example.security.SmartCollectionsStore.install(this)
+        com.example.security.VaultNotePinsStore.install(this)
         VaultMaintenanceScheduler.schedule(this)
     }
 

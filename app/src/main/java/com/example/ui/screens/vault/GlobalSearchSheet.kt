@@ -246,6 +246,11 @@ fun GlobalSearchModalSheet(
                     onQueryChange = onQueryChange
                 )
             }
+            if (q.isEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                GlobalSearchSmartCollectionsRow(allMedia = allMedia, onApplyQuery = onQueryChange)
+            }
+            GlobalSearchSavedFiltersSection(query = query, isDecoyActive = isDecoyActive, onApplyQuery = onQueryChange)
 
             val customization = com.example.security.LocalVaultCustomization.current
             if (!isDecoyActive && q.isEmpty() && customization.recentSearchQueries.isNotEmpty()) {

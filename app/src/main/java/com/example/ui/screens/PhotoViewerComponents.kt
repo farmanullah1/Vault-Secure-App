@@ -214,6 +214,7 @@ internal fun PhotoDetailsBottomSheet(
     }
 
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    val messenger = com.example.ui.components.LocalTransientMessenger.current
     val mpLabel = remember(item.width, item.height) {
         com.example.data.health.MediaDetailFormatter.megapixelsLabel(item.width, item.height)
     }
@@ -295,11 +296,7 @@ internal fun PhotoDetailsBottomSheet(
                         .clickable {
                             com.example.ui.util.Haptics.tick()
                             clipboard.setText(androidx.compose.ui.text.AnnotatedString(item.contentSha256))
-                            android.widget.Toast.makeText(
-                                context,
-                                context.getString(com.example.R.string.media_hash_copied),
-                                android.widget.Toast.LENGTH_SHORT
-                            ).show()
+                            messenger.show(context.getString(com.example.R.string.media_hash_copied))
                         }
                         .padding(vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,

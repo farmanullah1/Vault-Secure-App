@@ -104,6 +104,8 @@ fun NoteViewerScreen(
     var showOutlineSheet by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showDetailsSheet by remember { mutableStateOf(false) }
+    var showTemplatesSheet by remember { mutableStateOf(false) }
+    var isPinned by remember(item.id) { mutableStateOf(com.example.security.VaultNotePinsStore.isPinned(item.id)) }
     var bookmarkedLines by remember(item.id) { mutableStateOf(miniAppStore.getDocumentBookmarks(item.id)) }
 
     val errorBanner by viewModel.errorBanner.collectAsState()
@@ -221,7 +223,15 @@ fun NoteViewerScreen(
                         }
                     },
                     onOpenDetails = { showDetailsSheet = true },
-                    onDeleteNote = { viewModel.deleteItem(item); onBack() }
+                    onDeleteNote = { viewModel.deleteItem(item); onBack() },
+                    isPinned = isPinned,
+                    onTogglePin = {
+                        Haptics.tick()
+                        isPinned = com.example.security.VaultNotePinsStore.togglePin(item.id)
+                        viewModel.messenger.show(
+                            context.getString(if (isPinned) R.string.w4_note_pinned_msg else R.string.w4_note_unpinned_msg)
+                        )
+                    }
                 )
             }
         ) { padding ->
@@ -293,7 +303,8 @@ fun NoteViewerScreen(
                             }
                             viewModel.messenger.show(msg)
                         },
-                        onInsertSnippet = ::insertMarkdownSnippet
+                        onInsertSnippet = ::insertMarkdownSnippet,
+                        onOpenTemplates = { Haptics.tick(); showTemplatesSheet = true }
                     )
                     Spacer(Modifier.height(10.dp))
                 }
@@ -373,6 +384,21 @@ fun NoteViewerScreen(
             onRenameItem = { _, next -> title = next.removeSuffix(".txt").removeSuffix(".md"); isDirty = true; save() },
             onUpdateTags = { id, tags -> viewModel.updateItemTags(id, tags) },
             onDismiss = { showDetailsSheet = false }
+        )
+    }
+    if (showTemplatesSheet) {
+        com.example.ui.screens.notes.NoteTemplatesSheet(
+            onSelectTemplate = { tpl ->
+                val cur = contentField.text
+                val sep = if (cur.isBlank() || cur.endsWith("\n")) "" else "\n\n"
+                val next = cur + sep + tpl.markdownBody
+                contentField = TextFieldValue(next, TextRange(next.length))
+                isDirty = true
+                showPreview = false
+                showTemplatesSheet = false
+                viewModel.messenger.show(context.getString(R.string.w4_note_tpl_inserted_fmt, context.getString(tpl.titleRes)))
+            },
+            onDismiss = { showTemplatesSheet = false }
         )
     }
 }

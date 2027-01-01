@@ -1,6 +1,5 @@
 package com.example.ui.components
 
-import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -71,6 +70,7 @@ fun VaultMediaDetailsSheet(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val messenger = LocalTransientMessenger.current
     val mono = LocalMonoFontFamily.current
 
     val durationLabel = remember(item.durationMs) {
@@ -96,7 +96,7 @@ fun VaultMediaDetailsSheet(
     val copyWithToast: (String, Int) -> Unit = { value, msgRes ->
         Haptics.tick()
         clipboard.setText(AnnotatedString(value))
-        Toast.makeText(context, context.getString(msgRes), Toast.LENGTH_SHORT).show()
+        messenger.show(context.getString(msgRes))
     }
 
     VaultModalBottomSheet(onDismissRequest = onDismiss, containerColor = VColor.Surface1) {

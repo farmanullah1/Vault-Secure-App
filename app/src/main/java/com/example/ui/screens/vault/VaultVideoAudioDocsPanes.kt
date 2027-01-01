@@ -30,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -411,18 +412,31 @@ fun DocsNotesTabPane(
         return
     }
 
+    val realPins by com.example.security.VaultNotePinsStore.pinnedRealIds.collectAsState()
+    val decoyPins by com.example.security.VaultNotePinsStore.pinnedDecoyIds.collectAsState()
+    val sortedMedia = remember(filteredMedia, realPins, decoyPins) {
+        filteredMedia.sortedByDescending { item ->
+            if (item.id < 0L) item.id in decoyPins else item.id in realPins
+        }
+    }
+
     LazyColumn(
         state = rememberStoredLazyListState(key = "list_docs", store = scrollStore),
         contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(filteredMedia, key = { it.id }) { item ->
+        items(sortedMedia, key = { it.id }) { item ->
             val isSelected = selectedItemIds.contains(item.id)
+            val isPinned = if (item.id < 0L) item.id in decoyPins else item.id in realPins
             DocNoteListItem(
                 item = item,
                 isSelected = isSelected,
                 isSelectionMode = isSelectionMode,
+                isPinned = isPinned,
+                onTogglePin = if (item.mediaType == com.example.data.model.MediaType.NOTE.name) {
+                    { com.example.security.VaultNotePinsStore.togglePin(item.id) }
+                } else null,
                 onClick = {
                     if (isSelectionMode) {
                         onToggleSelection(item.id)

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
@@ -67,7 +68,9 @@ internal fun NoteViewerTopBar(
     onCopyNote: () -> Unit,
     onShareNote: () -> Unit,
     onOpenDetails: () -> Unit,
-    onDeleteNote: () -> Unit
+    onDeleteNote: () -> Unit,
+    isPinned: Boolean = false,
+    onTogglePin: (() -> Unit)? = null
 ) {
     val unsavedSuffix = if (isDirty) stringResource(R.string.note_status_unsaved_suffix) else ""
     Column {
@@ -105,6 +108,18 @@ internal fun NoteViewerTopBar(
                 }
             },
             actions = {
+                if (onTogglePin != null) {
+                    IconButton(
+                        onClick = onTogglePin,
+                        modifier = Modifier.size(Dimens.Touch).testTag("note_pin_toggle")
+                    ) {
+                        Icon(
+                            Icons.Default.PushPin,
+                            contentDescription = stringResource(if (isPinned) R.string.w4_note_unpin_cd else R.string.w4_note_pin_cd),
+                            tint = if (isPinned) VColor.AccentSolid else VColor.TextSecondary
+                        )
+                    }
+                }
                 IconButton(
                     onClick = onToggleFindBar,
                     modifier = Modifier.size(Dimens.Touch).testTag("note_find_toggle")
@@ -198,7 +213,8 @@ internal fun NoteFormatToolbar(
     currentLineIdx: Int,
     isLineBookmarked: Boolean,
     onToggleLineBookmark: () -> Unit,
-    onInsertSnippet: (prefix: String, suffix: String, linePrefix: Boolean) -> Unit
+    onInsertSnippet: (prefix: String, suffix: String, linePrefix: Boolean) -> Unit,
+    onOpenTemplates: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -210,6 +226,12 @@ internal fun NoteFormatToolbar(
             .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
+        if (onOpenTemplates != null) {
+            NoteFormatChip(
+                label = stringResource(R.string.w4_note_templates_chip),
+                onClick = onOpenTemplates
+            )
+        }
         NoteFormatChip(
             label = if (isLineBookmarked) {
                 stringResource(R.string.note_chip_bookmarked_line_fmt, currentLineIdx + 1)

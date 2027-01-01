@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -52,7 +53,9 @@ fun DocNoteListItem(
     isSelectionMode: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    onOpenDetails: (() -> Unit)? = null
+    onOpenDetails: (() -> Unit)? = null,
+    isPinned: Boolean = false,
+    onTogglePin: (() -> Unit)? = null
 ) {
     val kind = remember(item.id, item.fileName, item.mimeType, item.mediaType) {
         com.example.data.files.FileFormatHelper.classify(item)
@@ -148,6 +151,15 @@ fun DocNoteListItem(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (isPinned) {
+                        Icon(
+                            imageVector = Icons.Default.PushPin,
+                            contentDescription = androidx.compose.ui.res.stringResource(com.example.R.string.w4_note_pinned_badge),
+                            tint = VColor.AccentSolid,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
                     Text(
                         text = item.fileName,
                         style = MaterialTheme.typography.titleMedium,
@@ -179,22 +191,49 @@ fun DocNoteListItem(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     val words = countWords(notePreviewText)
+                    val checklistProgress = remember(notePreviewText) {
+                        com.example.ui.screens.notes.NoteChecklistHelper.countProgress(notePreviewText)
+                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(badgeColor.copy(alpha = 0.14f))
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
-                        ) {
-                            Text(
-                                text = if (words == 1) "1 word" else "$words words",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = badgeColor,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        if (checklistProgress.second > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(VColor.Success.copy(alpha = 0.16f))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = androidx.compose.ui.res.stringResource(
+                                        com.example.R.string.w4_note_checklist_fmt,
+                                        checklistProgress.first,
+                                        checklistProgress.second
+                                    ),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = VColor.Success,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(badgeColor.copy(alpha = 0.14f))
+                                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = if (words == 1) {
+                                        androidx.compose.ui.res.stringResource(com.example.R.string.w4_word_one)
+                                    } else {
+                                        androidx.compose.ui.res.stringResource(com.example.R.string.w4_words_fmt, words)
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = badgeColor,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
                         Text(
                             text = item.folderName,
@@ -235,6 +274,22 @@ fun DocNoteListItem(
                         color = VColor.AccentSolid,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (onTogglePin != null && !isSelectionMode) {
+                androidx.compose.material3.IconButton(
+                    onClick = { com.example.ui.util.Haptics.tick(); onTogglePin() },
+                    modifier = Modifier.testTag("doc_pin_${item.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PushPin,
+                        contentDescription = androidx.compose.ui.res.stringResource(
+                            if (isPinned) com.example.R.string.w4_note_unpin_cd else com.example.R.string.w4_note_pin_cd
+                        ),
+                        tint = if (isPinned) VColor.AccentSolid else VColor.TextTertiary,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

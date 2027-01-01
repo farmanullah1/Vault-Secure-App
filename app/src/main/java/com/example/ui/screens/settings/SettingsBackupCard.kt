@@ -93,6 +93,16 @@ fun SettingsBackupSection(
         }
     }
 
+    BackupHealthCard(
+        context = context,
+        allMedia = allMedia,
+        lastBackupTs = lastBackupTs,
+        lastVerifiedTs = lastVerifiedTs,
+        reminderIntervalDays = reminderIntervalDays,
+        onVerifyRestoreFile = { dryRunPickerLauncher.launch(arrayOf("*/*")) },
+        onExportNow = onShowExportDialog
+    )
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -263,7 +273,7 @@ fun SettingsBackupSection(
             onMarkVerified = {
                 viewModel.securityManager.isRecoveryVerified = true
                 recoveryVerified = true
-                viewModel.messenger.show("Recovery readiness confirmed")
+                viewModel.messenger.show(context.getString(R.string.w4_recovery_confirmed))
             },
             onExportNow = onShowExportDialog
         )

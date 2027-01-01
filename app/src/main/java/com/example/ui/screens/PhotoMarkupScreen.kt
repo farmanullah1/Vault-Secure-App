@@ -184,7 +184,7 @@ fun PhotoMarkupScreen(
     fun rotateWorkingBitmap(degrees: Float) {
         val current = workingBitmap?.takeUnless { it.isRecycled } ?: return
         val rotated = rotateBitmapSafe(current, degrees) ?: run {
-            messenger.show("Not enough memory to rotate image", isError = true)
+            messenger.show(context.getString(com.example.R.string.w4_markup_rotate_oom), isError = true)
             return
         }
         pushUndoSnapshot()
@@ -195,13 +195,13 @@ fun PhotoMarkupScreen(
         workingBitmap = rotated
         rotationDegrees += degrees.toInt()
         isCropMode = false
-        messenger.show(if (degrees > 0f) "Rotated +90°" else "Rotated -90°")
+        messenger.show(context.getString(if (degrees > 0f) com.example.R.string.w4_markup_rotate_cw else com.example.R.string.w4_markup_rotate_ccw))
     }
 
     fun flipWorkingBitmap(horizontal: Boolean) {
         val current = workingBitmap?.takeUnless { it.isRecycled } ?: return
         val flipped = flipBitmapSafe(current, horizontal) ?: run {
-            messenger.show("Not enough memory to flip image", isError = true)
+            messenger.show(context.getString(com.example.R.string.w4_markup_flip_oom), isError = true)
             return
         }
         pushUndoSnapshot()
@@ -211,14 +211,14 @@ fun PhotoMarkupScreen(
         strokes.clear(); strokes.addAll(flippedStrokes)
         workingBitmap = flipped
         isCropMode = false
-        messenger.show(if (horizontal) "Flipped horizontally" else "Flipped vertically")
+        messenger.show(context.getString(if (horizontal) com.example.R.string.w4_markup_flip_h else com.example.R.string.w4_markup_flip_v))
     }
 
     fun commitCrop() {
         val current = workingBitmap?.takeUnless { it.isRecycled } ?: return
         when (val result = cropBitmapSafe(current, cropNormRect)) {
-            MarkupCropResult.TooSmall -> messenger.show("Crop area too small", isError = true)
-            MarkupCropResult.OutOfMemory -> messenger.show("Not enough memory to crop image", isError = true)
+            MarkupCropResult.TooSmall -> messenger.show(context.getString(com.example.R.string.w4_markup_crop_small), isError = true)
+            MarkupCropResult.OutOfMemory -> messenger.show(context.getString(com.example.R.string.w4_markup_crop_oom), isError = true)
             is MarkupCropResult.Success -> {
                 Haptics.tick()
                 pushUndoSnapshot()
@@ -229,7 +229,7 @@ fun PhotoMarkupScreen(
                 workingBitmap = result.bitmap
                 cropCount++
                 isCropMode = false
-                messenger.show("Cropped to ${result.width}×${result.height}")
+                messenger.show(context.getString(com.example.R.string.w4_markup_cropped_fmt, result.width, result.height))
             }
         }
     }
@@ -335,7 +335,7 @@ fun PhotoMarkupScreen(
                     val prev = undoStack.removeAt(undoStack.lastIndex)
                     restoreSnapshot(prev)
                     Haptics.tick()
-                    messenger.show("Undid last edit")
+                    messenger.show(context.getString(com.example.R.string.w4_markup_undid))
                 }
             },
             onRedo = {
@@ -344,7 +344,7 @@ fun PhotoMarkupScreen(
                     val next = redoStack.removeAt(redoStack.lastIndex)
                     restoreSnapshot(next)
                     Haptics.tick()
-                    messenger.show("Redid edit")
+                    messenger.show(context.getString(com.example.R.string.w4_markup_redid))
                 }
             },
             onClearAll = {
@@ -360,7 +360,7 @@ fun PhotoMarkupScreen(
                 cropCount = 0
                 isCropMode = false
                 Haptics.tick()
-                messenger.show("Reset all edits")
+                messenger.show(context.getString(com.example.R.string.w4_markup_reset_all))
             },
             onSave = {
                 if (workingBitmap != null && item != null && !isSaving) {
